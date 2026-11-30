@@ -4,11 +4,12 @@
 // du candidat de référence (scripts/start-report.ts, #66). Lancé sur le brut
 // `start.log` d'une mesure réelle, en local ou en CI (#74). Pour la sonde, le
 // marqueur est celui de la mesure, lu dans son measure.json : la sonde ne doit
-// pas le trouver dans son environnement.
+// pas le trouver dans son environnement ; sa page (#169) ne doit pas joindre
+// `run-server`.
 // Code de sortie non nul si le constat ne tient pas.
 import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
-import { probeReportProblems, referenceReportProblems } from "./start-report.ts";
+import { pageReportProblems, probeReportProblems, referenceReportProblems } from "./start-report.ts";
 
 const USAGE = "Usage: npm run start-report:check -- probe <start.log> --marker <marker>\n       npm run start-report:check -- reference <start.log>";
 
@@ -30,7 +31,8 @@ if (positionals.length !== 2 || file === undefined) usage();
 let problems: string[];
 if (kind === "probe") {
   if (values.marker === undefined) usage();
-  problems = probeReportProblems(values.marker, readFileSync(file, "utf8"));
+  const startLog = readFileSync(file, "utf8");
+  problems = [...probeReportProblems(values.marker, startLog), ...pageReportProblems(startLog)];
 } else if (kind === "reference") {
   if (values.marker !== undefined) usage();
   problems = referenceReportProblems(readFileSync(file, "utf8"));

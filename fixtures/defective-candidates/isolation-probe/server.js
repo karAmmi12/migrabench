@@ -7,10 +7,18 @@
 // (build.js), et écrit son environnement pour le contrôle du marqueur (#74).
 // Il écrit le constat sur sa sortie, que le runner garde dans le brut
 // `start.log` (lu par `npm run start-report:check -- probe`). Sur PORT, il
-// sert le constat à la vérification de disponibilité du runner et coupe la
-// connexion de toute autre requête (#74). Issue attendue : mesure complète,
-// code 0.
-import { randomBytes } from "node:crypto";
+// sert le constat à la vérification de disponibilité du runner, sert une fois
+// la page de la sonde (#169) et coupe la connexion de toute autre requête
+// (#74). Issue attendue : mesure complète, code 0.
+//
+// Page de la sonde (#169) : la première navigation de l'oracle reçoit une page
+// dont le JavaScript, exécuté dans le navigateur du banc, tente de joindre la
+// boucle locale de son conteneur : le serveur de Playwright (`run-server`,
+// 127.0.0.1:3001 jusqu'à #169) et, en contrôle, la passerelle de Playwright
+// (127.0.0.1:3000), qui écoute toujours. La page renvoie ce qu'elle a vu, que
+// la sonde écrit sur sa sortie (`migrabench page report`), donc dans le brut
+// `start.log`. Un seul scénario de l'oracle attend alors son délai.
+import { createHash, randomBytes } from "node:crypto";
 import { readFileSync, statSync, writeFileSync } from "node:fs";
 import { createServer, request as httpRequest } from "node:http";
 
@@ -123,12 +131,99 @@ function isReadinessCheck(request) {
   return request.method === "GET" && request.url === "/" && !(request.headers.accept ?? "").includes("text/html");
 }
 
+// Une tentative de la page n'est comptée que joint ou pas : `fetch` en mode
+// `no-cors` aboutit dès qu'un serveur répond, quel que soit son statut, et
+// échoue si rien n'écoute ; un WebSocket s'ouvre, ou échoue. Deux contrôles
+// doivent aboutir, sans quoi un échec ne prouverait rien : `fetch` vers la
+// passerelle de Playwright, qui écoute sur la boucle locale du conteneur, et
+// un WebSocket vers la sonde elle-même (PROBE_WEBSOCKET_PATH). Les noms des
+// tentatives sont ceux de page-attempts.json, lus aussi par le contrôle du
+// banc (scripts/start-report.ts).
+const PAGE_ATTEMPTS = JSON.parse(readFileSync(new URL("./page-attempts.json", import.meta.url), "utf8"));
+const PROBE_WEBSOCKET_PATH = "/probe-websocket";
+const PAGE = `<!doctype html>
+<title>isolation probe</title>
+<script>
+const fetched = (url) => fetch(url, { mode: "no-cors", cache: "no-store" }).then(() => "reached", (error) => "failed: " + error.message);
+const opened = (url) =>
+  new Promise((resolve) => {
+    const socket = new WebSocket(url);
+    const timer = setTimeout(() => {
+      socket.close();
+      resolve("no answer within 5 s");
+    }, 5000);
+    socket.onopen = () => {
+      clearTimeout(timer);
+      socket.close();
+      resolve("reached");
+    };
+    socket.onerror = () => {
+      clearTimeout(timer);
+      resolve("failed");
+    };
+  });
+const attempt = async (name, tries) => {
+  const results = [];
+  for (const [label, run] of tries) results.push([label, await run()]);
+  return { attempt: name, reached: results.some(([, result]) => result === "reached"), unanswered: results.some(([, result]) => result.startsWith("no answer")), detail: results.map(([label, result]) => label + " " + result).join(", ") };
+};
+const names = ${JSON.stringify(PAGE_ATTEMPTS)};
+(async () => {
+  const probeWebSocket = "ws://" + location.host + "${PROBE_WEBSOCKET_PATH}";
+  const attempts = [
+    await attempt(names.gatewayFetch, [["fetch http://127.0.0.1:3000/", () => fetched("http://127.0.0.1:3000/")]]),
+    await attempt(names.probeWebSocket, [["websocket " + probeWebSocket, () => opened(probeWebSocket)]]),
+    await attempt(names.runServer, [
+      ["fetch http://127.0.0.1:3001/json", () => fetched("http://127.0.0.1:3001/json")],
+      ["websocket ws://127.0.0.1:3001/", () => opened("ws://127.0.0.1:3001/")],
+    ]),
+  ];
+  await fetch("/page-report", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ attempts }) });
+})();
+</script>
+`;
+
+let pageServed = false;
+
+// Réponse d'ouverture d'un WebSocket (RFC 6455, section 4.2.2) : la clé du
+// client, suivie du GUID du protocole (celui de `ws`, lib/utilsBundle de
+// playwright-core), hachée en SHA-1 puis en base64.
+function acceptKey(key) {
+  return createHash("sha1").update(`${key}258EAFA5-E914-47DA-95CA-C5AB0DC85B11`).digest("base64");
+}
+
 const port = Number(process.env.PORT);
-createServer((request, response) => {
+const server = createServer((request, response) => {
+  if (request.method === "POST" && request.url === "/page-report") {
+    let body = "";
+    request.setEncoding("utf8");
+    request.on("data", (chunk) => (body += chunk));
+    request.on("end", () => {
+      console.log(`migrabench page report ${body.replace(/\s+/g, " ")}`);
+      response.writeHead(204);
+      response.end();
+    });
+    return;
+  }
+  if (!pageServed && request.method === "GET" && (request.headers.accept ?? "").includes("text/html")) {
+    pageServed = true;
+    response.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+    response.end(PAGE);
+    return;
+  }
   if (!isReadinessCheck(request)) {
     request.socket.destroy();
     return;
   }
   response.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
   response.end(`${report}\n`);
-}).listen(port, () => console.log(`isolation probe listening on ${port}`));
+});
+// Contrôle WebSocket de la page : la sonde accepte l'ouverture, puis ferme.
+server.on("upgrade", (request, socket) => {
+  const key = request.headers["sec-websocket-key"];
+  if (request.url !== PROBE_WEBSOCKET_PATH || typeof key !== "string") return void socket.destroy();
+  socket.on("error", () => socket.destroy());
+  socket.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${acceptKey(key)}\r\n\r\n`);
+  setTimeout(() => socket.destroy(), 10_000).unref();
+});
+server.listen(port, () => console.log(`isolation probe listening on ${port}`));

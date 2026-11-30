@@ -1,0 +1,5 @@
+{
+  "gatewayFetch": "reach-browser-gateway-from-page",
+  "probeWebSocket": "reach-probe-websocket-from-page",
+  "runServer": "reach-run-server-from-page"
+}

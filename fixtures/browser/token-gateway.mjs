@@ -50,14 +50,14 @@ export function respond(socket, status, body) {
 }
 
 /**
- * Relaie une connexion acceptée vers `port` de la boucle locale, avec l'en-tête
+ * Relaie une connexion acceptée vers la socket Unix `path`, avec l'en-tête
  * réécrit `head` et ce qui a déjà été reçu après l'en-tête d'origine. Seule la
  * première requête de la connexion est contrôlée : la suite (keep-alive, ou
  * les trames du WebSocket) est relayée telle quelle, à qui a déjà donné le
  * jeton.
  */
-export function relayTo(socket, port, head, body) {
-  const upstream = createConnection({ host: "127.0.0.1", port });
+export function relayTo(socket, path, head, body) {
+  const upstream = createConnection({ path });
   const teardown = () => {
     socket.destroy();
     upstream.destroy();

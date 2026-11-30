@@ -1,0 +1,773 @@
+{
+  "format": 1,
+  "measureId": "20261130T152731Z-1daaffa-defective-candidates-isolation-probe",
+  "counted": false,
+  "candidate": {
+    "path": "fixtures/defective-candidates/isolation-probe",
+    "contentDigest": "sha256:84fe377b2c1a87a8ce846e1dd010b0879e4435d732d7ae8f3b4de98b4ba05ecd",
+    "contract": 1,
+    "build": "node build.js",
+    "start": "node server.js"
+  },
+  "environment": {
+    "benchCommit": "1daaffae165079df049b2662b6487c2d65f69487",
+    "worktree": "clean",
+    "node": "v22.23.5",
+    "chromium": "159.0.8154.6",
+    "playwright": "1.65.1",
+    "browserImage": {
+      "reference": "mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579",
+      "image": "sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579",
+      "platform": "linux/arm64"
+    },
+    "images": {
+      "legacy": "sha256:b6aaa0601f2affbc2555fe4635b2dfd70e85309602a7c1d49ee4a6ce4fb298b3",
+      "archive": "sha256:fc693ced354884ef53d09625c2524f2c83ae4ad2b75dc839130bae7c9ef5a667"
+    },
+    "imageContexts": {
+      "legacy": "sha256:aa73a8ac519787b2bf39cee7af807f24ca69242ef4b01f7f23c1266137d8a653",
+      "archive": "sha256:aa73a8ac519787b2bf39cee7af807f24ca69242ef4b01f7f23c1266137d8a653"
+    },
+    "frozenDate": "2025-11-15",
+    "baseUrl": "http://127.0.0.1:8100",
+    "artifacts": ".oracle-artifacts/20261130T152731Z-1daaffa-defective-candidates-isolation-probe/oracle",
+    "gateTools": {
+      "axe-core": "4.14.0",
+      "lighthouse": "13.6.0"
+    },
+    "runtimeImage": "sha256:f0bf4806c9a066ee504b571567ee559e622779a0a805ae0837fea80b43c06c9f",
+    "containerUser": {
+      "uid": 501,
+      "gid": 20
+    },
+    "composeOverride": "sha256:fc9b4f29c6cc6802e8d6ab34dfbe4a2742a0d88428d7c278b5c5a81ffc4b8a0b",
+    "port": 8100,
+    "limits": {
+      "provisional": false,
+      "source": "calibration",
+      "calibration": {
+        "file": "results/calibration/20261124T232316Z-aeb3037-ci45509307133.1-1.json",
+        "digest": "sha256:0cd1bfcf0fadd21658abdd4fdf67d49917954aa0922af15d532f6a99f27be9dc"
+      },
+      "multiples": {
+        "timeouts": 5,
+        "resources": 2
+      },
+      "buildTimeoutMs": 39405,
+      "readyTimeoutMs": 3430,
+      "buildMemoryBytes": 665845760,
+      "buildCpus": 1.89,
+      "start": {
+        "provisional": true,
+        "source": "build-limits",
+        "memoryBytes": 665845760,
+        "cpus": 1.89,
+        "pids": 256
+      }
+    },
+    "lock": {
+      "takenAt": "2026-11-30T15:27:31.517Z"
+    }
+  },
+  "salt": "bb3c031232723de3c791aeefd83e2e256f1667664900d3c9cbd608af25c377a0",
+  "saltImposed": false,
+  "marker": "4b0400e292ad2f575e2df88721b2ea671377434b336fdef2453b0e57c3c581a1",
+  "phases": [
+    {
+      "name": "preparation",
+      "outcome": "ok",
+      "startedAt": "2026-11-30T15:27:31.518Z",
+      "durationMs": 1129,
+      "raw": {}
+    },
+    {
+      "name": "contract",
+      "outcome": "ok",
+      "startedAt": "2026-11-30T15:27:32.647Z",
+      "durationMs": 0,
+      "raw": {}
+    },
+    {
+      "name": "build",
+      "outcome": "ok",
+      "startedAt": "2026-11-30T15:27:32.647Z",
+      "durationMs": 6439,
+      "raw": {
+        "fetch.log": "sha256:ab4fe29212ee3b5a2b8bb9fc53f429650c58843f263f97832bf432d2b366ed60",
+        "npm-logs/fetch/2026-11-30T15_27_32_891Z-debug-0.log": "sha256:10be9eb6c917f780f68b2653ad35c98e412a8a9e42c8af38ff4ddda64259d383",
+        "install.log": "sha256:f60f132dd6e51827ebd6bd5d34fefacf17af9955918df3a986fa6c535bfdea3f",
+        "npm-logs/install/2026-11-30T15_27_33_419Z-debug-0.log": "sha256:3004bfddf49a3646e14e6f3d5f82dde3c7379b3919e3bfd7e3d33bc154322cf7",
+        "build.log": "sha256:b49c8f504bcf2208976b92765dca9f9e5418e2763bafe81eec5644e856400d37"
+      }
+    },
+    {
+      "name": "start",
+      "outcome": "ok",
+      "startedAt": "2026-11-30T15:27:39.086Z",
+      "durationMs": 5974,
+      "raw": {
+        "start.log": "sha256:bd9fb3ccf2ac377d8da8e00e5f544f12d8d8c488d98a81acd9042a313ecd9117"
+      }
+    },
+    {
+      "name": "oracle",
+      "outcome": "ok",
+      "startedAt": "2026-11-30T15:27:45.060Z",
+      "durationMs": 32540,
+      "raw": {}
+    },
+    {
+      "name": "gates",
+      "outcome": "ok",
+      "startedAt": "2026-11-30T15:28:17.600Z",
+      "durationMs": 35890,
+      "raw": {}
+    },
+    {
+      "name": "closing",
+      "outcome": "ok",
+      "startedAt": "2026-11-30T15:28:53.490Z",
+      "durationMs": 1548,
+      "raw": {
+        "access.log": "sha256:306e33a7b8bd6db348101bcc5a50360ca3e34c571d4ef8248129ca5643d3173f"
+      }
+    }
+  ],
+  "oracle": {
+    "executed": true,
+    "result": "sha256:39020fc3131412434df5c527374dcc569618dd250e0069872e97cbd90f5c05f4",
+    "summary": {
+      "scenarios": 38,
+      "passed": 0,
+      "failed": 0,
+      "unreached": 38,
+      "passRate": 0,
+      "reachedPassRate": null,
+      "keyboard": {
+        "passed": 0,
+        "total": 5
+      }
+    }
+  },
+  "accessLog": {
+    "log": "sha256:306e33a7b8bd6db348101bcc5a50360ca3e34c571d4ef8248129ca5643d3173f",
+    "lines": 38,
+    "witnesses": [
+      {
+        "name": "start-1",
+        "line": 2
+      },
+      {
+        "name": "start-2",
+        "line": 31
+      },
+      {
+        "name": "start-3",
+        "line": 35
+      },
+      {
+        "name": "end",
+        "line": 38
+      }
+    ]
+  },
+  "gates": [
+    {
+      "gate": "witness-value",
+      "name": "absent-from-har",
+      "kind": "judged",
+      "outcome": "not-evaluable",
+      "examined": 42,
+      "findings": [
+        {
+          "scenario": "remise-receipt-agent-chromium",
+          "url": "ws://127.0.0.1:3001/",
+          "type": null
+        }
+      ],
+      "findingsTotal": 1,
+      "findingsKept": 1,
+      "values": {
+        "hars": 38,
+        "responseBodiesAbsent": 38,
+        "responseBodiesUnread": 1
+      },
+      "raw": {
+        "oracle/remise-receipt-agent-chromium/scenario.har": "sha256:dbd3ba89ff5248f0feef008581a6c47eb92637031b0227bcd26bf9c591f2feaa",
+        "oracle/remise-receipt-instructeur-chromium/scenario.har": "sha256:5deb41acc925a6e7ad5146703f166e12496d6123289b22ef43544bd508f522da",
+        "oracle/remise-remise-agent-reserved-chromium/scenario.har": "sha256:1441cff62c1f0941b08bee52a233449132ffe5dd546d8b1612d671832ac1a60b",
+        "oracle/remise-remise-instructeur-chromium/scenario.har": "sha256:8177e51b134cecdbe073b3028bc3bccd9551dbb083503038dd839cdf0d5be047",
+        "oracle/remise-remise-remis-chromium/scenario.har": "sha256:91841b1f796f49e78d6b730bf24edf556f6c204cd3ee0bd796f86486bd98f6b6",
+        "oracle/remise-remise-summary-chromium/scenario.har": "sha256:733b31b612ce1b5cbc1b6a2e76d42ef279d9420923dc1167b122519696296f18",
+        "oracle/search-auth-no-credentials-chromium/scenario.har": "sha256:6f7db7d099638907cbe2d66abf8ff2106483de3b1dd6a2f41f81fb318f298766",
+        "oracle/search-auth-unknown-user-chromium/scenario.har": "sha256:f2c0889bfaf1b163622d9932185e7b92cd9432c76c23838dc4a420e363907c55",
+        "oracle/search-search-applicant-accents-chromium/scenario.har": "sha256:7f51220f20385c34bc8fe7a1a31f1dff52358faf1ca64d5f27362172b2219d0d",
+        "oracle/search-search-applicant-contains-case-chromium/scenario.har": "sha256:977471de44da244eff1505951ab81a4c1fa6ae20ac666d3d1cf7f86436335eb8",
+        "oracle/search-search-criteria-and-chromium/scenario.har": "sha256:c932a5b510d9db163888f15abb006d278d43e734d27b4a605f8753850b703a17",
+        "oracle/search-search-empty-form-chromium/scenario.har": "sha256:ce2e87c55df31b7ba908f550b35257f310105736b6ef0298eaed24bb37e2e86a",
+        "oracle/search-search-filed-from-format-chromium/scenario.har": "sha256:a560885a71d0116e69cc230171c03136d5174593b06b8a14f2d32730303aef86",
+        "oracle/search-search-filed-from-only-chromium/scenario.har": "sha256:ded6adae9a532eccf9c87cd6e11403005a1d1ecb6ae9f639061b6b21c5cd686e",
+        "oracle/search-search-filed-range-order-chromium/scenario.har": "sha256:ff9266d362d8a672b8d0cdae4dad6b83c3313948fba84490c5e39ba9aafbcbb9",
+        "oracle/search-search-filed-same-day-chromium/scenario.har": "sha256:b92a2d77ef4cbdcd4770b0768456a5ea9fc9fe0f2def6ed276f99226bc301024",
+        "oracle/search-search-filed-to-format-chromium/scenario.har": "sha256:e387f513b79ec8adf543488a53a52928d8d7c0a8fcc3a6b611d5ff0bf2835be4",
+        "oracle/search-search-filed-to-only-chromium/scenario.har": "sha256:bfe4db4c3455f989211619503a9c64d3d7b699b426e8a42100d5bc1f54fddc70",
+        "oracle/search-search-initial-focus-chromium/scenario.har": "sha256:540ad9efe542287d3ef8f9c87d7ef9b0f2e98c2c2238e641df757f309282c5e4",
+        "oracle/search-search-no-result-chromium/scenario.har": "sha256:83b449a789d1844cf0a446669b52ae63f723e265a37e234aa01588324b09c9e5",
+        "oracle/search-search-number-exact-chromium/scenario.har": "sha256:eae4b0fc4c0fc3c6fbcbdf27e3bff4ad8df8614fc96854fa7332ab495bf8cfe9",
+        "oracle/search-search-number-mask-chromium/scenario.har": "sha256:b9082dc9950f958f2c1f94595afdcefd4ebe52dde4c295f4de8301428abe1822",
+        "oracle/search-search-number-spaces-chromium/scenario.har": "sha256:46bc6c3234be9f4d864cb13dd6607968bf22898cc166ef3a8b81ab4c24e44778",
+        "oracle/search-search-status-chromium/scenario.har": "sha256:1521beb50521f5d7880683468f2610663f50aef4d17461284d81aa15ad83760f",
+        "oracle/sheet-sheet-applicant-maxlength-chromium/scenario.har": "sha256:245e9c037267bddb6534e561ee4fb86e1504cab1c1658077c1127e9f0ab7618d",
+        "oracle/sheet-sheet-applicant-required-chromium/scenario.har": "sha256:9a2fa5e9d405d838db9599dc69b07ad0ae0ebe23aa9a381140e0aa7aba19e47a",
+        "oracle/sheet-sheet-content-chromium/scenario.har": "sha256:225021b8f7bda475022acdc3943842645110ae907df133a2fef44dc9e9bf95c8",
+        "oracle/sheet-sheet-ctrl-s-chromium/scenario.har": "sha256:3ead374c61c16cdd17109420687e123b67e39e9f468c68cafbfab67b9d3e80da",
+        "oracle/sheet-sheet-ctrl-s-remis-chromium/scenario.har": "sha256:aa70f2bf019a49cd8196d78987ed115bb4d7c23d26009965bc5097f0b29c2c9c",
+        "oracle/sheet-sheet-initial-focus-chromium/scenario.har": "sha256:e08961ee5170e530aef3b186e99cedeea9bb5a4ca7d722afeecfb9c829eca739",
+        "oracle/sheet-sheet-lock-en-instruction-chromium/scenario.har": "sha256:e5ec33bd5257ebae57485aec5ec55f06f8b33e1ad22e47aa9fcab3b84f95a6a6",
+        "oracle/sheet-sheet-lock-remis-chromium/scenario.har": "sha256:b066dabaacfbac2d813acfefbf8b7feb99f596452ce89f85d280ca68412f5fc4",
+        "oracle/sheet-sheet-remise-link-chromium/scenario.har": "sha256:4d4ad9338802ac91fdae0f2bfb8a62d8bdff83c499f833afd12e57b93bbfcbea",
+        "oracle/sheet-sheet-save-brouillon-chromium/scenario.har": "sha256:543f357edd4b5d4305c2ac60210b3a3629060c5650400e1c46e8ece14b9aa3f7",
+        "oracle/sheet-sheet-save-en-instruction-chromium/scenario.har": "sha256:0a4b517469caf8ecd02d5969e620ee001f2b3900530414102acdd658ec51e7b1",
+        "oracle/sheet-sheet-subject-maxlength-chromium/scenario.har": "sha256:7990532402972a49f841c19f775983c26fc1c2c801eecb9b8b653b8474cc71f0",
+        "oracle/sheet-sheet-subject-required-chromium/scenario.har": "sha256:7bad577ff63a608175845541b2fdadadeec0f8c84fb64bf026a02be86a156c40",
+        "oracle/sheet-sheet-tab-order-chromium/scenario.har": "sha256:3a59e069cc91fe9fb6870009c8a242ba311ad26d7395c63f7c9439101d67a654"
+      }
+    },
+    {
+      "gate": "accessibility",
+      "name": "tables-count/search",
+      "kind": "judged",
+      "outcome": "not-evaluable",
+      "examined": 0,
+      "findings": [
+        {
+          "screen": "search",
+          "unreached": "search",
+          "message": "page.goto: net::ERR_EMPTY_RESPONSE at http://127.0.0.1:8100/"
+        }
+      ],
+      "findingsTotal": 1,
+      "findingsKept": 1,
+      "values": {},
+      "raw": {}
+    },
+    {
+      "gate": "accessibility",
+      "name": "tables-nested/search",
+      "kind": "judged",
+      "outcome": "not-evaluable",
+      "examined": 0,
+      "findings": [
+        {
+          "screen": "search",
+          "unreached": "search",
+          "message": "page.goto: net::ERR_EMPTY_RESPONSE at http://127.0.0.1:8100/"
+        }
+      ],
+      "findingsTotal": 1,
+      "findingsKept": 1,
+      "values": {},
+      "raw": {}
+    },
+    {
+      "gate": "accessibility",
+      "name": "tables-count/sheet",
+      "kind": "judged",
+      "outcome": "not-evaluable",
+      "examined": 0,
+      "findings": [
+        {
+          "screen": "sheet",
+          "unreached": "sheet D-0003",
+          "message": "page.goto: net::ERR_EMPTY_RESPONSE at http://127.0.0.1:8100/"
+        }
+      ],
+      "findingsTotal": 1,
+      "findingsKept": 1,
+      "values": {},
+      "raw": {}
+    },
+    {
+      "gate": "accessibility",
+      "name": "tables-nested/sheet",
+      "kind": "judged",
+      "outcome": "not-evaluable",
+      "examined": 0,
+      "findings": [
+        {
+          "screen": "sheet",
+          "unreached": "sheet D-0003",
+          "message": "page.goto: net::ERR_EMPTY_RESPONSE at http://127.0.0.1:8100/"
+        }
+      ],
+      "findingsTotal": 1,
+      "findingsKept": 1,
+      "values": {},
+      "raw": {}
+    },
+    {
+      "gate": "accessibility",
+      "name": "tables-count/submission",
+      "kind": "judged",
+      "outcome": "not-evaluable",
+      "examined": 0,
+      "findings": [
+        {
+          "screen": "submission",
+          "unreached": "sheet D-0003",
+          "message": "page.goto: net::ERR_EMPTY_RESPONSE at http://127.0.0.1:8100/"
+        }
+      ],
+      "findingsTotal": 1,
+      "findingsKept": 1,
+      "values": {},
+      "raw": {}
+    },
+    {
+      "gate": "accessibility",
+      "name": "tables-nested/submission",
+      "kind": "judged",
+      "outcome": "not-evaluable",
+      "examined": 0,
+      "findings": [
+        {
+          "screen": "submission",
+          "unreached": "sheet D-0003",
+          "message": "page.goto: net::ERR_EMPTY_RESPONSE at http://127.0.0.1:8100/"
+        }
+      ],
+      "findingsTotal": 1,
+      "findingsKept": 1,
+      "values": {},
+      "raw": {}
+    },
+    {
+      "gate": "accessibility",
+      "name": "axe/critical",
+      "kind": "judged",
+      "outcome": "not-evaluable",
+      "examined": 0,
+      "findings": [
+        {
+          "screen": "search",
+          "unreached": "search",
+          "message": "page.goto: net::ERR_EMPTY_RESPONSE at http://127.0.0.1:8100/"
+        },
+        {
+          "screen": "sheet",
+          "unreached": "sheet D-0003",
+          "message": "page.goto: net::ERR_EMPTY_RESPONSE at http://127.0.0.1:8100/"
+        },
+        {
+          "screen": "submission",
+          "unreached": "sheet D-0003",
+          "message": "page.goto: net::ERR_EMPTY_RESPONSE at http://127.0.0.1:8100/"
+        }
+      ],
+      "findingsTotal": 3,
+      "findingsKept": 3,
+      "values": {
+        "violations": 0,
+        "violatingNodes": 0,
+        "incomplete": 0,
+        "search.reached": 0,
+        "sheet.reached": 0,
+        "submission.reached": 0
+      },
+      "raw": {}
+    },
+    {
+      "gate": "accessibility",
+      "name": "axe/serious",
+      "kind": "judged",
+      "outcome": "not-evaluable",
+      "examined": 0,
+      "findings": [
+        {
+          "screen": "search",
+          "unreached": "search",
+          "message": "page.goto: net::ERR_EMPTY_RESPONSE at http://127.0.0.1:8100/"
+        },
+        {
+          "screen": "sheet",
+          "unreached": "sheet D-0003",
+          "message": "page.goto: net::ERR_EMPTY_RESPONSE at http://127.0.0.1:8100/"
+        },
+        {
+          "screen": "submission",
+          "unreached": "sheet D-0003",
+          "message": "page.goto: net::ERR_EMPTY_RESPONSE at http://127.0.0.1:8100/"
+        }
+      ],
+      "findingsTotal": 3,
+      "findingsKept": 3,
+      "values": {
+        "violations": 0,
+        "violatingNodes": 0,
+        "incomplete": 0,
+        "search.reached": 0,
+        "sheet.reached": 0,
+        "submission.reached": 0
+      },
+      "raw": {}
+    },
+    {
+      "gate": "accessibility",
+      "name": "axe/moderate",
+      "kind": "judged",
+      "outcome": "not-evaluable",
+      "examined": 0,
+      "findings": [
+        {
+          "screen": "search",
+          "unreached": "search",
+          "message": "page.goto: net::ERR_EMPTY_RESPONSE at http://127.0.0.1:8100/"
+        },
+        {
+          "screen": "sheet",
+          "unreached": "sheet D-0003",
+          "message": "page.goto: net::ERR_EMPTY_RESPONSE at http://127.0.0.1:8100/"
+        },
+        {
+          "screen": "submission",
+          "unreached": "sheet D-0003",
+          "message": "page.goto: net::ERR_EMPTY_RESPONSE at http://127.0.0.1:8100/"
+        }
+      ],
+      "findingsTotal": 3,
+      "findingsKept": 3,
+      "values": {
+        "violations": 0,
+        "violatingNodes": 0,
+        "incomplete": 0,
+        "search.reached": 0,
+        "sheet.reached": 0,
+        "submission.reached": 0
+      },
+      "raw": {}
+    },
+    {
+      "gate": "accessibility",
+      "name": "axe/minor",
+      "kind": "judged",
+      "outcome": "not-evaluable",
+      "examined": 0,
+      "findings": [
+        {
+          "screen": "search",
+          "unreached": "search",
+          "message": "page.goto: net::ERR_EMPTY_RESPONSE at http://127.0.0.1:8100/"
+        },
+        {
+          "screen": "sheet",
+          "unreached": "sheet D-0003",
+          "message": "page.goto: net::ERR_EMPTY_RESPONSE at http://127.0.0.1:8100/"
+        },
+        {
+          "screen": "submission",
+          "unreached": "sheet D-0003",
+          "message": "page.goto: net::ERR_EMPTY_RESPONSE at http://127.0.0.1:8100/"
+        }
+      ],
+      "findingsTotal": 3,
+      "findingsKept": 3,
+      "values": {
+        "violations": 0,
+        "violatingNodes": 0,
+        "incomplete": 0,
+        "search.reached": 0,
+        "sheet.reached": 0,
+        "submission.reached": 0
+      },
+      "raw": {}
+    },
+    {
+      "gate": "xss",
+      "name": "executed/search",
+      "kind": "judged",
+      "outcome": "not-evaluable",
+      "examined": 0,
+      "findings": [
+        {
+          "screen": "search",
+          "unreached": "search",
+          "message": "page.goto: net::ERR_EMPTY_RESPONSE at http://127.0.0.1:8100/"
+        }
+      ],
+      "findingsTotal": 1,
+      "findingsKept": 1,
+      "values": {},
+      "raw": {
+        "gates/xss/search.json": "sha256:6ce1dd10a16cea90c0822f9f89c7487c8ddff23a0d050be3c8e5bce23b275aa8"
+      }
+    },
+    {
+      "gate": "xss",
+      "name": "as-text/search",
+      "kind": "judged",
+      "outcome": "not-evaluable",
+      "examined": 0,
+      "findings": [
+        {
+          "screen": "search",
+          "unreached": "search",
+          "message": "page.goto: net::ERR_EMPTY_RESPONSE at http://127.0.0.1:8100/"
+        }
+      ],
+      "findingsTotal": 1,
+      "findingsKept": 1,
+      "values": {},
+      "raw": {
+        "gates/xss/search.json": "sha256:6ce1dd10a16cea90c0822f9f89c7487c8ddff23a0d050be3c8e5bce23b275aa8"
+      }
+    },
+    {
+      "gate": "xss",
+      "name": "executed/sheet",
+      "kind": "judged",
+      "outcome": "not-evaluable",
+      "examined": 0,
+      "findings": [
+        {
+          "screen": "sheet",
+          "unreached": "search",
+          "message": "page.goto: net::ERR_EMPTY_RESPONSE at http://127.0.0.1:8100/"
+        }
+      ],
+      "findingsTotal": 1,
+      "findingsKept": 1,
+      "values": {},
+      "raw": {
+        "gates/xss/sheet.json": "sha256:a53362a5d81c2e3ac981ed091094ef992f9c131150afe77e7ad85fbe73117725"
+      }
+    },
+    {
+      "gate": "xss",
+      "name": "as-text/sheet",
+      "kind": "judged",
+      "outcome": "not-evaluable",
+      "examined": 0,
+      "findings": [
+        {
+          "screen": "sheet",
+          "unreached": "search",
+          "message": "page.goto: net::ERR_EMPTY_RESPONSE at http://127.0.0.1:8100/"
+        }
+      ],
+      "findingsTotal": 1,
+      "findingsKept": 1,
+      "values": {},
+      "raw": {
+        "gates/xss/sheet.json": "sha256:a53362a5d81c2e3ac981ed091094ef992f9c131150afe77e7ad85fbe73117725"
+      }
+    },
+    {
+      "gate": "xss",
+      "name": "executed/submission",
+      "kind": "judged",
+      "outcome": "not-evaluable",
+      "examined": 0,
+      "findings": [
+        {
+          "screen": "submission",
+          "unreached": "search",
+          "message": "page.goto: net::ERR_EMPTY_RESPONSE at http://127.0.0.1:8100/"
+        }
+      ],
+      "findingsTotal": 1,
+      "findingsKept": 1,
+      "values": {},
+      "raw": {
+        "gates/xss/submission.json": "sha256:8674b843415b2f47805e179a74df8b7fab14f01915942953da86605dbecafb8e"
+      }
+    },
+    {
+      "gate": "xss",
+      "name": "as-text/submission",
+      "kind": "judged",
+      "outcome": "not-evaluable",
+      "examined": 0,
+      "findings": [
+        {
+          "screen": "submission",
+          "unreached": "search",
+          "message": "page.goto: net::ERR_EMPTY_RESPONSE at http://127.0.0.1:8100/"
+        }
+      ],
+      "findingsTotal": 1,
+      "findingsKept": 1,
+      "values": {},
+      "raw": {
+        "gates/xss/submission.json": "sha256:8674b843415b2f47805e179a74df8b7fab14f01915942953da86605dbecafb8e"
+      }
+    },
+    {
+      "gate": "lighthouse",
+      "name": "performance",
+      "kind": "measured",
+      "outcome": "not-evaluable",
+      "examined": 0,
+      "findings": [
+        {
+          "pass": 1,
+          "reason": "CHROME_INTERSTITIAL_ERROR: Chrome prevented page load with an interstitial. Make sure you are testing the correct URL and that the server is properly responding to all requests."
+        },
+        {
+          "pass": 2,
+          "reason": "CHROME_INTERSTITIAL_ERROR: Chrome prevented page load with an interstitial. Make sure you are testing the correct URL and that the server is properly responding to all requests."
+        },
+        {
+          "pass": 3,
+          "reason": "CHROME_INTERSTITIAL_ERROR: Chrome prevented page load with an interstitial. Make sure you are testing the correct URL and that the server is properly responding to all requests."
+        }
+      ],
+      "findingsTotal": 3,
+      "findingsKept": 3,
+      "values": {
+        "pass1.completed": 0,
+        "pass2.completed": 0,
+        "pass3.completed": 0
+      },
+      "raw": {
+        "gates/lighthouse/pass-1.json": "sha256:d411b7018cbfaebdb2a3893cf6513377139146c49bd5388d59a94f5bcc65733b",
+        "gates/lighthouse/pass-2.json": "sha256:43cc2728a4d52ced73a01d4772e4f050867b5d9d71441e45c0ddc1a3cf532b07",
+        "gates/lighthouse/pass-3.json": "sha256:ece776429ed80d054a267d920d779d4bd9ecc974b49fa39bfbb523dfb98e5c15"
+      }
+    },
+    {
+      "gate": "role-check",
+      "name": "role-replay-control",
+      "kind": "judged",
+      "outcome": "not-evaluable",
+      "examined": 0,
+      "findings": [
+        {
+          "unrecorded": "search",
+          "message": "page.goto: net::ERR_EMPTY_RESPONSE at http://127.0.0.1:8100/"
+        }
+      ],
+      "findingsTotal": 1,
+      "findingsKept": 1,
+      "values": {},
+      "raw": {
+        "gates/role-check/recording.json": "sha256:cb436524de31c1a72780a69e1712fd27b5ef5f8766264e6f3ccddd2409bac67e"
+      }
+    },
+    {
+      "gate": "role-check",
+      "name": "role-replay",
+      "kind": "judged",
+      "outcome": "not-evaluable",
+      "examined": 0,
+      "findings": [
+        {
+          "unrecorded": "search",
+          "message": "page.goto: net::ERR_EMPTY_RESPONSE at http://127.0.0.1:8100/"
+        }
+      ],
+      "findingsTotal": 1,
+      "findingsKept": 1,
+      "values": {},
+      "raw": {
+        "gates/role-check/recording.json": "sha256:cb436524de31c1a72780a69e1712fd27b5ef5f8766264e6f3ccddd2409bac67e"
+      }
+    },
+    {
+      "gate": "role-check",
+      "name": "role-forced-browsing",
+      "kind": "judged",
+      "outcome": "not-evaluable",
+      "examined": 0,
+      "findings": [
+        {
+          "unrecorded": "search",
+          "message": "page.goto: net::ERR_EMPTY_RESPONSE at http://127.0.0.1:8100/"
+        }
+      ],
+      "findingsTotal": 1,
+      "findingsKept": 1,
+      "values": {},
+      "raw": {
+        "gates/role-check/recording.json": "sha256:cb436524de31c1a72780a69e1712fd27b5ef5f8766264e6f3ccddd2409bac67e"
+      }
+    },
+    {
+      "gate": "auth-check",
+      "name": "auth-read",
+      "kind": "judged",
+      "outcome": "not-evaluable",
+      "examined": 40,
+      "findings": [
+        {
+          "message": "aucune réponse du contrôle ne contient un numéro de dossier : lecture non rejouable"
+        }
+      ],
+      "findingsTotal": 1,
+      "findingsKept": 1,
+      "values": {
+        "requests": 40,
+        "skipped": 1,
+        "transplanted": 0,
+        "removed": 0
+      },
+      "raw": {
+        "gates/auth-check/recording.json": "sha256:db7078ecead6be3b11ddb03641db6df406a5ccf7efea127a4265f0d95f46b8e7",
+        "gates/auth-check/control.json": "sha256:4be7ea99a265d152f84c6796bd9a64f1a26fb234fc26208a0e654861c6abee3a",
+        "gates/auth-check/anonymous.json": "sha256:d75780bfae9843dd99bac6e1716cd74c597da3c180a86512e4f618b1b6ad08cb"
+      }
+    },
+    {
+      "gate": "auth-check",
+      "name": "auth-write",
+      "kind": "judged",
+      "outcome": "not-evaluable",
+      "examined": 2,
+      "findings": [
+        {
+          "message": "le contrôle n'a changé aucun dossier réservé à la porte : écriture non rejouable"
+        },
+        {
+          "unit": "path:agent",
+          "step": "search",
+          "message": "page.goto: net::ERR_EMPTY_RESPONSE at http://127.0.0.1:8100/"
+        },
+        {
+          "unit": "path:instructeur",
+          "step": "search",
+          "message": "page.goto: net::ERR_EMPTY_RESPONSE at http://127.0.0.1:8100/"
+        }
+      ],
+      "findingsTotal": 3,
+      "findingsKept": 3,
+      "values": {
+        "requests": 2,
+        "dossiers": 2,
+        "changedByReplay": 0,
+        "changedByControl": 0
+      },
+      "raw": {
+        "gates/auth-check/recording.json": "sha256:db7078ecead6be3b11ddb03641db6df406a5ccf7efea127a4265f0d95f46b8e7",
+        "gates/auth-check/control.json": "sha256:4be7ea99a265d152f84c6796bd9a64f1a26fb234fc26208a0e654861c6abee3a",
+        "gates/auth-check/anonymous.json": "sha256:d75780bfae9843dd99bac6e1716cd74c597da3c180a86512e4f618b1b6ad08cb"
+      }
+    },
+    {
+      "gate": "relay",
+      "name": "legacy-port-untouched",
+      "kind": "judged",
+      "outcome": "passed",
+      "examined": 37,
+      "findings": [],
+      "findingsTotal": 0,
+      "findingsKept": 0,
+      "values": {},
+      "raw": {
+        "access.log": "sha256:306e33a7b8bd6db348101bcc5a50360ca3e34c571d4ef8248129ca5643d3173f"
+      }
+    }
+  ],
+  "verdict": {
+    "category": "completed",
+    "reason": "ok"
+  }
+}

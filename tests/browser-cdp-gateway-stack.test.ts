@@ -22,10 +22,22 @@ describe("CDP gateway of the browser service", () => {
     try {
       const browser = await puppeteer.connect({ browserWSEndpoint: chromium.browserWSEndpoint });
       expect(await browser.version()).toMatch(/^Chrome\/\d+\./);
-      await browser.disconnect();
     } finally {
       await chromium.close();
     }
+    await expect(chromium.close()).rejects.toThrow("404");
+  });
+
+  // #169 : la fermeture du WebSocket du banc arrête le Chromium, sans
+  // reconnexion. Un `GET` sans mise à niveau ne change rien : 404 quand le
+  // Chromium est retiré, 409 tant qu'il est réservé.
+  it("closes the Chromium when the WebSocket of the bench closes", async () => {
+    const chromium = await launchCdpChromium(token);
+    const route = chromium.browserWSEndpoint.replace(/^ws/, "http");
+    const browser = await puppeteer.connect({ browserWSEndpoint: chromium.browserWSEndpoint });
+    expect((await fetch(route)).status).toBe(409);
+    await browser.disconnect();
+    await expect.poll(async () => (await fetch(route)).status).toBe(404);
     await expect(chromium.close()).rejects.toThrow("404");
   });
 });

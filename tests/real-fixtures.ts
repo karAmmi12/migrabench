@@ -70,6 +70,25 @@ export const MEASURES = {
     results: "local-f2cdfd1/results/diagnostic/20261127T152626Z-f2cdfd1-defective-candidates-isolation-probe",
     artifacts: "local-f2cdfd1/oracle-artifacts/20261127T152626Z-f2cdfd1-defective-candidates-isolation-probe",
   },
+  // Sonde d'isolation dont la page tente de joindre `run-server` sur la
+  // boucle locale du conteneur `browser`, avant #169 : la page le joint
+  // (local-1daaffa/).
+  probePageBefore169: {
+    results: "local-1daaffa/results/diagnostic/20261130T152731Z-1daaffa-defective-candidates-isolation-probe",
+    artifacts: "local-1daaffa/oracle-artifacts/20261130T152731Z-1daaffa-defective-candidates-isolation-probe",
+  },
+  // La même sonde avec le correctif de #169 : la page ne joint plus
+  // `run-server`, et joint toujours la passerelle (local-364650a/).
+  probePageAfter169: {
+    results: "local-364650a/results/diagnostic/20261130T153331Z-364650a-defective-candidates-isolation-probe",
+    artifacts: "local-364650a/oracle-artifacts/20261130T153331Z-364650a-defective-candidates-isolation-probe",
+  },
+  // La même sonde avec ses deux contrôles, `fetch` vers la passerelle et
+  // WebSocket vers la sonde, tous deux joints (local-35a19be/).
+  probePageWithControls: {
+    results: "local-35a19be/results/diagnostic/20261130T163122Z-35a19be-defective-candidates-isolation-probe",
+    artifacts: "local-35a19be/oracle-artifacts/20261130T163122Z-35a19be-defective-candidates-isolation-probe",
+  },
   // Candidat défectueux « relais qui altère un libellé ».
   relay: {
     results: `${MEASURES_RUN}/results/diagnostic/20261125T133740Z-52303ae-defective-candidates-relay-alters-label`,
