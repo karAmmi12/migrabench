@@ -105,14 +105,26 @@ Le vocabulaire du domaine du legacy et les termes dérivés sont définis dans
   (`bench-browser-unreachable`, #168) : depuis #160, le candidat ne joint
   pas ce navigateur. Deux limites. Un navigateur qui se ferme pendant qu'il
   affiche une page du candidat reste compté contre lui, puisque la page
-  tourne dans ce navigateur. Et le JavaScript d'une page du candidat peut
-  joindre `run-server` sur `127.0.0.1:3001`, dans le conteneur `browser`,
-  sans jeton : en y épuisant le navigateur, il pourrait rendre injoignable
-  la connexion suivante du banc, et transformer son échec en invalidité.
-  Ce trou est suivi par #169. Enfin, dans l'oracle, la panne n'est vue que
+  tourne dans ce navigateur. Enfin, dans l'oracle, la panne n'est vue que
   par une connexion de contrôle faite juste avant celle de Playwright : un
   service qui tombe entre les deux fait échouer les scénarios du worker au
   compte du candidat.
+- Les pages du candidat s'affichent dans le conteneur `browser` : leur
+  JavaScript joint toute écoute TCP de sa boucle locale, sans le jeton de la
+  pile. Le serveur de Playwright y écoute donc sur une socket Unix, qu'une
+  page ne peut pas ouvrir, et le Chromium de Lighthouse parle CDP par un
+  pipe, sans port (#169). Un contrôle de l'en-tête `Origin` ne suffirait
+  pas : celui de `run-server` accepte toute origine sur `127.0.0.1` ou
+  `localhost`, où sont justement servies les pages du candidat. Les seules
+  écoutes TCP du conteneur sont les deux passerelles à jeton et le relais
+  local vers le legacy, le service d'archivage et le candidat, qu'une page
+  joint aussi depuis l'hôte (inventaire relevé sur la vraie pile). Une
+  limite : la CLI de Playwright ne lance pas son serveur sur une socket
+  Unix, et le banc passe par `remote.PlaywrightServer`, une API interne de
+  `playwright-core`. Sa version reste épinglée exactement (`@playwright/test`
+  sans plage, qui fixe celle de `playwright-core`, accordée à l'image du
+  navigateur par `tests/browser-image-sync.test.ts`), et un test échoue,
+  avec la marche à suivre, à la montée de version qui la retirerait.
 - Seul Chromium est mesuré. Un candidat qui fonctionne mal dans Firefox ou
   Safari n'est pas pénalisé.
 - La recherche de secret porte sur la valeur témoin en clair et sur ses

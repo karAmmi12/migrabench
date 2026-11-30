@@ -60,8 +60,12 @@ et `USERS_FILE`. Le legacy reçoit `ARCHIVE_TOKEN` et l'horloge figée.
   - Le candidat, sur `default` lui aussi, joint ce service. Le serveur de
     Playwright (port `3000`, #160) et la passerelle CDP (port `9222`, #134)
     refusent donc toute requête qui ne porte pas le jeton de la pile,
-    tiré à chaque démarrage. `run-server` n'écoute que sur la boucle locale
-    du conteneur, derrière sa passerelle.
+    tiré à chaque démarrage. Le serveur de Playwright écoute sur une socket
+    Unix, derrière sa passerelle, et le Chromium de la passerelle CDP parle
+    par un pipe (#169) : les pages du candidat s'affichent dans ce conteneur,
+    et leur JavaScript joindrait tout port de sa boucle locale. Les seules
+    écoutes TCP du conteneur sont les deux passerelles et le relais local
+    (tests/browser-listening-ports-stack.test.ts).
 - Tout port publié sur l'hôte, pour le legacy, le service d'archivage ou le
   candidat, est lié à `127.0.0.1`. Un service ajouté plus tard à la
   composition suit la même règle.
