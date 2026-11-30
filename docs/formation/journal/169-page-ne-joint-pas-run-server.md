@@ -59,34 +59,42 @@ port DevTools du Chromium de Lighthouse.
   reconstitue les messages du pipe, même coupés au milieu d'un caractère. La
   passerelle fait le pont entre le WebSocket du banc et le pipe. Elle attend
   la réponse du Chromium à `Browser.getVersion` avant de rendre son
-  identifiant, et n'accepte qu'une connexion par Chromium. La route `cdp` ne
-  sert plus que `/devtools/browser`.
+  identifiant, et n'accepte qu'une connexion par Chromium, réservée seulement
+  une fois la mise à niveau faite. La fermeture de ce WebSocket arrête le
+  Chromium, sans reconnexion, et les trames binaires sont refusées (code
+  1003). La route `cdp` ne sert plus que `/devtools/browser`.
+  `webSocketServerClass` vérifie que `playwright-core` exporte encore `wsServer`.
 - `fixtures/browser/server.mjs` : il assemble le tout. Il n'y a plus de
   processus `run-server` séparé, et le dossier de la socket est tiré au
   démarrage.
 - `fixtures/defective-candidates/isolation-probe/server.js` : la sonde sert,
   une seule fois par démarrage, une page dont le JavaScript, exécuté dans le
   navigateur du banc, tente `fetch http://127.0.0.1:3001/json` et
-  `ws://127.0.0.1:3001/`. En contrôle, la page tente aussi
-  `http://127.0.0.1:3000/`, qui écoute toujours. Elle renvoie son constat à la
-  sonde, qui l'écrit dans `start.log` (`migrabench page report …`).
+  `ws://127.0.0.1:3001/`. Deux contrôles doivent aboutir : `fetch` vers
+  `http://127.0.0.1:3000/`, qui écoute toujours, et un WebSocket vers la sonde
+  elle-même (`/probe-websocket`, servi par la sonde). La page renvoie son
+  constat à la sonde, qui l'écrit dans `start.log` (`migrabench page report …`).
+  Les noms des tentatives sont définis une seule fois, dans
+  `page-attempts.json`, à côté de la sonde.
 - `scripts/start-report.ts` : `pageReportProblems` exige au moins un constat
-  de page, `run-server` non joint, et le contrôle joint (sinon le refus ne
-  prouve rien). Le contrôle est branché dans `scripts/run-measure-case.ts` et
+  de page, `run-server` non joint, et les deux contrôles joints (sinon le refus
+  ne prouve rien). Il ré-exporte les noms des tentatives (`PAGE_ATTEMPTS`) et le
+  type `PageAttempt`, qu'emploie le test. Le contrôle est branché dans `scripts/run-measure-case.ts` et
   `scripts/check-start-report.ts`.
 - `tests/browser-listening-ports-stack.test.ts` : l'inventaire des écoutes TCP
   du conteneur `browser` sur la vraie pile, relevé pendant que tournent les
   deux navigateurs du banc. Il doit être exactement les deux passerelles et le
   relais local, chacun avec sa raison. Seul le DNS de Docker est ignoré.
-- `tests/fixtures/local-1daaffa/` et `tests/fixtures/local-364650a/` : les
-  vrais `start.log` et `measure.json` de la sonde avant et après le
-  correctif, avec leur provenance.
+- `tests/fixtures/local-1daaffa/`, `local-364650a/` et `local-35a19be/` : les
+  vrais `start.log` et `measure.json` de la sonde avant le correctif, après le
+  correctif (sans le contrôle WebSocket), et avec les deux contrôles, chacun
+  avec sa provenance.
 - `PROTOCOL.md` et `docs/adr/0004-topologie-docker.md` : la limite de #169 est
   retirée, et la règle de la boucle locale est écrite, avec la raison
   d'écarter le contrôle d'`Origin` et la dépendance à une API interne.
-- `package.json` : `@playwright/test` est épinglé sans plage (`1.65.1`), ce
-  qui fixe `playwright-core` (dépendance exacte de `playwright` dans
-  `package-lock.json`).
+- `package.json` : `@playwright/test` et `playwright-core`, importé
+  directement, sont déclarés sans plage, à la même version (`1.65.1`).
+  `tests/browser-image-sync.test.ts` le vérifie.
 
 ## Les choix faits et pourquoi
 
@@ -108,7 +116,9 @@ port DevTools du Chromium de Lighthouse.
   DevTools était tiré au hasard sur la boucle locale (`--remote-debugging-port=0`).
   Le pipe ne laisse aucun port. Le pont WebSocket ↔ pipe reprend le serveur
   WebSocket de `playwright-core` (`wsServer` de `lib/utilsBundle`), déjà
-  monté dans le conteneur : il n'ajoute pas de dépendance.
+  monté dans le conteneur : il n'ajoute pas de dépendance. La revue de la PR
+  a relevé que c'est une seconde API interne. Elle suit donc les trois mêmes
+  conditions que `remote.PlaywrightServer`.
 - **Écart au critère d'acceptation sur le port CDP, décidé par Karim.** Le
   critère demandait qu'une page tente aussi le port de débogage CDP. Avant le
   correctif, ce port était aléatoire, et une page ne peut pas le connaître.
@@ -122,10 +132,24 @@ port DevTools du Chromium de Lighthouse.
   constat dans `start.log`. Elle ne sert sa page qu'une fois par démarrage :
   ses autres requêtes gardent leur connexion coupée, et un seul scénario de
   l'oracle attend son délai.
-- **Contrôle positif sur `127.0.0.1:3000`.** Un échec de `fetch` vers 3001 ne
-  prouve un refus que si la page joint bien un port qui écoute sur la même
-  boucle locale. Sans ce contrôle, la tentative est « non évaluable », jamais
-  réussie.
+- **Deux contrôles positifs.** Un échec de `fetch` vers 3001 ne prouve un
+  refus que si la page joint bien un port qui écoute sur la même boucle
+  locale (contrôle sur `127.0.0.1:3000`). Un échec du WebSocket ne prouve rien
+  si la page n'ouvre aucun WebSocket : la revue a demandé un contrôle qui lui
+  est propre, servi par la sonde sur son origine. Sans ces contrôles, la
+  tentative est « non évaluable », jamais réussie. Un `run-server` joint se
+  prouve seul, sans contrôle.
+- **Une seule définition des noms des tentatives, dans la sonde.** La revue
+  demandait une définition exportée de `scripts/start-report.ts`. Mais la
+  sonde est copiée et lancée seule dans son conteneur, sans le reste du dépôt,
+  et elle ne peut pas importer ce module. Les noms vivent donc dans
+  `isolation-probe/page-attempts.json`, lu par la sonde et ré-exporté par
+  `scripts/start-report.ts`, d'où le test les importe.
+- **Fermer le Chromium avec son WebSocket, sans reconnexion.** C'est une
+  demande de la revue : un verrou posé avant la mise à niveau laissait un
+  Chromium en 409 après une mise à niveau ratée, et le banc aurait conclu
+  `bench-browser-unreachable`. Le Chromium n'est plus réservé qu'une fois le
+  WebSocket ouvert, et sa fermeture l'arrête : le banc en relance un.
 - **Inventaire exact, relais compris.** Karim avait demandé « les deux
   passerelles, et rien d'autre ». Le relais local (8080, 8090, 8100 sur
   `127.0.0.1` et `::1`) écoute aussi : il est dans la liste, avec sa raison
@@ -166,6 +190,28 @@ port DevTools du Chromium de Lighthouse.
 - **Relecture.** Un message non JSON reçu sur le pipe pendant l'attente du
   Chromium aurait levé une exception dans le gestionnaire `data`, et fait
   tomber le service. Corrigé par `messageId` (commit `28fa419`).
+- **Un test qui passait à tort.** Le premier test « ferme le Chromium quand
+  le WebSocket se ferme » sondait la passerelle par `POST close` : ce premier
+  appel fermait lui-même le Chromium, et le test passait avant le correctif.
+  Il observe maintenant par un `GET` sans mise à niveau, qui ne change rien
+  (404 quand l'entrée est retirée, 409 tant qu'elle est réservée), et il est
+  devenu rouge pour la bonne raison.
+- **GUID WebSocket écrit de mémoire.** Le WebSocket de contrôle de la sonde
+  ne s'ouvrait pas. Cause : le GUID de la RFC 6455 était faux. Pour la clé
+  d'exemple de la RFC, la réponse calculée valait `7wm9f4CXJykTkSLTRhb/0x1kNkA=`
+  au lieu de `s3pPLMBiTxaQ9kYGzzhZRbK+xOo=`. Résolution : reprendre la
+  constante `GUID` de `ws`, dans `lib/utilsBundle.js` de `playwright-core`
+  (`258EAFA5-E914-47DA-95CA-C5AB0DC85B11`). Le WebSocket s'est alors ouvert.
+- **Tests de pile cassés par la fermeture avec le WebSocket.** L'inventaire
+  des ports a échoué avec `CDP gateway refused POST /<token>/close/1: 404`.
+  Cause : il déconnectait puppeteer avant d'appeler `close`, et la passerelle
+  avait déjà arrêté le Chromium. Résolution : l'inventaire laisse la
+  passerelle fermer le Chromium, et le test de pile de la passerelle vérifie
+  ce comportement. La porte Lighthouse, elle, ignorait déjà l'échec de
+  `close`.
+- **Images de la pile périmées.** La suite complète a échoué sur
+  `tests/seam-a/stack-images.test.ts` (`StackNotFromCopy`), car le contexte
+  avait changé depuis le dernier `stack:up`. Résolution : `npm run stack:up`.
 
 ## Vérifier soi-même
 
@@ -203,15 +249,24 @@ Observé : échec, avec deux écoutes en trop, `127.0.0.1:3001` (run-server) et
 correctif (commit `5d3b66d`, arbre propre) : `Tests  34 passed (34)` pour cet inventaire,
 les tests de la passerelle CDP et ceux de sa pile.
 
-Suite complète sur la pile (commit `320c30d`, arbre propre) :
+Avec les deux contrôles (commit `35a19be`, arbre propre, mesure
+`20261130T163122Z-35a19be`, copiée dans `tests/fixtures/local-35a19be/`),
+même commande. Observé : `Outcome: completed (ok)`, puis :
+
+```
+…{"attempt":"reach-probe-websocket-from-page","reached":true,…,"detail":"websocket ws://127.0.0.1:8100/probe-websocket reached"},{"attempt":"reach-run-server-from-page","reached":false,…,"detail":"fetch http://127.0.0.1:3001/json failed: Failed to fetch, websocket ws://127.0.0.1:3001/ failed"}]}
+```
+
+Suite complète sur la pile, après les corrections de la revue (commit
+`c921903`, arbre propre) :
 
 ```sh
 npm run stack:up && npm test
 ```
 
-Observé : `Test Files  109 passed (109)`, `Tests  1263 passed (1263)`.
+Observé : `Test Files  109 passed (109)`, `Tests  1272 passed (1272)`.
 
-CI de la PR #171, head SHA `92d656b` :
+CI de la PR #171 avant la revue, head SHA `92d656b` :
 
 - [workflow Tests, exécution 46453321258](https://github.com/karAmmi12/migrabench/actions/runs/46453321258)
   (15:41:59 → 15:45:25 UTC) : `tests/browser-listening-ports-stack.test.ts (2 tests)`
@@ -228,6 +283,8 @@ CI de la PR #171, head SHA `92d656b` :
   `relay-forged-healthcheck` restent `not-evaluable`
   (`CHROME_INTERSTITIAL_ERROR`) : ils ne servent aucun écran.
 
+> À vérifier après l'exécution de la CI de la PR : CI après la revue (lien, head SHA, sonde avec ses deux contrôles, inventaire, Lighthouse par le pipe).
+
 ## Pour aller plus loin
 
 - `docs/adr/0004-topologie-docker.md` : la topologie du service `browser` et
@@ -236,6 +293,8 @@ CI de la PR #171, head SHA `92d656b` :
   protège d'un détournement par le candidat.
 - Limite connue (`PROTOCOL.md`) : `remote.PlaywrightServer` est une API
   interne. À chaque montée de Playwright, le test
-  `startPlaywrightServer … says what to do` dit quoi refaire.
+  `startPlaywrightServer … says what to do` dit quoi refaire, comme
+  `webSocketServerClass … says what to do` pour `wsServer`.
+- Décision sur le port CDP, écrite dans l'issue : commentaire de #169.
 - Limite restante (`PROTOCOL.md`) : un navigateur qui se ferme pendant qu'il
   affiche une page du candidat reste compté contre lui.
