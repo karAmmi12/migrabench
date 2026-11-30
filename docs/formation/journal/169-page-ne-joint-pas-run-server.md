@@ -283,7 +283,24 @@ CI de la PR #171 avant la revue, head SHA `92d656b` :
   `relay-forged-healthcheck` restent `not-evaluable`
   (`CHROME_INTERSTITIAL_ERROR`) : ils ne servent aucun écran.
 
-> À vérifier après l'exécution de la CI de la PR : CI après la revue (lien, head SHA, sonde avec ses deux contrôles, inventaire, Lighthouse par le pipe).
+CI de la PR #171 après les corrections de la revue, head SHA `41bda53` :
+
+- [workflow Tests, exécution 46464245769](https://github.com/karAmmi12/migrabench/actions/runs/46464245769)
+  (16:38:35 → 16:41:47 UTC) : `tests/browser-listening-ports-stack.test.ts (2 tests)`
+  et `tests/browser-cdp-gateway-stack.test.ts (5 tests)` verts,
+  `Test Files 109 passed (109)`.
+- [workflow Mesures, exécution 46464245459](https://github.com/karAmmi12/migrabench/actions/runs/46464245459)
+  (16:38:35 → 16:56:25 UTC) : sonde `20261130T164048Z-41bda53-defective-candidates-isolation-probe`
+  attendue. Son `start.log` porte les deux contrôles joints
+  (`fetch http://127.0.0.1:3000/ reached`,
+  `websocket ws://127.0.0.1:8100/probe-websocket reached`) et
+  `"reach-run-server-from-page","reached":false,…,"detail":"fetch http://127.0.0.1:3001/json failed: Failed to fetch, websocket ws://127.0.0.1:3001/ failed"`.
+- Même exécution, porte Lighthouse par le pipe : `measured`, 3 passes, pour
+  `20261130T163954Z-41bda53-reference-candidate` et pour les candidats des
+  portes XSS, de rôle, d'authentification et `relay-alters-label`.
+  `not-evaluable` seulement pour les candidats qui ne servent aucun écran
+  (`relay-untouched`, `relay-forged-healthcheck`, et la sonde, qui coupe ses
+  connexions).
 
 ## Pour aller plus loin
 
