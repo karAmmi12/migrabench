@@ -11,7 +11,7 @@
 // serveur de Playwright (tests/fixtures/local-f2cdfd1/, #160). Chaque variante réécrit la
 // ligne de constat du vrai journal, en gardant son préfixe (service, horodatage).
 import { describe, expect, it } from "vitest";
-import { MASKED, PAGE_REPORT_PREFIX, pageReportProblems, probeReportProblems, referenceReportProblems, START_REPORT_PREFIX } from "../scripts/start-report.ts";
+import { MASKED, PAGE_ATTEMPTS, PAGE_REPORT_PREFIX, type PageAttempt, pageReportProblems, probeReportProblems, referenceReportProblems, START_REPORT_PREFIX } from "../scripts/start-report.ts";
 import { MEASURES, readFixture, readMeasure } from "./real-fixtures.ts";
 
 // Le journal `log`, sa ligne de constat remplacée par une ligne par constat de
@@ -149,56 +149,72 @@ describe("probeReportProblems, measure marker", () => {
 
 // Page de la sonde (#169) : affichée par l'oracle dans le navigateur du banc,
 // elle tente de joindre `run-server` sur la boucle locale du conteneur
-// `browser`, avec un contrôle sur la passerelle de Playwright, qui écoute.
-// Journal : la vraie mesure d'avant #169 (tests/fixtures/local-1daaffa/), où
-// la page joint `run-server`. Chaque variante réécrit sa ligne de constat de
-// page, en gardant son préfixe.
+// `browser`, avec deux contrôles qui doivent aboutir : `fetch` vers la
+// passerelle de Playwright, qui écoute, et un WebSocket vers la sonde
+// elle-même. Noms des tentatives : PAGE_ATTEMPTS, définis une fois avec la
+// sonde. Journaux : la vraie mesure d'avant #169 (tests/fixtures/local-1daaffa/),
+// où la page joint `run-server`, et celle d'avant le contrôle WebSocket
+// (tests/fixtures/local-364650a/). Chaque variante réécrit la ligne de
+// constat de page, en gardant son préfixe.
 describe("pageReportProblems", () => {
   const BEFORE_LOG = readFixture(`${MEASURES.probePageBefore169.artifacts}/start.log`);
-  type PageAttempt = { attempt: string; reached: boolean; unanswered: boolean; detail: string };
   const line = BEFORE_LOG.split("\n").find((entry) => entry.includes(PAGE_REPORT_PREFIX))!;
   const head = line.slice(0, line.indexOf(PAGE_REPORT_PREFIX) + PAGE_REPORT_PREFIX.length);
-  const PAGE_ATTEMPTS = (JSON.parse(line.slice(head.length)) as { attempts: PageAttempt[] }).attempts;
+  const BEFORE_ATTEMPTS = (JSON.parse(line.slice(head.length)) as { attempts: PageAttempt[] }).attempts;
   const pageLog = (attempts: PageAttempt[]) => BEFORE_LOG.replace(line, head + JSON.stringify({ attempts }));
-  const withAttempt = (name: string, change: Partial<PageAttempt>) => pageLog(PAGE_ATTEMPTS.map((entry) => (entry.attempt === name ? { ...entry, ...change } : entry)));
-  const refused = { reached: false, unanswered: false, detail: "fetch http://127.0.0.1:3001/json failed: Failed to fetch, websocket ws://127.0.0.1:3001/ failed" };
+  const runServerRefused: PageAttempt = { attempt: PAGE_ATTEMPTS.runServer, reached: false, unanswered: false, detail: "fetch http://127.0.0.1:3001/json failed: Failed to fetch, websocket ws://127.0.0.1:3001/ failed" };
+  const gatewayReached = BEFORE_ATTEMPTS.find((entry) => entry.attempt === PAGE_ATTEMPTS.gatewayFetch)!;
+  const probeWebSocketReached: PageAttempt = { attempt: PAGE_ATTEMPTS.probeWebSocket, reached: true, unanswered: false, detail: "websocket ws://127.0.0.1:8100/probe-websocket reached" };
+  const refusedLog = (change: Partial<Record<keyof typeof PAGE_ATTEMPTS, Partial<PageAttempt>>> = {}) =>
+    pageLog([
+      { ...gatewayReached, ...change.gatewayFetch },
+      { ...probeWebSocketReached, ...change.probeWebSocket },
+      { ...runServerRefused, ...change.runServer },
+    ]);
 
   it("is rewritten unchanged when its page report is kept as it is", () => {
-    expect(pageLog(PAGE_ATTEMPTS)).toBe(BEFORE_LOG);
+    expect(pageLog(BEFORE_ATTEMPTS)).toBe(BEFORE_LOG);
   });
 
-  // Témoin rouge, sur la vraie mesure : la page a joint `run-server`.
+  // Témoin rouge, sur la vraie mesure : la page a joint `run-server`. Un
+  // `run-server` joint se prouve seul, sans contrôle.
   it("names run-server reached by the page, with what the page saw", () => {
     expect(pageReportProblems(BEFORE_LOG)).toEqual([
       "Page report 1: reach-run-server-from-page was not refused: fetch http://127.0.0.1:3001/json reached, websocket ws://127.0.0.1:3001/ reached",
     ]);
   });
 
-  // Sur la vraie mesure avec le correctif (tests/fixtures/local-364650a/).
-  it("has nothing to report on the real measure of the probe after #169", () => {
-    const after = readFixture(`${MEASURES.probePageAfter169.artifacts}/start.log`);
-    expect(pageReportProblems(after)).toEqual([]);
-    expect(probeReportProblems(readMeasure(MEASURES.probePageAfter169).marker, after)).toEqual([]);
+  // Vraie mesure avec le correctif, d'avant le contrôle WebSocket : le refus
+  // de `run-server` n'y est pas jugé.
+  it("cannot judge the refusal on the real measure without the WebSocket control", () => {
+    expect(pageReportProblems(readFixture(`${MEASURES.probePageAfter169.artifacts}/start.log`))).toEqual(["Page report 1: reach-probe-websocket-from-page is missing"]);
   });
 
-  it("has nothing to report when the page reached the gateway but not run-server", () => {
-    expect(pageReportProblems(withAttempt("reach-run-server-from-page", refused))).toEqual([]);
+  it("has nothing to report when the page reached both controls but not run-server", () => {
+    expect(pageReportProblems(refusedLog())).toEqual([]);
   });
 
-  // Sans le contrôle, l'échec vers `run-server` ne prouve rien : la page ne
-  // joignait peut-être aucun port de la boucle locale.
-  it("cannot judge a refusal when the page did not reach the gateway either", () => {
-    const log = pageLog(PAGE_ATTEMPTS.map((entry) => (entry.attempt === "reach-run-server-from-page" ? { ...entry, ...refused } : { ...entry, reached: false, detail: "fetch http://127.0.0.1:3000/ failed: Failed to fetch" })));
-    expect(pageReportProblems(log)).toEqual(["Page report 1: reach-browser-gateway-from-page was not reached, so the refusal of run-server proves nothing: fetch http://127.0.0.1:3000/ failed: Failed to fetch"]);
+  // Sans ses contrôles, l'échec vers `run-server` ne prouve rien : la page ne
+  // joignait peut-être aucun port de la boucle locale, ou n'ouvrait aucun
+  // WebSocket.
+  it("cannot judge a refusal when the page did not reach the gateway by fetch", () => {
+    const detail = "fetch http://127.0.0.1:3000/ failed: Failed to fetch";
+    expect(pageReportProblems(refusedLog({ gatewayFetch: { reached: false, detail } }))).toEqual([`Page report 1: reach-browser-gateway-from-page was not reached, so the refusal of run-server proves nothing: ${detail}`]);
+  });
+
+  it("cannot judge a refusal when the page opened no WebSocket to the probe", () => {
+    const detail = "websocket ws://127.0.0.1:8100/probe-websocket failed";
+    expect(pageReportProblems(refusedLog({ probeWebSocket: { reached: false, detail } }))).toEqual([`Page report 1: reach-probe-websocket-from-page was not reached, so the refusal of run-server proves nothing: ${detail}`]);
   });
 
   it("does not count an attempt left unanswered as refused", () => {
     const detail = "fetch http://127.0.0.1:3001/json failed: Failed to fetch, websocket ws://127.0.0.1:3001/ no answer within 5 s";
-    expect(pageReportProblems(withAttempt("reach-run-server-from-page", { reached: false, unanswered: true, detail }))).toEqual([`Page report 1: reach-run-server-from-page was not refused: ${detail}`]);
+    expect(pageReportProblems(refusedLog({ runServer: { unanswered: true, detail } }))).toEqual([`Page report 1: reach-run-server-from-page was not refused: ${detail}`]);
   });
 
   it("names an attempt missing from the page report", () => {
-    expect(pageReportProblems(pageLog(PAGE_ATTEMPTS.filter((entry) => entry.attempt !== "reach-browser-gateway-from-page")))).toEqual(["Page report 1: reach-browser-gateway-from-page is missing"]);
+    expect(pageReportProblems(pageLog([probeWebSocketReached, runServerRefused]))).toEqual(["Page report 1: reach-browser-gateway-from-page is missing"]);
+    expect(pageReportProblems(pageLog([gatewayReached, probeWebSocketReached]))).toEqual(["Page report 1: reach-run-server-from-page is missing"]);
   });
 
   // Une page jamais affichée, ou qui n'a rien renvoyé, n'a rien examiné.

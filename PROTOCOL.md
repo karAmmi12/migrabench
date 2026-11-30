@@ -118,13 +118,21 @@ Le vocabulaire du domaine du legacy et les termes dérivés sont définis dans
   `localhost`, où sont justement servies les pages du candidat. Les seules
   écoutes TCP du conteneur sont les deux passerelles à jeton et le relais
   local vers le legacy, le service d'archivage et le candidat, qu'une page
-  joint aussi depuis l'hôte (inventaire relevé sur la vraie pile). Une
-  limite : la CLI de Playwright ne lance pas son serveur sur une socket
-  Unix, et le banc passe par `remote.PlaywrightServer`, une API interne de
-  `playwright-core`. Sa version reste épinglée exactement (`@playwright/test`
-  sans plage, qui fixe celle de `playwright-core`, accordée à l'image du
-  navigateur par `tests/browser-image-sync.test.ts`), et un test échoue,
-  avec la marche à suivre, à la montée de version qui la retirerait.
+  joint aussi depuis l'hôte (inventaire relevé sur la vraie pile). Cet
+  inventaire est une photo, prise à un seul moment, pendant que les deux
+  navigateurs du banc tournent : une écoute ouverte plus tard, ou brièvement,
+  lui échappe. Tout tourne en root dans le conteneur `browser`, Chromium
+  compris (`--no-sandbox`) : ce qui sépare une page de la socket Unix, c'est
+  seulement qu'aucune API web ne permet d'ouvrir une socket Unix. Une évasion
+  du moteur de rendu de Chromium est hors du modèle de menace. Enfin, la CLI
+  de Playwright ne lance pas son serveur sur une socket Unix, et Chromium ne
+  sert pas de WebSocket sur son pipe : le banc passe par deux API internes de
+  `playwright-core`, `remote.PlaywrightServer` (`lib/coreBundle`) et
+  `wsServer` (`lib/utilsBundle`). Sa version reste épinglée exactement
+  (`playwright-core` et `@playwright/test` déclarés sans plage, à la même
+  version, accordée à l'image du navigateur par
+  `tests/browser-image-sync.test.ts`), et un test échoue, avec la marche à
+  suivre, à la montée de version qui retirerait l'une ou l'autre.
 - Seul Chromium est mesuré. Un candidat qui fonctionne mal dans Firefox ou
   Safari n'est pas pénalisé.
 - La recherche de secret porte sur la valeur témoin en clair et sur ses

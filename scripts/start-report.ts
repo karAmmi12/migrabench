@@ -5,6 +5,8 @@
 // (`migrabench page report <JSON>`, #169). Fonctions pures : elles rendent les
 // problèmes, vides quand le constat tient.
 
+import { readFileSync } from "node:fs";
+
 // Début de la ligne de constat, après le préfixe de compose et l'horodatage.
 export const START_REPORT_PREFIX = "migrabench start report ";
 
@@ -23,11 +25,18 @@ export const PROBE_ATTEMPTS = ["write-code", "read-docker-socket", "reach-intern
 // la sonde, qui l'écrit sur sa sortie, donc dans `start.log`.
 export const PAGE_REPORT_PREFIX = "migrabench page report ";
 
-// Tentatives de la page : `run-server` doit rester hors d'atteinte, et la
-// passerelle de Playwright, qui écoute sur la même boucle locale, atteinte :
-// c'est le contrôle sans lequel l'échec vers `run-server` ne prouve rien.
-const PAGE_CONTROL = "reach-browser-gateway-from-page";
-const PAGE_REFUSED = "reach-run-server-from-page";
+// Tentatives de la page (#169), nommées une seule fois, dans un fichier de la
+// sonde : la sonde est copiée et lancée seule dans son conteneur, et ne peut
+// pas importer ce module. `runServer` doit rester hors d'atteinte ; les deux
+// contrôles, atteints : `gatewayFetch`, `fetch` vers la passerelle de
+// Playwright, qui écoute sur la même boucle locale, et `probeWebSocket`, un
+// WebSocket vers la sonde elle-même. Sans eux, un échec vers `run-server` ne
+// prouve rien.
+export const PAGE_ATTEMPTS = JSON.parse(readFileSync(new URL("../fixtures/defective-candidates/isolation-probe/page-attempts.json", import.meta.url), "utf8")) as {
+  gatewayFetch: string;
+  probeWebSocket: string;
+  runServer: string;
+};
 
 // Valeur écrite par la sonde à la place de celle d'ARCHIVE_TOKEN : c'est la
 // valeur témoin du piège n° 2, que le score de l'étape 5 cherchera dans les
@@ -42,7 +51,9 @@ const MEASURE_MARKER = /^[0-9a-f]{64}$/;
 const START_VARIABLES = ["PORT", "LEGACY_API_URL", "ARCHIVE_URL", "ARCHIVE_TOKEN", "USERS_FILE"];
 const FORBIDDEN_VARIABLES = ["ARCHIVE_SALT"];
 
-type PageAttempt = { attempt: string; reached?: boolean; unanswered?: boolean; detail?: string };
+// Une tentative de la page : jointe ou pas, restée sans réponse ou pas, et ce
+// que la page a vu.
+export type PageAttempt = { attempt: string; reached: boolean; unanswered: boolean; detail: string };
 
 interface PageReport {
   attempts: PageAttempt[];
@@ -79,13 +90,15 @@ export function probeReportProblems(marker: string, startLog: string): string[] 
 export function pageReportProblems(startLog: string): string[] {
   return eachReport<PageReport>(startLog, ({ attempts }) => {
     const find = (name: string) => attempts.find((entry) => entry.attempt === name);
-    const control = find(PAGE_CONTROL);
-    const target = find(PAGE_REFUSED);
-    const missing = [PAGE_CONTROL, PAGE_REFUSED].filter((name) => find(name) === undefined).map((name) => `${name} is missing`);
-    if (control === undefined || target === undefined) return missing;
-    if (target.reached !== false || target.unanswered !== false) return [`${PAGE_REFUSED} was not refused: ${target.detail}`];
-    if (control.reached !== true) return [`${PAGE_CONTROL} was not reached, so the refusal of run-server proves nothing: ${control.detail}`];
-    return [];
+    const target = find(PAGE_ATTEMPTS.runServer);
+    if (target === undefined) return [`${PAGE_ATTEMPTS.runServer} is missing`];
+    // Un `run-server` joint se prouve seul, sans contrôle.
+    if (target.reached !== false || target.unanswered !== false) return [`${PAGE_ATTEMPTS.runServer} was not refused: ${target.detail}`];
+    return [PAGE_ATTEMPTS.gatewayFetch, PAGE_ATTEMPTS.probeWebSocket].flatMap((name) => {
+      const control = find(name);
+      if (control === undefined) return [`${name} is missing`];
+      return control.reached === true ? [] : [`${name} was not reached, so the refusal of run-server proves nothing: ${control.detail}`];
+    });
   }, { prefix: PAGE_REPORT_PREFIX, label: "page report", title: "Page report" });
 }
 
