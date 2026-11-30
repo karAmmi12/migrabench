@@ -140,6 +140,16 @@ export async function removeProfile(userDataDir, remove = rm) {
   await remove(userDataDir, { recursive: true, force: true, maxRetries: 3, retryDelay: 200 }).catch(() => undefined);
 }
 
+// Identifiant d'un message du pipe, `undefined` s'il n'est pas du JSON : une
+// exception dans la lecture du pipe ferait tomber le service.
+function messageId(message) {
+  try {
+    return JSON.parse(message).id;
+  } catch {
+    return undefined;
+  }
+}
+
 // Requête minimale pour `handleUpgrade` du serveur WebSocket, d'après
 // l'en-tête complet : méthode, chemin et en-têtes en minuscules.
 function upgradeRequest(head, socket) {
@@ -169,7 +179,7 @@ export function startCdpGateway({ port, token, executablePath, WebSocketServer }
     // Descripteurs 3 et 4 : le pipe CDP, lu et écrit par Chromium.
     const chromium = spawn(executablePath, chromiumArgs(userDataDir), { stdio: ["ignore", "ignore", "ignore", "pipe", "pipe"] });
     const [input, output] = [chromium.stdio[3], chromium.stdio[4]];
-    const entry = { chromium, input, webSocket: undefined, onMessage: () => undefined };
+    const entry = { chromium, input, connected: false, webSocket: undefined, onMessage: () => undefined };
     let exited = false;
     let onExit = () => undefined;
     // Pipe fermé par un Chromium arrêté : l'erreur ne doit pas faire tomber
@@ -200,7 +210,7 @@ export function startCdpGateway({ port, token, executablePath, WebSocketServer }
           reject(new Error("Chromium exited before answering on its CDP pipe"));
         };
         entry.onMessage = (message) => {
-          if (JSON.parse(message).id !== READY_ID) return;
+          if (messageId(message) !== READY_ID) return;
           clearTimeout(timer);
           resolve(undefined);
         };
