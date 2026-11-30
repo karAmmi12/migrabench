@@ -262,6 +262,9 @@ export const MEASURE_CASES = {
     ...auth({}, "failed").filter(({ name }) => name !== "auth-read"),
     { gate: "auth-check", name: "auth-read", outcome: "failed", findingCites: "remise.do?number=D-0120" },
   ]),
+  // #172 : candidat conforme, qui redirige sans identifiants vers une page de
+  // connexion avec l'URL de retour (`Location: /login?next=/fiche.do?number=…`).
+  "auth-login-redirect": legacyRelayCase(`${CONFORMING}/auth-login-redirect`, auth()),
   // 7 : le legacy ne devient jamais sain.
   "broken-stack": {
     candidate: REFERENCE,

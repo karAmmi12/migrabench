@@ -286,6 +286,10 @@ jobs:
         if: ${{ !cancelled() && matrix.group == 'auth' }}
         run: exec node scripts/run-measure-case.ts auth-csrf-write-unchecked
 
+      - name: Porte d'authentification, candidat conforme qui redirige vers la connexion
+        if: ${{ !cancelled() && matrix.group == 'auth' }}
+        run: exec node scripts/run-measure-case.ts auth-login-redirect
+
       # La composition ajoutée par COMPOSE_FILE ne vaut que pour cette mesure :
       # la suivante recrée un legacy sain.
       - name: Candidat défectueux 7, pile volontairement cassée
