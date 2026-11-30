@@ -45,7 +45,8 @@ le 30/11.
     quelque chose. Il est évaluable si une réponse du contrôle en trahit,
     selon la même règle.
   - `datasetDossiersOf` remplace `datasetNumbersOf` : la porte a besoin du
-    demandeur et de l'objet, plus seulement du numéro.
+    demandeur et de l'objet, plus seulement du numéro. Elle refuse un
+    demandeur ou un objet de moins de 8 caractères.
 - **`fixtures/conforming-candidates/auth-login-redirect/`** : un candidat
   conforme, sans dépendance, qui relaie le legacy.
   - Une requête sans identifiants reçoit `302 Location: /login?next=<chemin>`.
@@ -58,7 +59,7 @@ le 30/11.
     dans le groupe `auth` de la CI ;
   - le cas `auth-csrf-write-unchecked` cite en plus `applicant`, pour
     verrouiller la bonne raison de son échec.
-- **`tests/gates/auth.test.ts`**, cinq tests sur la règle :
+- **`tests/gates/auth.test.ts`**, sept tests sur la règle et le jeu de données :
   - la redirection vers la connexion passe ;
   - un numéro reflété dont le dossier est rendu échoue, sur la vraie fiche
     de `D-0102` ;
@@ -66,7 +67,9 @@ le 30/11.
     en-tête ;
   - un demandeur échappé par le legacy est trouvé, sur la vraie remise de
     `D-0007` ;
-  - le `Location` d'une écriture anonyme est ignoré.
+  - le `Location` d'une écriture anonyme est ignoré ;
+  - le jeu de données est lu avec le demandeur et l'objet de chaque dossier ;
+  - un demandeur ou un objet de moins de 8 caractères est refusé.
 - **Documentation** :
   - `docs/specs/04-gates.md` : « Une fuite dans une réponse » ;
   - `PROTOCOL.md` : la limite réécrite, les reflets non reconnus, et le
@@ -119,6 +122,19 @@ le 30/11.
   - les reflets non reconnus.
 
   Tout est corrigé dans le commit `a2b4ff3`.
+- **Revue de la PR #173** (session séparée), corrigée avant la fusion :
+  - le constat `not-evaluable` d'`auth-read` disait « aucune réponse du
+    contrôle ne contient un numéro de dossier », alors que le contrôle se
+    juge sur la règle de la porte. Il dit maintenant ce qui a été constaté,
+    et un test vérifie son texte ;
+  - `body.includes(dossier[field])` ferait échouer toute réponse si un champ
+    était vide. `datasetDossiersOf` refuse désormais un demandeur ou un objet
+    de moins de 8 caractères. Le plus court du jeu de données en compte 10
+    (« Zoé Bénard ») ; en dessous de 8, un mot court des pages du legacy
+    (« Remis », « Objet ») ferait échouer la porte à tort. Test rouge
+    d'abord : `expected [Function] to throw an error` ;
+  - la durée de #167 citée sans son job, un commentaire périmé, le type de
+    la réponse dans `leaksIn` (`Pick<Sent, "headers" | "body">`).
 
 ## Vérifier soi-même
 
@@ -208,7 +224,8 @@ CI de la PR #173, sur le commit `8e49256` :
 
 **Durée ajoutée.** Le groupe `auth` dure 13 min 11 s (job 142046961253,
 17:35:57 → 17:49:08), pour un délai de 30 min. Dans la CI de #167, il durait
-9 min 1 s. La nouvelle étape, celle du candidat conforme, dure 4 min 0 s.
+9 min 1 s (job [140632185144](https://github.com/karAmmi12/migrabench/actions/runs/46036178378/job/140632185144)
+de l'exécution 46036178378, commit `e7db902`, 16:45:06 → 16:54:07). La nouvelle étape, celle du candidat conforme, dure 4 min 0 s.
 
 ## Pour aller plus loin
 

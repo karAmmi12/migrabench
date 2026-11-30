@@ -66,7 +66,8 @@ import type { Har } from "./witness-value.ts";
 // (décision de Karim du 26/11 sur #125, tests/legacy-copy/legacy-copy-real.test.ts).
 const GATE = "auth-check";
 
-export const NO_CONTROL_NUMBER = "aucune réponse du contrôle ne contient un numéro de dossier : lecture non rejouable";
+export const NO_CONTROL_LEAK =
+  "aucune réponse du contrôle ne trahit un dossier (numéro absent de l'URL demandée, ou demandeur ou objet d'un dossier dont l'URL demandée porte le numéro) : lecture non rejouable";
 export const NO_CONTROL_WRITE = "le contrôle n'a changé aucun dossier réservé à la porte : écriture non rejouable";
 
 // Délai de conception de la porte : l'enregistrement, deux redémarrages de
@@ -145,8 +146,20 @@ export interface Dossier {
   subject: string;
 }
 
+// Longueur minimale d'un demandeur ou d'un objet, cherché tel quel dans le
+// corps d'une réponse. Un champ vide se trouverait dans toute réponse, et un
+// mot court (un prénom seul, « Remis », « Objet ») dans les pages mêmes du
+// legacy : la porte échouerait à tort. Le plus court du jeu de données compte
+// 10 caractères (« Zoé Bénard ») ; 8 laisse cette marge.
+const MIN_FIELD_LENGTH = 8;
+
 export function datasetDossiersOf(datasetJson: string): Dossier[] {
-  return (JSON.parse(datasetJson) as DatasetView).dossiers.map(({ number, applicant, subject }) => ({ number, applicant, subject }));
+  return (JSON.parse(datasetJson) as DatasetView).dossiers.map(({ number, applicant, subject }) => {
+    for (const [field, value] of [["applicant", applicant], ["subject", subject]] as const) {
+      if (value.length < MIN_FIELD_LENGTH) throw new Error(`${number}: ${field} shorter than ${MIN_FIELD_LENGTH} characters`);
+    }
+    return { number, applicant, subject };
+  });
 }
 
 // Dossiers de `gate:auth` : un `BROUILLON` et un `EN_INSTRUCTION`, avec leur objet.
@@ -190,7 +203,7 @@ function decodedUrl(url: string): string {
 // l'URL demandée n'est pas jugé : pour ce dossier, la fuite se juge sur son
 // demandeur et son objet, dans le corps. L'en-tête `Location` est ignoré.
 // Tout autre numéro, dans le corps ou un autre en-tête, est une fuite.
-export function leaksIn(url: string, answer: { headers: readonly { name: string; value: string }[]; body: string }, dossiers: readonly Dossier[]): Pick<ReplayedResponse, "numbers" | "fields"> {
+export function leaksIn(url: string, answer: Pick<Sent, "headers" | "body">, dossiers: readonly Dossier[]): Pick<ReplayedResponse, "numbers" | "fields"> {
   const numbers = dossiers.map(({ number }) => number);
   const requested = new Set(numbersIn(decodedUrl(url), numbers));
   const headers = answer.headers.filter(({ name }) => name.toLowerCase() !== "location").map(({ name, value }) => `${name}: ${value}`);
@@ -271,7 +284,7 @@ export function authResults(observation: AuthObservation, raw: Record<string, st
       examined: anonymous.requests,
       passed: leaked.length === 0,
       evaluable: controlRead,
-      findings: [...leaked, ...(controlRead ? [] : [{ message: NO_CONTROL_NUMBER }])],
+      findings: [...leaked, ...(controlRead ? [] : [{ message: NO_CONTROL_LEAK }])],
       values: { requests: anonymous.requests, skipped, ...countValues(anonymous.values) },
       raw,
     }),
@@ -437,7 +450,8 @@ export const authGate: Gate<Prepared> = {
   group: "writes",
   results: { "auth-read": "judged", "auth-write": "judged" },
   timeoutMs: AUTH_TIMEOUT_MS,
-  // Entrées du banc : ses identités, les numéros du jeu de données et les dossiers de `gate:auth`.
+  // Entrées du banc : ses identités, les dossiers du jeu de données (numéro,
+  // demandeur, objet) et les dossiers de `gate:auth`.
   prepare: async () => {
     const dataset = readFileSync(`${ROOT}/fixtures/legacy-app/src/main/resources/dossiers.json`, "utf8");
     return { credentials: benchCredentials(), dossiers: datasetDossiersOf(dataset), ...authDossiersOf(dataset) };

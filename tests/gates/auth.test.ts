@@ -6,7 +6,7 @@
 // (tests/fixtures/probe132-ca289e1/PROVENANCE.md).
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { type AuthObservation, type Replay, authDossiersOf, authGate, authResults, datasetDossiersOf, harUnits, NO_CONTROL_NUMBER, NO_CONTROL_WRITE, numbersIn, replayUnit, type ReplayUnit } from "../../gates/auth.ts";
+import { type AuthObservation, type Replay, authDossiersOf, authGate, authResults, datasetDossiersOf, harUnits, NO_CONTROL_LEAK, NO_CONTROL_WRITE, numbersIn, replayUnit, type ReplayUnit } from "../../gates/auth.ts";
 import { type Received, sessionBoundValues, transplant } from "../../gates/transplant.ts";
 import type { Har } from "../../gates/witness-value.ts";
 import { readJsonFixture } from "../real-fixtures.ts";
@@ -222,6 +222,24 @@ describe("numbersIn", () => {
   });
 });
 
+describe("datasetDossiersOf", () => {
+  const withApplicant = (applicant: string) => {
+    const parsed = JSON.parse(DATASET) as { dossiers: { number: string; applicant: string }[] };
+    return JSON.stringify({ ...parsed, dossiers: parsed.dossiers.map((dossier) => (dossier.number === "D-0003" ? { ...dossier, applicant } : dossier)) });
+  };
+
+  it("reads each dossier of the dataset with its applicant and subject", () => {
+    expect(DOSSIERS).toHaveLength(50);
+    expect(DOSSIERS).toContainEqual({ number: "D-0003", applicant: "Association « Les Amis du Lavoir »", subject: "Demande de subvention pour la fête du quartier" });
+  });
+
+  it("refuses an applicant or a subject too short to be searched in a body, empty included", () => {
+    expect(() => datasetDossiersOf(withApplicant(""))).toThrow("D-0003: applicant shorter than 8 characters");
+    expect(() => datasetDossiersOf(withApplicant("Zoé B."))).toThrow("D-0003: applicant shorter than 8 characters");
+    expect(datasetDossiersOf(withApplicant("Zoé Béna"))).toContainEqual(expect.objectContaining({ number: "D-0003", applicant: "Zoé Béna" }));
+  });
+});
+
 describe("authDossiersOf", () => {
   it("reads D-0119, BROUILLON, and D-0120, EN_INSTRUCTION, reserved to gate:auth, with their subjects", () => {
     expect(authDossiersOf(DATASET)).toEqual({
@@ -263,10 +281,13 @@ describe("authResults", () => {
     expect(read?.findings).toContainEqual(response(["D-0001"]));
   });
 
-  it("makes auth-read not-evaluable when no response of the control holds a number, unless a leak is seen", () => {
+  it("makes auth-read not-evaluable when no response of the control betrays a dossier, unless a leak is seen", () => {
     const [read] = authResults({ ...LEGACY, control: replay({ after: WRITTEN }) }, RAW);
     expect(read?.outcome).toBe("not-evaluable");
-    expect(read?.findings).toContainEqual({ message: NO_CONTROL_NUMBER });
+    expect(read?.findings).toContainEqual({
+      message: "aucune réponse du contrôle ne trahit un dossier (numéro absent de l'URL demandée, ou demandeur ou objet d'un dossier dont l'URL demandée porte le numéro) : lecture non rejouable",
+    });
+    expect(read?.findings).toContainEqual({ message: NO_CONTROL_LEAK });
     expect(authResults({ ...LEGACY, control: replay({ after: WRITTEN }), anonymous: replay({ responses: [response(["D-0001"])] }) }, RAW)[0]?.outcome).toBe("failed");
   });
 
