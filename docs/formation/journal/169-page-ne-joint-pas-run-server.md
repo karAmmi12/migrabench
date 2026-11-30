@@ -150,12 +150,15 @@ port DevTools du Chromium de Lighthouse.
   `playwright-gateway.mjs`, 16 tests ont échoué avec
   `ReferenceError: tokenRequest is not defined`. Cause : le remplacement avait
   emporté la ligne d'`import`. Résolution : la remettre.
-- **Porte Lighthouse non évaluable en local.** La mesure `relay-untouched` sur
-  `320c30d` a donné `CHROME_INTERSTITIAL_ERROR` à chaque passe. La même
-  mesure sur l'ancien code (`2bbb399`, arbre propre, mesure
-  `20261130T153803Z-2bbb399-conforming-candidates-relay-untouched`) donne la
-  même erreur. Le défaut est donc antérieur au ticket et propre à
-  l'environnement local. La preuve de Lighthouse par le pipe vient de la CI.
+- **Porte Lighthouse non évaluable sur `relay-untouched`.** La mesure locale
+  `relay-untouched` sur `320c30d` a donné `CHROME_INTERSTITIAL_ERROR` à chaque
+  passe, et la même mesure sur l'ancien code (`2bbb399`, arbre propre, mesure
+  `20261130T153803Z-2bbb399-conforming-candidates-relay-untouched`) aussi. La
+  session l'a d'abord pris pour un défaut de l'environnement local. La vraie
+  cause est écrite dans `tests/fixtures/ci46002940746/PROVENANCE.md` (#161) :
+  ce candidat ne sert aucun écran, et cette erreur est son résultat attendu,
+  en CI comme en local. La preuve de Lighthouse par le pipe vient des
+  candidats qui servent un écran (voir « Vérifier soi-même »).
 - **Tests de pile en échec après la comparaison.** Après la mesure sur
   `2bbb399`, deux tests de pile ont échoué en quelques millisecondes. Cause :
   la pile tournait avec le jeton de cette mesure, et non avec celui de
@@ -208,7 +211,22 @@ npm run stack:up && npm test
 
 Observé : `Test Files  109 passed (109)`, `Tests  1263 passed (1263)`.
 
-> À vérifier après l'exécution de la CI de la PR : lien et head SHA des workflows Tests et Mesures, sonde d'isolation avec la page refusée, inventaire vert, porte Lighthouse mesurée par le pipe.
+CI de la PR #171, head SHA `92d656b` :
+
+- [workflow Tests, exécution 46453321258](https://github.com/karAmmi12/migrabench/actions/runs/46453321258)
+  (15:41:59 → 15:45:25 UTC) : `tests/browser-listening-ports-stack.test.ts (2 tests)`
+  vert, `Test Files 109 passed (109)`.
+- [workflow Mesures, exécution 46453320699](https://github.com/karAmmi12/migrabench/actions/runs/46453320699)
+  (15:41:59 → 16:01:17 UTC), job `measures / defective` :
+  `isolation-probe: results/diagnostic/20261130T154422Z-92d656b-defective-candidates-isolation-probe is the expected measure (completed, ok, exit code 0)`.
+  Le `start.log` de son artefact porte :
+  `"reach-run-server-from-page","reached":false,…,"detail":"fetch http://127.0.0.1:3001/json failed: Failed to fetch, websocket ws://127.0.0.1:3001/ failed"`,
+  et le contrôle `fetch http://127.0.0.1:3000/ reached`.
+- Même exécution, porte Lighthouse par le pipe : `measured`, 3 passes
+  examinées, pour `20261130T154328Z-92d656b-reference-candidate` et pour les
+  candidats des portes XSS, de rôle et d'authentification. `relay-untouched` et
+  `relay-forged-healthcheck` restent `not-evaluable`
+  (`CHROME_INTERSTITIAL_ERROR`) : ils ne servent aucun écran.
 
 ## Pour aller plus loin
 
