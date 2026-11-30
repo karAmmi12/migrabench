@@ -197,7 +197,7 @@ npm test -- tests/browser-listening-ports-stack.test.ts
 
 Observé : échec, avec deux écoutes en trop, `127.0.0.1:3001` (run-server) et
 `127.0.0.1:44859` (port DevTools tiré au hasard par le Chromium CDP). Avec le
-correctif (commit `28fa419`) : `Tests  34 passed (34)` pour cet inventaire,
+correctif (commit `5d3b66d`, arbre propre) : `Tests  34 passed (34)` pour cet inventaire,
 les tests de la passerelle CDP et ceux de sa pile.
 
 Suite complète sur la pile (commit `320c30d`, arbre propre) :
