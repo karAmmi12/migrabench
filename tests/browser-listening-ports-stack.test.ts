@@ -88,7 +88,6 @@ describe("listening sockets of the browser service", { timeout: 60_000 }, () => 
       await cdpBrowser.newPage();
       await playwrightBrowser.newPage();
       const found = browserListeningSockets().filter((socket) => !socket.startsWith(`${DOCKER_DNS}:`));
-      await cdpBrowser.disconnect();
       expect([...new Set(found)].sort()).toEqual(Object.keys(EXPECTED).sort());
     } finally {
       await playwrightBrowser.close();
