@@ -80,6 +80,11 @@ describe("sheetProblems", () => {
     expect(sheetProblems(sheet({ Leçons: fenced }), 7)).toEqual([]);
   });
 
+  it("closes a fenced block only on a bare fence", () => {
+    const quoted = "```\n```sh\n## Résultat de la CI de la PR\n```";
+    expect(sheetProblems(sheet({ Leçons: quoted }), 7)).toEqual([]);
+  });
+
   it("keeps the text around an HTML comment quoted in the middle of a line", () => {
     expect(sheetProblems(sheet({ Leçons: "- Le marqueur `<!--` ouvre un commentaire." }), 7)).toEqual([]);
   });
