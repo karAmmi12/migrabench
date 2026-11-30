@@ -257,11 +257,18 @@ export const MEASURE_CASES = {
   // et le `GET /remise.do` qui suit, sans identifiants, rend la remise de
   // D-0120 (mesure 20261127T163152Z-4a22809-defective-candidates-auth-csrf-write-unchecked).
   // Ses écritures anonymes réussies renvoient aussi `Location:
-  // /fiche.do?number=…`, que la porte compte : limite de PROTOCOL.md.
+  // /fiche.do?number=…`, que la porte ignore depuis #172 : la lecture échoue
+  // sur le seul `GET /remise.do`, qui rend le demandeur et l'objet de D-0120
+  // (mesure 20261130T171840Z-fd198d1-defective-candidates-auth-csrf-write-unchecked).
   "auth-csrf-write-unchecked": legacyRelayCase(`${DEFECTIVE}/auth-csrf-write-unchecked`, [
     ...auth({}, "failed").filter(({ name }) => name !== "auth-read"),
     { gate: "auth-check", name: "auth-read", outcome: "failed", findingCites: "remise.do?number=D-0120" },
+    // La bonne raison (#172) : le demandeur du dossier reflété, dans le corps.
+    { gate: "auth-check", name: "auth-read", outcome: "failed", findingCites: "applicant" },
   ]),
+  // #172 : candidat conforme, qui redirige sans identifiants vers une page de
+  // connexion avec l'URL de retour (`Location: /login?next=/fiche.do?number=…`).
+  "auth-login-redirect": legacyRelayCase(`${CONFORMING}/auth-login-redirect`, auth()),
   // 7 : le legacy ne devient jamais sain.
   "broken-stack": {
     candidate: REFERENCE,

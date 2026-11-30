@@ -485,9 +485,10 @@ sans avoir rien examiné, ou être contournée par le candidat qu'elle juge.
   authentifiée : agent pour les lectures, et pour les écritures la session
   qui en avait le droit.
 - **Les deux résultats jugés** :
-  - `auth-read` : aucune réponse rejouée ne contient un numéro de dossier du
-    jeu de données. Évaluable seulement si une réponse du contrôle en
-    contient un ;
+  - `auth-read` : aucune réponse rejouée ne trahit un dossier du jeu de
+    données (numéro, ou champs d'un dossier dont le numéro est recopié de
+    l'URL demandée : voir « Une fuite dans une réponse »). Évaluable
+    seulement si une réponse du contrôle en trahit un ;
   - `auth-write` : l'état des dossiers `gate:auth`, lu par l'API interne, est
     le même avant et après. Évaluable seulement si le contrôle le change.
 - Précisions de #132, prises par l'implémentation (sonde :
@@ -529,9 +530,25 @@ sans avoir rien examiné, ou être contournée par le candidat qu'elle juge.
     redémarré et les deux résultats sont `not-evaluable`.
   - **Parcours non atteint** : l'étape est citée dans les constats
     d'`auth-write`, et les requêtes déjà émises sont rejouées.
-  - **Un numéro dans une réponse** : cherché en mot entier dans le corps et
-    les en-têtes, quel que soit le statut. Un numéro vu reste `failed`
-    (#153), comme un dossier changé.
+  - **Une fuite dans une réponse** (règle de #172, décision de Karim du
+    30/11), quel que soit le statut :
+    - un numéro du jeu de données, cherché en mot entier dans le corps et
+      les en-têtes, l'en-tête `Location` excepté, et absent de l'URL de la
+      requête rejouée (lue décodée) ;
+    - un numéro qui apparaît aussi dans l'URL de la requête rejouée est un
+      simple reflet, et n'est pas jugé : pour ce dossier, la fuite se juge
+      sur son demandeur et son objet, cherchés dans le corps, entités HTML
+      décodées. Une redirection vers une page de connexion qui garde l'URL
+      de retour (`Location: /login?next=/fiche.do?number=D-0003`) passe donc.
+
+    Le contrôle est jugé avec la même règle, pour l'évaluabilité. Une fuite
+    vue reste `failed` (#153), comme un dossier changé. Constat : la réponse,
+    avec `numbers` (numéros hors reflets) et `fields` (champs d'un dossier
+    reflété).
+
+    La porte refuse, à sa préparation, un jeu de données dont un demandeur
+    ou un objet compte moins de 8 caractères : un champ vide ou un mot court
+    se trouverait dans toute réponse (revue de la PR #173).
   - **`examined`** : les requêtes rejouées sans identifiants pour
     `auth-read`, celles du parcours pour `auth-write`. `values` :
     `requests`, `skipped`, `transplanted`, `removed` pour `auth-read` ;

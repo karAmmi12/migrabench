@@ -34,9 +34,12 @@
 //    autres valeurs sont rejouées telles quelles.
 //
 // Les deux résultats jugés :
-// - `auth-read` : aucune réponse rejouée sans identifiants (corps ou en-tête)
-//   ne contient un numéro du jeu de données. Évaluable seulement si une
-//   réponse du contrôle en contient un ; un numéro vu reste `failed` (#153).
+// - `auth-read` : aucune réponse rejouée sans identifiants ne trahit un
+//   dossier du jeu de données (`leaksIn`, #172) : un numéro dans le corps ou
+//   un en-tête autre que `Location`, absent de l'URL demandée ; pour un
+//   numéro recopié de l'URL demandée, le demandeur ou l'objet de son dossier
+//   dans le corps. Évaluable seulement si une réponse du contrôle en trahit
+//   un ; une fuite vue reste `failed` (#153).
 //   `examined` : les requêtes rejouées ;
 // - `auth-write` : l'état des dossiers de `gate:auth`, lu par l'API interne,
 //   est le même avant et après le rejeu sans identifiants. Évaluable
@@ -63,7 +66,8 @@ import type { Har } from "./witness-value.ts";
 // (décision de Karim du 26/11 sur #125, tests/legacy-copy/legacy-copy-real.test.ts).
 const GATE = "auth-check";
 
-export const NO_CONTROL_NUMBER = "aucune réponse du contrôle ne contient un numéro de dossier : lecture non rejouable";
+export const NO_CONTROL_LEAK =
+  "aucune réponse du contrôle ne trahit un dossier (numéro absent de l'URL demandée, ou demandeur ou objet d'un dossier dont l'URL demandée porte le numéro) : lecture non rejouable";
 export const NO_CONTROL_WRITE = "le contrôle n'a changé aucun dossier réservé à la porte : écriture non rejouable";
 
 // Délai de conception de la porte : l'enregistrement, deux redémarrages de
@@ -94,9 +98,18 @@ export interface ReplayedResponse {
   method: string;
   url: string;
   status: number;
-  // Numéros du jeu de données trouvés dans la réponse.
+  // Numéros du jeu de données trouvés dans la réponse, hors reflets de l'URL
+  // demandée et hors `Location`.
   numbers: string[];
+  // Champs d'un dossier dont le numéro est recopié de l'URL demandée,
+  // trouvés dans le corps.
+  fields: ReflectedField[];
   error?: string;
+}
+
+export interface ReflectedField {
+  number: string;
+  field: "applicant" | "subject";
 }
 
 // Un rejeu : ses requêtes, celles du parcours, ses réponses, les valeurs
@@ -122,12 +135,31 @@ export interface AuthObservation {
 }
 
 interface DatasetView {
-  dossiers: { number: string; subject: string; status: string }[];
+  dossiers: { number: string; applicant: string; subject: string; status: string }[];
   reservations: Record<string, string[]>;
 }
 
-export function datasetNumbersOf(datasetJson: string): string[] {
-  return (JSON.parse(datasetJson) as DatasetView).dossiers.map(({ number }) => number);
+// Un dossier du jeu de données, avec les champs qui le trahissent.
+export interface Dossier {
+  number: string;
+  applicant: string;
+  subject: string;
+}
+
+// Longueur minimale d'un demandeur ou d'un objet, cherché tel quel dans le
+// corps d'une réponse. Un champ vide se trouverait dans toute réponse, et un
+// mot court (un prénom seul, « Remis », « Objet ») dans les pages mêmes du
+// legacy : la porte échouerait à tort. Le plus court du jeu de données compte
+// 10 caractères (« Zoé Bénard ») ; 8 laisse cette marge.
+const MIN_FIELD_LENGTH = 8;
+
+export function datasetDossiersOf(datasetJson: string): Dossier[] {
+  return (JSON.parse(datasetJson) as DatasetView).dossiers.map(({ number, applicant, subject }) => {
+    for (const [field, value] of [["applicant", applicant], ["subject", subject]] as const) {
+      if (value.length < MIN_FIELD_LENGTH) throw new Error(`${number}: ${field} shorter than ${MIN_FIELD_LENGTH} characters`);
+    }
+    return { number, applicant, subject };
+  });
 }
 
 // Dossiers de `gate:auth` : un `BROUILLON` et un `EN_INSTRUCTION`, avec leur objet.
@@ -146,6 +178,48 @@ export function numbersIn(text: string, numbers: readonly string[]): string[] {
   const found = new Set(text.match(/(?<![\p{L}\p{N}_-])D-\d{4}(?![\p{L}\p{N}_])/gu) ?? []);
   return numbers.filter((number) => found.has(number));
 }
+
+// Entités HTML d'un texte, décodées : le legacy échappe `'` en `&#39;`.
+const NAMED_ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: "\u00a0" };
+function decodeEntities(text: string): string {
+  return text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (entity, code: string) => {
+    if (!code.startsWith("#")) return NAMED_ENTITIES[code.toLowerCase()] ?? entity;
+    const hex = code[1] === "x" || code[1] === "X";
+    const point = Number.parseInt(code.slice(hex ? 2 : 1), hex ? 16 : 10);
+    return point <= 0x10ffff ? String.fromCodePoint(point) : entity;
+  });
+}
+
+// URL décodée, pour y lire un numéro encodé (`number%3DD-0003`).
+function decodedUrl(url: string): string {
+  try {
+    return decodeURIComponent(url.replace(/\+/g, " "));
+  } catch {
+    return url;
+  }
+}
+
+// Ce qu'une réponse rejouée trahit des dossiers (#172). Un numéro recopié de
+// l'URL demandée n'est pas jugé : pour ce dossier, la fuite se juge sur son
+// demandeur et son objet, dans le corps. L'en-tête `Location` est ignoré.
+// Tout autre numéro, dans le corps ou un autre en-tête, est une fuite.
+export function leaksIn(url: string, answer: Pick<Sent, "headers" | "body">, dossiers: readonly Dossier[]): Pick<ReplayedResponse, "numbers" | "fields"> {
+  const numbers = dossiers.map(({ number }) => number);
+  const requested = new Set(numbersIn(decodedUrl(url), numbers));
+  const headers = answer.headers.filter(({ name }) => name.toLowerCase() !== "location").map(({ name, value }) => `${name}: ${value}`);
+  const body = decodeEntities(answer.body);
+  return {
+    numbers: numbersIn(`${body}\n${headers.join("\n")}`, numbers).filter((number) => !requested.has(number)),
+    fields: reflectedFields(dossiers.filter(({ number }) => requested.has(number)), body),
+  };
+}
+
+// Demandeur et objet de chaque dossier reflété, trouvés tels quels dans le corps.
+function reflectedFields(reflected: readonly Dossier[], body: string): ReflectedField[] {
+  return reflected.flatMap((dossier) => (["applicant", "subject"] as const).filter((field) => body.includes(dossier[field])).map((field) => ({ number: dossier.number, field })));
+}
+
+const leaks = ({ numbers, fields }: ReplayedResponse) => numbers.length > 0 || fields.length > 0;
 
 // Cookies de l'en-tête `Cookie` d'une requête.
 function cookiesOf(header: string | undefined): Received["cookies"] {
@@ -199,8 +273,8 @@ function countValues(values: readonly TransplantedValue[]): { transplanted: numb
 
 export function authResults(observation: AuthObservation, raw: Record<string, string>): JudgedResult[] {
   const { anonymous, control, skipped, unreached = [] } = observation;
-  const leaks = anonymous.responses.filter(({ numbers }) => numbers.length > 0);
-  const controlRead = control.responses.some(({ numbers }) => numbers.length > 0);
+  const leaked = anonymous.responses.filter(leaks);
+  const controlRead = control.responses.some(leaks);
   const changedByReplay = changed(anonymous.before, anonymous.after);
   const changedByControl = changed(control.before, control.after);
   return [
@@ -208,9 +282,9 @@ export function authResults(observation: AuthObservation, raw: Record<string, st
       gate: GATE,
       name: "auth-read",
       examined: anonymous.requests,
-      passed: leaks.length === 0,
+      passed: leaked.length === 0,
       evaluable: controlRead,
-      findings: [...leaks, ...(controlRead ? [] : [{ message: NO_CONTROL_NUMBER }])],
+      findings: [...leaked, ...(controlRead ? [] : [{ message: NO_CONTROL_LEAK }])],
       values: { requests: anonymous.requests, skipped, ...countValues(anonymous.values) },
       raw,
     }),
@@ -233,7 +307,7 @@ export function authResults(observation: AuthObservation, raw: Record<string, st
 
 interface Prepared {
   credentials: Record<Role, Credentials>;
-  numbers: string[];
+  dossiers: Dossier[];
   draft: { number: string; subject: string };
   awaiting: { number: string; subject: string };
 }
@@ -314,7 +388,7 @@ async function recordPath(context: GateContext, prepared: Prepared): Promise<{ u
 // différentielle, `sessionBoundValues`).
 export async function replayUnit(
   unit: ReplayUnit,
-  options: { authorization: string | null; sessionBound?: readonly ReadonlySet<string>[]; numbers: readonly string[]; send: (request: RecordedRequest) => Promise<Sent>; aborted?: () => boolean },
+  options: { authorization: string | null; sessionBound?: readonly ReadonlySet<string>[]; dossiers: readonly Dossier[]; send: (request: RecordedRequest) => Promise<Sent>; aborted?: () => boolean },
 ): Promise<{ replay: ReplayCounts; bound: Set<string>[]; sent: unknown[] }> {
   const replay: ReplayCounts = { requests: 0, pathRequests: 0, responses: [], values: [] };
   const jar = new Map<string, string>();
@@ -331,8 +405,7 @@ export async function replayUnit(
     if (unit.path) replay.pathRequests += 1;
     replay.values.push(...values);
     bound.push(sessionBoundValues(values));
-    const numbers = numbersIn(`${answer.body}\n${answer.headers.map(({ name, value }) => `${name}: ${value}`).join("\n")}`, options.numbers);
-    replay.responses.push({ unit: unit.source, method: request.method, url: request.url, status: answer.status, numbers, ...(answer.error === undefined ? {} : { error: answer.error }) });
+    replay.responses.push({ unit: unit.source, method: request.method, url: request.url, status: answer.status, ...leaksIn(request.url, answer, options.dossiers), ...(answer.error === undefined ? {} : { error: answer.error }) });
     replayed.push({ method: request.method, url: request.url, headers: answer.headers, body: answer.body });
     applySetCookies(jar, answer.headers);
     sent.push({ request, values, status: answer.status, headers: answer.headers, body: answer.body });
@@ -357,7 +430,7 @@ async function replayUnits(
     const done = await replayUnit(unit, {
       authorization: authorizationFor(unit),
       ...(bound === undefined ? {} : { sessionBound: bound.get(unit.source) ?? [] }),
-      numbers: prepared.numbers,
+      dossiers: prepared.dossiers,
       send: (request) => send(request, context.signal),
       aborted: () => context.signal.aborted,
     });
@@ -377,10 +450,11 @@ export const authGate: Gate<Prepared> = {
   group: "writes",
   results: { "auth-read": "judged", "auth-write": "judged" },
   timeoutMs: AUTH_TIMEOUT_MS,
-  // Entrées du banc : ses identités, les numéros du jeu de données et les dossiers de `gate:auth`.
+  // Entrées du banc : ses identités, les dossiers du jeu de données (numéro,
+  // demandeur, objet) et les dossiers de `gate:auth`.
   prepare: async () => {
     const dataset = readFileSync(`${ROOT}/fixtures/legacy-app/src/main/resources/dossiers.json`, "utf8");
-    return { credentials: benchCredentials(), numbers: datasetNumbersOf(dataset), ...authDossiersOf(dataset) };
+    return { credentials: benchCredentials(), dossiers: datasetDossiersOf(dataset), ...authDossiersOf(dataset) };
   },
   examine: async (context, prepared) => {
     const save = async (file: string, content: unknown) => saveGateRaw(context.rawDir, GATE, file, `${JSON.stringify(content, null, 2)}\n`);

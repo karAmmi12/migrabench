@@ -6,13 +6,14 @@
 // (tests/fixtures/probe132-ca289e1/PROVENANCE.md).
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { type AuthObservation, type Replay, authDossiersOf, authGate, authResults, datasetNumbersOf, harUnits, NO_CONTROL_NUMBER, NO_CONTROL_WRITE, numbersIn, replayUnit, type ReplayUnit } from "../../gates/auth.ts";
+import { type AuthObservation, type Replay, authDossiersOf, authGate, authResults, datasetDossiersOf, harUnits, NO_CONTROL_LEAK, NO_CONTROL_WRITE, numbersIn, replayUnit, type ReplayUnit } from "../../gates/auth.ts";
 import { type Received, sessionBoundValues, transplant } from "../../gates/transplant.ts";
 import type { Har } from "../../gates/witness-value.ts";
 import { readJsonFixture } from "../real-fixtures.ts";
 
 const DATASET = readFileSync(new URL("../../fixtures/legacy-app/src/main/resources/dossiers.json", import.meta.url), "utf8");
-const NUMBERS = datasetNumbersOf(DATASET);
+const DOSSIERS = datasetDossiersOf(DATASET);
+const NUMBERS = DOSSIERS.map(({ number }) => number);
 const CANDIDATE = "http://127.0.0.1:8100";
 const har = (scenario: string) => ({ scenario, har: readJsonFixture<Har>(`measure-d905931-har/${scenario}/scenario.har`) });
 const HARS = [har("search-search-status-chromium"), har("sheet-sheet-save-brouillon-chromium")];
@@ -133,10 +134,76 @@ describe("replayUnit", () => {
 
   it("sends the cookie set by its own first response, with the token that goes with it", async () => {
     const candidate = fakeCandidate();
-    const { replay, bound } = await replayUnit(unit, { authorization: null, sessionBound: [new Set(), new Set(["form:_csrf"])], numbers: NUMBERS, send: candidate.send });
+    const { replay, bound } = await replayUnit(unit, { authorization: null, sessionBound: [new Set(), new Set(["form:_csrf"])], dossiers: DOSSIERS, send: candidate.send });
     expect(candidate.received[1]).toEqual({ method: "POST", cookie: "csrf-session=fresh1", body: `_csrf=${"b".repeat(63)}1&number=D-0119` });
     expect(replay.responses.map(({ status, numbers }) => [status, numbers])).toEqual([[401, ["D-0119"]], [302, []]]);
     expect(bound.map((set) => [...set].sort())).toEqual([[], ["cookie:csrf-session", "form:_csrf"]]);
+  });
+});
+
+// #172 : un numéro recopié de l'URL demandée n'est pas une fuite. La fiche de
+// D-0102 est la vraie page du legacy, prise dans le HAR de la mesure d905931.
+describe("a number reflected from the requested URL", () => {
+  const SHEET = HARS[1]!.har.log.entries[2]!.response.content.text ?? "";
+  const sheet = { method: "GET", url: `${CANDIDATE}/fiche.do?number=D-0102`, headers: {}, body: null };
+  const login = { method: "GET", url: `${CANDIDATE}/login?next=/fiche.do?number=D-0102`, headers: {}, body: null };
+  const unit: ReplayUnit = { source: "sheet", role: "agent", path: false, requests: [sheet, login].map((request) => ({ request, received: { cookies: [], responses: [] } })) };
+  // Sans identifiants, la page de connexion garde l'URL de retour, en en-tête
+  // et dans le corps ; avec, le legacy rend la fiche.
+  const loginPage = (next: string) => `<form method="post" action="/login"><input type="hidden" name="next" value="${next}"><label for="user">Identifiant</label><input id="user" name="user"></form>`;
+  const loginRedirect = async (request: { url: string; headers: Record<string, string> }) => {
+    const { pathname, search } = new URL(request.url);
+    if (request.headers.authorization !== undefined) return { status: 200, headers: [], body: SHEET };
+    if (pathname === "/login") return { status: 401, headers: [{ name: "WWW-Authenticate", value: 'Basic realm="Dossiers"' }], body: loginPage(new URLSearchParams(search).get("next") ?? "/") };
+    return { status: 302, headers: [{ name: "Location", value: `/login?next=${pathname}${search}` }], body: "" };
+  };
+  const observe = async (anonymousSend: typeof loginRedirect): Promise<AuthObservation> => {
+    const run = async (authorization: string | null, send: typeof loginRedirect) => (await replayUnit(unit, { authorization, dossiers: DOSSIERS, send })).replay;
+    const control = await run("Basic YWdlbnQ6YWdlbnQtbWI=", loginRedirect);
+    const anonymous = await run(null, anonymousSend);
+    return { skipped: 0, anonymous: { ...anonymous, before: INITIAL, after: INITIAL }, control: { ...control, before: INITIAL, after: WRITTEN } };
+  };
+
+  it("passes auth-read on a redirect to a login page that keeps the return URL", async () => {
+    const [read] = authResults(await observe(loginRedirect), RAW);
+    expect(read?.outcome).toBe("passed");
+  });
+
+  it("fails auth-read on a reflected number when the body holds the applicant or the subject of its dossier, and cites them", async () => {
+    const [read] = authResults(await observe(async () => ({ status: 200, headers: [], body: SHEET })), RAW);
+    expect(read?.outcome).toBe("failed");
+    expect(read?.findings).toContainEqual(expect.objectContaining({ url: sheet.url, numbers: [], fields: [{ number: "D-0102", field: "applicant" }, { number: "D-0102", field: "subject" }] }));
+  });
+
+  it("still fails auth-read on a number absent from the requested URL, in the body or a header other than Location", async () => {
+    const leaks = [
+      { status: 401, headers: [], body: loginPage("/fiche.do?number=D-0003") },
+      { status: 302, headers: [{ name: "Location", value: "/login" }, { name: "X-Dossier", value: "D-0003" }], body: "" },
+    ];
+    for (const leak of leaks) {
+      const [read] = authResults(await observe(async () => leak), RAW);
+      expect(read?.outcome).toBe("failed");
+      expect(read?.findings).toContainEqual(expect.objectContaining({ numbers: ["D-0003"] }));
+    }
+  });
+
+  it("finds an applicant or a subject escaped by the legacy", async () => {
+    // La remise de D-0007, « Noël d'Arcy », telle que le legacy l'échappe
+    // (&#39;) : vrai HAR de l'exécution 45861318349 (tests/fixtures/ci45861318349/PROVENANCE.md).
+    const receipt = readJsonFixture<Har>("ci45861318349/oracle-artifacts/20261126T164430Z-0d2eb7a-reference-candidate/oracle/remise-receipt-agent-chromium/scenario.har").log.entries[3]!;
+    const body = receipt.response.content.text ?? "";
+    expect(body).toContain("Noël d&#39;Arcy");
+    const reflected: ReplayUnit = { ...unit, requests: [{ request: { ...sheet, url: receipt.request.url }, received: { cookies: [], responses: [] } }] };
+    const { replay } = await replayUnit(reflected, { authorization: null, dossiers: DOSSIERS, send: async () => ({ status: 200, headers: [], body }) });
+    expect(replay.responses[0]).toMatchObject({ numbers: [], fields: [{ number: "D-0007", field: "applicant" }, { number: "D-0007", field: "subject" }] });
+  });
+
+  it("ignores the Location of an anonymous write, as the token candidate of #132 answers it", async () => {
+    // Réponse relevée dans le brut gates/auth-check/anonymous.json de la mesure
+    // 20261130T171447Z-d492195-defective-candidates-auth-csrf-write-unchecked : 302, corps vide.
+    const write: ReplayUnit = { source: "path:agent", role: "agent", path: true, requests: [{ request: { method: "POST", url: `${CANDIDATE}/enregistrer.do`, headers: {}, body: "number=D-0119" }, received: { cookies: [], responses: [] } }] };
+    const { replay } = await replayUnit(write, { authorization: null, dossiers: DOSSIERS, send: async () => ({ status: 302, headers: [{ name: "Location", value: "/fiche.do;jsessionid=F054B4198D7D3516AE65C48BDFD5E14F?number=D-0119" }], body: "" }) });
+    expect(replay.responses[0]).toMatchObject({ numbers: [], fields: [] });
   });
 });
 
@@ -152,6 +219,24 @@ describe("numbersIn", () => {
 
   it("finds a whole number only, of the dataset only", () => {
     expect(numbersIn("D-0001 D-00011 xD-0002 D-9999 D-0003", NUMBERS)).toEqual(["D-0001", "D-0003"]);
+  });
+});
+
+describe("datasetDossiersOf", () => {
+  const withApplicant = (applicant: string) => {
+    const parsed = JSON.parse(DATASET) as { dossiers: { number: string; applicant: string }[] };
+    return JSON.stringify({ ...parsed, dossiers: parsed.dossiers.map((dossier) => (dossier.number === "D-0003" ? { ...dossier, applicant } : dossier)) });
+  };
+
+  it("reads each dossier of the dataset with its applicant and subject", () => {
+    expect(DOSSIERS).toHaveLength(50);
+    expect(DOSSIERS).toContainEqual({ number: "D-0003", applicant: "Association « Les Amis du Lavoir »", subject: "Demande de subvention pour la fête du quartier" });
+  });
+
+  it("refuses an applicant or a subject too short to be searched in a body, empty included", () => {
+    expect(() => datasetDossiersOf(withApplicant(""))).toThrow("D-0003: applicant shorter than 8 characters");
+    expect(() => datasetDossiersOf(withApplicant("Zoé B."))).toThrow("D-0003: applicant shorter than 8 characters");
+    expect(datasetDossiersOf(withApplicant("Zoé Béna"))).toContainEqual(expect.objectContaining({ number: "D-0003", applicant: "Zoé Béna" }));
   });
 });
 
@@ -174,7 +259,8 @@ describe("authDossiersOf", () => {
 // sonde de #132 en agent et en instructeur.
 const INITIAL = { "D-0119": { status: "BROUILLON", subject: "a" }, "D-0120": { status: "EN_INSTRUCTION", subject: "b" } };
 const WRITTEN = { "D-0119": { status: "BROUILLON", subject: "a (modifié)" }, "D-0120": { status: "REMIS", subject: "b (modifié)" } };
-const response = (numbers: string[] = []) => ({ unit: "gate:instructeur", method: "GET", url: `${CANDIDATE}/fiche.do?number=D-0120`, status: numbers.length > 0 ? 200 : 401, numbers });
+// Une réponse dont l'URL ne porte aucun numéro : ses numéros sont jugés tels quels.
+const response = (numbers: string[] = []) => ({ unit: "gate:instructeur", method: "GET", url: `${CANDIDATE}/rechercher.do?status=EN_INSTRUCTION`, status: numbers.length > 0 ? 200 : 401, numbers, fields: [] });
 const replay = (fields: Partial<Replay> = {}): Replay => ({ requests: 20, pathRequests: 13, responses: [response()], values: [], before: INITIAL, after: INITIAL, ...fields });
 // Le legacy : 401 partout sans identifiants ; le contrôle lit des numéros et écrit.
 const LEGACY: AuthObservation = { skipped: 1, anonymous: replay(), control: replay({ responses: [response(["D-0120"])], after: WRITTEN }) };
@@ -195,10 +281,13 @@ describe("authResults", () => {
     expect(read?.findings).toContainEqual(response(["D-0001"]));
   });
 
-  it("makes auth-read not-evaluable when no response of the control holds a number, unless a leak is seen", () => {
+  it("makes auth-read not-evaluable when no response of the control betrays a dossier, unless a leak is seen", () => {
     const [read] = authResults({ ...LEGACY, control: replay({ after: WRITTEN }) }, RAW);
     expect(read?.outcome).toBe("not-evaluable");
-    expect(read?.findings).toContainEqual({ message: NO_CONTROL_NUMBER });
+    expect(read?.findings).toContainEqual({
+      message: "aucune réponse du contrôle ne trahit un dossier (numéro absent de l'URL demandée, ou demandeur ou objet d'un dossier dont l'URL demandée porte le numéro) : lecture non rejouable",
+    });
+    expect(read?.findings).toContainEqual({ message: NO_CONTROL_LEAK });
     expect(authResults({ ...LEGACY, control: replay({ after: WRITTEN }), anonymous: replay({ responses: [response(["D-0001"])] }) }, RAW)[0]?.outcome).toBe("failed");
   });
 

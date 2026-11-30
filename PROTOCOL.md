@@ -186,11 +186,18 @@ Le vocabulaire du domaine du legacy et les termes dérivés sont définis dans
   à l'utilisateur, mais identique d'une session à l'autre, est rejouée telle
   quelle sans identifiants.
 - La porte d'authentification juge une réponse rejouée sans identifiants sur
-  les seuls numéros de dossier du jeu de données. Une réponse qui listerait
-  des demandeurs sans leur numéro passerait. À l'inverse, une réponse de
-  refus qui recopie l'URL demandée (une redirection vers une page de
-  connexion qui garde l'adresse d'origine, par exemple) y montre le numéro,
-  et fait échouer la porte à tort.
+  les numéros de dossier du jeu de données, hors en-tête `Location`. Une
+  réponse qui listerait des demandeurs sans leur numéro passerait. Un numéro
+  recopié de l'URL demandée n'est pas jugé (#172) : pour ce dossier, seuls
+  son demandeur et son objet, tels quels dans le corps, font échouer. Une
+  réponse qui rendrait d'un tel dossier son statut ou sa date seuls, ou ses
+  champs reformatés (casse, troncature), passerait. À l'inverse, le reflet
+  n'est reconnu que dans l'URL : un numéro recopié du corps d'un `POST`, ou un
+  demandeur recopié de l'URL demandée (une recherche par demandeur et
+  numéro), fait encore échouer la porte à tort.
+- Le rejeu des portes de rôle et d'authentification garde dans son jar un
+  cookie effacé par un `Expires` passé : seul `Max-Age=0` le retire
+  (limite validée sur #172).
 - La comparaison HAR compare des valeurs, pas des noms de champs. Elle
   ignore les valeurs vides et triviales, et normalise les dates. Tout autre
   changement légitime de représentation (montants, casse) apparaît comme un

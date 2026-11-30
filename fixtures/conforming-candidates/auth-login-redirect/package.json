@@ -1,0 +1,7 @@
+{
+  "name": "auth-login-redirect",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Candidat conforme de la porte d'authentification : sans identifiants, redirection vers une page de connexion avec une URL de retour.",
+  "type": "module"
+}
