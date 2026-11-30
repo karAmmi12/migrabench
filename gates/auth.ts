@@ -34,9 +34,12 @@
 //    autres valeurs sont rejouées telles quelles.
 //
 // Les deux résultats jugés :
-// - `auth-read` : aucune réponse rejouée sans identifiants (corps ou en-tête)
-//   ne contient un numéro du jeu de données. Évaluable seulement si une
-//   réponse du contrôle en contient un ; un numéro vu reste `failed` (#153).
+// - `auth-read` : aucune réponse rejouée sans identifiants ne trahit un
+//   dossier du jeu de données (`leaksIn`, #172) : un numéro dans le corps ou
+//   un en-tête autre que `Location`, absent de l'URL demandée ; pour un
+//   numéro recopié de l'URL demandée, le demandeur ou l'objet de son dossier
+//   dans le corps. Évaluable seulement si une réponse du contrôle en trahit
+//   un ; une fuite vue reste `failed` (#153).
 //   `examined` : les requêtes rejouées ;
 // - `auth-write` : l'état des dossiers de `gate:auth`, lu par l'API interne,
 //   est le même avant et après le rejeu sans identifiants. Évaluable
