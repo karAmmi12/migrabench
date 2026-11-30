@@ -1,9 +1,12 @@
 // Passerelle CDP du navigateur du banc (#134) : seul le porteur du jeton de la
 // pile lance un Chromium et lui parle. Le candidat, sur le même réseau
 // `default`, ne doit jamais joindre le Chromium qui le juge.
+import { createRequire } from "node:module";
+import type { AddressInfo } from "node:net";
+import { fileURLToPath } from "node:url";
 import { Launcher } from "chrome-launcher";
-import { describe, expect, it } from "vitest";
-import { CHROMIUM_FLAGS, removeProfile, routeRequest } from "../fixtures/browser/cdp-gateway.mjs";
+import { afterEach, describe, expect, it } from "vitest";
+import { CHROMIUM_FLAGS, chromiumArgs, MessageSplitter, removeProfile, routeRequest, startCdpGateway } from "../fixtures/browser/cdp-gateway.mjs";
 
 const TOKEN = "a".repeat(64);
 const head = (requestLine: string) => `${requestLine}\r\nHost: 127.0.0.1:8096\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n\r\n`;
@@ -17,9 +20,10 @@ describe("routeRequest", () => {
     expect(routeRequest(head(`POST /${TOKEN}/close/3 HTTP/1.1`), TOKEN)).toEqual({ kind: "close", id: "3" });
   });
 
-  it("relays CDP to a launched Chromium, without the token in the forwarded path", () => {
-    const route = routeRequest(head(`GET /${TOKEN}/cdp/3/devtools/browser/0b1c-42 HTTP/1.1`), TOKEN);
-    expect(route).toEqual({ kind: "cdp", id: "3", head: head("GET /devtools/browser/0b1c-42 HTTP/1.1") });
+  // #169 : le Chromium parle CDP par un pipe, sans port DevTools ; la
+  // passerelle sert son seul point d'entrée, celui du navigateur.
+  it("relays CDP to a launched Chromium", () => {
+    expect(routeRequest(head(`GET /${TOKEN}/cdp/3/devtools/browser HTTP/1.1`), TOKEN)).toEqual({ kind: "cdp", id: "3" });
   });
 
   // Témoins : tout ce qui ne porte pas le jeton est refusé.
@@ -32,13 +36,15 @@ describe("routeRequest", () => {
     ["an unknown route", `GET /${TOKEN}/json/version HTTP/1.1`],
     ["a launch by GET", `GET /${TOKEN}/launch HTTP/1.1`],
     ["a CDP path outside DevTools", `GET /${TOKEN}/cdp/3/json/new HTTP/1.1`],
+    ["the DevTools path of a page", `GET /${TOKEN}/cdp/3/devtools/page/0b1c-42 HTTP/1.1`],
+    ["a CDP connection by POST", `POST /${TOKEN}/cdp/3/devtools/browser HTTP/1.1`],
     ["a malformed request line", `POST /${TOKEN}/launch`],
   ])("refuses %s", (_, requestLine) => {
     expect(routeRequest(head(requestLine), TOKEN)).toEqual({ kind: "refused" });
   });
 
   it("refuses a head without the end of its request line", () => {
-    expect(routeRequest(`GET /${TOKEN}/cdp/3/devtools/browser/0b1c-42 HTTP/1.1`, TOKEN)).toEqual({ kind: "refused" });
+    expect(routeRequest(`GET /${TOKEN}/cdp/3/devtools/browser HTTP/1.1`, TOKEN)).toEqual({ kind: "refused" });
   });
 
   it.each([
@@ -59,6 +65,106 @@ describe("CHROMIUM_FLAGS", () => {
 
   it("runs the new headless mode", () => {
     expect(CHROMIUM_FLAGS).toContain("--headless=new");
+  });
+});
+
+// #169 : les pages du navigateur du banc s'affichent dans le conteneur. Un
+// port DevTools sur sa boucle locale, leur JavaScript le joindrait : le
+// Chromium parle CDP par un pipe, jamais par un port.
+describe("chromiumArgs", () => {
+  const args = chromiumArgs("/tmp/mb-cdp-x");
+
+  it("speaks CDP over a pipe, never over a port", () => {
+    expect(args).toContain("--remote-debugging-pipe");
+    expect(args.filter((arg) => arg.startsWith("--remote-debugging-port") || arg.startsWith("--remote-debugging-address"))).toEqual([]);
+  });
+
+  it("keeps the flags of the gateway and its own profile", () => {
+    expect(args).toEqual(expect.arrayContaining([...CHROMIUM_FLAGS, "--user-data-dir=/tmp/mb-cdp-x"]));
+  });
+});
+
+// Messages du pipe : du JSON terminé par un octet nul, coupé n'importe où
+// par les lectures.
+describe("MessageSplitter", () => {
+  it("rebuilds the messages across reads", () => {
+    const messages: string[] = [];
+    const splitter = new MessageSplitter((message: string) => messages.push(message));
+    splitter.push(Buffer.from('{"id":1}\0{"id"'));
+    splitter.push(Buffer.from(':2}\0{"id":3,"text":"é'));
+    expect(messages).toEqual(['{"id":1}', '{"id":2}']);
+    splitter.push(Buffer.from('"}\0'));
+    expect(messages).toEqual(['{"id":1}', '{"id":2}', '{"id":3,"text":"é"}']);
+  });
+
+  it("keeps a character cut between two reads", () => {
+    const messages: string[] = [];
+    const splitter = new MessageSplitter((message: string) => messages.push(message));
+    const bytes = Buffer.from('{"text":"é"}\0');
+    splitter.push(bytes.subarray(0, 10));
+    splitter.push(bytes.subarray(10));
+    expect(messages).toEqual(['{"text":"é"}']);
+  });
+});
+
+// Passerelle complète sur un faux Chromium qui parle le protocole du pipe
+// (tests/fixtures/pipe-chromium/chromium.mjs).
+describe("startCdpGateway", () => {
+  const FAKE_CHROMIUM = fileURLToPath(new URL("./fixtures/pipe-chromium/chromium.mjs", import.meta.url));
+  const { wsServer: WebSocketServer } = createRequire(import.meta.url)("playwright-core/lib/utilsBundle");
+  const closing: (() => void)[] = [];
+  afterEach(() => {
+    for (const close of closing.splice(0)) close();
+  });
+
+  async function gateway() {
+    const started = startCdpGateway({ port: 0, token: TOKEN, executablePath: FAKE_CHROMIUM, WebSocketServer });
+    await new Promise((resolve) => started.server.once("listening", resolve));
+    closing.push(() => {
+      started.closeAll();
+      started.server.close();
+    });
+    return `127.0.0.1:${(started.server.address() as AddressInfo).port}/${TOKEN}`;
+  }
+
+  function open(url: string): Promise<WebSocket> {
+    return new Promise((resolve, reject) => {
+      const socket = new WebSocket(url);
+      socket.onopen = () => resolve(socket);
+      socket.onerror = () => reject(new Error(`WebSocket to ${url} failed`));
+    });
+  }
+
+  function reply(socket: WebSocket, message: object): Promise<unknown> {
+    return new Promise((resolve) => {
+      socket.onmessage = (event) => resolve(JSON.parse(String(event.data)));
+      socket.send(JSON.stringify(message));
+    });
+  }
+
+  it("bridges the WebSocket of the holder of the token to the pipe of a launched Chromium", async () => {
+    const base = await gateway();
+    const launched = (await (await fetch(`http://${base}/launch`, { method: "POST" })).json()) as { id: string; path: string };
+    expect(launched).toEqual({ id: "1", path: "/devtools/browser" });
+    const socket = await open(`ws://${base}/cdp/${launched.id}${launched.path}`);
+    expect(await reply(socket, { id: 7, method: "Browser.getVersion" })).toEqual({ id: 7, result: { method: "Browser.getVersion", product: "FakeChromium/1.0" } });
+    const closed = new Promise((resolve) => (socket.onclose = resolve));
+    expect((await fetch(`http://${base}/close/${launched.id}`, { method: "POST" })).status).toBe(200);
+    await closed;
+  });
+
+  // Le pipe est un seul canal : une deuxième connexion mêlerait ses réponses
+  // à celles de la première.
+  it("refuses a second connection to the same Chromium", async () => {
+    const base = await gateway();
+    const launched = (await (await fetch(`http://${base}/launch`, { method: "POST" })).json()) as { id: string; path: string };
+    await open(`ws://${base}/cdp/${launched.id}${launched.path}`);
+    await expect(open(`ws://${base}/cdp/${launched.id}${launched.path}`)).rejects.toThrow("failed");
+  });
+
+  it("refuses a connection to an unknown Chromium", async () => {
+    const base = await gateway();
+    await expect(open(`ws://${base}/cdp/9/devtools/browser`)).rejects.toThrow("failed");
   });
 });
 
