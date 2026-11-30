@@ -190,7 +190,25 @@ Observé au commit `a2b4ff3`, arbre propre : `Test Files  109 passed (109)`,
 
 **En CI, sur la vraie pile :**
 
-> À vérifier après l'exécution de la CI de la PR : lien et head SHA des exécutions mesures (groupe `auth` : référence, deux témoins, candidat conforme), tests et typecheck, avec la durée du groupe `auth`.
+CI de la PR #173, sur le commit `8e49256` :
+
+- [mesures](https://github.com/karAmmi12/migrabench/actions/runs/46475057213) :
+  chaque groupe est vert, et chaque cas est « the expected measure » :
+  - groupe `reference` : `20261130T173719Z-8e49256-reference-candidate` ;
+  - groupe `auth` :
+    - `20261130T173700Z-8e49256-defective-candidates-auth-read-and-write-unchecked` ;
+    - `20261130T174102Z-8e49256-defective-candidates-auth-csrf-write-unchecked` ;
+    - `20261130T174504Z-8e49256-conforming-candidates-auth-login-redirect` ;
+- [oracle](https://github.com/karAmmi12/migrabench/actions/runs/46475057463) :
+  `38 passed` ;
+- [tests](https://github.com/karAmmi12/migrabench/actions/runs/46475057226) :
+  `Test Files  109 passed (109)`, `Tests  1277 passed (1277)` ;
+- [typecheck](https://github.com/karAmmi12/migrabench/actions/runs/46475057155) :
+  succès.
+
+**Durée ajoutée.** Le groupe `auth` dure 13 min 11 s (job 142046961253,
+17:35:57 → 17:49:08), pour un délai de 30 min. Dans la CI de #167, il durait
+9 min 1 s. La nouvelle étape, celle du candidat conforme, dure 4 min 0 s.
 
 ## Pour aller plus loin
 
