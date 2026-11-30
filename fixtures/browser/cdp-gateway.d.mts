@@ -5,6 +5,7 @@ export type Route = { kind: "refused" } | { kind: "launch" } | { kind: "close"; 
 
 export const CHROMIUM_FLAGS: readonly string[];
 export function chromiumArgs(userDataDir: string): string[];
+export function webSocketServerClass(utilsBundle: unknown): new (options: { noServer: true }) => { handleUpgrade: Function };
 export class MessageSplitter {
   constructor(onMessage: (message: string) => void);
   push(chunk: Buffer): void;

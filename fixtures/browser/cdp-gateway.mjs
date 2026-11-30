@@ -19,11 +19,13 @@
 // - `POST close/<id>` : arrête ce Chromium ;
 // - `GET cdp/<id>/devtools/browser` : ouvre la connexion WebSocket au CDP de
 //   ce Chromium, une seule par Chromium : le pipe est un seul canal, et une
-//   deuxième connexion mêlerait ses réponses à celles de la première.
+//   deuxième connexion mêlerait ses réponses à celles de la première. Sa
+//   fermeture arrête le Chromium.
 //
 // Sans dépendance hors de Node : le fichier est monté tel quel dans le
 // conteneur, et importé par les tests du banc. Le serveur WebSocket est celui
-// de playwright-core (`wsServer` de lib/utilsBundle), passé par l'appelant.
+// de playwright-core (`wsServer` de lib/utilsBundle, webSocketServerClass),
+// passé par l'appelant.
 import { spawn } from "node:child_process";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -150,6 +152,23 @@ function messageId(message) {
   }
 }
 
+/**
+ * Classe du serveur WebSocket de playwright-core : `wsServer` de
+ * `lib/utilsBundle`, une API interne, la même que celle qu'emploie son
+ * serveur. `utilsBundle` : le module chargé par l'appelant.
+ * @param {any} utilsBundle
+ */
+export function webSocketServerClass(utilsBundle) {
+  const WebSocketServer = utilsBundle?.wsServer;
+  if (typeof WebSocketServer !== "function") {
+    throw new Error(
+      "playwright-core no longer exports wsServer from lib/utilsBundle: after a version bump, find the WebSocket server its own server uses, " +
+        "and bridge the CDP pipe with it again (fixtures/browser/cdp-gateway.mjs, #169). Never give the CDP Chromium a port: a page of the candidate would reach it.",
+    );
+  }
+  return WebSocketServer;
+}
+
 // Requête minimale pour `handleUpgrade` du serveur WebSocket, d'après
 // l'en-tête complet : méthode, chemin et en-têtes en minuscules.
 function upgradeRequest(head, socket) {
@@ -179,7 +198,7 @@ export function startCdpGateway({ port, token, executablePath, WebSocketServer }
     // Descripteurs 3 et 4 : le pipe CDP, lu et écrit par Chromium.
     const chromium = spawn(executablePath, chromiumArgs(userDataDir), { stdio: ["ignore", "ignore", "ignore", "pipe", "pipe"] });
     const [input, output] = [chromium.stdio[3], chromium.stdio[4]];
-    const entry = { chromium, input, connected: false, webSocket: undefined, onMessage: () => undefined };
+    const entry = { id, chromium, input, webSocket: undefined, onMessage: () => undefined };
     let exited = false;
     let onExit = () => undefined;
     // Pipe fermé par un Chromium arrêté : l'erreur ne doit pas faire tomber
@@ -230,17 +249,27 @@ export function startCdpGateway({ port, token, executablePath, WebSocketServer }
   function close(id) {
     const entry = launched.get(id);
     if (entry === undefined) return false;
+    launched.delete(id);
     entry.chromium.kill("SIGKILL");
     entry.webSocket?.close();
-    launched.delete(id);
     return true;
   }
 
+  // Le Chromium n'est réservé qu'une fois la mise à niveau faite : une
+  // mise à niveau ratée le laisse libre. La fermeture du WebSocket du banc
+  // arrête le Chromium, sans reconnexion possible : le banc en relance un.
   function bridge(entry, socket, head, body) {
     webSockets.handleUpgrade(upgradeRequest(head, socket), socket, body, (webSocket) => {
+      if (entry.webSocket !== undefined || !launched.has(entry.id)) return void webSocket.terminate();
       entry.webSocket = webSocket;
       entry.onMessage = (message) => webSocket.send(message);
-      webSocket.on("message", (data) => entry.input.write(Buffer.concat([Buffer.from(data), Buffer.from([0])])));
+      webSocket.on("message", (data, isBinary) => {
+        // CDP ne parle qu'en texte, et un octet nul dans une trame binaire
+        // décalerait la lecture du pipe : 1003, données non acceptées.
+        if (isBinary) return void webSocket.close(1003, "CDP takes text frames only");
+        entry.input.write(Buffer.concat([Buffer.from(data), Buffer.from([0])]));
+      });
+      webSocket.on("close", () => close(entry.id));
       webSocket.on("error", () => webSocket.terminate());
     });
     socket.resume();
@@ -258,8 +287,7 @@ export function startCdpGateway({ port, token, executablePath, WebSocketServer }
     if (route.kind === "close") return close(route.id) ? respond(socket, "200 OK", {}) : respond(socket, "404 Not Found");
     const entry = launched.get(route.id);
     if (entry === undefined) return respond(socket, "404 Not Found");
-    if (entry.connected) return respond(socket, "409 Conflict");
-    entry.connected = true;
+    if (entry.webSocket !== undefined) return respond(socket, "409 Conflict");
     bridge(entry, socket, head, body);
   });
   server.listen(port, "0.0.0.0");

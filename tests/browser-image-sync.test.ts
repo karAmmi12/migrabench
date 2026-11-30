@@ -59,6 +59,22 @@ describe("browser image", () => {
 
 // Le relais local du navigateur suit les ports que le banc impose : celui du
 // candidat vient de runner/candidate-runtime.ts.
+// #169 : le banc emploie deux API internes de playwright-core,
+// `remote.PlaywrightServer` et `wsServer` (fixtures/browser/). Sa version et
+// celle de @playwright/test sont donc déclarées sans plage, à la même valeur :
+// une montée passe par un changement explicite, et par les tests qui
+// vérifient ces API.
+describe("Playwright versions", () => {
+  const manifest = JSON.parse(read("package.json")) as { devDependencies: Record<string, string> };
+
+  it("are pinned exactly, playwright-core at the version of @playwright/test", () => {
+    const { "@playwright/test": playwright, "playwright-core": playwrightCore } = manifest.devDependencies;
+    expect(playwright).toMatch(/^\d+\.\d+\.\d+$/);
+    expect(playwrightCore).toBe(playwright);
+    expect(REPO.playwrightCore).toBe(playwrightCore);
+  });
+});
+
 describe("browser relay", () => {
   it("relays the candidate port the bench imposes, at the same port", () => {
     expect(read("fixtures/browser/server.mjs")).toContain(`[${CANDIDATE_PORT}, "candidate", ${CANDIDATE_PORT}]`);

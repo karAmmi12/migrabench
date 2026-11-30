@@ -6,7 +6,7 @@ import type { AddressInfo } from "node:net";
 import { fileURLToPath } from "node:url";
 import { Launcher } from "chrome-launcher";
 import { afterEach, describe, expect, it } from "vitest";
-import { CHROMIUM_FLAGS, chromiumArgs, MessageSplitter, removeProfile, routeRequest, startCdpGateway } from "../fixtures/browser/cdp-gateway.mjs";
+import { CHROMIUM_FLAGS, chromiumArgs, MessageSplitter, removeProfile, routeRequest, startCdpGateway, webSocketServerClass } from "../fixtures/browser/cdp-gateway.mjs";
 
 const TOKEN = "a".repeat(64);
 const head = (requestLine: string) => `${requestLine}\r\nHost: 127.0.0.1:8096\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n\r\n`;
@@ -111,7 +111,7 @@ describe("MessageSplitter", () => {
 // (tests/fixtures/pipe-chromium/chromium.mjs).
 describe("startCdpGateway", () => {
   const FAKE_CHROMIUM = fileURLToPath(new URL("./fixtures/pipe-chromium/chromium.mjs", import.meta.url));
-  const { wsServer: WebSocketServer } = createRequire(import.meta.url)("playwright-core/lib/utilsBundle");
+  const WebSocketServer = webSocketServerClass(createRequire(import.meta.url)("playwright-core/lib/utilsBundle"));
   const closing: (() => void)[] = [];
   afterEach(() => {
     for (const close of closing.splice(0)) close();
@@ -165,6 +165,54 @@ describe("startCdpGateway", () => {
   it("refuses a connection to an unknown Chromium", async () => {
     const base = await gateway();
     await expect(open(`ws://${base}/cdp/9/devtools/browser`)).rejects.toThrow("failed");
+  });
+
+  const launch = async (base: string) => (await (await fetch(`http://${base}/launch`, { method: "POST" })).json()) as { id: string; path: string };
+
+  // Une mise à niveau ratée ne réserve pas le Chromium : la connexion
+  // suivante du banc l'obtient.
+  it("keeps the Chromium free after a failed upgrade", async () => {
+    const base = await gateway();
+    const launched = await launch(base);
+    expect((await fetch(`http://${base}/cdp/${launched.id}${launched.path}`)).status).toBe(400);
+    const socket = await open(`ws://${base}/cdp/${launched.id}${launched.path}`);
+    expect(await reply(socket, { id: 1, method: "Browser.getVersion" })).toEqual({ id: 1, result: { method: "Browser.getVersion", product: "FakeChromium/1.0" } });
+  });
+
+  // Pas de reconnexion : le banc relance un Chromium.
+  it("closes the Chromium when the WebSocket of the bench closes", async () => {
+    const base = await gateway();
+    const launched = await launch(base);
+    const socket = await open(`ws://${base}/cdp/${launched.id}${launched.path}`);
+    socket.close();
+    // Un `GET` sans mise à niveau ne change rien : 404 quand l'entrée du
+    // Chromium est retirée, 409 tant qu'elle reste réservée.
+    await expect.poll(async () => (await fetch(`http://${base}/cdp/${launched.id}${launched.path}`)).status).toBe(404);
+  });
+
+  // Un octet nul dans une trame binaire décalerait la lecture du pipe.
+  it("refuses a binary frame", async () => {
+    const base = await gateway();
+    const launched = await launch(base);
+    const socket = await open(`ws://${base}/cdp/${launched.id}${launched.path}`);
+    const closed = new Promise<number>((resolve) => (socket.onclose = (event) => resolve(event.code)));
+    socket.send(new Uint8Array([123, 0, 125]));
+    expect(await closed).toBe(1003);
+  });
+});
+
+// #169 : le serveur WebSocket du pont est `wsServer` de
+// playwright-core/lib/utilsBundle, API interne : ce test échoue à la montée de
+// version qui la retire, avec ce qu'il faut faire.
+describe("webSocketServerClass", () => {
+  it("finds the WebSocket server of playwright-core", () => {
+    const WebSocketServer = webSocketServerClass(createRequire(import.meta.url)("playwright-core/lib/utilsBundle"));
+    expect(typeof WebSocketServer).toBe("function");
+    expect(typeof new WebSocketServer({ noServer: true }).handleUpgrade).toBe("function");
+  });
+
+  it("says what to do when playwright-core no longer exports it", () => {
+    expect(() => webSocketServerClass({})).toThrow("playwright-core no longer exports wsServer from lib/utilsBundle: after a version bump");
   });
 });
 

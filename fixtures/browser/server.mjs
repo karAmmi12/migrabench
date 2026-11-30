@@ -28,7 +28,7 @@ import { createRequire } from "node:module";
 import { createConnection, createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { startCdpGateway } from "./cdp-gateway.mjs";
+import { startCdpGateway, webSocketServerClass } from "./cdp-gateway.mjs";
 import { startPlaywrightGateway, startPlaywrightServer } from "./playwright-gateway.mjs";
 
 const ROUTES = [
@@ -55,7 +55,7 @@ const require = createRequire(import.meta.url);
 // Chromium complet de l'image (pas le headless shell de Playwright), celui
 // que Playwright lancerait avec le canal `chromium`.
 const { chromium } = require("/opt/playwright-core");
-const { wsServer: WebSocketServer } = require("/opt/playwright-core/lib/utilsBundle");
+const WebSocketServer = webSocketServerClass(require("/opt/playwright-core/lib/utilsBundle"));
 const gateway = startCdpGateway({ port: 9222, token: process.env.MB_BROWSER_TOKEN, executablePath: chromium.executablePath(), WebSocketServer });
 
 // Socket du serveur de Playwright, dans un dossier tiré au démarrage.
