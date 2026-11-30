@@ -202,7 +202,8 @@ npm run stack:up && npm test
 ```
 
 Observé au commit `a2b4ff3`, arbre propre : `Test Files  109 passed (109)`,
-`Tests  1277 passed (1277)`.
+`Tests  1277 passed (1277)`. Après la revue de la PR, au commit `1ea4ec6`,
+arbre propre : `Test Files  109 passed (109)`, `Tests  1279 passed (1279)`.
 
 **En CI, sur la vraie pile :**
 
@@ -226,6 +227,23 @@ CI de la PR #173, sur le commit `8e49256` :
 17:35:57 → 17:49:08), pour un délai de 30 min. Dans la CI de #167, il durait
 9 min 1 s (job [140632185144](https://github.com/karAmmi12/migrabench/actions/runs/46036178378/job/140632185144)
 de l'exécution 46036178378, commit `e7db902`, 16:45:06 → 16:54:07). La nouvelle étape, celle du candidat conforme, dure 4 min 0 s.
+
+CI de la PR #173 après la revue, sur le commit `1ea4ec6` :
+
+- [tests](https://github.com/karAmmi12/migrabench/actions/runs/46529655091),
+  [oracle](https://github.com/karAmmi12/migrabench/actions/runs/46529655023)
+  et [typecheck](https://github.com/karAmmi12/migrabench/actions/runs/46529654936) :
+  verts ;
+- [mesures](https://github.com/karAmmi12/migrabench/actions/runs/46529655028) :
+  sautées par la règle de `scripts/ci-scope.ts`. `gates/` n'est pas dans
+  les chemins des mesures, puisque Vitest couvre ce code. Elles ont donc été
+  relancées en local, sur ce commit, arbre propre, chacune après `npm run
+  stack:up`. Chacune est « the expected measure (completed, ok, exit code
+  0) » :
+  - `20261130T224617Z-1ea4ec6-reference-candidate` ;
+  - `20261130T224804Z-1ea4ec6-defective-candidates-auth-read-and-write-unchecked` ;
+  - `20261130T224952Z-1ea4ec6-defective-candidates-auth-csrf-write-unchecked` ;
+  - `20261130T225139Z-1ea4ec6-conforming-candidates-auth-login-redirect`.
 
 ## Pour aller plus loin
 
