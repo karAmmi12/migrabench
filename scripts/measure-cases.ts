@@ -263,6 +263,8 @@ export const MEASURE_CASES = {
   "auth-csrf-write-unchecked": legacyRelayCase(`${DEFECTIVE}/auth-csrf-write-unchecked`, [
     ...auth({}, "failed").filter(({ name }) => name !== "auth-read"),
     { gate: "auth-check", name: "auth-read", outcome: "failed", findingCites: "remise.do?number=D-0120" },
+    // La bonne raison (#172) : le demandeur du dossier reflété, dans le corps.
+    { gate: "auth-check", name: "auth-read", outcome: "failed", findingCites: "applicant" },
   ]),
   // #172 : candidat conforme, qui redirige sans identifiants vers une page de
   // connexion avec l'URL de retour (`Location: /login?next=/fiche.do?number=…`).

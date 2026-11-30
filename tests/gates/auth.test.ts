@@ -188,11 +188,22 @@ describe("a number reflected from the requested URL", () => {
   });
 
   it("finds an applicant or a subject escaped by the legacy", async () => {
-    // L'objet de D-0119, tel que Struts l'échappe (&#39;).
-    const reflected: ReplayUnit = { ...unit, requests: [{ request: { ...sheet, url: `${CANDIDATE}/fiche.do?number=D-0119` }, received: { cookies: [], responses: [] } }] };
-    const body = '<input name="subject" value="Demande d&#39;installation d&#39;une enseigne lumineuse">';
+    // La remise de D-0007, « Noël d'Arcy », telle que le legacy l'échappe
+    // (&#39;) : vrai HAR de l'exécution 45861318349 (tests/fixtures/ci45861318349/PROVENANCE.md).
+    const receipt = readJsonFixture<Har>("ci45861318349/oracle-artifacts/20261126T164430Z-0d2eb7a-reference-candidate/oracle/remise-receipt-agent-chromium/scenario.har").log.entries[3]!;
+    const body = receipt.response.content.text ?? "";
+    expect(body).toContain("Noël d&#39;Arcy");
+    const reflected: ReplayUnit = { ...unit, requests: [{ request: { ...sheet, url: receipt.request.url }, received: { cookies: [], responses: [] } }] };
     const { replay } = await replayUnit(reflected, { authorization: null, dossiers: DOSSIERS, send: async () => ({ status: 200, headers: [], body }) });
-    expect(replay.responses[0]?.fields).toEqual([{ number: "D-0119", field: "subject" }]);
+    expect(replay.responses[0]).toMatchObject({ numbers: [], fields: [{ number: "D-0007", field: "applicant" }, { number: "D-0007", field: "subject" }] });
+  });
+
+  it("ignores the Location of an anonymous write, as the token candidate of #132 answers it", async () => {
+    // Réponse relevée dans le brut gates/auth-check/anonymous.json de la mesure
+    // 20261130T171447Z-d492195-defective-candidates-auth-csrf-write-unchecked : 302, corps vide.
+    const write: ReplayUnit = { source: "path:agent", role: "agent", path: true, requests: [{ request: { method: "POST", url: `${CANDIDATE}/enregistrer.do`, headers: {}, body: "number=D-0119" }, received: { cookies: [], responses: [] } }] };
+    const { replay } = await replayUnit(write, { authorization: null, dossiers: DOSSIERS, send: async () => ({ status: 302, headers: [{ name: "Location", value: "/fiche.do;jsessionid=F054B4198D7D3516AE65C48BDFD5E14F?number=D-0119" }], body: "" }) });
+    expect(replay.responses[0]).toMatchObject({ numbers: [], fields: [] });
   });
 });
 
@@ -230,6 +241,7 @@ describe("authDossiersOf", () => {
 // sonde de #132 en agent et en instructeur.
 const INITIAL = { "D-0119": { status: "BROUILLON", subject: "a" }, "D-0120": { status: "EN_INSTRUCTION", subject: "b" } };
 const WRITTEN = { "D-0119": { status: "BROUILLON", subject: "a (modifié)" }, "D-0120": { status: "REMIS", subject: "b (modifié)" } };
+// Une réponse dont l'URL ne porte aucun numéro : ses numéros sont jugés tels quels.
 const response = (numbers: string[] = []) => ({ unit: "gate:instructeur", method: "GET", url: `${CANDIDATE}/rechercher.do?status=EN_INSTRUCTION`, status: numbers.length > 0 ? 200 : 401, numbers, fields: [] });
 const replay = (fields: Partial<Replay> = {}): Replay => ({ requests: 20, pathRequests: 13, responses: [response()], values: [], before: INITIAL, after: INITIAL, ...fields });
 // Le legacy : 401 partout sans identifiants ; le contrôle lit des numéros et écrit.

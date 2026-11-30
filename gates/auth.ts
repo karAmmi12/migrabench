@@ -167,14 +167,13 @@ export function numbersIn(text: string, numbers: readonly string[]): string[] {
 }
 
 // Entités HTML d'un texte, décodées : le legacy échappe `'` en `&#39;`.
+const NAMED_ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: "\u00a0" };
 function decodeEntities(text: string): string {
-  const named: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: "\u00a0" };
   return text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (entity, code: string) => {
-    if (code.startsWith("#")) {
-      const point = Number.parseInt(code.slice(code[1] === "x" || code[1] === "X" ? 2 : 1), code[1] === "x" || code[1] === "X" ? 16 : 10);
-      return Number.isInteger(point) && point <= 0x10ffff ? String.fromCodePoint(point) : entity;
-    }
-    return named[code.toLowerCase()] ?? entity;
+    if (!code.startsWith("#")) return NAMED_ENTITIES[code.toLowerCase()] ?? entity;
+    const hex = code[1] === "x" || code[1] === "X";
+    const point = Number.parseInt(code.slice(hex ? 2 : 1), hex ? 16 : 10);
+    return point <= 0x10ffff ? String.fromCodePoint(point) : entity;
   });
 }
 
@@ -197,9 +196,14 @@ export function leaksIn(url: string, answer: { headers: readonly { name: string;
   const headers = answer.headers.filter(({ name }) => name.toLowerCase() !== "location").map(({ name, value }) => `${name}: ${value}`);
   const body = decodeEntities(answer.body);
   return {
-    numbers: numbersIn(`${answer.body}\n${headers.join("\n")}`, numbers).filter((number) => !requested.has(number)),
-    fields: dossiers.filter(({ number }) => requested.has(number)).flatMap((dossier) => (["applicant", "subject"] as const).filter((field) => body.includes(dossier[field])).map((field) => ({ number: dossier.number, field }))),
+    numbers: numbersIn(`${body}\n${headers.join("\n")}`, numbers).filter((number) => !requested.has(number)),
+    fields: reflectedFields(dossiers.filter(({ number }) => requested.has(number)), body),
   };
+}
+
+// Demandeur et objet de chaque dossier reflété, trouvés tels quels dans le corps.
+function reflectedFields(reflected: readonly Dossier[], body: string): ReflectedField[] {
+  return reflected.flatMap((dossier) => (["applicant", "subject"] as const).filter((field) => body.includes(dossier[field])).map((field) => ({ number: dossier.number, field })));
 }
 
 const leaks = ({ numbers, fields }: ReplayedResponse) => numbers.length > 0 || fields.length > 0;

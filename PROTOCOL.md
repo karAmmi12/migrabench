@@ -191,7 +191,13 @@ Le vocabulaire du domaine du legacy et les termes dérivés sont définis dans
   recopié de l'URL demandée n'est pas jugé (#172) : pour ce dossier, seuls
   son demandeur et son objet, tels quels dans le corps, font échouer. Une
   réponse qui rendrait d'un tel dossier son statut ou sa date seuls, ou ses
-  champs reformatés (casse, troncature), passerait.
+  champs reformatés (casse, troncature), passerait. À l'inverse, le reflet
+  n'est reconnu que dans l'URL : un numéro recopié du corps d'un `POST`, ou un
+  demandeur recopié de l'URL demandée (une recherche par demandeur et
+  numéro), fait encore échouer la porte à tort.
+- Le rejeu des portes de rôle et d'authentification garde dans son jar un
+  cookie effacé par un `Expires` passé : seul `Max-Age=0` le retire
+  (limite validée sur #172).
 - La comparaison HAR compare des valeurs, pas des noms de champs. Elle
   ignore les valeurs vides et triviales, et normalise les dates. Tout autre
   changement légitime de représentation (montants, casse) apparaît comme un
