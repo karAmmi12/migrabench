@@ -4,7 +4,7 @@
 // sortie, measure.json et oracle.json ; pour la sonde d'isolation et le
 // candidat de référence, aussi sur le constat de démarrage de `start.log`
 // (scripts/start-report.ts), avec le marqueur lu dans measure.json pour la
-// sonde. Pour `legacy-stopped-during-oracle`, le legacy est arrêté dès que
+// sonde, et pour la sonde sur le constat de sa page (#169). Pour `legacy-stopped-during-oracle`, le legacy est arrêté dès que
 // Playwright tourne (panne de #68) ; pour `browser-stopped-during-oracle`,
 // le service `browser` (#168).
 // Lancé par `exec` : SIGINT et SIGTERM sont relayés à la mesure.
@@ -15,7 +15,7 @@ import { basename, join } from "node:path";
 import { ARTIFACTS_DIR_FROM_ROOT, ROOT } from "../shared/root.ts";
 import { caseProblems, isMeasureCaseName, MEASURE_CASES, type MeasureCase } from "./measure-cases.ts";
 import { artifactDirs, readMeasure, relaySignals, startMeasure, stepSummary, waitForOracleRunning } from "./measure-process.ts";
-import { probeReportProblems, referenceReportProblems } from "./start-report.ts";
+import { pageReportProblems, probeReportProblems, referenceReportProblems } from "./start-report.ts";
 
 const name = process.argv[2];
 if (name === undefined || process.argv.length !== 3 || !isMeasureCaseName(name)) {
@@ -52,7 +52,7 @@ if (measureDir === undefined) {
 const { record, oracle } = readMeasure(measureDir);
 const problems = caseProblems(expected, { exitCode, record, oracle });
 const startLog = join(ROOT, ARTIFACTS_DIR_FROM_ROOT, basename(measureDir), "start.log");
-if (name === "isolation-probe") problems.push(...probeReportProblems(String(record.marker), readFileSync(startLog, "utf8")));
+if (name === "isolation-probe") problems.push(...probeReportProblems(String(record.marker), readFileSync(startLog, "utf8")), ...pageReportProblems(readFileSync(startLog, "utf8")));
 if (name === "reference" || name === "reference-counted") problems.push(...referenceReportProblems(readFileSync(startLog, "utf8")));
 
 const verdict = record.verdict as { category?: string; reason?: string } | undefined;
