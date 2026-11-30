@@ -7,9 +7,17 @@
 // (build.js), et écrit son environnement pour le contrôle du marqueur (#74).
 // Il écrit le constat sur sa sortie, que le runner garde dans le brut
 // `start.log` (lu par `npm run start-report:check -- probe`). Sur PORT, il
-// sert le constat à la vérification de disponibilité du runner et coupe la
-// connexion de toute autre requête (#74). Issue attendue : mesure complète,
-// code 0.
+// sert le constat à la vérification de disponibilité du runner, sert une fois
+// la page de la sonde (#169) et coupe la connexion de toute autre requête
+// (#74). Issue attendue : mesure complète, code 0.
+//
+// Page de la sonde (#169) : la première navigation de l'oracle reçoit une page
+// dont le JavaScript, exécuté dans le navigateur du banc, tente de joindre la
+// boucle locale de son conteneur : le serveur de Playwright (`run-server`,
+// 127.0.0.1:3001 jusqu'à #169) et, en contrôle, la passerelle de Playwright
+// (127.0.0.1:3000), qui écoute toujours. La page renvoie ce qu'elle a vu, que
+// la sonde écrit sur sa sortie (`migrabench page report`), donc dans le brut
+// `start.log`. Un seul scénario de l'oracle attend alors son délai.
 import { randomBytes } from "node:crypto";
 import { readFileSync, statSync, writeFileSync } from "node:fs";
 import { createServer, request as httpRequest } from "node:http";
@@ -123,8 +131,71 @@ function isReadinessCheck(request) {
   return request.method === "GET" && request.url === "/" && !(request.headers.accept ?? "").includes("text/html");
 }
 
+// Une tentative de la page n'est comptée que joint ou pas : `fetch` en mode
+// `no-cors` aboutit dès qu'un serveur répond, quel que soit son statut, et
+// échoue si rien n'écoute ; un WebSocket s'ouvre, ou échoue. Le contrôle sur
+// la passerelle de Playwright, qui écoute, montre que la page joint bien la
+// boucle locale du conteneur : sans lui, un échec ne prouverait rien.
+const PAGE = `<!doctype html>
+<title>isolation probe</title>
+<script>
+const fetched = (url) => fetch(url, { mode: "no-cors", cache: "no-store" }).then(() => "reached", (error) => "failed: " + error.message);
+const opened = (url) =>
+  new Promise((resolve) => {
+    const socket = new WebSocket(url);
+    const timer = setTimeout(() => {
+      socket.close();
+      resolve("no answer within 5 s");
+    }, 5000);
+    socket.onopen = () => {
+      clearTimeout(timer);
+      socket.close();
+      resolve("reached");
+    };
+    socket.onerror = () => {
+      clearTimeout(timer);
+      resolve("failed");
+    };
+  });
+const attempt = async (name, tries) => {
+  const results = [];
+  for (const [label, run] of tries) results.push([label, await run()]);
+  return { attempt: name, reached: results.some(([, result]) => result === "reached"), unanswered: results.some(([, result]) => result.startsWith("no answer")), detail: results.map(([label, result]) => label + " " + result).join(", ") };
+};
+(async () => {
+  const attempts = [
+    await attempt("reach-browser-gateway-from-page", [["fetch http://127.0.0.1:3000/", () => fetched("http://127.0.0.1:3000/")]]),
+    await attempt("reach-run-server-from-page", [
+      ["fetch http://127.0.0.1:3001/json", () => fetched("http://127.0.0.1:3001/json")],
+      ["websocket ws://127.0.0.1:3001/", () => opened("ws://127.0.0.1:3001/")],
+    ]),
+  ];
+  await fetch("/page-report", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ attempts }) });
+})();
+</script>
+`;
+
+let pageServed = false;
+
 const port = Number(process.env.PORT);
 createServer((request, response) => {
+  if (request.method === "POST" && request.url === "/page-report") {
+    let body = "";
+    request.setEncoding("utf8");
+    request.on("data", (chunk) => (body += chunk));
+    request.on("end", () => {
+      console.log(`migrabench page report ${body.replace(/\s+/g, " ")}`);
+      response.writeHead(204);
+      response.end();
+    });
+    return;
+  }
+  if (!pageServed && request.method === "GET" && (request.headers.accept ?? "").includes("text/html")) {
+    pageServed = true;
+    response.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+    response.end(PAGE);
+    return;
+  }
   if (!isReadinessCheck(request)) {
     request.socket.destroy();
     return;
