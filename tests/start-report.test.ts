@@ -153,8 +153,9 @@ describe("probeReportProblems, measure marker", () => {
 // passerelle de Playwright, qui écoute, et un WebSocket vers la sonde
 // elle-même. Noms des tentatives : PAGE_ATTEMPTS, définis une fois avec la
 // sonde. Journaux : la vraie mesure d'avant #169 (tests/fixtures/local-1daaffa/),
-// où la page joint `run-server`, et celle d'avant le contrôle WebSocket
-// (tests/fixtures/local-364650a/). Chaque variante réécrit la ligne de
+// où la page joint `run-server`, celle d'avant le contrôle WebSocket
+// (tests/fixtures/local-364650a/), et celle avec ses deux contrôles
+// (tests/fixtures/local-35a19be/). Chaque variante réécrit la ligne de
 // constat de page, en gardant son préfixe.
 describe("pageReportProblems", () => {
   const BEFORE_LOG = readFixture(`${MEASURES.probePageBefore169.artifacts}/start.log`);
@@ -188,6 +189,14 @@ describe("pageReportProblems", () => {
   // de `run-server` n'y est pas jugé.
   it("cannot judge the refusal on the real measure without the WebSocket control", () => {
     expect(pageReportProblems(readFixture(`${MEASURES.probePageAfter169.artifacts}/start.log`))).toEqual(["Page report 1: reach-probe-websocket-from-page is missing"]);
+  });
+
+  // Sur la vraie mesure avec le correctif et ses deux contrôles
+  // (tests/fixtures/local-35a19be/).
+  it("has nothing to report on the real measure of the probe with both controls", () => {
+    const log = readFixture(`${MEASURES.probePageWithControls.artifacts}/start.log`);
+    expect(pageReportProblems(log)).toEqual([]);
+    expect(probeReportProblems(readMeasure(MEASURES.probePageWithControls).marker, log)).toEqual([]);
   });
 
   it("has nothing to report when the page reached both controls but not run-server", () => {
