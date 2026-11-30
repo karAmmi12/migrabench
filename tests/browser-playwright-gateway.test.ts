@@ -3,12 +3,13 @@
 // boucle locale du conteneur. Le candidat, sur le même réseau `default`, ne
 // doit ni piloter ce serveur ni lire son chemin par `GET /json`.
 import { mkdtempSync, rmSync } from "node:fs";
-import { createServer, type Server } from "node:http";
+import { createRequire } from "node:module";
+import { createServer, request, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { routePlaywrightRequest, startPlaywrightGateway } from "../fixtures/browser/playwright-gateway.mjs";
+import { routePlaywrightRequest, startPlaywrightGateway, startPlaywrightServer } from "../fixtures/browser/playwright-gateway.mjs";
 
 const TOKEN = "a".repeat(64);
 const head = (requestLine: string) => `${requestLine}\r\nHost: 127.0.0.1:8095\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n\r\n`;
@@ -83,5 +84,38 @@ describe("startPlaywrightGateway", () => {
     const relayed = await fetch(`http://127.0.0.1:${port}/${TOKEN}/json`);
     expect(await relayed.text()).toBe("GET /json");
     expect((await fetch(`http://127.0.0.1:${port}/json`)).status).toBe(403);
+  });
+});
+
+// #169 : la CLI ne lance pas `run-server` sur une socket Unix (`--port` est
+// converti en nombre). Le serveur est lancé par `remote.PlaywrightServer`, API
+// interne de playwright-core : ce test échoue à la montée de version qui la
+// retire, avec ce qu'il faut faire.
+describe("startPlaywrightServer", () => {
+  it("starts the Playwright server of playwright-core on a Unix socket", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "mb-pw-server-"));
+    const socketPath = join(dir, "server.sock");
+    const server = await startPlaywrightServer(createRequire(import.meta.url)("playwright-core/lib/coreBundle"), socketPath);
+    try {
+      const body = await new Promise<string>((resolve, reject) => {
+        request({ socketPath, path: "/json" }, (response) => {
+          let text = "";
+          response.on("data", (chunk) => (text += chunk));
+          response.on("end", () => resolve(text));
+        })
+          .on("error", reject)
+          .end();
+      });
+      expect(JSON.parse(body)).toEqual({ wsEndpointPath: "/" });
+    } finally {
+      await server.close();
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("says what to do when playwright-core no longer exports its server", async () => {
+    await expect(startPlaywrightServer({ remote: {} }, "/tmp/never.sock")).rejects.toThrow(
+      "playwright-core no longer exports remote.PlaywrightServer from lib/coreBundle: after a version bump, find how its run-server builds its server",
+    );
   });
 });

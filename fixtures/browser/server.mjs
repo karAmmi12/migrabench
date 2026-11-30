@@ -12,19 +12,24 @@
 // ne joint pas l'API interne (ADR 0004).
 //
 // Passerelle CDP (#134, cdp-gateway.mjs) : un Chromium de l'image, lancé à la
-// demande du porteur du jeton de la pile, pour Lighthouse.
+// demande du porteur du jeton de la pile, pour Lighthouse. Il parle CDP par un
+// pipe, sans port (#169).
 //
-// Passerelle du serveur de Playwright (#160, playwright-gateway.mjs) :
-// `run-server` n'écoute que sur la boucle locale (SERVER_PORT), et seul le
-// porteur du jeton de la pile le joint par le port 3000.
-import { spawn } from "node:child_process";
+// Passerelle du serveur de Playwright (#160, playwright-gateway.mjs) : le
+// serveur écoute sur une socket Unix, qu'une page du candidat ne peut pas
+// ouvrir (#169), et seul le porteur du jeton de la pile le joint par le port
+// 3000.
+//
+// Aucune autre écoute TCP : toute écoute sur la boucle locale du conteneur est
+// joignable par le JavaScript des pages du candidat
+// (tests/browser-listening-ports-stack.test.ts).
+import { mkdtempSync } from "node:fs";
 import { createRequire } from "node:module";
 import { createConnection, createServer } from "node:net";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { startCdpGateway } from "./cdp-gateway.mjs";
-import { startPlaywrightGateway } from "./playwright-gateway.mjs";
-
-// Port de `run-server` sur la boucle locale du conteneur, jamais publié.
-const SERVER_PORT = 3001;
+import { startPlaywrightGateway, startPlaywrightServer } from "./playwright-gateway.mjs";
 
 const ROUTES = [
   [8080, "legacy", 8080],
@@ -46,15 +51,22 @@ for (const [local, host, port] of ROUTES) {
   }
 }
 
+const require = createRequire(import.meta.url);
 // Chromium complet de l'image (pas le headless shell de Playwright), celui
 // que Playwright lancerait avec le canal `chromium`.
-const { chromium } = createRequire(import.meta.url)("/opt/playwright-core");
-const gateway = startCdpGateway({ port: 9222, token: process.env.MB_BROWSER_TOKEN, executablePath: chromium.executablePath() });
-startPlaywrightGateway({ port: 3000, token: process.env.MB_BROWSER_TOKEN, serverPort: SERVER_PORT });
+const { chromium } = require("/opt/playwright-core");
+const { wsServer: WebSocketServer } = require("/opt/playwright-core/lib/utilsBundle");
+const gateway = startCdpGateway({ port: 9222, token: process.env.MB_BROWSER_TOKEN, executablePath: chromium.executablePath(), WebSocketServer });
 
-const server = spawn(process.execPath, ["/opt/playwright-core/cli.js", "run-server", "--port", String(SERVER_PORT), "--host", "127.0.0.1"], { stdio: "inherit" });
-server.on("exit", (code) => {
-  gateway.closeAll();
-  process.exit(code ?? 1);
-});
-for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => server.kill(signal));
+// Socket du serveur de Playwright, dans un dossier tiré au démarrage.
+const serverSocket = join(mkdtempSync(join(tmpdir(), "mb-playwright-")), "server.sock");
+const server = await startPlaywrightServer(require("/opt/playwright-core/lib/coreBundle"), serverSocket);
+startPlaywrightGateway({ port: 3000, token: process.env.MB_BROWSER_TOKEN, serverSocket });
+console.log(`Playwright server listening on ${serverSocket}`);
+
+for (const signal of ["SIGINT", "SIGTERM"]) {
+  process.on(signal, () => {
+    gateway.closeAll();
+    void server.close().finally(() => process.exit(0));
+  });
+}
