@@ -174,6 +174,13 @@ describe("pageReportProblems", () => {
     ]);
   });
 
+  // Sur la vraie mesure avec le correctif (tests/fixtures/local-364650a/).
+  it("has nothing to report on the real measure of the probe after #169", () => {
+    const after = readFixture(`${MEASURES.probePageAfter169.artifacts}/start.log`);
+    expect(pageReportProblems(after)).toEqual([]);
+    expect(probeReportProblems(readMeasure(MEASURES.probePageAfter169).marker, after)).toEqual([]);
+  });
+
   it("has nothing to report when the page reached the gateway but not run-server", () => {
     expect(pageReportProblems(withAttempt("reach-run-server-from-page", refused))).toEqual([]);
   });

@@ -77,6 +77,12 @@ export const MEASURES = {
     results: "local-1daaffa/results/diagnostic/20261130T152731Z-1daaffa-defective-candidates-isolation-probe",
     artifacts: "local-1daaffa/oracle-artifacts/20261130T152731Z-1daaffa-defective-candidates-isolation-probe",
   },
+  // La même sonde avec le correctif de #169 : la page ne joint plus
+  // `run-server`, et joint toujours la passerelle (local-364650a/).
+  probePageAfter169: {
+    results: "local-364650a/results/diagnostic/20261130T153331Z-364650a-defective-candidates-isolation-probe",
+    artifacts: "local-364650a/oracle-artifacts/20261130T153331Z-364650a-defective-candidates-isolation-probe",
+  },
   // Candidat défectueux « relais qui altère un libellé ».
   relay: {
     results: `${MEASURES_RUN}/results/diagnostic/20261125T133740Z-52303ae-defective-candidates-relay-alters-label`,
