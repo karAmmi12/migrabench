@@ -1,5 +1,8 @@
 // Décision de lancer ou non un job lourd de CI (#76).
+import { readdirSync, readFileSync, existsSync } from "node:fs";
+import { dirname, join, normalize } from "node:path";
 import { describe, expect, it } from "vitest";
+import { ROOT } from "../shared/root.ts";
 import { shouldRun, type History } from "../scripts/ci-scope.ts";
 
 // Exécution terminée de la PR : commit, date, conclusion de chaque job.
@@ -74,8 +77,8 @@ describe("shouldRun", () => {
 
   // Le job des mesures (#74) dure une vingtaine de minutes : il ne tourne sur
   // une PR que si elle touche ce qu'il exécute, pas à chaque PR du runner.
-  it("skips measures on a pull request touching none of its paths, such as a runner file", async () => {
-    const decision = await shouldRun("measures", pr("runner/verdict.ts", "results/counted/x/measure.json"), history());
+  it("skips measures on a pull request touching none of its paths, such as runner/cli.ts", async () => {
+    const decision = await shouldRun("measures", pr("runner/cli.ts", "results/counted/x/measure.json"), history());
 
     expect(decision.run).toBe(false);
     expect(decision.reason).toMatch(/^la PR ne touche aucun de \.github\/workflows\/measures\.yml, /);
@@ -91,14 +94,30 @@ describe("shouldRun", () => {
     "scripts/start-report.ts",
     "fixtures/defective-candidates/never-ready/server.js",
     "tests/fixtures/broken-stack/legacy-never-healthy.compose.yml",
+    "gates/role.ts",
+    "gates/tools/osv/db.json",
+    "oracle/navigation.ts",
+    "shared/digest.ts",
+    "scripts/users.ts",
   ])("runs measures on a pull request touching %s", async (file) => {
     expect((await shouldRun("measures", pr("runner/verdict.ts", file), history())).run).toBe(true);
+  });
+
+  // #184 : le code des portes produit des verdicts, la preuve sur la vraie
+  // pile se lance d'elle-même. Les chemins de measures couvrent donc tout
+  // fichier que gates/ importe, directement ou non (relevé sur les imports).
+  it("runs measures for every file outside gates/ that gates/ imports, directly or not", async () => {
+    const outside = filesImportedByGates();
+    expect(outside.length).toBeGreaterThan(0);
+    for (const file of outside) {
+      expect((await shouldRun("measures", pr("runner/verdict.ts", file), history())).run, file).toBe(true);
+    }
   });
 
   it("skips measures when none of its paths changed since it succeeded on the pull request", async () => {
     const runs = [{ sha: "a1", at: "2026-11-23T10:00:00Z", jobs: { changes: "success", measures: "success" } }];
 
-    expect((await shouldRun("measures", pr("scripts/measure-cases.ts"), history(runs, { changed: { a1: ["results/counted/x/measure.json", "runner/verdict.ts"] } }))).run).toBe(false);
+    expect((await shouldRun("measures", pr("scripts/measure-cases.ts"), history(runs, { changed: { a1: ["results/counted/x/measure.json", "runner/cli.ts"] } }))).run).toBe(false);
   });
 
   it("skips calibration when only docs/** changed since it succeeded on the pull request", async () => {
@@ -229,4 +248,24 @@ describe("shouldRun", () => {
 
 function pr(...prFiles: string[]) {
   return { event: "pull_request", prFiles };
+}
+
+// Fichiers .ts hors de gates/ que les .ts de gates/ importent, de proche en
+// proche (imports relatifs statiques et dynamiques).
+function filesImportedByGates(): string[] {
+  const seen = new Set<string>();
+  const queue = readdirSync(join(ROOT, "gates"), { recursive: true })
+    .map(String)
+    .filter((file) => file.endsWith(".ts"))
+    .map((file) => `gates/${file}`);
+  while (queue.length > 0) {
+    const file = queue.pop()!;
+    if (seen.has(file)) continue;
+    seen.add(file);
+    for (const match of readFileSync(join(ROOT, file), "utf8").matchAll(/(?:from|import)\s*\(?\s*["'](\.[^"']+)["']/g)) {
+      const target = normalize(join(dirname(file), match[1]!));
+      if (existsSync(join(ROOT, target))) queue.push(target);
+    }
+  }
+  return [...seen].filter((file) => !file.startsWith("gates/")).sort();
 }
