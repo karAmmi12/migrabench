@@ -53,8 +53,8 @@ while (queue.length > 0 && configs.length < MAX_CONFIGS) {
   queue.push(...paths);
 }
 
-const build = false;
-const check = tsc(["--noEmit", "--pretty", "false", "--listFiles", "-p", "tsconfig.json"]);
+const build = configs[0].references.length > 0;
+const check = tsc(build ? ["-b", "--force", "--noEmit", "--pretty", "false", "--listFiles", "tsconfig.json"] : ["--noEmit", "--pretty", "false", "--listFiles", "-p", "tsconfig.json"]);
 const version = tsc(["--version"]).stdout.trim();
 
 writeFileSync("/out/run.json", `${JSON.stringify({ version, mode: build ? "build" : "project", configs, check }, null, 2)}\n`);
