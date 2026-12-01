@@ -13,11 +13,12 @@ Le job « Mesures » prouve les portes sur la vraie pile, mais la règle de
 - **Portée d'un job lourd** : `JOB_PATHS` dans `scripts/ci-scope.ts` liste, par
   job, les chemins dont une PR doit toucher au moins un pour que le job tourne.
   Un chemin qui finit par `/` désigne un dossier, les autres un fichier.
-  Source : `scripts/ci-scope.ts` et `PROTOCOL.md`.
+  Source de référence : `scripts/ci-scope.ts` (le code de la règle, sans
+  documentation externe) et `PROTOCOL.md`.
 - **Fermeture des imports** : l'ensemble des fichiers qu'un code importe, de
   proche en proche. Ici, les imports relatifs (statiques et dynamiques) des
-  `.ts` de `gates/`, suivis dans les fichiers atteints. Source : le test de
-  `tests/ci-scope.test.ts`.
+  `.ts` de `gates/`, suivis dans les fichiers atteints. Source de référence : le test de
+  `tests/ci-scope.test.ts` (aucune documentation externe).
 - **Preuve sans commit cité** : une preuve cite l'état exact où elle a été
   obtenue (règle de preuve de `CLAUDE.md`). Un commit absent de l'historique ne
   peut plus être revérifié.
@@ -62,6 +63,10 @@ Le job « Mesures » prouve les portes sur la vraie pile, mais la règle de
 - **Verrou du banc pris** : `refused-lock: The bench lock is held by test` (un
   `npm test` d'une autre session). Résolu en attendant la fin du processus,
   puis en relançant.
+- **Affirmation non mesurée et sources sans nature** : la première version de
+  cette fiche écrivait que la CI de la PR serait la première à lancer ces
+  mesures, et citait ses sources sans dire leur nature. La revue des normes l'a
+  trouvé ; l'affirmation est retirée et la nature des sources précisée.
 
 ## Leçons
 
@@ -69,6 +74,8 @@ Le job « Mesures » prouve les portes sur la vraie pile, mais la règle de
   touche pas, pas pris au hasard : il a cassé dès que le périmètre a grandi.
 - Une règle de périmètre dérivée d'un graphe d'imports se teste sur le graphe,
   pas sur une liste copiée.
+- Une phrase sur ce que la CI fera n'est pas une mesure : elle s'écrit après
+  l'exécution, dans la PR, ou pas du tout.
 - Une fiche qui cite un commit doit pouvoir le revérifier : relever l'état
   (arbre propre, `benchCommit`) dans le fichier de la mesure.
 
@@ -97,6 +104,8 @@ Résultat observé : `0`.
 - **Limite** : la liste des imports est relevée sur les imports relatifs
   statiques et dynamiques ; un chemin construit à l'exécution lui échapperait.
 - **Limite** : les mesures de `71d7dcf` citées dans la fiche de #166 ont été
-  lancées à la main ; la CI de cette PR est la première où elles tournent sur
-  une PR qui touche `scripts/ci-scope.ts`.
+  lancées à la main, la CI de #183 ayant sauté le job « Mesures ».
+- **Limite** : le relevé ne suit pas les fichiers non `.ts` que les portes lisent
+  à l'exécution (`fixtures/users.json`, les données de `fixtures/legacy-app/`) :
+  les modifier seul ne lance pas `measures` (relevé par la revue de la spec).
 - Ticket lié : #166 (porte de rôle), #183 (sa PR), #74 (job des mesures).
