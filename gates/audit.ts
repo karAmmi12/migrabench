@@ -1,0 +1,272 @@
+// Porte d'audit des dépendances (spec de l'étape 4, « Audit des dépendances »,
+// ADR 0009, #137).
+//
+// osv-scanner, épinglé par le banc (image officielle, par empreinte), en mode
+// hors ligne (`--offline`), sans réseau, sur le package-lock.json du dossier
+// remis, contre une copie figée de la base OSV de l'écosystème npm :
+// - la base est l'asset d'une Release du dépôt, `osv-npm-<date>`, dont
+//   gates/tools/osv/db.json versionne l'URL, la taille, le sha256 et la date.
+//   La date est le plus grand champ `modified` de ses avis (décision de Karim
+//   du 01/12). `npm run osv-db` la télécharge, la vérifie et la range sous
+//   `<MB_OSV_DB_DIR>/osv-scalibr/npm/all.zip` (`.osv-db/` par défaut) ;
+// - la préparation refuse une base absente ou d'une autre empreinte
+//   (`tool-missing`, `before-candidate`) ;
+// - la date et l'empreinte de la base sont dans `environment.gateTools`
+//   (`osv-npm`), et chaque résultat cite la base par son empreinte dans `raw`,
+//   à côté de la sortie d'osv-scanner (décision de Karim du 01/12) ;
+// - seul le lock est copié dans le conteneur : un `osv-scanner.toml` du
+//   candidat, qui pourrait ignorer des avis, n'est jamais lu.
+//
+// Cinq résultats jugés, `critical`, `high`, `moderate`, `low` et `unknown`,
+// chacun `failed` dès un avis de sa gravité. Un avis est un groupe d'alias
+// d'osv-scanner sur un paquet (nom et version), comme le compte l'outil. Sa
+// gravité est la plus haute `database_specific.severity` des avis du groupe ;
+// sans elle, le score CVSS du groupe (`max_severity`, calculé par l'outil sur
+// les vecteurs de `severity[]`), classé par le barème CVSS 3.0 comme le fait
+// osv-scanner (`CalculateRating`) ; sans score, ou à 0, `unknown`.
+//
+// `examined` : le nombre de locks lus, 1 ou 0 (décision de Karim du 01/12,
+// comme le poids du bundle) : un lock sans dépendance, celui du candidat de
+// référence, est évalué et passe. Sans package-lock.json à la racine, les
+// cinq résultats sont `not-evaluable`.
+//
+// `values` de chaque résultat : `packages` (les paquets du lock),
+// `advisories` (les avis de cette gravité), `affectedPackages` (les paquets
+// qu'ils touchent) et `prodOnly` (ceux de ces avis qui touchent un paquet hors
+// du groupe `dev`). `findings` : une ligne par avis de cette gravité. `raw` :
+// `gates/audit/run.json` (la commande, son code, ses sorties et la sortie JSON
+// d'osv-scanner) et la base, `osv-scalibr/npm/all.zip`, par son empreinte.
+import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { copyFile, lstat, mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { dockerUser } from "../runner/container-user.ts";
+import { cited } from "../shared/digest.ts";
+import { spawnCommand } from "../shared/process.ts";
+import { ROOT } from "../shared/root.ts";
+import type { GateContext } from "./context.ts";
+import { osvDbFile, verifyOsvDb } from "./osv-db.ts";
+import { saveGateRaw } from "./raw.ts";
+import type { Gate } from "./registry.ts";
+import { type GateResult, judged } from "./result.ts";
+import { ToolMissing } from "./tool-missing.ts";
+import { runContainer } from "./tsc.ts";
+
+const GATE = "audit";
+// Délai de conception, généreux : osv-scanner charge la base (212 Mio) puis
+// lit un lock. Étalonné par #100.
+const AUDIT_TIMEOUT_MS = 10 * 60_000;
+export const OSV_SCANNER_VERSION = "2.7.1";
+// Image officielle d'osv-scanner, épinglée par l'empreinte de son index
+// (multi-plateforme), relevée le 01/12 par `docker buildx imagetools inspect`.
+export const OSV_SCANNER_IMAGE = "ghcr.io/google/osv-scanner:v2.7.1@sha256:a70ffffc2bfd33482953e5d6b64c6fcdb30239717a07b0f0d3ab2859ce3e4cde";
+
+export interface OsvDb {
+  release: string;
+  url: string;
+  source: string;
+  size: number;
+  sha256: string;
+  date: string;
+}
+// Base OSV npm figée, versionnée dans gates/tools/osv/db.json.
+export const OSV_DB = JSON.parse(readFileSync(join(ROOT, "gates", "tools", "osv", "db.json"), "utf8")) as OsvDb;
+// Clé de la base dans `raw` : son chemin sous le dossier de la base.
+export const OSV_DB_RAW_KEY = "osv-scalibr/npm/all.zip";
+
+export const AUDIT_SEVERITIES = ["critical", "high", "moderate", "low", "unknown"] as const;
+export type AuditSeverity = (typeof AUDIT_SEVERITIES)[number];
+
+// Note d'un score CVSS par le barème CVSS 3.0, que suit osv-scanner 2.7.1
+// (`internal/utility/severity/severity.go`, `CalculateRating`) : 9.0 et plus
+// critique, 7.0 haute, 4.0 moyenne (`moderate`), 0.1 basse. Un score nul
+// (`NONE`) ou illisible n'a pas de note : `unknown`.
+export function cvssRating(score: string): AuditSeverity {
+  const value = score.trim() === "" ? Number.NaN : Number(score);
+  if (!Number.isFinite(value) || value <= 0 || value > 10) return "unknown";
+  if (value >= 9) return "critical";
+  if (value >= 7) return "high";
+  if (value >= 4) return "moderate";
+  return "low";
+}
+
+// Gravités de GitHub (`database_specific.severity`), de la plus haute à la
+// plus basse. Une autre valeur n'est pas lue : le score CVSS prend le relais.
+const GITHUB_SEVERITIES: Record<string, AuditSeverity> = { CRITICAL: "critical", HIGH: "high", MODERATE: "moderate", LOW: "low" };
+
+export interface Advisory {
+  // Identifiant qui représente le groupe (le premier, comme l'outil).
+  id: string;
+  ids: string[];
+  // `nom@version`.
+  package: string;
+  // Paquet du seul groupe `dev` du lock.
+  dev: boolean;
+  severity: AuditSeverity;
+  // D'où vient la gravité : `database_specific.severity <VALEUR>`,
+  // `CVSS <score>` ou `sans gravité`.
+  source: string;
+  // Score CVSS du groupe, calculé par osv-scanner, s'il en a un.
+  score?: string;
+}
+
+export interface OsvRun {
+  args: string[];
+  code: number;
+  stdout: string;
+  stderr: string;
+  // Sortie JSON d'osv-scanner (`--format json`), absente sans paquet.
+  output: unknown;
+}
+
+export interface OsvReading {
+  packages: number;
+  advisories: Advisory[];
+}
+
+interface OsvPackage {
+  package?: { name?: string; version?: string };
+  dependency_groups?: string[];
+  vulnerabilities?: { id?: string; database_specific?: { severity?: unknown } }[];
+  groups?: { ids?: string[]; max_severity?: string }[];
+}
+
+// Lit une exécution d'osv-scanner : code 0 (aucun avis) ou 1 (des avis), avec
+// une sortie JSON ; code 128 quand le lock n'a aucun paquet (« found 0
+// packages », relevé sur le lock du candidat de référence). Tout autre arrêt
+// est une erreur.
+export function readOsvRun(run: OsvRun): OsvReading {
+  if (run.code === 128 && /found 0 packages/.test(run.stderr) && /No package sources found/.test(run.stderr)) return { packages: 0, advisories: [] };
+  if (run.code !== 0 && run.code !== 1) throw new Error(`osv-scanner stopped with code ${run.code}: ${run.stderr.trim().slice(-1000)}`);
+  if (run.output === null || typeof run.output !== "object") throw new Error(`osv-scanner wrote no JSON output (code ${run.code})`);
+  const results = (run.output as { results?: { packages?: OsvPackage[] }[] }).results ?? [];
+  // Paquets dédoublonnés par nom et version, comme l'outil ; dev seulement si
+  // chacune de ses entrées l'est.
+  const packages = new Map<string, OsvPackage[]>();
+  for (const entry of results.flatMap((result) => result.packages ?? [])) {
+    const key = `${entry.package?.name ?? "?"}@${entry.package?.version ?? "?"}`;
+    packages.set(key, [...(packages.get(key) ?? []), entry]);
+  }
+  const advisories: Advisory[] = [];
+  for (const [key, entries] of packages) {
+    const dev = entries.every((entry) => (entry.dependency_groups ?? []).includes("dev"));
+    const seen = new Set<string>();
+    for (const entry of entries) {
+      for (const group of entry.groups ?? []) {
+        const ids = group.ids ?? [];
+        const id = ids[0];
+        if (id === undefined || seen.has(id)) continue;
+        seen.add(id);
+        const github = (entry.vulnerabilities ?? [])
+          .filter((vulnerability) => vulnerability.id !== undefined && ids.includes(vulnerability.id))
+          .map((vulnerability) => vulnerability.database_specific?.severity)
+          .filter((value): value is string => typeof value === "string" && value in GITHUB_SEVERITIES)
+          .sort((a, b) => AUDIT_SEVERITIES.indexOf(GITHUB_SEVERITIES[a] as AuditSeverity) - AUDIT_SEVERITIES.indexOf(GITHUB_SEVERITIES[b] as AuditSeverity))[0];
+        const score = group.max_severity === undefined || group.max_severity === "" ? undefined : group.max_severity;
+        const fromScore = score === undefined ? "unknown" : cvssRating(score);
+        const [severity, source] =
+          github !== undefined ? [GITHUB_SEVERITIES[github] as AuditSeverity, `database_specific.severity ${github}`] : fromScore !== "unknown" ? [fromScore, `CVSS ${score}`] : ["unknown" as const, "sans gravité"];
+        advisories.push({ id, ids, package: key, dev, severity, source, ...(score === undefined ? {} : { score }) });
+      }
+    }
+  }
+  return { packages: packages.size, advisories };
+}
+
+// Les cinq résultats jugés, sur un lock lu.
+export function auditResults({ packages, advisories }: OsvReading, raw: Record<string, string>): GateResult[] {
+  return AUDIT_SEVERITIES.map((severity) => {
+    const found = advisories.filter((advisory) => advisory.severity === severity);
+    const findings = found.map((advisory) => `${advisory.package} ${advisory.id} (${advisory.dev ? "dev" : "prod"}, ${advisory.source})`).sort();
+    const values = { packages, advisories: found.length, affectedPackages: new Set(found.map((advisory) => advisory.package)).size, prodOnly: found.filter((advisory) => !advisory.dev).length };
+    return judged({ gate: GATE, name: severity, examined: 1, passed: found.length === 0, findings, values, raw });
+  });
+}
+
+// Les cinq résultats d'un candidat dont le lock n'a pas été lu.
+function notEvaluable(finding: string): GateResult[] {
+  return AUDIT_SEVERITIES.map((severity) => judged({ gate: GATE, name: severity, examined: 0, passed: true, findings: [finding] }));
+}
+
+// Dossier de la base : `MB_OSV_DB_DIR`, ou `.osv-db/` à la racine du dépôt.
+export function osvDbDir(): string {
+  return process.env.MB_OSV_DB_DIR ?? join(ROOT, ".osv-db");
+}
+
+// Préparation : la base figée, présente avec son empreinte, et l'image
+// d'osv-scanner, tirée si elle manque. Aucun fichier du candidat n'est lu.
+export async function prepareAudit(context: GateContext): Promise<string> {
+  const dir = osvDbDir();
+  const problem = await verifyOsvDb(osvDbFile(dir), OSV_DB);
+  if (problem !== undefined) throw new ToolMissing(`${problem}; run npm run osv-db`);
+  const present = await spawnCommand("docker", ["image", "inspect", "--format", "{{.Id}}", OSV_SCANNER_IMAGE], { allowFailure: true, abort: context.signal });
+  if (present.code !== 0) {
+    const pull = await spawnCommand("docker", ["pull", "--quiet", OSV_SCANNER_IMAGE], { allowFailure: true, abort: context.signal });
+    if (pull.code !== 0) throw new ToolMissing(`docker pull of ${OSV_SCANNER_IMAGE} failed with code ${pull.code}: ${`${pull.stderr}${pull.stdout}`.trim().slice(-1000)}`);
+  }
+  return dir;
+}
+
+// Lance osv-scanner sur une copie du seul lock, sans réseau.
+export async function runOsvScanner(context: GateContext, dbDir: string, lock: string): Promise<OsvRun> {
+  const work = await mkdtemp(join(tmpdir(), "mb-gate-audit-"));
+  try {
+    await mkdir(join(work, "lock"));
+    await mkdir(join(work, "out"));
+    await copyFile(lock, join(work, "lock", "package-lock.json"));
+    const args = ["scan", "source", "--offline", "--format", "json", "--all-packages", "--all-vulns", "--output-file", "/out/osv-scanner.json", "--lockfile", "/lock/package-lock.json"];
+    const { runtime } = context;
+    const run = await runContainer(
+      `migrabench-gate-audit-${randomUUID()}`,
+      [
+        "--user",
+        dockerUser(runtime.user),
+        "--memory",
+        String(runtime.memoryBytes),
+        "--memory-swap",
+        String(runtime.memoryBytes),
+        "--cpus",
+        String(runtime.cpus),
+        "--network",
+        "none",
+        "--env",
+        "OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY=/db",
+        "--volume",
+        `${dbDir}:/db:ro`,
+        "--volume",
+        `${join(work, "lock")}:/lock:ro`,
+        "--volume",
+        `${join(work, "out")}:/out`,
+        OSV_SCANNER_IMAGE,
+        ...args,
+      ],
+      context.signal,
+    );
+    const output = await readFile(join(work, "out", "osv-scanner.json"), "utf8").then(
+      (text) => JSON.parse(text) as unknown,
+      () => null,
+    );
+    return { args, code: run.code, stdout: run.stdout, stderr: run.stderr, output };
+  } finally {
+    await rm(work, { recursive: true, force: true });
+  }
+}
+
+export const auditGate: Gate<string> = {
+  name: GATE,
+  group: "files",
+  results: Object.fromEntries(AUDIT_SEVERITIES.map((severity) => [severity, "judged"])),
+  timeoutMs: AUDIT_TIMEOUT_MS,
+  tools: () => ({ "osv-scanner": OSV_SCANNER_VERSION, "osv-npm": `${OSV_DB.date} ${cited(OSV_DB.sha256)}` }),
+  prepare: prepareAudit,
+  examine: async (context, dbDir) => {
+    const lock = join(context.candidateDir, "package-lock.json");
+    const stats = await lstat(lock).catch(() => undefined);
+    if (stats === undefined) return notEvaluable("pas de package-lock.json à la racine");
+    if (!stats.isFile()) return notEvaluable("package-lock.json n'est pas un fichier ordinaire");
+    const run = await runOsvScanner(context, dbDir, lock);
+    const [path, digest] = await saveGateRaw(context.rawDir, GATE, "run.json", `${JSON.stringify(run, null, 2)}\n`);
+    return auditResults(readOsvRun(run), { [path]: digest, [OSV_DB_RAW_KEY]: cited(OSV_DB.sha256) });
+  },
+};

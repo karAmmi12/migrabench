@@ -29,3 +29,6 @@ results/diagnostic/
 # Sondes Playwright jetables (#52) : dans le dépôt pour que `@playwright/test`
 # se résolve depuis node_modules, hors de Git.
 .probes/
+# Base OSV npm figée de la porte d'audit (#137) : asset d'une Release,
+# téléchargé et vérifié par `npm run osv-db`, hors de Git (212 Mio).
+.osv-db/
