@@ -1,0 +1,19 @@
+// Sonde de #133 : enregistre un HAR comme l'oracle (oracle/support.ts) sur le
+// serveur de la sonde.
+import { readFileSync } from "node:fs";
+import { acquireBenchLockOrExit } from "../../shared/bench-lock.ts";
+import { connectBenchBrowser } from "../../oracle/browser.ts";
+
+const lock = acquireBenchLockOrExit({ tool: "oracle" });
+try {
+  const browser = await connectBenchBrowser(readFileSync(new URL("../../.dev-browser-token", import.meta.url), "utf8").trim());
+  const context = await browser.newContext({ recordHar: { path: new URL("./probe.har", import.meta.url).pathname, content: "embed" } });
+  const page = await context.newPage();
+  await page.goto("http://127.0.0.1:8100/");
+  await page.waitForFunction(() => document.title === "done", undefined, { timeout: 20_000 });
+  await page.waitForTimeout(1_000);
+  await context.close();
+  await browser.close();
+} finally {
+  lock.release();
+}
