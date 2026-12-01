@@ -207,6 +207,24 @@ Le vocabulaire du domaine du legacy et les termes dérivés sont définis dans
   ignore les valeurs vides et triviales, et normalise les dates. Tout autre
   changement légitime de représentation (montants, casse) apparaît comme un
   écart. C'est pour cela qu'elle est relevée, et non jugée.
+- La comparaison HAR (#133) compare des ensembles par scénario :
+  - `search-filed-same-day` envoie deux fois la même date, l'oubli de l'une des
+    deux ne se voit pas ;
+  - `2025-01-01`, que le legacy refuse, est égale à `01/01/2025`. Une date ISO
+    avec heure donne deux écarts, une manquante et une en trop ;
+  - un candidat qui filtre côté client (recherche, validation, masque) n'envoie
+    pas ce que le legacy envoie : ses valeurs sont manquantes ;
+  - un candidat qui lit par `POST` (GraphQL) ou par WebSocket a ses lectures
+    comptées avec ses écritures. Le texte d'une requête GraphQL et
+    `operationName` sont des valeurs en trop ;
+  - les en-têtes, les cookies et les noms de champs (clés d'objet comprises) ne
+    sont pas lus : une valeur qui ne passe que par là échappe ;
+  - une WebSocket ouverte par un Service Worker n'est pas dans le HAR ;
+  - Playwright décode `postData` en UTF-8 : un corps dans un autre encodage y
+    est abîmé, et ses valeurs apparaissent comme des écarts ;
+  - un candidat qui envoie en plus toutes les valeurs attendues efface ses
+    manquantes, jamais ses valeurs en trop. Le banc ne vise pas les candidats
+    écrits pour tromper les portes.
 - Lighthouse ne mesure que le chargement initial de `BASE_URL`. Les écrans
   atteints en cliquant ne sont pas mesurés. Avant l'étalonnage sous charge
   (#100), ses scores sont relevés sous une limite de CPU provisoire et ne

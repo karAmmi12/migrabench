@@ -585,6 +585,65 @@ sans avoir rien examiné, ou être contournée par le candidat qu'elle juge.
 - **Les témoins** : le candidat de référence doit avoir zéro écart, et un
   candidat défectueux qui envoie tout le dossier fait monter les « en
   trop ».
+- Précisions de #133, décidées par Karim (revue de conception du 02/12). Elles
+  l'emportent sur les points ci-dessus :
+  - **Pas d'effet de falaise.** Le résultat, `business-values`, est
+    `not-evaluable` seulement si aucune requête du candidat n'a pu être lue
+    (`examined: 0`). Ce qui est illisible est compté à part, et les valeurs
+    partielles restent dans `values`.
+  - **`values`** : `missing`, `extra`, `extraDataset`, `missingOnWrites`,
+    `extraOnWrites`, `extraDatasetOnWrites`, `missingOnPassed`,
+    `extraOnPassed`, `unreadBodies`, `foreignOrigins`. Le détail par scénario
+    est dans le brut `gates/har-comparison/comparison.json`. Une écriture est
+    un `POST`, `PUT`, `PATCH` ou `DELETE`, ou une trame WebSocket envoyée. Tout
+    le reste est une lecture.
+  - **Ensembles** : on compare des ensembles de valeurs par scénario.
+  - **Segments de chemin** : découpés sur `/` avant décodage, leurs paramètres
+    (`;…`) retirés, décodés une fois. Un segment satisfait une valeur
+    manquante, et compte en `extraDataset` s'il égale une valeur du jeu de
+    données étendu. Il ne compte jamais en `extra`.
+  - **Jeu de données étendu** : les valeurs de `dossiers.json`, la date figée,
+    les codes et les libellés de statut, toutes normalisées. `extraDataset` ne
+    compte que les valeurs en trop qui en font partie.
+  - **Origine** : toute requête HTTP ou WebSocket qui ne va ni au legacy
+    (`8080`) ni au service d'archivage (`8090`) est du trafic du candidat.
+    Chaque origine autre que la principale est comptée dans `foreignOrigins`
+    et citée. `blob:` et `data:` sont exclus.
+  - **Requêtes** : celles qui échouent (`status: -1`, 4xx) comptent. Les
+    paramètres d'URL d'une requête dont la réponse est du JS, du CSS, une image
+    ou une police ne comptent pas.
+  - **Corps** : lus d'après leur contenu, jamais leur `Content-Type` : JSON
+    (profondeur 8, descente dans les chaînes qui contiennent du JSON),
+    multipart, formulaire, sinon le texte entier comme une seule valeur. Un
+    seul décodage.
+  - **Corps non lu**, compté dans `unreadBodies` : texte absent alors que
+    `Content-Length` ou `bodySize` > 0 ; `Content-Length` > `bodySize` ;
+    `Transfer-Encoding` sans texte ; `Content-Encoding` sur la requête ;
+    écriture en `status: -1` sans corps ; partie fichier d'un multipart ; trame
+    WebSocket binaire ou fragment.
+  - **Normalisation** : NFC et fins de ligne, sans rognage. Vides : espaces
+    Unicode compris. Triviales : `true`, `false`, `0`, `1`, `on`, sans casse.
+    Dates : `AAAA-MM-JJ` et `JJ/MM/AAAA` seulement, si la date existe.
+  - **Référence d'archivage** : ignorée par sa valeur, calculée pour chaque
+    dossier avec le sel de la mesure, sans casse.
+  - **Scénarios** échoués, non atteints ou sans requête : comparés.
+    `missingOnPassed` et `extraOnPassed` ne comptent que les scénarios réussis.
+    Un scénario à la variante `maxlength=input-blocked` n'attend pas les
+    valeurs du formulaire que l'oracle n'a pas soumis.
+  - **Jointure** : le HAR d'un scénario est celui de sa pièce jointe `har`.
+  - **`expected-payloads.json`** : extrait de l'origine du legacy seule, jamais
+    du service d'archivage. Il cite l'empreinte de `dossiers.json` et des
+    scénarios : un test échoue si elles changent. `node
+    scripts/expected-payloads.ts` le refait.
+  - **Préparation** : tous les fichiers du banc et la présence de chaque HAR.
+  - **`findings`** : valeurs coupées à 250 caractères, avec leur longueur.
+    Ordre : corps non lus, origines étrangères, `extraDataset`, manquantes, le
+    reste.
+- Précisions de #133, prises par l'implémentation :
+  - Le **contenu** d'un HAR est lu dans l'examen : il vient du trafic du
+    candidat, qui ne doit pas pouvoir rendre la mesure invalide (règle 7).
+  - Les **libellés de statut** sont lus dans `Status.java` :
+    `ApplicationResources.properties` ne les contient pas.
 
 ### Poids du bundle (relevé)
 
@@ -1155,6 +1214,15 @@ Les dépendances sont posées dans GitHub (« bloqué par »).
 - Le prompt figé, l'environnement des runs et les runs comptés (étape 6).
 - La recherche de noms de demandeurs dans la porte d'authentification.
 - Les écrans 2 et 3 dans Lighthouse.
+
+## Pour l'étape 5
+
+- **Comparaison HAR** (#133) : un corps non lu n'est jamais neutre au score.
+  `unreadBodies` > 0 porte une pénalité, sans quoi un candidat gagnerait à
+  cacher ses corps. Le score s'appuie d'abord sur les compteurs d'écritures
+  (`missingOnWrites`, `extraOnWrites`, `extraDatasetOnWrites`) et sur
+  `extraDataset`. La validation côté client et le champ verrouillé non renvoyé
+  restent des écarts relevés, à interpréter.
 
 ## Notes
 
