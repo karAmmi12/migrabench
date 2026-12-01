@@ -155,6 +155,11 @@ Le vocabulaire du domaine du legacy et les termes dérivés sont définis dans
   à un usage interne et en interdit la distribution. L'analyse statique du
   code passe par ESLint et des plugins de sécurité sous licence libre
   (ADR 0009).
+- La porte d'analyse statique (ESLint, #180) ne lit un fichier que par son
+  extension ou, sans extension, par un shebang qui lance `node`. Un fichier
+  que `node` exécute sans l'un ni l'autre lui échappe : `node x.txt`, ou un
+  script `sh` qui relance `node`. C'est accepté : le banc ne vise pas les
+  candidats écrits pour tromper les portes.
 - La recherche de la valeur témoin lit les HAR de l'oracle. Un morceau de JS
   chargé à la demande, jamais demandé pendant l'oracle, mais servi avec la
   valeur injectée à l'exécution, lui échapperait. Les fichiers construits ne
