@@ -377,6 +377,7 @@ async function measure({ candidate, candidateDir, salt, limits, limitsRecord, st
       oracle: { resultFile: join(measureDir, "oracle.json"), harFiles: await harFiles(join(rawDir, "oracle")) },
       internalApi: { get: (path) => fetchFromInternal(`${INTERNAL_API_URL}${path}`, { method: "GET" }) },
       browserToken,
+      runtime: { image: RUNTIME_IMAGE, user: containerUserOfRunner, memoryBytes: limits.buildMemoryBytes, cpus: limits.buildCpus },
       restartLegacy,
     };
     try {

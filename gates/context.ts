@@ -3,6 +3,7 @@
 // ni la chaîne des requêtes témoins : elle passe par ce contexte.
 import type { WitnessPosition } from "../runner/access-log.ts";
 import type { StartFailure } from "../runner/candidate-runtime.ts";
+import type { ContainerUser } from "../runner/container-user.ts";
 import type { InternalResponse } from "../shared/internal-api.ts";
 
 export interface GateContext {
@@ -25,6 +26,10 @@ export interface GateContext {
   // Jeton du navigateur de la mesure (shared/browser-token.ts) : ouvre le
   // passerelle CDP du service `browser` (gates/cdp-browser.ts, #134).
   browserToken: string;
+  // Image d'exécution du banc (ADR 0007), utilisateur de ses conteneurs et
+  // limites de mémoire et de CPU de la construction : une porte qui lance un
+  // outil sur la copie construite le fait dans cette image (porte tsc, #136).
+  runtime: { image: string; user: ContainerUser; memoryBytes: number; cpus: number };
   // Redémarre le legacy, recrée le candidat, attend qu'ils soient sains et
   // envoie la requête témoin `start-N` suivante. Un échec lève StackIncident.
   restartLegacy(): Promise<void>;
