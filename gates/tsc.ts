@@ -48,7 +48,7 @@ import { randomUUID } from "node:crypto";
 import { access, copyFile, cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, relative, resolve } from "node:path";
-import { CommentDirectiveType, createScanner, getLeadingCommentRanges, LanguageVariant, type Node, SyntaxKind } from "typescript/unstable/ast";
+import { CommentDirectiveType, createScanner, getLeadingCommentRanges, getTrailingCommentRanges, LanguageVariant, type Node, SyntaxKind } from "typescript/unstable/ast";
 import { API } from "typescript/unstable/sync";
 import { NPM_REGISTRY } from "../runner/build.ts";
 import { dockerUser } from "../runner/container-user.ts";
@@ -126,8 +126,8 @@ export async function countTypeEscapes(folder: string, files: readonly string[])
   return escapes;
 }
 
-// Nœuds qui sont un seul jeton : seuls leurs commentaires de tête sont du
-// texte à lire, le reste est le jeton lui-même (texte JSX, chaîne, gabarit).
+// Nœuds qui sont un seul jeton : seuls les commentaires qui les précèdent sont
+// du texte à lire, le reste est le jeton lui-même (chaîne, gabarit).
 const TOKEN_NODES = new Set<SyntaxKind>([
   SyntaxKind.Identifier,
   SyntaxKind.PrivateIdentifier,
@@ -139,24 +139,32 @@ const TOKEN_NODES = new Set<SyntaxKind>([
   SyntaxKind.TemplateHead,
   SyntaxKind.TemplateMiddle,
   SyntaxKind.TemplateTail,
-  SyntaxKind.JsxText,
-  SyntaxKind.JsxTextAllWhiteSpaces,
 ]);
+// Texte JSX : aucun commentaire, tout est du texte (`<p>// @ts-ignore</p>`).
+const JSX_TEXT = new Set<SyntaxKind>([SyntaxKind.JsxText, SyntaxKind.JsxTextAllWhiteSpaces]);
 
 // Les directives sont lues sur tout le texte du fichier hors des jetons : pour
 // chaque nœud, les intervalles que ses enfants ne couvrent pas (ponctuation,
-// mots-clés et leurs commentaires), et les commentaires de tête des nœuds qui
-// sont un seul jeton. Chaque intervalle passe au scanner de TypeScript, qui
-// reconnaît les directives comme le fait tsc. Une directive que l'arbre ne
-// rattache à aucun nœud est ainsi lue : `{/* @ts-ignore */}` en JSX, ou un
-// commentaire avant la parenthèse fermante d'un appel. L'API de TypeScript 7
-// n'expose pas les directives que son analyseur a relevées.
+// mots-clés et leurs commentaires), et tous les commentaires qui précèdent les
+// nœuds qui sont un seul jeton : ceux de la même ligne, avant le retour à la
+// ligne (`getTrailingCommentRanges`), puis ceux des lignes suivantes
+// (`getLeadingCommentRanges`, qui saute les premiers sauf en tête de
+// fichier), sans doublon. Le texte JSX n'a aucun commentaire. Chaque
+// intervalle passe au scanner de TypeScript, qui reconnaît les directives
+// comme le fait tsc. Une directive que l'arbre ne rattache à aucun nœud est
+// ainsi lue (`{/* @ts-ignore */}` en JSX), comme une directive en fin de
+// ligne. L'API de TypeScript 7 n'expose pas les directives que son analyseur
+// a relevées. Le compte est éprouvé contre tsc 7.0.2 sur un corpus
+// (tests/gates/tsc-directives.test.ts).
 function countInFile(source: Node, text: string, escapes: TypeEscapes): void {
   const gaps: [number, number][] = [];
   const visit = (node: Node): undefined => {
     if (node.kind === SyntaxKind.AnyKeyword) escapes.explicitAny++;
+    if (JSX_TEXT.has(node.kind)) return undefined;
     if (TOKEN_NODES.has(node.kind)) {
-      for (const { pos, end } of getLeadingCommentRanges(text, node.pos) ?? []) gaps.push([pos, end]);
+      const comments = new Map<number, number>();
+      for (const { pos, end } of [...(getTrailingCommentRanges(text, node.pos) ?? []), ...(getLeadingCommentRanges(text, node.pos) ?? [])]) comments.set(pos, end);
+      for (const [pos, end] of comments) gaps.push([pos, end]);
       return undefined;
     }
     let cursor = node.pos;

@@ -245,6 +245,30 @@ de `create-vite` répond `403` à `curl` : le dépôt est cité à sa place.
   - La documentation de `tsc -b --noEmit` existait : `tsc -b --help` liste
     `--noEmit` et `--noCheck` parmi les options du mode build. Correction :
     l'affirmation est retirée de la spec, de `gates/tsc.ts` et de cette fiche.
+- **Régression trouvée par la relecture ciblée de Gemini sur 4d1497b.**
+  - Symptôme : une directive en fin de ligne n'était plus comptée, alors que
+    tsc 7.0.2 supprime bien l'erreur de la ligne suivante :
+    `const a = 1; // @ts-ignore` avant `foo("bad");`, `// @ts-expect-error`
+    après `let x: number = 0;`, `{/* @ts-ignore */` suivi d'un retour à la
+    ligne en JSX, et `f(// @ts-ignore` avant `"bad")`. Les deux premiers
+    étaient comptés avant 4d1497b.
+  - Cause : sur les nœuds à un seul jeton, la correction du bloquant 1 ne
+    lisait que `getLeadingCommentRanges`, qui saute les commentaires de la
+    même ligne, avant le retour à la ligne (ce sont, pour TypeScript, les
+    commentaires de queue du jeton précédent).
+  - Résolution : `getTrailingCommentRanges` puis `getLeadingCommentRanges`
+    à la position du jeton, sans doublon (en tête de fichier, les deux
+    rendent le même commentaire : une mutation sans le dédoublonnage compte
+    2 au lieu de 1 sur `file-head.ts`), et rien dans le texte JSX. Tests
+    rouges d'abord : les quatre cas, puis un test différentiel
+    (`tests/gates/tsc-directives.test.ts`). Sur un corpus où chaque
+    commentaire qui ressemble à une directive précède une ligne en erreur,
+    tsc est lancé sur le corpus et sur une copie aux directives
+    neutralisées ; la porte doit compter, fichier par fichier, les erreurs
+    que tsc a supprimées. Rouge : 0 au lieu de 1 sur les quatre cas, le reste
+    du corpus déjà juste. Le cas « avant la parenthèse fermante » de
+    `jsx-directives.tsx` précède maintenant un argument en erreur : une
+    directive suivie d'une ligne sans erreur n'a aucun effet observable.
 - **Une boucle sans fin dans la session de correction.**
   - Symptôme : les tests unitaires ne finissaient pas (coupés après 120 s).
   - Cause : `SyntaxKind.EndOfFileToken`, qui n'existe pas dans TypeScript 7
@@ -283,6 +307,11 @@ de `create-vite` répond `403` à `curl` : le dépôt est cité à sa place.
   directive peut n'être rattachée à aucun nœud (JSX vide, avant une
   parenthèse) : il faut couvrir tout le texte, et comparer le compte à tsc
   lui-même (`@ts-expect-error` inutilisé donne `TS2578`).
+- **Un compte qui imite un outil se mesure contre l'outil, sur un corpus,
+  pas cas par cas.** La correction du bloquant 1 réparait les cas cités et
+  cassait les directives de fin de ligne ; le test différentiel contre tsc
+  fixe la règle pour tous les cas du corpus, comme l'a montré la relecture
+  de Gemini.
 - **`npm run typecheck` avant les tests**, toujours : il aurait signalé
   `SyntaxKind.EndOfFileToken` avant la boucle sans fin.
 
@@ -298,7 +327,10 @@ sur la vraie pile demande Docker et la construction de l'image d'exécution.
 Après les corrections de la revue séparée, observé dans la session de
 correction sur l'arbre de son commit, avant l'enregistrement : `Tests  51
 passed (51)` pour les tests unitaires de la porte, du bundle et des
-résultats, et `Tests  9 passed (9)` pour `tsc-stack.test.ts`.
+résultats, et `Tests  9 passed (9)` pour `tsc-stack.test.ts`. Après la
+correction de la régression, dans la même session, sur l'arbre de son commit
+avant l'enregistrement : `Tests  36 passed (36)` pour `tsc.test.ts`,
+`tsc-run.test.ts`, `tsc-directives.test.ts` et `tsc-stack.test.ts`.
 
 ```sh
 npm run stack:up

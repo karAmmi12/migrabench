@@ -778,7 +778,10 @@ sans avoir rien examiné, ou être contournée par le candidat qu'elle juge.
     `tsExpectError` : les directives que le scanner de TypeScript reconnaît
     sur tout le texte du fichier hors des jetons (chaînes, gabarits, texte
     JSX), y compris celles que l'arbre ne rattache à aucun nœud
-    (`{/* @ts-ignore */}` en JSX). `tsNocheck` : les fichiers dont un
+    (`{/* @ts-ignore */}` en JSX) et celles de fin de ligne. Règle du test
+    différentiel : sur un corpus où chaque commentaire qui ressemble à une
+    directive précède une ligne en erreur, la porte compte exactement les
+    directives qui font supprimer une erreur au vrai tsc 7.0.2. `tsNocheck` : les fichiers dont un
     commentaire `//` de tête porte `@ts-nocheck`, quelle que soit sa casse.
   - **`values`** : `errors`, `checkedFiles`, `projects` (les tsconfig lus),
     `strict` (1 si chaque projet qui a des fichiers a `strict` dans sa
