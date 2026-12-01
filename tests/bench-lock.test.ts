@@ -260,6 +260,15 @@ if (exit === "wait") {
 } else process.exit(Number(exit));
 `;
 
+  // Faux `scripts/stack-sync.ts` : note l'outil qui tient le verrou du banc à
+  // son lancement, puis se termine avec FAKE_SYNC_EXIT (#179).
+  const FAKE_SYNC = `import { appendFileSync, existsSync, readFileSync } from "node:fs";
+const lock = process.env.FAKE_VITEST_LOCK;
+const held = existsSync(lock) ? JSON.parse(readFileSync(lock, "utf8")).tool : null;
+appendFileSync(process.env.FAKE_ORDER, \`sync lock=\${held}\\n\`);
+process.exit(Number(process.env.FAKE_SYNC_EXIT ?? 0));
+`;
+
   interface Repo {
     root: string;
     file: string;
@@ -275,6 +284,7 @@ if (exit === "wait") {
     mkdirSync(join(root, "node_modules", "vitest"), { recursive: true });
     copyFileSync(NPM_TEST, join(root, "scripts", "test.ts"));
     copyFileSync(MODULE, join(root, "shared", "bench-lock.ts"));
+    writeFileSync(join(root, "scripts", "stack-sync.ts"), FAKE_SYNC);
     if (vitest) writeFileSync(join(root, "node_modules", "vitest", "vitest.mjs"), FAKE_VITEST);
     const state = mkdtempSync(join(tmpdir(), "mb-state-"));
     const file = join(state, "migrabench", "bench-lock");
@@ -285,7 +295,7 @@ if (exit === "wait") {
       file,
       seen,
       signals,
-      env: { ...process.env, XDG_STATE_HOME: state, FAKE_VITEST_LOCK: file, FAKE_VITEST_SEEN: seen, FAKE_VITEST_SIGNALS: signals, FAKE_VITEST_EXIT: String(exit) },
+      env: { ...process.env, XDG_STATE_HOME: state, FAKE_VITEST_LOCK: file, FAKE_VITEST_SEEN: seen, FAKE_VITEST_SIGNALS: signals, FAKE_VITEST_EXIT: String(exit), FAKE_ORDER: join(root, "order.log") },
     };
   }
 
@@ -309,6 +319,28 @@ if (exit === "wait") {
     expect(lock).toMatchObject({ tool: "test", host: hostname() });
     // #163 : Vitest reçoit le PID du détenteur, que vérifie son globalSetup.
     expect(npmTestPid).toBe(String(lock?.pid));
+    expect(existsSync(copied.file)).toBe(false);
+  });
+
+  // #179 : la pile est resynchronisée sous le verrou du banc, avant Vitest.
+  it("syncs the stack under the bench lock before launching vitest", () => {
+    const copied = repo(0);
+
+    const outcome = npmTest(copied);
+
+    expect(outcome.status).toBe(0);
+    expect(readFileSync(join(copied.root, "order.log"), "utf8")).toBe("sync lock=test\n");
+    expect(existsSync(copied.seen)).toBe(true);
+    expect(existsSync(copied.file)).toBe(false);
+  });
+
+  it("does not launch vitest when the stack sync fails, keeping its exit code and releasing the bench lock", () => {
+    const copied = repo(0);
+
+    const outcome = npmTest({ ...copied, env: { ...copied.env, FAKE_SYNC_EXIT: "7" } });
+
+    expect(outcome.status).toBe(7);
+    expect(existsSync(copied.seen)).toBe(false);
     expect(existsSync(copied.file)).toBe(false);
   });
 
