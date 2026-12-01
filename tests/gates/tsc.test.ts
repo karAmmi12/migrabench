@@ -2,11 +2,12 @@
 // typage comptés par l'API de TypeScript sur le dossier remis, et le
 // candidat sans tsconfig.json. L'analyse des sorties de tsc est dans
 // tsc-run.test.ts, la porte sur un vrai conteneur dans tsc-stack.test.ts.
-import { cp, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { countTypeEscapes, deliveredTsFiles } from "../../gates/tsc.ts";
+import { countTypeEscapes, deliveredTsFiles, tscGate, TSC_VERSION } from "../../gates/tsc.ts";
+import { ROOT } from "../../shared/root.ts";
 import { absoluteFixturePath } from "../real-fixtures.ts";
 
 const ESCAPES = absoluteFixturePath("tsc-escapes");
@@ -51,5 +52,20 @@ describe("countTypeEscapes", () => {
 
   it("counts nothing without files", async () => {
     expect(await countTypeEscapes(ESCAPES, [])).toEqual({ explicitAny: 0, tsIgnore: 0, tsExpectError: 0, tsNocheck: 0 });
+  });
+});
+
+// ADR 0009 : un seul TypeScript épinglé, celui que la porte installe dans
+// l'image d'exécution (gates/tools/tsc/) et celui dont l'API compte les
+// contournements sur l'hôte, déclaré dans environment.gateTools.
+describe("pinned TypeScript", () => {
+  const json = async (path: string) => JSON.parse(await readFile(join(ROOT, path), "utf8")) as { dependencies?: Record<string, string>; packages?: Record<string, { version?: string }> };
+
+  it("is the same version in the lock of the gate, in the bench and in gateTools", async () => {
+    expect((await json("gates/tools/tsc/package.json")).dependencies?.typescript).toBe(TSC_VERSION);
+    expect((await json("gates/tools/tsc/package-lock.json")).packages?.["node_modules/typescript"]?.version).toBe(TSC_VERSION);
+    expect((await json("package.json")).dependencies?.typescript).toBe(TSC_VERSION);
+    expect((await json("package-lock.json")).packages?.["node_modules/typescript"]?.version).toBe(TSC_VERSION);
+    expect(tscGate.tools?.()).toEqual({ typescript: TSC_VERSION });
   });
 });
