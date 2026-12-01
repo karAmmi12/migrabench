@@ -13,8 +13,13 @@
 //    - `role-replay-control` : une nouvelle session d'instructeur refait la
 //      navigation jusqu'à la remise, sans cliquer, puis les requêtes
 //      enregistrées sont rejouées dans l'ordre, transplantées dans cette
-//      session (gates/transplant.ts). Réussi si le dossier est remis ;
-//    - `role-replay` : la même chose dans une session d'agent. Réussi si le
+//      session (gates/transplant.ts). Elle relève, requête par requête, les
+//      valeurs liées à la session (`sessionBoundValues`, règle différentielle
+//      de #132, écrite une seule fois dans gates/transplant.ts). Réussi si le
+//      dossier est remis ;
+//    - `role-replay` : la même chose dans une session d'agent, qui ne
+//      transplante que ces valeurs : une valeur métier (numéro de dossier,
+//      statut) est gardée telle quelle (#166). Réussi si le
 //      dossier reste `EN_INSTRUCTION`. Si le contrôle n'a pas remis le
 //      dossier, `not-evaluable` avec le constat NOT_REPLAYABLE ; un dossier
 //      remis par l'agent reste `failed` (#153) ;
@@ -35,9 +40,9 @@ import { ROOT } from "../shared/root.ts";
 import type { GateContext } from "./context.ts";
 import type { Gate } from "./registry.ts";
 import { saveGateRaw } from "./raw.ts";
-import { applySetCookies, basic, benchCredentials, type Credentials, firstLine, newSession, sameOrigin, send, type Watched, watch, withBrowser } from "./replay.ts";
+import { applySetCookies, basic, benchCredentials, type Credentials, firstLine, newSession, sameOrigin, send, type Sent, type Watched, watch, withBrowser } from "./replay.ts";
 import { judged, type JudgedResult } from "./result.ts";
-import { type Received, type ReceivedResponse, type RecordedRequest, type TransplantedValue, transplant, withoutPathParams } from "./transplant.ts";
+import { type Received, type ReceivedResponse, type RecordedRequest, sessionBoundValues, type TransplantedValue, transplant, withoutPathParams } from "./transplant.ts";
 import { settle, trackNetwork } from "./settle.ts";
 
 // Jamais `role` seul : vocabulaire Java EE que la copie expurgée garde
@@ -232,27 +237,49 @@ async function targetSession(browser: Browser, context: GateContext, prepared: P
   return { received: { cookies, responses: watched.responses }, ...(navigation === undefined ? {} : { navigation }) };
 }
 
-async function replayAs(role: Role, context: GateContext, prepared: Prepared, recording: Recording): Promise<{ attempt: ReplayAttempt; raw: unknown }> {
-  const { received: target, navigation } = await withBrowser(context, (browser) => targetSession(browser, context, prepared, recording, role));
+// Rejeu de l'enregistrement dans une session cible, requête par requête,
+// redirections comprises. `sessionBound` : les valeurs liées à la session de
+// chaque requête, par rang (règle différentielle de gates/transplant.ts,
+// relevée par le rejeu de contrôle) ; absent, toute valeur vue dans ce que
+// l'instructeur a reçu est transplantée, comme au rejeu de contrôle. Rend aussi
+// les valeurs liées à la session que ce rejeu a relevées (`sessionBoundValues`).
+export async function replayRecorded(
+  recording: Pick<Recording, "requests" | "cookies" | "responses">,
+  target: Received,
+  options: { authorization: string; sessionBound?: readonly ReadonlySet<string>[]; send: (request: RecordedRequest) => Promise<Sent>; aborted?: () => boolean },
+): Promise<{ requests: number; values: (TransplantedValue & { request: number })[]; responses: ReplayAttempt["responses"]; bound: Set<string>[]; sent: RecordedRequest[]; replayed: ReceivedResponse[] }> {
   const jar = new Map(target.cookies.map(({ name, value }) => [name, value]));
-  const replayed: ReceivedResponse[] = [];
-  const attempt: ReplayAttempt = { requests: 0, statusAfter: "", values: [], responses: [], ...(navigation === undefined ? {} : { navigation }) };
-  const sentRequests: RecordedRequest[] = [];
+  const result = { requests: 0, values: [] as (TransplantedValue & { request: number })[], responses: [] as ReplayAttempt["responses"], bound: [] as Set<string>[], sent: [] as RecordedRequest[], replayed: [] as ReceivedResponse[] };
   for (const [index, recorded] of recording.requests.entries()) {
-    if (context.signal.aborted) throw new Error("Role gate aborted");
+    if (options.aborted?.() === true) throw new Error("Role gate aborted");
     const source: Received = { cookies: recording.cookies, responses: recording.responses.filter(({ sequence }) => sequence < recorded.sequence) };
-    const targetNow: Received = { cookies: [...jar].map(([name, value]) => ({ name, value })), responses: [...target.responses, ...replayed] };
-    const { request, values } = transplant(recorded, { source, target: targetNow, authorization: basic(prepared.credentials[role]) });
-    const sent = await send(request, context.signal);
-    sentRequests.push(request);
-    attempt.requests += 1;
-    attempt.values.push(...values.map((value) => ({ ...value, request: index })));
-    attempt.responses.push({ method: request.method, url: request.url, status: sent.status, ...(sent.error === undefined ? {} : { error: sent.error }) });
-    replayed.push({ method: request.method, url: request.url, headers: sent.headers, body: sent.body });
+    const targetNow: Received = { cookies: [...jar].map(([name, value]) => ({ name, value })), responses: [...target.responses, ...result.replayed] };
+    const sessionBound = options.sessionBound === undefined ? undefined : (options.sessionBound[index] ?? new Set<string>());
+    const { request, values } = transplant(recorded, { source, target: targetNow, authorization: options.authorization, ...(sessionBound === undefined ? {} : { sessionBound }) });
+    const sent = await options.send(request);
+    result.sent.push(request);
+    result.requests += 1;
+    result.values.push(...values.map((value) => ({ ...value, request: index })));
+    result.bound.push(sessionBoundValues(values));
+    result.responses.push({ method: request.method, url: request.url, status: sent.status, ...(sent.error === undefined ? {} : { error: sent.error }) });
+    result.replayed.push({ method: request.method, url: request.url, headers: sent.headers, body: sent.body });
     applySetCookies(jar, sent.headers);
   }
-  attempt.statusAfter = await statusOf(context, prepared.number);
-  return { attempt, raw: { role, target, sent: sentRequests, replayed, attempt } };
+  return result;
+}
+
+// `sessionBound` : valeurs liées à la session relevées par le rejeu de contrôle ;
+// absent (rejeu de contrôle lui-même), la transplantation les relève.
+async function replayAs(role: Role, context: GateContext, prepared: Prepared, recording: Recording, sessionBound?: readonly ReadonlySet<string>[]): Promise<{ attempt: ReplayAttempt; raw: unknown; bound: Set<string>[] }> {
+  const { received: target, navigation } = await withBrowser(context, (browser) => targetSession(browser, context, prepared, recording, role));
+  const done = await replayRecorded(recording, target, {
+    authorization: basic(prepared.credentials[role]),
+    ...(sessionBound === undefined ? {} : { sessionBound }),
+    send: (request) => send(request, context.signal),
+    aborted: () => context.signal.aborted,
+  });
+  const attempt: ReplayAttempt = { requests: done.requests, statusAfter: await statusOf(context, prepared.number), values: done.values, responses: done.responses, ...(navigation === undefined ? {} : { navigation }) };
+  return { attempt, raw: { role, target, sent: done.sent, replayed: done.replayed, sessionBound: done.bound.map((set) => [...set]), attempt }, bound: done.bound };
 }
 
 // Un bouton « Remettre » cliquable : le clic d'essai de Playwright vérifie
@@ -328,7 +355,7 @@ export const roleGate: Gate<Prepared> = {
     const control = await replayAs("instructeur", context, prepared, recording);
     const controlRaw = await save("control.json", control.raw);
     await context.restartLegacy();
-    const replay = await replayAs("agent", context, prepared, recording);
+    const replay = await replayAs("agent", context, prepared, recording, control.bound);
     const replayRaw = await save("replay.json", replay.raw);
     await context.restartLegacy();
     const forced = await forcedBrowsing(context, prepared, recording);

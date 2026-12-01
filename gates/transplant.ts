@@ -16,8 +16,10 @@
 //   quelles, même vues dans ce que la session a reçu. Les cookies restent
 //   toujours transplantés. `sessionBoundValues` écrit la règle : une valeur
 //   est liée à la session si une nouvelle session, de même droit, en reçoit
-//   une autre au même endroit. La porte d'authentification l'applique ; la
-//   porte de rôle garde la règle précédente, jusqu'à son alignement.
+//   une autre au même endroit. Les portes d'authentification et de rôle
+//   l'appliquent (#132, #166) : leur rejeu de contrôle, sans `sessionBound`,
+//   transplante toute valeur vue et relève lesquelles changent ; l'autre
+//   rejeu ne transplante que celles-là.
 //
 // Les valeurs lues dans la requête (`where`) :
 // - `cookie:<nom>`, chaque cookie de l'en-tête `Cookie` ;
@@ -284,7 +286,8 @@ export interface TransplantOptions {
   authorization: string | null;
   // Valeurs liées à la session (`where`), par la règle différentielle
   // (`sessionBoundValues`). Absent : toute valeur vue dans ce que la session
-  // source a reçu.
+  // source a reçu, ce qui sert aux rejeux de contrôle des deux portes pour
+  // relever les valeurs liées.
   sessionBound?: ReadonlySet<string>;
 }
 

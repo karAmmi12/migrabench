@@ -174,17 +174,19 @@ Le vocabulaire du domaine du legacy et les termes dérivés sont définis dans
   candidat qui déclare une image pour servir du texte y échappe.
 - Les portes de rôle et d'authentification rejouent des requêtes en
   transplantant les valeurs liées à la session (cookies, jeton anti-CSRF) :
-  une valeur de la requête est liée à la session si elle apparaît dans ce
-  que la session a reçu. C'est une heuristique du banc. Un jeton dérivé côté
+  une valeur de la requête est liée à la session si une nouvelle session de
+  même droit en reçoit une autre au même endroit (#132, #166). C'est une
+  heuristique du banc. Un jeton dérivé côté
   client (calculé en JS, jamais reçu tel quel) n'est pas reconnu : le rejeu
   de contrôle échoue, et le résultat est non évaluable. Un candidat
   **conforme** dans ce cas est donc pénalisé, puisque non évaluable compte
   comme un échec. C'est visible, mais pas neutre : le constat le dit en
   clair, pour une relecture humaine.
-- La porte d'authentification ne tient pour liée à la session qu'une valeur
-  qui change d'une session authentifiée à une autre (#132). Une valeur liée
-  à l'utilisateur, mais identique d'une session à l'autre, est rejouée telle
-  quelle sans identifiants.
+- Les portes d'authentification et de rôle ne tiennent pour liée à la session
+  qu'une valeur qui change d'une session authentifiée à une autre (#132,
+  #166). Une valeur liée à l'utilisateur, mais identique d'une session à
+  l'autre, est rejouée telle quelle (sans identifiants pour l'authentification,
+  en agent pour le rôle).
 - La porte d'authentification juge une réponse rejouée sans identifiants sur
   les numéros de dossier du jeu de données, hors en-tête `Location`. Une
   réponse qui listerait des demandeurs sans leur numéro passerait. Un numéro

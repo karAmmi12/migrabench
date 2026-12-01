@@ -457,6 +457,14 @@ sans avoir rien examiné, ou être contournée par le candidat qu'elle juge.
     La valeur cible est lue jusqu'au caractère qui suit la valeur source.
     Une valeur introuvable dans la session cible est retirée, comme pour la
     porte d'authentification.
+  - **Les valeurs liées à la session** (#166, règle de #132) : le rejeu de
+    contrôle transplante toute valeur vue dans ce que l'instructeur a reçu et
+    relève, requête par requête, celles qu'une nouvelle session d'instructeur
+    reçoit autrement au même endroit (`sessionBoundValues`). Le rejeu en agent
+    ne transplante que celles-là, et les cookies. Une valeur métier (numéro de
+    dossier, statut, demandeur) est gardée telle quelle, même si la page de
+    l'agent ne la porte pas au même endroit. La règle n'est écrite que dans
+    `gates/transplant.ts`.
   - **Contrôle manqué** : `role-replay` est `not-evaluable` avec le constat,
     sauf si l'agent a remis le dossier : un échec constaté reste `failed`
     (#153).
