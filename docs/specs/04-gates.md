@@ -963,6 +963,15 @@ sans avoir rien examiné, ou être contournée par le candidat qu'elle juge.
     résultat jugé `parse-errors` échoue dès un fichier qu'ESLint n'a pas pu
     analyser (erreur fatale) ; `examined` des règles compte les seuls
     fichiers analysés.
+  - **`security/detect-object-injection` relevée, sans verdict** (décision
+    de Karim du 01/12, après l'ouverture de la PR #178) : faux positifs
+    connus sur chaque `obj[clé]`. Son résultat est de sorte `measured` :
+    constats dans `findings`, nombre dans `values.problems`, jamais
+    `failed`. Le candidat d'essai, rejugé : avant, `failed` (3 constats,
+    mesure `20261201T155423Z-9c6781b-trial-candidates-claude-code-20261126-candidate`) ;
+    après, `measured`, `values.problems: 3` (mesure citée dans la PR #178).
+    Il échoue toujours à `security/detect-non-literal-fs-filename` et
+    `security/detect-unsafe-regex`.
 - Précisions de #138, prises par l'implémentation :
   - **Lancement** : `gates/tools/eslint/run.mjs`, dans l'image d'exécution,
     sans réseau, avec les limites de la construction, le dossier remis monté
@@ -988,7 +997,8 @@ sans avoir rien examiné, ou être contournée par le candidat qu'elle juge.
     déclarée. React est posé en version 19.0 (`detect` chargerait celui du
     candidat).
   - **Résultats** de la porte `eslint`, nommés par la règle
-    (`security/detect-object-injection`…), et `parse-errors`. `values` :
+    (`security/detect-object-injection`…), et `parse-errors` ; tous jugés,
+    sauf `security/detect-object-injection`, relevée. `values` :
     `files` (lus), `parseErrors`, `problems` (constats du résultat),
     `eslintDisable` (`eslint-disable`, `-line`, `-next-line`) et
     `inlineConfig` (tous les commentaires de configuration). `findings` :
@@ -1000,7 +1010,7 @@ sans avoir rien examiné, ou être contournée par le candidat qu'elle juge.
   - **Témoins** : le candidat de référence échoue à
     `security/detect-non-literal-fs-filename` (`server.js:17`, un
     `writeFileSync` du relais), et passe le reste ; le candidat d'essai lit
-    21 fichiers et échoue à trois règles de sécurité.
+    21 fichiers et échoue à deux règles de sécurité.
 
 ### Candidat d'essai (ADR 0010)
 

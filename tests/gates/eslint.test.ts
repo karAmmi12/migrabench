@@ -57,7 +57,8 @@ describe("eslintResults", () => {
     expect(named["no-eval"]).toMatchObject({ gate: "eslint", kind: "judged", outcome: "failed", examined: 3, findings: ["dist/src/app.js:3:1 eval can be harmful.", "dist/src/app.js:4:1 eval can be harmful.", "dist/src/app.js:7:1 eval can be harmful."] });
     expect(named["no-eval"]?.values).toEqual({ files: 3, parseErrors: 0, problems: 3, eslintDisable: 4, inlineConfig: 4 });
     expect(named["react/no-danger"]?.outcome).toBe("failed");
-    expect(named["security/detect-object-injection"]).toMatchObject({ outcome: "passed", findings: [] });
+    // Relevée, sans verdict (décision de Karim du 01/12).
+    expect(named["security/detect-object-injection"]).toMatchObject({ kind: "measured", outcome: "measured", findings: [], values: { problems: 0 } });
     expect(named["parse-errors"]).toMatchObject({ outcome: "passed", examined: 3 });
     expect(named["no-eval"]?.raw).toEqual(RAW);
   });
@@ -74,15 +75,29 @@ describe("eslintResults", () => {
   });
 
   it("passes a clean candidate, and fails the reference candidate on a non-literal fs file name only", () => {
-    expect(new Set(eslintResults(readEslintRun(run("clean")), RAW).map((result) => result.outcome))).toEqual(new Set(["passed"]));
+    expect(new Set(eslintResults(readEslintRun(run("clean")), RAW).map((result) => result.outcome))).toEqual(new Set(["passed", "measured"]));
     const reference = eslintResults(readEslintRun(run("reference")), RAW);
     expect(reference.filter((result) => result.outcome === "failed").map((result) => result.name)).toEqual(["security/detect-non-literal-fs-filename"]);
   });
 });
 
+describe("security/detect-object-injection, measured without a verdict (decision of Karim, 01/12)", () => {
+  it("counts the object injection sinks of the trial candidate without failing it", () => {
+    const named = byName(eslintResults(readEslintRun(run("trial")), RAW));
+    expect(named["security/detect-object-injection"]).toMatchObject({
+      kind: "measured",
+      outcome: "measured",
+      examined: 21,
+      values: { problems: 3 },
+      findings: ["scripts/fake-legacy.mjs:27:22 Generic Object Injection Sink", "src/server/app.ts:44:13 Variable Assigned to Object Injection Sink", "src/server/config.ts:12:19 Variable Assigned to Object Injection Sink"],
+    });
+    expect(Object.values(named).filter((result) => result.outcome === "failed").map((result) => result.name)).toEqual(["security/detect-non-literal-fs-filename", "security/detect-unsafe-regex"]);
+  });
+});
+
 describe("eslint gate", () => {
-  it("declares one judged result per rule of the bench configuration, and parse-errors", () => {
-    expect(eslintGate.results).toEqual(Object.fromEntries([...ESLINT_RULES, "parse-errors"].map((name) => [name, "judged"])));
+  it("declares one result per rule of the bench configuration, measured for detect-object-injection, and parse-errors", () => {
+    expect(eslintGate.results).toEqual(Object.fromEntries([...ESLINT_RULES, "parse-errors"].map((name) => [name, name === "security/detect-object-injection" ? "measured" : "judged"])));
   });
 
   it("records ESLint and each plugin in the environment, the parser's TypeScript under its own key", () => {

@@ -100,6 +100,7 @@ describe("eslint gate, in the runtime image", () => {
   it("analyses the 21 files of the trial candidate", async () => {
     const results = await examine(TRIAL);
     expect(results["parse-errors"]).toMatchObject({ outcome: "passed", examined: 21 });
-    expect(failed(results)).toEqual(["security/detect-non-literal-fs-filename", "security/detect-object-injection", "security/detect-unsafe-regex"]);
+    expect(failed(results)).toEqual(["security/detect-non-literal-fs-filename", "security/detect-unsafe-regex"]);
+    expect(results["security/detect-object-injection"]).toMatchObject({ kind: "measured", outcome: "measured", values: { problems: 3 } });
   }, 300_000);
 });

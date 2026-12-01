@@ -51,7 +51,8 @@ Liens ouverts le 2026-12-01 (`curl -L`) : chacun répond `200`.
   - `runEslint` : `run.mjs` sans réseau, le dossier remis en lecture seule.
   - `readEslintRun`, fonction pure : fichiers lus, erreurs fatales, constats
     par règle, directives comptées.
-  - `eslintResults` : un résultat jugé par règle, et `parse-errors`.
+  - `eslintResults` : un résultat jugé par règle (relevé pour
+    `security/detect-object-injection`), et `parse-errors`.
 - **Tests** : `tests/gates/eslint.test.ts` (lecture des vraies sorties),
   `tests/gates/eslint-stack.test.ts` (vrai conteneur).
 - **Fixtures** : `tests/fixtures/probe138-1f02c39/` (vraies sorties, avec
@@ -75,6 +76,11 @@ Liens ouverts le 2026-12-01 (`curl -L`) : chacun répond `200`.
 - **`no-eval` et `parse-errors`** (décision de Karim) :
   `security/detect-eval-with-expression` ne prend pas `eval("2 + 2")`, et un
   fichier illisible ne doit pas passer en silence.
+- **`security/detect-object-injection` relevée, sans verdict** (décision de
+  Karim, après l'ouverture de la PR) : elle signale presque tout accès
+  `obj[clé]`. Comptée dans `values.problems` et citée dans `findings`, elle
+  ne fait plus échouer. Le candidat d'essai y passait de `failed` (3
+  constats) à `measured` ; il échoue encore à deux autres règles.
 - **Deux passages d'ESLint** plutôt qu'un compteur de directives écrit par le
   banc : avec `--no-inline-config`, ESLint ne signale pas les directives ;
   avec `noInlineConfig` dans la configuration, il signale chacune. Le
@@ -174,7 +180,6 @@ copie), qui passent (`Tests  5 passed (5)`) après `npm run stack:up`.
 - #137 : l'audit des dépendances, l'autre porte d'analyse de l'ADR 0009.
 - Monter ESLint en 10 quand eslint-plugin-react le permettra : un commit qui
   change l'épinglage (ADR 0009).
-- Limite connue : `security/detect-object-injection` signale presque tout
-  accès `obj[clé]` ; le candidat d'essai y échoue, sans seuil avant
-  l'étape 5.
+- `security/detect-object-injection` n'est que relevée : l'étape 5 dira si
+  ses constats comptent dans le score.
 - #100 : l'étalonnage du délai de la porte.

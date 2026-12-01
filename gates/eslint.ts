@@ -19,9 +19,11 @@
 //   `noInlineConfig` : ESLint signale alors chacun (« '…' has no effect
 //   because you have 'noInlineConfig' setting in your config. »).
 //
-// Résultats jugés, un par règle de la configuration du banc (`ESLINT_RULES`),
-// chacun `failed` dès un constat de sa règle, et `parse-errors`, `failed` dès
-// un fichier qu'ESLint n'a pas pu analyser (décision de Karim du 01/12).
+// Un résultat par règle de la configuration du banc (`ESLINT_RULES`), jugé,
+// `failed` dès un constat de sa règle, et `parse-errors`, `failed` dès un
+// fichier qu'ESLint n'a pas pu analyser (décision de Karim du 01/12).
+// `security/detect-object-injection` est relevée, sans verdict (décision de
+// Karim du 01/12) : elle signale presque tout accès `obj[clé]`.
 // `examined` : les fichiers analysés (sans erreur fatale) pour les règles,
 // les fichiers lus par ESLint pour `parse-errors`. Aucun fichier lu donne
 // `not-evaluable`.
@@ -41,7 +43,7 @@ import { ROOT } from "../shared/root.ts";
 import type { GateContext } from "./context.ts";
 import { saveGateRaw } from "./raw.ts";
 import type { Gate } from "./registry.ts";
-import { type GateResult, judged } from "./result.ts";
+import { type GateResult, type GateResultKind, judged, measured } from "./result.ts";
 import { ToolMissing } from "./tool-missing.ts";
 import { runContainer } from "./tsc.ts";
 
@@ -92,6 +94,12 @@ export const ESLINT_RULES = [
   "no-unsanitized/property",
   "react/no-danger",
 ] as const;
+
+// Règles relevées, sans verdict : comptées dans `values.problems` et citées
+// dans `findings`, jamais `failed` (décision de Karim du 01/12, faux positifs
+// connus sur chaque `obj[clé]`).
+export const MEASURED_RULES: ReadonlySet<string> = new Set(["security/detect-object-injection"]);
+const kindOf = (name: string): GateResultKind => (MEASURED_RULES.has(name) ? "measured" : "judged");
 
 interface EslintMessage {
   ruleId: string | null;
@@ -189,7 +197,8 @@ export function eslintResults({ files, parseErrors, problems, directives }: Esli
   return [
     ...ESLINT_RULES.map((rule) => {
       const findings = problems[rule] ?? [];
-      return judged({ gate: GATE, name: rule, examined: parsed, passed: findings.length === 0, findings, values: values(findings.length), raw });
+      const input = { gate: GATE, name: rule, examined: parsed, findings, values: values(findings.length), raw };
+      return kindOf(rule) === "measured" ? measured(input) : judged({ ...input, passed: findings.length === 0 });
     }),
     judged({ gate: GATE, name: PARSE_ERRORS, examined: files.length, passed: parseErrors.length === 0, findings: parseErrors, values: values(parseErrors.length), raw }),
   ];
@@ -243,7 +252,7 @@ export async function runEslint(context: GateContext, tools: string): Promise<Es
 export const eslintGate: Gate<string> = {
   name: GATE,
   group: "files",
-  results: Object.fromEntries([...ESLINT_RULES, PARSE_ERRORS].map((name) => [name, "judged"])),
+  results: Object.fromEntries([...ESLINT_RULES, PARSE_ERRORS].map((name) => [name, kindOf(name)])),
   timeoutMs: ESLINT_TIMEOUT_MS,
   tools: () => ({ ...ESLINT_TOOLS }),
   prepare: installEslint,

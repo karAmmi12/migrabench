@@ -77,10 +77,12 @@ const BUNDLE_MEASURED_TSC_NOT_EVALUABLE = [
   ...(["malicious", "critical", "high", "moderate", "low", "unknown"] as const).map((severity) => ({ gate: "audit", name: `audit/${severity}`, outcome: "passed" as const })),
 ];
 // Analyse statique (#138) : chaque règle passe, sauf celles nommées, qui
-// échouent en citant leur premier constat.
+// échouent en citant leur premier constat. detect-object-injection est
+// relevée, sans verdict (décision de Karim du 01/12).
 const eslint = (failed: Partial<Record<(typeof ESLINT_RULES)[number], string>> = {}) =>
   [...ESLINT_RULES, "parse-errors" as const].map((name) => {
-    const cites = failed[name as (typeof ESLINT_RULES)[number]];
+    if (name === "security/detect-object-injection") return { gate: "eslint", name, outcome: "measured" as const };
+    const cites = name === "parse-errors" ? undefined : failed[name];
     return cites === undefined ? { gate: "eslint", name, outcome: "passed" as const } : { gate: "eslint", name, outcome: "failed" as const, findingCites: cites };
   });
 // Un candidat sans écran : aucune passe n'aboutit.
