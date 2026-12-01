@@ -34,6 +34,7 @@ function context(candidateDir: string, rawDir: string): GateContext {
     candidateUrl: "http://127.0.0.1:8100",
     candidateDir,
     builtCopyDir: candidateDir,
+    fetchedDir: "",
     rawDir,
     oracle: { resultFile: "", harFiles: [] },
     internalApi: { get: () => Promise.reject(new Error("not used by the eslint gate")) },
