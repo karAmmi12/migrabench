@@ -1,0 +1,4 @@
+Starting filesystem walk for root: /
+Scanned /lock/package-lock.json file and found 210 packages
+End status: 0 dirs visited, 1 inodes visited, 1 Extract calls, 6.762375ms elapsed, 6.762417ms wall time
+Loaded npm local db from /db/osv-scalibr/npm/all.zip

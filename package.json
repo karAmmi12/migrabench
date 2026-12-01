@@ -21,6 +21,7 @@
     "trial:copy": "node scripts/trial-copy.ts",
     "trial:redact": "node scripts/redact-log.ts",
     "trial:agent": "node scripts/trial-agent.ts",
+    "osv-db": "node scripts/osv-db.ts",
     "fetch:pull-heads": "git fetch --no-tags origin '+refs/pull/*/head:refs/remotes/origin/pull/*'"
   },
   "devDependencies": {

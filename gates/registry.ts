@@ -8,6 +8,7 @@
 import { BenchBrowserUnreachable } from "../shared/bench-browser.ts";
 import { type GateContext, StackIncident } from "./context.ts";
 import { accessibilityGate } from "./accessibility.ts";
+import { auditGate } from "./audit.ts";
 import { authGate } from "./auth.ts";
 import { bundleWeightGate } from "./bundle-weight.ts";
 import { lighthouseGate } from "./lighthouse.ts";
@@ -47,7 +48,7 @@ export interface Gate<Prepared = unknown> {
 }
 
 // Portes de la mesure, dans l'ordre fixe.
-export const GATES: readonly Gate[] = [witnessValueGate as Gate, bundleWeightGate, tscGate as Gate, accessibilityGate as Gate, xssGate as Gate, lighthouseGate as Gate, roleGate as Gate, authGate as Gate, relayGate as Gate];
+export const GATES: readonly Gate[] = [witnessValueGate as Gate, bundleWeightGate, tscGate as Gate, auditGate as Gate, accessibilityGate as Gate, xssGate as Gate, lighthouseGate as Gate, roleGate as Gate, authGate as Gate, relayGate as Gate];
 
 // Outil d'analyse absent : cause `tool-missing`, à l'étape où il manque.
 export { ToolMissing };

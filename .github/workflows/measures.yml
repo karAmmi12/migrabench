@@ -134,6 +134,39 @@ jobs:
       - name: Installation des dépendances
         run: npm ci
 
+      # Base OSV npm figée de la porte d'audit (#137, ADR 0009) : l'asset de
+      # sa Release, gardé en cache sous la clé de son sha256. `npm run osv-db`
+      # la télécharge s'il le faut, et la vérifie dans tous les cas.
+      - name: Clé de la base OSV
+        id: osv-db
+        run: |
+          echo "key=$(node scripts/osv-db.ts --print-key)" >> "$GITHUB_OUTPUT"
+          echo "dir=$(node scripts/osv-db.ts --print-dir)" >> "$GITHUB_OUTPUT"
+
+      - name: Restauration de la base OSV
+        id: osv-db-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.osv-db.outputs.dir }}
+          key: ${{ steps.osv-db.outputs.key }}
+
+      - name: Téléchargement et vérification de la base OSV
+        run: npm run osv-db
+
+      # Image d'osv-scanner, épinglée par empreinte (gates/audit.ts) : tirée
+      # ici, la préparation de la porte d'audit ne fait aucun accès réseau
+      # pendant la mesure (revue séparée de la PR #177).
+      - name: Téléchargement de l'image d'osv-scanner
+        run: docker pull --quiet "$(node scripts/osv-db.ts --print-image)"
+
+      - name: Sauvegarde de la base OSV
+        if: steps.osv-db-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.osv-db.outputs.dir }}
+          key: ${{ steps.osv-db.outputs.key }}
+
 
       # Empreinte du contexte de construction de chaque image, posée en label
       # au build : une mesure refuse une pile dont les images ne viennent pas

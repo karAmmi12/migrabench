@@ -181,6 +181,9 @@ sans avoir rien examiné, ou être contournée par le candidat qu'elle juge.
 - Le **contexte** fourni par le runner contient :
   - l'URL du candidat ;
   - le dossier du candidat tel qu'il a été remis, et sa copie construite ;
+  - le dossier `fetch` de la construction (`fetchedDir`, ajouté par #137),
+    où `npm ci --ignore-scripts` a installé les dépendances sans code du
+    candidat ;
   - les HAR et le résultat de l'oracle de la mesure ;
   - le journal d'accès ;
   - un client de l'API interne en lecture ;
@@ -795,7 +798,8 @@ sans avoir rien examiné, ou être contournée par le candidat qu'elle juge.
 
 ### Audit des dépendances (ADR 0009)
 
-- `osv-scanner --offline` sur le `package-lock.json`, avec une base figée :
+- `osv-scanner --offline` sur les dépendances installées (décision de Karim
+  du 01/12, ci-dessous ; d'abord « sur le `package-lock.json` »), avec une base figée :
   une asset de Release `osv-npm-<date>`, dont le sha256 est versionné. Un
   script la télécharge, la vérifie et la range sous `osv-scalibr/npm/`.
   `actions/cache` la garde sous la clé de son sha256.
@@ -804,9 +808,127 @@ sans avoir rien examiné, ou être contournée par le candidat qu'elle juge.
   le vecteur CVSS de `severity[]` en repli. `audit/unknown` ne disparaît
   jamais.
 - **`values`** contient les avis, les paquets touchés et `prodOnly`.
-  `examined` est le nombre de paquets du lock.
 - La forme réelle de la sortie est relevée hors ligne, sur le lock du
   candidat d'essai, avant toute fixture.
+- Précisions de #137, décidées par Karim le 01/12 :
+  - **La base** est `all.zip` du bucket public d'OSV
+    (`https://osv-vulnerabilities.storage.googleapis.com/npm/all.zip`),
+    téléchargé le 01/12 (222 848 790 octets, md5 conforme à `x-goog-hash`),
+    publié tel quel comme asset de la Release `osv-npm-2026-12-01`. Le bucket
+    est réécrit en continu : **la date de la base** est le plus grand champ
+    `modified` de ses avis (`2026-12-01T14:30:11.404309689Z`), recalculable
+    sur l'asset seul. `gates/tools/osv/db.json` versionne la Release, l'URL de
+    l'asset, la source, la taille, le sha256 et la date.
+  - **Traçabilité** : `environment.gateTools` porte `osv-scanner` (`2.7.1`)
+    et `osv-npm` (`<date> sha256:<empreinte>`). Chaque résultat `audit/*`
+    cite aussi la base dans `raw`, par son empreinte seule, sous
+    `osv-scalibr/npm/all.zip` : l'asset n'est pas copié dans les bruts.
+  - **`examined`** est le nombre de locks lus, 1 ou 0, comme le poids du
+    bundle : un lock sans dépendance, celui du candidat de référence (sur
+    lequel osv-scanner répond « found 0 packages », code 128), est évalué et
+    passe. `values.packages` donne le nombre de paquets.
+  - **Paquets malveillants** (décision de Karim du 01/12, après
+    l'ouverture de la PR #177) : un groupe qui contient un avis `MAL-` va
+    dans un résultat à part, `audit/malicious`, `failed` quel que soit le
+    reste ; il ne tombe jamais dans `audit/unknown`. Le corpus en contient
+    un (`atez@1.0.0`, `MAL-2022-1153`).
+  - **Dépendances non verrouillées** (décision de Karim du 01/12, après
+    l'ouverture de la PR #177) : sans `package-lock.json` à la racine, la
+    porte lit le `package.json`. S'il déclare des dépendances
+    (`dependencies`, `devDependencies`, `optionalDependencies`,
+    `peerDependencies`), les six résultats sont `failed` (« dépendances non
+    verrouillées »), `examined: 1`, `values.unlockedDependencies` : ne pas
+    livrer son lock n'échappe pas à l'audit. Sans dépendance déclarée, ils
+    passent. `not-evaluable` est réservé à un candidat sans `package.json`.
+    Le contrat du candidat refuse déjà, avant la construction, un candidat
+    sans `package.json` ou sans `package-lock.json` (`runner/contract.ts`) :
+    dans une mesure, la porte ne voit pas ce cas, qui reste une défense en
+    profondeur. Un lock ou un `package.json` qui n'est pas un fichier
+    ordinaire (lien symbolique) compte comme absent.
+- Précisions de #137, prises par l'implémentation :
+  - **Arbre installé, pas lock remis** (décision de Karim du 01/12, revue
+    séparée de la PR #177) : juger le lock déclaré laissait passer quatre
+    contournements, prouvés sur les vrais outils : un `package-lock.json` sans
+    paquet avec un `npm-shrinkwrap.json`, que `npm ci` préfère ; des
+    dépendances locales `file:` (osv-scanner 2.7.1 n'associe aucun avis à un
+    paquet `source=LOCAL`) ; une version ou un nom falsifiés dans le lock, que
+    `npm ci` ne compare pas à l'archive résolue ; un lock vide. La porte lit
+    donc l'arbre que l'étape `fetch` de la construction a installé
+    (`<rawDir>/fetch/node_modules`, `npm ci --ignore-scripts`, aucun code du
+    candidat) :
+    - chaque dossier de paquet sous un `node_modules/`, portées comprises, de
+      proche en proche ; le nom et la version viennent de son propre
+      `package.json`, le contenu de l'archive installée. Un lien symbolique
+      (dépendance locale) est suivi s'il reste dans le dossier `fetch` ;
+    - `dev` vient du lock caché de npm (`node_modules/.package-lock.json`) ;
+    - la porte en écrit un lock de synthèse, chaque paquet sous son chemin,
+      avec son vrai `name` (qu'osv-scanner lit avant le chemin), sa version
+      et l'URL du registre public, pour qu'aucun ne soit `source=LOCAL`.
+      osv-scanner le lit ; ce lock est un brut, `gates/audit/installed-lock.json` ;
+    - un paquet installé sans `package.json` lisible, ou un lien qui sort du
+      dossier, est cité dans `findings` et compté dans
+      `values.unreadablePackages` : un résultat sans avis est alors
+      `not-evaluable`, jamais `passed` ;
+    - rien d'installé alors que le `package.json` déclare des
+      `dependencies` ou `devDependencies` : les six résultats sont `failed`
+      (« dépendances déclarées mais non installées »).
+    Le lock remis ne sert plus qu'à savoir s'il y en a un
+    (`package-lock.json` ou `npm-shrinkwrap.json`). Limite : npm n'installe
+    pas les paquets optionnels des autres plateformes (166 paquets installés
+    pour les 210 du lock du candidat d'essai, sur `linux/arm64`) ; seuls ceux
+    de la plateforme de la construction sont jugés.
+  - **Outil** : l'image officielle `ghcr.io/google/osv-scanner:v2.7.1`,
+    épinglée par l'empreinte de son index, tirée par la CI avant les tests et
+    les mesures, et par la préparation si elle manque encore. `scan source --offline --format json --all-packages --all-vulns
+    --lockfile`, dans un conteneur sans réseau, sous l'utilisateur et avec
+    les limites de la construction, la base montée en lecture seule et
+    désignée par `OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY` (documentation
+    `offline-mode.md` de la 2.7.1).
+  - **Seul le lock de synthèse est copié** dans le conteneur : un `osv-scanner.toml` du
+    candidat (`IgnoredVulns`, `PackageOverrides`), qu'osv-scanner lit à côté
+    du lock, n'est jamais appliqué.
+  - **Base** : `npm run osv-db` télécharge l'asset, le vérifie (taille et
+    sha256) et le range sous `<MB_OSV_DB_DIR>/osv-scalibr/npm/all.zip`
+    (`.osv-db/` par défaut), où l'outil le cherche. La préparation refuse
+    une base absente ou d'une autre empreinte (`tool-missing`,
+    `before-candidate`). En CI, `actions/cache` la garde sous la clé
+    `osv-npm-<sha256>`. `MB_OSV_DB_DIR` est rendu absolu : `docker run --volume`
+    prendrait un chemin relatif sans `./` pour un volume nommé.
+  - **`raw`** : sans lock ou sans paquet installé, osv-scanner ne tourne pas
+    et les résultats n'ont pas de `raw` (ni sortie, ni base).
+  - **Un avis** est un groupe d'alias d'osv-scanner sur un paquet (nom et
+    version), comme le compte l'outil. Sa gravité est la plus haute
+    `database_specific.severity` (`CRITICAL`, `HIGH`, `MODERATE`, `LOW`)
+    des avis du groupe ; sans elle, le score CVSS du groupe
+    (`max_severity`, calculé par l'outil sur les vecteurs de `severity[]`),
+    classé par le barème CVSS 3.0 comme le fait osv-scanner
+    (`CalculateRating`) ; sans score, ou à 0, `unknown`. Sur la base du
+    01/12, les 225 126 avis `MAL-` (paquets malveillants) n'ont ni gravité ni
+    vecteur : ils vont dans `audit/malicious` (ci-dessus). Aucun groupe n'y atteint le repli CVSS
+    (le seul avis sans gravité GitHub avec un vecteur, `EEF-CVE-2026-56812`,
+    est groupé avec `GHSA-63mc-hw7g-86rr`, MODERATE).
+  - **Test différentiel** : classés par leur seul score CVSS, les avis lus
+    par la porte sur le corpus (`tests/fixtures/audit-corpus/`) donnent le
+    décompte qu'osv-scanner imprime lui-même sous son tableau (38 avis : 1
+    critique, 16 hauts, 19 moyens, 1 bas, 1 inconnu). La porte s'en écarte
+    par construction sur un avis dont GitHub donne une autre gravité que
+    son vecteur (`GHSA-62hf-57xw-28j9` : MODERATE, 7.5 par CVSS v3).
+  - **Arrêts d'osv-scanner** : code 0 (aucun avis) ou 1 (des avis), avec la
+    sortie JSON ; 128 avec « found 0 packages » : aucun paquet. Tout autre
+    arrêt (127 sur un lock illisible) rend la porte `errored`,
+    `on-candidate`.
+  - **Résultats** jugés `audit/malicious`, `critical`, `high`, `moderate`,
+    `low`, `unknown`, de la porte `audit` : le nom de chaque résultat porte le
+    préfixe `audit/`. Une gravité seule (`unknown`) serait un mot cherché par
+    le témoin de la copie expurgée (noms des résultats lus dans le registre),
+    qui le trouve dans deux fichiers du legacy. `values` : `packages`, `advisories` (les avis de la
+    gravité), `affectedPackages` (les paquets qu'ils touchent) et `prodOnly`
+    (ceux de ces avis qui touchent un paquet hors du groupe `dev` du lock).
+    `findings` : une ligne par avis (`paquet@version id (prod|dev,
+    origine de la gravité)`), puis les paquets illisibles. `raw` :
+    `gates/audit/installed-lock.json` (le lock de synthèse),
+    `gates/audit/run.json` (arguments, code, sorties et sortie JSON
+    d'osv-scanner) et la base. `values` gagne `unreadablePackages`.
 
 ### Analyse statique (ESLint, ADR 0009)
 
