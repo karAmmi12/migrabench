@@ -14,16 +14,23 @@ Elle est écrite en français, avec le vocabulaire de `PROTOCOL.md` et `GLOSSARY
 
 Chaque passage de la fiche a une **source** : l'issue, le diff, un commit, ou un
 événement de la session en cours (erreur, test rouge, fausse piste, choix
-discuté, relecture). Un passage dont la source est incertaine est suivi de la
-ligne `> À vérifier : <ce qui est incertain>`. Une difficulté s'écrit seulement
-si la session la montre ; sans difficulté observée, la section dit
-« Aucune difficulté relevée pendant la session. »
+discuté, relecture). Un passage s'écrit seulement quand sa source est
+confirmée : confirmer, sinon retirer. Une difficulté ou une leçon s'écrit
+seulement si la session la montre ; sans elle, la section dit
+« Aucune difficulté relevée pendant la session. » ou
+« Aucune leçon relevée pendant la session. »
+
+**Une seule écriture** : la fiche s'écrit une fois, avant d'ouvrir la PR. Elle
+cite les seules preuves déjà obtenues à ce moment, chacune avec son état
+(commit, arbre propre). Les résultats de la CI (lien d'exécution, commit,
+durée, sortie) se citent dans la description de la PR, jamais dans la fiche.
 
 **Session d'origine** : la session où le ticket a été implémenté. Si la session
-en cours ne contient pas ce travail, la section « Difficultés rencontrées »
-contient seulement la ligne
-`> À vérifier : session d'origine indisponible, à compléter par l'humain`, et les
-choix viennent des seuls commits, de l'issue et du diff.
+en cours ne contient pas ce travail, les sections « Difficultés rencontrées »
+et « Leçons » contiennent seulement la ligne
+« Session d'origine indisponible : à compléter par l'humain. » ; le signaler
+en rendant la fiche. Les choix viennent des seuls commits, de l'issue et du
+diff.
 
 ## Étapes
 
@@ -40,54 +47,46 @@ choix viennent des seuls commits, de l'issue et du diff.
 
 2. **Rédiger** `docs/formation/journal/<N>-<nom-court>.md`. `<nom-court>` :
    le titre de l'issue sans son préfixe « Étape X · Y. », en kebab-case, trois
-   à cinq mots. Les sept sections, dans cet ordre :
+   à cinq mots. Le titre puis les huit sections, chacune une fois, dans cet
+   ordre, sans autre titre de niveau 2 :
 
    - `# #<N> · <titre de l'issue>`
    - `## Objectif` : le problème que le ticket résout, en deux à quatre phrases.
    - `## Notions à connaître` : une puce par notion que le diff demande de
      comprendre : une phrase d'explication, puis un lien officiel par notion,
      ou à défaut une source de référence, avec sa nature précisée
-     (republication, version documentée, écarts avec le legacy). Un lien non
-     confirmé reçoit `> À vérifier`.
+     (republication, version documentée, écarts avec le legacy). Chaque lien
+     est ouvert avant d'être cité.
    - `## Ce qui a été construit` : les fichiers ou groupes de fichiers et
      leur rôle, pour un lecteur qui ouvre le dépôt.
    - `## Les choix faits et pourquoi` : une puce par choix (option retenue,
      option écartée, raison).
-   - `## Difficultés rencontrées` : une puce par difficulté (symptôme, cause,
+   - `## Difficultés rencontrées` : une puce par difficulté ou erreur
+     rattrapée, par un test, une relecture ou une revue (symptôme, cause,
      résolution).
+   - `## Leçons` : une puce par leçon qui sert au-delà du ticket : ce qu'on
+     fera autrement ou ce qu'on garde, et l'événement qui le montre.
    - `## Vérifier soi-même` : des commandes à copier, chacune suivie du
      résultat attendu tel qu'il a été **observé** (sortie réelle, abrégée).
-     Pour un résultat non observé, relancer la commande, sinon `> À vérifier`.
+     Pour un résultat non observé, relancer la commande, sinon retirer le
+     résultat.
    - `## Pour aller plus loin` : deux à quatre pistes (ticket suivant, ADR
      liée, limite connue).
 
-   Fini quand les sept sections sont remplies.
+   « Les choix faits et pourquoi », « Difficultés rencontrées » et « Leçons »
+   sont la matière du guide : les écrire en entier, quel que soit le niveau de
+   rigueur du ticket.
+
+   Fini quand les huit sections sont remplies.
 
 3. **Relire contre les sources**, ligne à ligne : chaque difficulté renvoie à
    un événement de la session, chaque chiffre à une sortie réelle (règle
-   « Les chiffres viennent de mesures » de `CLAUDE.md`). Corriger ou marquer
-   `> À vérifier`. Fini quand chaque passage respecte la règle de provenance.
-
-   **Preuve postérieure à la PR** : un résultat qui n'existe qu'après
-   l'ouverture de la PR (l'exécution de la CI, sa durée, ses annotations) se
-   marque `> À vérifier après l'exécution de la CI de la PR : <ce qu'il faudra
-   relever>`. L'étape 5 le reporte.
+   « Les chiffres viennent de mesures » de `CLAUDE.md`). Corriger ou retirer.
+   Fini quand chaque passage respecte la règle de provenance.
 
 4. **Committer** la fiche seule : `docs(formation): add training sheet for #<N>`.
    La CI refuse une PR qui ferme le ticket #<N> sans
-   `docs/formation/journal/<N>-*.md`.
+   `docs/formation/journal/<N>-*.md`, avec une fiche qui s'écarte du modèle,
+   ou dont les choix, les difficultés ou les leçons sont vides.
 
-5. **Reporter après l'exécution de la CI de la PR**, une fois la PR ouverte
-   et sa CI terminée, avant la fusion. En une seule fois :
-   - remplacer chaque ligne `> À vérifier après l'exécution de la CI de la
-     PR` par le résultat observé : le lien de l'exécution, le commit sur
-     lequel elle a tourné (son head SHA), et la sortie réelle. Une durée se
-     lit dans `gh run view <id> --json startedAt,updatedAt` ;
-   - committer : `docs(formation): record PR CI result in #<N> training sheet` ;
-   - cocher la case correspondante du plan de test de la PR, avec le même lien.
-
-   Fini quand plus aucune ligne `> À vérifier après l'exécution de la CI de
-   la PR` ne reste dans la fiche.
-
-Rendre le chemin de la fiche et la liste des passages `> À vérifier`, en deux
-groupes : ceux à lever maintenant, et ceux à reporter à l'étape 5.
+Rendre le chemin de la fiche.

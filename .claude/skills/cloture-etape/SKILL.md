@@ -19,11 +19,12 @@ Argument : le numéro N de l'étape dans `docs/PLAN.md`. S'il manque, demander.
 
 2. **Contrôle des fiches.** `git fetch`, puis pour chaque ticket fermé,
    chercher `docs/formation/journal/<numéro>-*.md` dans
-   `git ls-tree -r --name-only origin/main`. Une fiche qui contient encore
-   « > À vérifier » (`git grep -n "> À vérifier" origin/main -- <fiche>`) compte
-   comme manquante. Fini quand chaque ticket fermé a sa fiche complète ou
-   figure dans la liste des manques, avec la raison (absente, ou les lignes
-   « > À vérifier » restantes).
+   `git ls-tree -r --name-only origin/main`. Une fiche qui contient
+   « Session d'origine indisponible »
+   (`git grep -n "Session d'origine indisponible" origin/main -- <fiche>`)
+   compte comme manquante. Fini quand chaque ticket fermé a sa fiche complète
+   ou figure dans la liste des manques, avec la raison (absente, ou à compléter
+   par l'humain).
    S'il reste un ticket ouvert ou une fiche manquante : rendre les deux listes
    et s'arrêter, l'étape n'est pas close.
 

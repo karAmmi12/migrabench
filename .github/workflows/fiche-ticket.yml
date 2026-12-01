@@ -1,7 +1,8 @@
 # Une PR qui ferme un ticket (mot-clé GitHub de fermeture : close, closes,
 # closed, fix, fixes, fixed, resolve, resolves, resolved, en toute casse)
 # apporte sa fiche de formation docs/formation/journal/N-*.md, rédigée avec
-# /fiche-ticket.
+# /fiche-ticket. La fiche suit le modèle du skill, et ses sections de
+# décisions, d'erreurs et de leçons ne sont pas vides (#174).
 # Chaque case cochée du plan de test qui contient un nombre cite l'état où il
 # a été obtenu, un commit réel du dépôt ou un lien de job de CI (#54). Le
 # commit est vérifié par Git (#96) : il faut l'historique complet et les têtes
@@ -38,7 +39,7 @@ jobs:
         with:
           node-version-file: .nvmrc
 
-      - name: Une fiche par ticket fermé par la PR
+      - name: Une fiche conforme au modèle par ticket fermé par la PR
         env:
           PR_BODY: ${{ github.event.pull_request.body }}
         run: node scripts/check-training-sheet.ts

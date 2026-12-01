@@ -22,7 +22,8 @@ Lire `PROTOCOL.md` (le pourquoi) et `docs/PLAN.md` (le comment) avant toute tâc
 - Commits petits, au format Conventional Commits, en anglais.
 - Code et identifiants en anglais. Documentation en français.
 - Ne jamais pousser sur `main` directement.
-- Avant d'ouvrir une PR de ticket, lancer `/fiche-ticket`.
+- Avant d'ouvrir une PR de ticket, lancer `/fiche-ticket`. La fiche s'écrit
+  une fois ; les résultats de la CI se citent dans la description de la PR.
 
 ## Travail autonome
 
@@ -31,8 +32,8 @@ Décision de Karim le 25/11.
 ### Autonomie
 
 - Sur un ticket, tu vas jusqu'à la fusion sans attendre Karim :
-  implémentation, revue, `/fiche-ticket`, PR, suivi de la CI, levée des
-  « À vérifier », puis `gh pr merge --squash --delete-branch`.
+  implémentation, revue, `/fiche-ticket`, PR, attente de la CI, résultats de
+  la CI cités dans la PR, puis `gh pr merge --squash --delete-branch`.
 - Exception (décision de Karim du 26/11, #126) : une PR qui versionne un
   candidat d'essai se fusionne en merge commit (`gh pr merge --merge
   --delete-branch`), pour que le commit de la sortie brute et chaque commit
@@ -40,7 +41,8 @@ Décision de Karim le 25/11.
   autres PR restent en squash.
 - Tu fusionnes seulement si toutes ces conditions sont remplies :
   - toute la CI est verte sur le dernier commit ;
-  - `git grep "^> À vérifier"` ne trouve rien dans les fiches de la branche ;
+  - la revue séparée, quand elle est prévue, est faite et ses remarques sont
+    traitées ;
   - aucune décision n'est ouverte ;
   - le plan de test de la PR est entièrement coché, avec ses preuves.
 - Tu t'arrêtes et tu demandes (AskUserQuestion) uniquement pour :
@@ -51,13 +53,41 @@ Décision de Karim le 25/11.
 - Après la fusion : `git switch main && git pull`, puis un rapport court
   (PR, commit, ce qui a été décidé seul, limites connues).
 
+### Attente de la CI
+
+- D'abord vérifier que la PR est fusionnable (`gh pr view <n> --json
+  mergeable` répond `MERGEABLE` ; `UNKNOWN` se redemande) et que des checks
+  existent (`gh pr checks <n>` les liste, au lieu de « no checks reported »).
+- Puis une seule commande, bornée à 70 minutes (la plus longue chaîne de
+  `timeout-minutes` des workflows en compte 65) et lancée en arrière-plan.
+  macOS n'a pas `timeout`, et `gh` ignore `SIGALRM`
+  (`perl -e 'alarm …; exec'` ne le borne pas) : le lanceur ci-dessous lui
+  envoie `SIGTERM` au délai et sort avec le code 124. Sinon, il rend le code
+  de `gh`.
+
+  ```sh
+  perl -e '$p = fork // die; if (!$p) { exec @ARGV[1..$#ARGV]; exit 127 } $SIG{ALRM} = sub { kill "TERM", $p; waitpid $p, 0; exit 124 }; alarm $ARGV[0]; waitpid $p, 0; exit($? & 127 ? 128 + ($? & 127) : $? >> 8)' \
+    4200 gh pr checks <n> --watch --interval 30
+  ```
+
+- Pas de réveils `/loop` ni d'autre sondage.
+- Modifier la description de la PR relance « Fiche de formation » : relire
+  `gh pr checks <n>` avant de fusionner.
+
 ### Deux niveaux de rigueur
 
 - **Complet** (runner, oracle, portes, score : tout ce qui produit un
-  verdict) : TDD rouge d'abord, deux revues (normes et spec), fiche complète,
-  preuve sur la vraie pile.
+  verdict) : TDD rouge d'abord, deux revues (normes et spec), preuve sur la
+  vraie pile. Quand une revue séparée est prévue (portes de verdict), elle
+  tient lieu de ces deux revues : l'agent ne fait pas sa propre revue sur deux
+  axes.
 - **Allégé** (scripts, fixtures, CI, docs) : tests quand il y a de la
-  logique, une revue, fiche courte (but, changements, preuves, limites).
+  logique, une revue.
+- Aux deux niveaux, la fiche suit le modèle de `/fiche-ticket` ; ses
+  décisions, ses erreurs rattrapées et ses leçons s'écrivent en entier.
+- Les remarques mineures d'une revue se corrigent dans la PR en cours ou
+  deviennent des limites connues, écrites dans la PR. Pas d'issue pour un
+  petit correctif.
 
 ### Règles de preuve
 
