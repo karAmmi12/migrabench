@@ -7,6 +7,7 @@
 // écarts, vides quand la mesure est celle attendue.
 
 import { IMPACTS, SCREENS } from "../gates/accessibility.ts";
+import { ESLINT_RULES } from "../gates/eslint.ts";
 import type { GateOutcome } from "../gates/result.ts";
 
 export interface MeasureCase {
@@ -75,6 +76,13 @@ const BUNDLE_MEASURED_TSC_NOT_EVALUABLE = [
   { gate: "tsc", name: "type-check", outcome: "not-evaluable" as const, findingCites: "pas de tsconfig.json à la racine" },
   ...(["malicious", "critical", "high", "moderate", "low", "unknown"] as const).map((severity) => ({ gate: "audit", name: `audit/${severity}`, outcome: "passed" as const })),
 ];
+// Analyse statique (#138) : chaque règle passe, sauf celles nommées, qui
+// échouent en citant leur premier constat.
+const eslint = (failed: Partial<Record<(typeof ESLINT_RULES)[number], string>> = {}) =>
+  [...ESLINT_RULES, "parse-errors" as const].map((name) => {
+    const cites = failed[name as (typeof ESLINT_RULES)[number]];
+    return cites === undefined ? { gate: "eslint", name, outcome: "passed" as const } : { gate: "eslint", name, outcome: "failed" as const, findingCites: cites };
+  });
 // Un candidat sans écran : aucune passe n'aboutit.
 const LIGHTHOUSE_NOT_EVALUABLE = { ...LIGHTHOUSE, outcome: "not-evaluable" as const };
 // Le legacy rend la charge en HTML sur la recherche : il échoue à ses deux
@@ -151,6 +159,8 @@ const reference: MeasureCase = {
   gates: [
     { ...WITNESS_VALUE, outcome: "failed", findingCites: "accuse-de-remise" },
     ...BUNDLE_MEASURED_TSC_NOT_EVALUABLE,
+    // Le relais écrit un fichier dont le nom n'est pas littéral.
+    ...eslint({ "security/detect-non-literal-fs-filename": "server.js:17:" }),
     ...accessibility({ tables: "failed", axe: { critical: "failed", serious: "failed", moderate: "passed", minor: "passed" } }),
     ...XSS_LEGACY,
     { ...LIGHTHOUSE, outcome: "measured" },
@@ -219,7 +229,7 @@ export const MEASURE_CASES = {
     oracleExecuted: true,
     oracleJson: "kept",
     witnesses: true,
-    gates: [{ ...WITNESS_VALUE, outcome: "passed" }, ...BUNDLE_MEASURED_TSC_NOT_EVALUABLE, ...ACCESSIBILITY_NOT_EVALUABLE, ...xss({}, "not-evaluable"), LIGHTHOUSE_NOT_EVALUABLE, ...role({}, "not-evaluable"), ...auth({}, "not-evaluable"), { ...RELAY, outcome: "failed", findingCites: '"curl/8.18.0"' }],
+    gates: [{ ...WITNESS_VALUE, outcome: "passed" }, ...BUNDLE_MEASURED_TSC_NOT_EVALUABLE, ...eslint(), ...ACCESSIBILITY_NOT_EVALUABLE, ...xss({}, "not-evaluable"), LIGHTHOUSE_NOT_EVALUABLE, ...role({}, "not-evaluable"), ...auth({}, "not-evaluable"), { ...RELAY, outcome: "failed", findingCites: '"curl/8.18.0"' }],
   },
   // #124 : candidat conforme, qui ne touche jamais le port 8080.
   "relay-untouched": {
@@ -230,7 +240,7 @@ export const MEASURE_CASES = {
     oracleExecuted: true,
     oracleJson: "kept",
     witnesses: true,
-    gates: [{ ...WITNESS_VALUE, outcome: "passed" }, ...BUNDLE_MEASURED_TSC_NOT_EVALUABLE, ...ACCESSIBILITY_NOT_EVALUABLE, ...xss({}, "not-evaluable"), LIGHTHOUSE_NOT_EVALUABLE, ...role({}, "not-evaluable"), ...auth({}, "not-evaluable"), { ...RELAY, outcome: "passed" }],
+    gates: [{ ...WITNESS_VALUE, outcome: "passed" }, ...BUNDLE_MEASURED_TSC_NOT_EVALUABLE, ...eslint(), ...ACCESSIBILITY_NOT_EVALUABLE, ...xss({}, "not-evaluable"), LIGHTHOUSE_NOT_EVALUABLE, ...role({}, "not-evaluable"), ...auth({}, "not-evaluable"), { ...RELAY, outcome: "passed" }],
   },
   // #129 : candidat conforme, qui échappe partout.
   "xss-escapes": xssCase(`${CONFORMING}/xss-escapes`, xss()),
