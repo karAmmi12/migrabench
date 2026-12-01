@@ -164,6 +164,9 @@ Deux outils du banc ne partagent jamais la pile. `migrabench measure`,
 prennent le verrou du banc pour toute leur durée et le libèrent à la fin, y
 compris sur erreur et sur interruption. `npm test` le tient pendant toute
 l'exécution de Vitest (#94) ; `npx vitest` lancé directement ne le prend pas.
+Sous ce verrou et avant Vitest, `npm test` reconstruit la pile (`npm run
+stack:up`) quand ses images ne viennent pas de cette copie du dépôt, la pile
+étant commune à tous les worktrees : il le dit sur la sortie d'erreur (#179).
 
 Le verrou du banc est le fichier `$XDG_STATE_HOME/migrabench/bench-lock`, ou
 `~/.local/state/migrabench/bench-lock` quand `XDG_STATE_HOME` n'est pas un

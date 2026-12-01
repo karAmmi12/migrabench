@@ -28,6 +28,7 @@ echo "$*" >> "${stubLog}"
 case "$*" in
   "build "*) exit 0 ;;
   "info "*) echo 8; exit 0 ;;
+  "image inspect --format {{.Os}} {{.Architecture}} "*) echo "linux arm64"; exit 0 ;;
   "image inspect "*migrabench-runtime) echo "sha256:${"r".repeat(64)}"; exit 0 ;;
   "image inspect "*migrabench-legacy|"image inspect "*migrabench-archive)
     echo '{"image":"sha256:${"a".repeat(64)}","labels":{"org.migrabench.context-digest":"${FOREIGN}"}}'; exit 0 ;;
@@ -66,6 +67,8 @@ describe("measure on a stack built from another copy of the repository", { timeo
     expect(written).toHaveLength(1);
     const measure = JSON.parse(readFileSync(join(ROOT, written[0]!, "measure.json"), "utf8"));
     expect(measure.verdict).toMatchObject({ category: "invalid", reason: "stack-not-from-this-copy" });
+    // #179 : le système et l'architecture de la plateforme de construction.
+    expect(measure.environment.buildPlatform).toEqual({ os: "linux", arch: "arm64" });
     expect(measure.verdict.evidence).toContain(`legacy image sha256:${"a".repeat(64)} carries ${FOREIGN}, this copy gives sha256:`);
     expect(measure.verdict.evidence).toContain("npm run stack:up");
     expect(measure.phases.map(({ name, outcome }: { name: string; outcome: string }) => `${name}:${outcome}`)).toEqual([
