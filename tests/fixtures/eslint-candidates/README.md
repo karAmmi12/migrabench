@@ -15,3 +15,8 @@ par le banc.
 - `inline-config/` : un commentaire `/* eslint no-eval: "off" */` et un
   `/* global foo */`, qui ne sont pas des `eslint-disable` (revue séparée de
   la PR #178).
+- `renamed/` : des fichiers renommés pour échapper à la porte (#180). Des
+  `eval` dans `src/evil.JS`, `src/evil.Cjs` et dans trois scripts sans
+  extension à shebang node (`bin/`), `dangerouslySetInnerHTML` dans
+  `src/View.TSX`. `bin/run` (shebang `sh`) et `LICENSE` ne sont pas du
+  JavaScript et ne doivent pas être lus.

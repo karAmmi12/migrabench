@@ -16,7 +16,10 @@
 // Fichiers analysés : on n'écarte jamais un fichier sur un critère que le
 // candidat contrôle (décision de Karim du 01/12, #180). L'extension est donc
 // reconnue sans tenir compte de la casse (`evil.JS`), par des fonctions : un
-// motif d'ESLint est sensible à la casse.
+// motif d'ESLint est sensible à la casse. Un fichier sans extension dont la
+// première ligne est un shebang qui nomme node est analysé aussi, et lu comme
+// un `.js`.
+import { readFileSync } from "node:fs";
 import { extname } from "node:path";
 import tsParser from "@typescript-eslint/parser";
 import noUnsanitized from "eslint-plugin-no-unsanitized";
@@ -33,9 +36,15 @@ export const RULES = {
 
 const withExtension = (...extensions) => (filePath) => extensions.includes(extname(filePath).toLowerCase());
 
+// Large exprès : `#!/usr/bin/env -S NODE_ENV=production node` et `nodejs`
+// comptent. Un nom qui finit par un point n'a pas d'extension non plus. Une
+// erreur de lecture remonte : ESLint s'arrête, la porte est `errored`.
+const NODE_SHEBANG = /^\uFEFF?#![^\n]*node/;
+const isNodeScript = (filePath) => ["", "."].includes(extname(filePath)) && NODE_SHEBANG.test(readFileSync(filePath, "utf8"));
+
 export default [
   {
-    files: [withExtension(".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".mts", ".cts")],
+    files: [withExtension(".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".mts", ".cts"), isNodeScript],
     plugins: { security, "no-unsanitized": noUnsanitized, react },
     languageOptions: { ecmaVersion: "latest", sourceType: "module", parserOptions: { ecmaFeatures: { jsx: true } } },
     // Version de React posée : `detect` chargerait le React du candidat.

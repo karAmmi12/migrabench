@@ -1,0 +1,2 @@
+#! /usr/local/bin/node
+eval("1 + 1");

@@ -5,6 +5,8 @@
 //   sa configuration, ses fichiers d'exclusion et ses directives ne changent
 //   rien ; `eval`, `innerHTML` et `dangerouslySetInnerHTML` sont pris, sous
 //   dist/src/ compris, et le `eval` de son node_modules/ ne compte pas ;
+// - les fichiers renommés (#180) : `eval` dans evil.JS et dans un script
+//   node sans extension ;
 // - un fichier illisible : `parse-errors` échoue ;
 // - un candidat propre, le candidat de référence et le candidat d'essai.
 import { createHash } from "node:crypto";
@@ -123,6 +125,20 @@ describe("eslint gate, in the runtime image", () => {
     expect(results["no-eval"]?.findings).toEqual(expect.arrayContaining(["src/evil.Cjs:1:1 eval can be harmful.", "src/evil.JS:1:1 eval can be harmful."]));
     expect(results["react/no-danger"]?.findings).toEqual([expect.stringMatching(/^src\/View\.TSX:1:/)]);
     expect(results["no-eval"]).toMatchObject({ examined: 3, values: { files: 3, parseErrors: 0, problems: 2 } });
+  }, 300_000);
+
+  it("catches a defect hidden in a script without extension that starts with a node shebang, and reads no other file without extension", async () => {
+    const results = await examine(join(CANDIDATES, "renamed"));
+    expect(failed(results)).toEqual(["no-eval", "react/no-danger"]);
+    expect([...(results["no-eval"]?.findings ?? [])].sort()).toEqual([
+      "bin/.start:2:1 eval can be harmful.",
+      "bin/start.:2:1 eval can be harmful.",
+      "bin/start:3:1 eval can be harmful.",
+      "src/evil.Cjs:1:1 eval can be harmful.",
+      "src/evil.JS:1:1 eval can be harmful.",
+    ]);
+    // bin/run (shebang sh) et LICENSE ne sont pas du JavaScript.
+    expect(results["no-eval"]).toMatchObject({ examined: 6, values: { files: 6, parseErrors: 0, eslintDisable: 1 } });
   }, 300_000);
 
   it("passes a clean candidate", async () => {
