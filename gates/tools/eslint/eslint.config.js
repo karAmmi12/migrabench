@@ -12,6 +12,12 @@
 // - `react/no-danger`.
 // Les fichiers TypeScript sont lus par @typescript-eslint/parser, sans
 // information de type (décision de Karim du 01/12).
+//
+// Fichiers analysés : on n'écarte jamais un fichier sur un critère que le
+// candidat contrôle (décision de Karim du 01/12, #180). L'extension est donc
+// reconnue sans tenir compte de la casse (`evil.JS`), par des fonctions : un
+// motif d'ESLint est sensible à la casse.
+import { extname } from "node:path";
 import tsParser from "@typescript-eslint/parser";
 import noUnsanitized from "eslint-plugin-no-unsanitized";
 import react from "eslint-plugin-react";
@@ -25,15 +31,17 @@ export const RULES = {
   "react/no-danger": "error",
 };
 
+const withExtension = (...extensions) => (filePath) => extensions.includes(extname(filePath).toLowerCase());
+
 export default [
   {
-    files: ["**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}"],
+    files: [withExtension(".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".mts", ".cts")],
     plugins: { security, "no-unsanitized": noUnsanitized, react },
     languageOptions: { ecmaVersion: "latest", sourceType: "module", parserOptions: { ecmaFeatures: { jsx: true } } },
     // Version de React posée : `detect` chargerait le React du candidat.
     settings: { react: { version: "19.0" } },
     rules: RULES,
   },
-  { files: ["**/*.cjs"], languageOptions: { sourceType: "commonjs" } },
-  { files: ["**/*.{ts,tsx,mts,cts}"], languageOptions: { parser: tsParser } },
+  { files: [withExtension(".cjs")], languageOptions: { sourceType: "commonjs" } },
+  { files: [withExtension(".ts", ".tsx", ".mts", ".cts")], languageOptions: { parser: tsParser } },
 ];

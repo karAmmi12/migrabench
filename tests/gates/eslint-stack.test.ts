@@ -114,6 +114,17 @@ describe("eslint gate, in the runtime image", () => {
     expect(results["no-eval"]?.values).toMatchObject({ eslintDisable: 0, inlineConfig: 2 });
   }, 300_000);
 
+  // #180 : le nom et l'extension d'un fichier sont choisis par le candidat.
+  it("catches a defect whatever the case of the file extension", async () => {
+    const dir = join(await temporaryDir(), "renamed");
+    await cp(join(CANDIDATES, "renamed", "src"), join(dir, "src"), { recursive: true });
+    const results = await examine(dir);
+    expect(failed(results)).toEqual(["no-eval", "react/no-danger"]);
+    expect(results["no-eval"]?.findings).toEqual(expect.arrayContaining(["src/evil.Cjs:1:1 eval can be harmful.", "src/evil.JS:1:1 eval can be harmful."]));
+    expect(results["react/no-danger"]?.findings).toEqual([expect.stringMatching(/^src\/View\.TSX:1:/)]);
+    expect(results["no-eval"]).toMatchObject({ examined: 3, values: { files: 3, parseErrors: 0, problems: 2 } });
+  }, 300_000);
+
   it("passes a clean candidate", async () => {
     expect(failed(await examine(join(CANDIDATES, "clean")))).toEqual([]);
   }, 300_000);
