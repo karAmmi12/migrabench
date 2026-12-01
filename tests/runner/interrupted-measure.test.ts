@@ -104,6 +104,7 @@ case "$*" in
     while kill -0 "$PPID" 2>/dev/null && [ $waited -lt 200 ]; do sleep 0.1; waited=$((waited + 1)); done
     exit 0 ;;
   "info "*) echo 8 ;;
+  "image inspect --format {{.Os}} {{.Architecture}} "*) echo "linux arm64" ;;
   "image inspect "*migrabench-runtime) echo "sha256:${"r".repeat(64)}" ;;
   "image inspect "*migrabench-legacy) ${image("legacy")}
   "image inspect "*migrabench-archive) ${image("archive")}
@@ -125,6 +126,7 @@ exit 0
 echo "$*" >> "${callsLog("oracle")}"
 case "$*" in
   "build "*|"run --name "*|"rm --force migrabench-"*|"compose --file "*) exit 0 ;;
+  "image inspect --format {{.Os}} {{.Architecture}} migrabench-runtime") echo "linux arm64"; exit 0 ;;
   "image inspect --format {{.Id}} migrabench-runtime") echo "sha256:${"r".repeat(64)}"; exit 0 ;;
   "inspect --format {{.State.OOMKilled}} "*) echo "false 2026-11-24T21:00:00.000000000Z"; exit 0 ;;
   "image inspect "*migrabench-legacy) ${image("legacy")}

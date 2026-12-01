@@ -25,6 +25,22 @@ export async function buildRuntimeImage(): Promise<string> {
   return stdoutOf("docker", ["image", "inspect", "--format", "{{.Id}}", RUNTIME_IMAGE]);
 }
 
+// Plateforme de construction (#179) : système et architecture de l'image
+// d'exécution, où tourne `npm ci` (runner/build.ts). npm n'installe pas les
+// paquets optionnels des autres plateformes : l'arbre installé, que jugent les
+// portes, en dépend.
+export interface BuildPlatform {
+  os: string;
+  arch: string;
+}
+
+export async function runtimePlatform(): Promise<BuildPlatform> {
+  const out = await stdoutOf("docker", ["image", "inspect", "--format", "{{.Os}} {{.Architecture}}", RUNTIME_IMAGE]);
+  const [os, arch, ...rest] = out.trim().split(/\s+/);
+  if (os === undefined || os === "" || arch === undefined || rest.length > 0) throw new Error(`Cannot read the platform of ${RUNTIME_IMAGE} from "${out.trim()}"`);
+  return { os, arch };
+}
+
 export async function isDirectory(path: string): Promise<boolean> {
   try {
     return (await stat(path)).isDirectory();

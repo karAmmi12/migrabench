@@ -47,6 +47,7 @@ case "$DOCKER_STUB_FAIL:$*" in
 esac
 case "$*" in
   "info "*) echo 8 ;;
+  "image inspect --format {{.Os}} {{.Architecture}} "*) echo "linux arm64" ;;
   "image inspect "*migrabench-runtime) echo "sha256:${"r".repeat(64)}" ;;
   "image inspect "*migrabench-legacy) ${image("legacy")}
   "image inspect "*migrabench-archive) ${image("archive")}

@@ -53,6 +53,7 @@ import { buildCandidate, removeBuildContainers } from "./build.ts";
 import { type Interruption, interruptionDetail, watchInterruption } from "./interruption.ts";
 import { appliedCalibration } from "./calibration-results.ts";
 import {
+  type BuildPlatform,
   buildRuntimeImage,
   CANDIDATE_BASE_URL,
   CANDIDATE_PORT,
@@ -63,6 +64,7 @@ import {
   isDirectory,
   removeCandidate,
   RUNTIME_IMAGE,
+  runtimePlatform,
   stopCandidate,
 } from "./candidate-runtime.ts";
 import { type ContainerUser, containerUser } from "./container-user.ts";
@@ -235,6 +237,7 @@ async function measure({ candidate, candidateDir, salt, limits, limitsRecord, st
   const startWitnesses: string[] = [];
   const copyDir = join(rawDir, "candidate");
   let runtimeImage: string | undefined;
+  let buildPlatform: BuildPlatform | undefined;
   let user: ContainerUser | undefined;
   let service: CandidateService | undefined;
   let oracle: OracleRecord | undefined;
@@ -251,6 +254,7 @@ async function measure({ candidate, candidateDir, salt, limits, limitsRecord, st
     await mkdir(accessLogDir);
     await copyCandidate(candidateDir, files, copyDir);
     runtimeImage = await buildRuntimeImage();
+    buildPlatform = await runtimePlatform();
     const containerUserOfRunner = containerUser(process.getuid?.(), process.getgid?.());
     user = containerUserOfRunner;
     // Garde-fou : une limite de CPU que Docker refuserait sur cette machine
@@ -502,6 +506,7 @@ async function measure({ candidate, candidateDir, salt, limits, limitsRecord, st
       // Outils épinglés par les portes (spec de l'étape 4) : axe-core…
       gateTools: gateTools(GATES),
       ...(runtimeImage === undefined ? {} : { runtimeImage }),
+      ...(buildPlatform === undefined ? {} : { buildPlatform }),
       ...(user === undefined ? {} : { containerUser: user }),
       ...(service === undefined ? {} : { composeOverride: service.composeOverride }),
       port: CANDIDATE_PORT,
