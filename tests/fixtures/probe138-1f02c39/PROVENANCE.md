@@ -9,6 +9,11 @@ sonde fait ce que fait la porte : copie de `gates/tools/eslint/`, `npm ci
 `bridge`), puis `node /tools/run.mjs` sans réseau, le dossier monté en
 lecture seule sous `/candidate` (`linux/arm64`, ESLint 9.39.5).
 
+Réserve : `tests/fixtures/eslint-candidates/defective/dist/src/app.js` était
+présent dans l'arbre, mais ignoré par le `dist/` du `.gitignore` racine, donc
+absent du commit `1f02c39` et invisible à `git status`. Il est versionné tel
+quel (identique, `cmp`, à la copie lue par la sonde) au commit `2e6b3e8`.
+
 | Copie | Dossier | Relevé |
 |---|---|---|
 | `defective/run.json` | `tests/fixtures/eslint-candidates/defective`, plus `node_modules/x/index.js` (`eval`) | 3 fichiers lus, rien sous `node_modules/` ; 6 constats ; 4 directives signalées par le second passage |
