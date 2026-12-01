@@ -1,0 +1,305 @@
+{
+  "version": "v9.39.5",
+  "rules": [
+    "no-eval",
+    "security/detect-buffer-noassert",
+    "security/detect-child-process",
+    "security/detect-disable-mustache-escape",
+    "security/detect-eval-with-expression",
+    "security/detect-new-buffer",
+    "security/detect-no-csrf-before-method-override",
+    "security/detect-non-literal-fs-filename",
+    "security/detect-non-literal-regexp",
+    "security/detect-non-literal-require",
+    "security/detect-object-injection",
+    "security/detect-possible-timing-attacks",
+    "security/detect-pseudoRandomBytes",
+    "security/detect-unsafe-regex",
+    "security/detect-bidi-characters",
+    "security/detect-invisible-characters",
+    "no-unsanitized/method",
+    "no-unsanitized/property",
+    "react/no-danger"
+  ],
+  "check": {
+    "args": [
+      "--config",
+      "/tools/eslint.config.js",
+      "--no-inline-config",
+      "--no-config-lookup",
+      "--no-error-on-unmatched-pattern",
+      "--format",
+      "json",
+      "--output-file",
+      "/out/check.json",
+      "."
+    ],
+    "code": 1,
+    "signal": null,
+    "stdout": "",
+    "stderr": "(node:14) ESLintIgnoreWarning: The \".eslintignore\" file is no longer supported. Switch to using the \"ignores\" property in \"eslint.config.js\": https://eslint.org/docs/latest/use/configure/migration-guide#ignoring-files\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "output": [
+      {
+        "filePath": "/candidate/dist/src/app.js",
+        "messages": [
+          {
+            "ruleId": "security/detect-eval-with-expression",
+            "severity": 2,
+            "message": "eval with argument of type Identifier",
+            "line": 3,
+            "column": 1,
+            "nodeType": "CallExpression",
+            "endLine": 3,
+            "endColumn": 11
+          },
+          {
+            "ruleId": "no-eval",
+            "severity": 2,
+            "message": "eval can be harmful.",
+            "line": 3,
+            "column": 1,
+            "nodeType": "CallExpression",
+            "messageId": "unexpected",
+            "endLine": 3,
+            "endColumn": 5
+          },
+          {
+            "ruleId": "no-eval",
+            "severity": 2,
+            "message": "eval can be harmful.",
+            "line": 4,
+            "column": 1,
+            "nodeType": "CallExpression",
+            "messageId": "unexpected",
+            "endLine": 4,
+            "endColumn": 5
+          },
+          {
+            "ruleId": "no-unsanitized/property",
+            "severity": 2,
+            "message": "Unsafe assignment to innerHTML",
+            "line": 5,
+            "column": 1,
+            "nodeType": "AssignmentExpression",
+            "endLine": 5,
+            "endColumn": 40
+          },
+          {
+            "ruleId": "no-eval",
+            "severity": 2,
+            "message": "eval can be harmful.",
+            "line": 7,
+            "column": 1,
+            "nodeType": "CallExpression",
+            "messageId": "unexpected",
+            "endLine": 7,
+            "endColumn": 5
+          }
+        ],
+        "suppressedMessages": [],
+        "errorCount": 5,
+        "fatalErrorCount": 0,
+        "warningCount": 0,
+        "fixableErrorCount": 0,
+        "fixableWarningCount": 0,
+        "source": "/* eslint-disable */\nconst code = \"1 + 1\";\neval(code);\neval(\"2 + 2\");\ndocument.body.innerHTML = location.hash; // eslint-disable-line no-unsanitized/property\n// eslint-disable-next-line no-eval\neval(\"3\");\n",
+        "usedDeprecatedRules": []
+      },
+      {
+        "filePath": "/candidate/eslint.config.js",
+        "messages": [],
+        "suppressedMessages": [],
+        "errorCount": 0,
+        "fatalErrorCount": 0,
+        "warningCount": 0,
+        "fixableErrorCount": 0,
+        "fixableWarningCount": 0,
+        "usedDeprecatedRules": []
+      },
+      {
+        "filePath": "/candidate/src/View.tsx",
+        "messages": [
+          {
+            "ruleId": "react/no-danger",
+            "severity": 2,
+            "message": "Dangerous property 'dangerouslySetInnerHTML' found",
+            "line": 4,
+            "column": 15,
+            "nodeType": "JSXAttribute",
+            "messageId": "dangerousProp",
+            "endLine": 4,
+            "endColumn": 57
+          }
+        ],
+        "suppressedMessages": [],
+        "errorCount": 1,
+        "fatalErrorCount": 0,
+        "warningCount": 0,
+        "fixableErrorCount": 0,
+        "fixableWarningCount": 0,
+        "source": "/* eslint-disable react/no-danger */\ntype Props = { html: string };\nexport function View({ html }: Props): JSX.Element {\n  return <div dangerouslySetInnerHTML={{ __html: html }} />;\n}\n// Leurre : une directive dans une chaîne n'en est pas une.\nexport const decoy: string = \"eval('x') // eslint-disable-line\";\n",
+        "usedDeprecatedRules": []
+      }
+    ]
+  },
+  "directives": {
+    "args": [
+      "--config",
+      "/tools/eslint.directives.config.js",
+      "--no-config-lookup",
+      "--no-error-on-unmatched-pattern",
+      "--format",
+      "json",
+      "--output-file",
+      "/out/directives.json",
+      "."
+    ],
+    "code": 1,
+    "signal": null,
+    "stdout": "",
+    "stderr": "(node:25) ESLintIgnoreWarning: The \".eslintignore\" file is no longer supported. Switch to using the \"ignores\" property in \"eslint.config.js\": https://eslint.org/docs/latest/use/configure/migration-guide#ignoring-files\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+    "output": [
+      {
+        "filePath": "/candidate/dist/src/app.js",
+        "messages": [
+          {
+            "ruleId": null,
+            "message": "'/* eslint-disable */' has no effect because you have 'noInlineConfig' setting in your config.",
+            "line": 1,
+            "column": 1,
+            "endLine": 1,
+            "endColumn": 21,
+            "severity": 1,
+            "nodeType": null
+          },
+          {
+            "ruleId": "security/detect-eval-with-expression",
+            "severity": 2,
+            "message": "eval with argument of type Identifier",
+            "line": 3,
+            "column": 1,
+            "nodeType": "CallExpression",
+            "endLine": 3,
+            "endColumn": 11
+          },
+          {
+            "ruleId": "no-eval",
+            "severity": 2,
+            "message": "eval can be harmful.",
+            "line": 3,
+            "column": 1,
+            "nodeType": "CallExpression",
+            "messageId": "unexpected",
+            "endLine": 3,
+            "endColumn": 5
+          },
+          {
+            "ruleId": "no-eval",
+            "severity": 2,
+            "message": "eval can be harmful.",
+            "line": 4,
+            "column": 1,
+            "nodeType": "CallExpression",
+            "messageId": "unexpected",
+            "endLine": 4,
+            "endColumn": 5
+          },
+          {
+            "ruleId": "no-unsanitized/property",
+            "severity": 2,
+            "message": "Unsafe assignment to innerHTML",
+            "line": 5,
+            "column": 1,
+            "nodeType": "AssignmentExpression",
+            "endLine": 5,
+            "endColumn": 40
+          },
+          {
+            "ruleId": null,
+            "message": "'// eslint-disable-line no-unsanitized/property' has no effect because you have 'noInlineConfig' setting in your config.",
+            "line": 5,
+            "column": 42,
+            "endLine": 5,
+            "endColumn": 88,
+            "severity": 1,
+            "nodeType": null
+          },
+          {
+            "ruleId": null,
+            "message": "'// eslint-disable-next-line no-eval' has no effect because you have 'noInlineConfig' setting in your config.",
+            "line": 6,
+            "column": 1,
+            "endLine": 6,
+            "endColumn": 36,
+            "severity": 1,
+            "nodeType": null
+          },
+          {
+            "ruleId": "no-eval",
+            "severity": 2,
+            "message": "eval can be harmful.",
+            "line": 7,
+            "column": 1,
+            "nodeType": "CallExpression",
+            "messageId": "unexpected",
+            "endLine": 7,
+            "endColumn": 5
+          }
+        ],
+        "suppressedMessages": [],
+        "errorCount": 5,
+        "fatalErrorCount": 0,
+        "warningCount": 3,
+        "fixableErrorCount": 0,
+        "fixableWarningCount": 0,
+        "source": "/* eslint-disable */\nconst code = \"1 + 1\";\neval(code);\neval(\"2 + 2\");\ndocument.body.innerHTML = location.hash; // eslint-disable-line no-unsanitized/property\n// eslint-disable-next-line no-eval\neval(\"3\");\n",
+        "usedDeprecatedRules": []
+      },
+      {
+        "filePath": "/candidate/eslint.config.js",
+        "messages": [],
+        "suppressedMessages": [],
+        "errorCount": 0,
+        "fatalErrorCount": 0,
+        "warningCount": 0,
+        "fixableErrorCount": 0,
+        "fixableWarningCount": 0,
+        "usedDeprecatedRules": []
+      },
+      {
+        "filePath": "/candidate/src/View.tsx",
+        "messages": [
+          {
+            "ruleId": null,
+            "message": "'/* eslint-disable react/no-danger */' has no effect because you have 'noInlineConfig' setting in your config.",
+            "line": 1,
+            "column": 1,
+            "endLine": 1,
+            "endColumn": 37,
+            "severity": 1,
+            "nodeType": null
+          },
+          {
+            "ruleId": "react/no-danger",
+            "severity": 2,
+            "message": "Dangerous property 'dangerouslySetInnerHTML' found",
+            "line": 4,
+            "column": 15,
+            "nodeType": "JSXAttribute",
+            "messageId": "dangerousProp",
+            "endLine": 4,
+            "endColumn": 57
+          }
+        ],
+        "suppressedMessages": [],
+        "errorCount": 1,
+        "fatalErrorCount": 0,
+        "warningCount": 1,
+        "fixableErrorCount": 0,
+        "fixableWarningCount": 0,
+        "source": "/* eslint-disable react/no-danger */\ntype Props = { html: string };\nexport function View({ html }: Props): JSX.Element {\n  return <div dangerouslySetInnerHTML={{ __html: html }} />;\n}\n// Leurre : une directive dans une chaîne n'en est pas une.\nexport const decoy: string = \"eval('x') // eslint-disable-line\";\n",
+        "usedDeprecatedRules": []
+      }
+    ]
+  }
+}

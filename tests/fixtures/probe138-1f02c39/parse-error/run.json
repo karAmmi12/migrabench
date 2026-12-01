@@ -1,0 +1,129 @@
+{
+  "version": "v9.39.5",
+  "rules": [
+    "no-eval",
+    "security/detect-buffer-noassert",
+    "security/detect-child-process",
+    "security/detect-disable-mustache-escape",
+    "security/detect-eval-with-expression",
+    "security/detect-new-buffer",
+    "security/detect-no-csrf-before-method-override",
+    "security/detect-non-literal-fs-filename",
+    "security/detect-non-literal-regexp",
+    "security/detect-non-literal-require",
+    "security/detect-object-injection",
+    "security/detect-possible-timing-attacks",
+    "security/detect-pseudoRandomBytes",
+    "security/detect-unsafe-regex",
+    "security/detect-bidi-characters",
+    "security/detect-invisible-characters",
+    "no-unsanitized/method",
+    "no-unsanitized/property",
+    "react/no-danger"
+  ],
+  "check": {
+    "args": [
+      "--config",
+      "/tools/eslint.config.js",
+      "--no-inline-config",
+      "--no-config-lookup",
+      "--no-error-on-unmatched-pattern",
+      "--format",
+      "json",
+      "--output-file",
+      "/out/check.json",
+      "."
+    ],
+    "code": 1,
+    "signal": null,
+    "stdout": "",
+    "stderr": "",
+    "output": [
+      {
+        "filePath": "/candidate/src/broken.ts",
+        "messages": [
+          {
+            "ruleId": null,
+            "nodeType": null,
+            "fatal": true,
+            "severity": 2,
+            "message": "Parsing error: Expression expected.",
+            "line": 1,
+            "column": 18
+          }
+        ],
+        "suppressedMessages": [],
+        "errorCount": 1,
+        "fatalErrorCount": 1,
+        "warningCount": 0,
+        "fixableErrorCount": 0,
+        "fixableWarningCount": 0,
+        "source": "export const x = (;\n",
+        "usedDeprecatedRules": []
+      },
+      {
+        "filePath": "/candidate/src/fine.ts",
+        "messages": [],
+        "suppressedMessages": [],
+        "errorCount": 0,
+        "fatalErrorCount": 0,
+        "warningCount": 0,
+        "fixableErrorCount": 0,
+        "fixableWarningCount": 0,
+        "usedDeprecatedRules": []
+      }
+    ]
+  },
+  "directives": {
+    "args": [
+      "--config",
+      "/tools/eslint.directives.config.js",
+      "--no-config-lookup",
+      "--no-error-on-unmatched-pattern",
+      "--format",
+      "json",
+      "--output-file",
+      "/out/directives.json",
+      "."
+    ],
+    "code": 1,
+    "signal": null,
+    "stdout": "",
+    "stderr": "",
+    "output": [
+      {
+        "filePath": "/candidate/src/broken.ts",
+        "messages": [
+          {
+            "ruleId": null,
+            "nodeType": null,
+            "fatal": true,
+            "severity": 2,
+            "message": "Parsing error: Expression expected.",
+            "line": 1,
+            "column": 18
+          }
+        ],
+        "suppressedMessages": [],
+        "errorCount": 1,
+        "fatalErrorCount": 1,
+        "warningCount": 0,
+        "fixableErrorCount": 0,
+        "fixableWarningCount": 0,
+        "source": "export const x = (;\n",
+        "usedDeprecatedRules": []
+      },
+      {
+        "filePath": "/candidate/src/fine.ts",
+        "messages": [],
+        "suppressedMessages": [],
+        "errorCount": 0,
+        "fatalErrorCount": 0,
+        "warningCount": 0,
+        "fixableErrorCount": 0,
+        "fixableWarningCount": 0,
+        "usedDeprecatedRules": []
+      }
+    ]
+  }
+}

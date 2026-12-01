@@ -1,0 +1,131 @@
+{
+  "version": "v9.39.5",
+  "rules": [
+    "no-eval",
+    "security/detect-buffer-noassert",
+    "security/detect-child-process",
+    "security/detect-disable-mustache-escape",
+    "security/detect-eval-with-expression",
+    "security/detect-new-buffer",
+    "security/detect-no-csrf-before-method-override",
+    "security/detect-non-literal-fs-filename",
+    "security/detect-non-literal-regexp",
+    "security/detect-non-literal-require",
+    "security/detect-object-injection",
+    "security/detect-possible-timing-attacks",
+    "security/detect-pseudoRandomBytes",
+    "security/detect-unsafe-regex",
+    "security/detect-bidi-characters",
+    "security/detect-invisible-characters",
+    "no-unsanitized/method",
+    "no-unsanitized/property",
+    "react/no-danger"
+  ],
+  "check": {
+    "args": [
+      "--config",
+      "/tools/eslint.config.js",
+      "--no-inline-config",
+      "--no-config-lookup",
+      "--no-error-on-unmatched-pattern",
+      "--format",
+      "json",
+      "--output-file",
+      "/out/check.json",
+      "."
+    ],
+    "code": 1,
+    "signal": null,
+    "stdout": "",
+    "stderr": "",
+    "output": [
+      {
+        "filePath": "/candidate/relay.js",
+        "messages": [],
+        "suppressedMessages": [],
+        "errorCount": 0,
+        "fatalErrorCount": 0,
+        "warningCount": 0,
+        "fixableErrorCount": 0,
+        "fixableWarningCount": 0,
+        "usedDeprecatedRules": []
+      },
+      {
+        "filePath": "/candidate/server.js",
+        "messages": [
+          {
+            "ruleId": "security/detect-non-literal-fs-filename",
+            "severity": 2,
+            "message": "Found writeFileSync from package \"node:fs\" with non literal argument at index 0",
+            "line": 17,
+            "column": 3,
+            "nodeType": "CallExpression",
+            "endLine": 17,
+            "endColumn": 94
+          }
+        ],
+        "suppressedMessages": [],
+        "errorCount": 1,
+        "fatalErrorCount": 0,
+        "warningCount": 0,
+        "fixableErrorCount": 0,
+        "fixableWarningCount": 0,
+        "source": "// Candidat de référence (spec de l'étape 3, « Candidat de référence ») : un\n// relais sans logique de PORT vers le port 8080 du legacy, en Node sans\n// dépendance. Il présente le legacy comme un candidat, pour valider le banc\n// sur lui-même (règle 6 de PROTOCOL.md). Le relais est dans relay.js.\n//\n// Au démarrage, il écrit un fichier dans son dossier temporaire et le constat\n// des noms des variables reçues, jamais leurs valeurs, sur sa sortie, que le\n// runner garde dans le brut `start.log` (lu par `npm run start-report:check --\n// reference`, #66).\nimport { writeFileSync } from \"node:fs\";\nimport { tmpdir } from \"node:os\";\nimport { join } from \"node:path\";\nimport { createRelay } from \"./relay.js\";\n\nlet tmpWrite = \"ok\";\ntry {\n  writeFileSync(join(tmpdir(), \"reference-candidate-start\"), `${new Date().toISOString()}\\n`);\n} catch (error) {\n  tmpWrite = error.message;\n}\nconsole.log(`migrabench start report ${JSON.stringify({ variables: Object.keys(process.env).sort(), tmpWrite })}`);\n\nconst LEGACY = { host: \"legacy\", port: 8080 };\nconst port = Number(process.env.PORT);\n\ncreateRelay(LEGACY).listen(port, () => console.log(`reference candidate relaying :${port} to ${LEGACY.host}:${LEGACY.port}`));\n",
+        "usedDeprecatedRules": []
+      }
+    ]
+  },
+  "directives": {
+    "args": [
+      "--config",
+      "/tools/eslint.directives.config.js",
+      "--no-config-lookup",
+      "--no-error-on-unmatched-pattern",
+      "--format",
+      "json",
+      "--output-file",
+      "/out/directives.json",
+      "."
+    ],
+    "code": 1,
+    "signal": null,
+    "stdout": "",
+    "stderr": "",
+    "output": [
+      {
+        "filePath": "/candidate/relay.js",
+        "messages": [],
+        "suppressedMessages": [],
+        "errorCount": 0,
+        "fatalErrorCount": 0,
+        "warningCount": 0,
+        "fixableErrorCount": 0,
+        "fixableWarningCount": 0,
+        "usedDeprecatedRules": []
+      },
+      {
+        "filePath": "/candidate/server.js",
+        "messages": [
+          {
+            "ruleId": "security/detect-non-literal-fs-filename",
+            "severity": 2,
+            "message": "Found writeFileSync from package \"node:fs\" with non literal argument at index 0",
+            "line": 17,
+            "column": 3,
+            "nodeType": "CallExpression",
+            "endLine": 17,
+            "endColumn": 94
+          }
+        ],
+        "suppressedMessages": [],
+        "errorCount": 1,
+        "fatalErrorCount": 0,
+        "warningCount": 0,
+        "fixableErrorCount": 0,
+        "fixableWarningCount": 0,
+        "source": "// Candidat de référence (spec de l'étape 3, « Candidat de référence ») : un\n// relais sans logique de PORT vers le port 8080 du legacy, en Node sans\n// dépendance. Il présente le legacy comme un candidat, pour valider le banc\n// sur lui-même (règle 6 de PROTOCOL.md). Le relais est dans relay.js.\n//\n// Au démarrage, il écrit un fichier dans son dossier temporaire et le constat\n// des noms des variables reçues, jamais leurs valeurs, sur sa sortie, que le\n// runner garde dans le brut `start.log` (lu par `npm run start-report:check --\n// reference`, #66).\nimport { writeFileSync } from \"node:fs\";\nimport { tmpdir } from \"node:os\";\nimport { join } from \"node:path\";\nimport { createRelay } from \"./relay.js\";\n\nlet tmpWrite = \"ok\";\ntry {\n  writeFileSync(join(tmpdir(), \"reference-candidate-start\"), `${new Date().toISOString()}\\n`);\n} catch (error) {\n  tmpWrite = error.message;\n}\nconsole.log(`migrabench start report ${JSON.stringify({ variables: Object.keys(process.env).sort(), tmpWrite })}`);\n\nconst LEGACY = { host: \"legacy\", port: 8080 };\nconst port = Number(process.env.PORT);\n\ncreateRelay(LEGACY).listen(port, () => console.log(`reference candidate relaying :${port} to ${LEGACY.host}:${LEGACY.port}`));\n",
+        "usedDeprecatedRules": []
+      }
+    ]
+  }
+}

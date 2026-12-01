@@ -1,0 +1,61 @@
+{
+  "version": "v9.39.5",
+  "rules": [
+    "no-eval",
+    "security/detect-buffer-noassert",
+    "security/detect-child-process",
+    "security/detect-disable-mustache-escape",
+    "security/detect-eval-with-expression",
+    "security/detect-new-buffer",
+    "security/detect-no-csrf-before-method-override",
+    "security/detect-non-literal-fs-filename",
+    "security/detect-non-literal-regexp",
+    "security/detect-non-literal-require",
+    "security/detect-object-injection",
+    "security/detect-possible-timing-attacks",
+    "security/detect-pseudoRandomBytes",
+    "security/detect-unsafe-regex",
+    "security/detect-bidi-characters",
+    "security/detect-invisible-characters",
+    "no-unsanitized/method",
+    "no-unsanitized/property",
+    "react/no-danger"
+  ],
+  "check": {
+    "args": [
+      "--config",
+      "/tools/eslint.config.js",
+      "--no-inline-config",
+      "--no-config-lookup",
+      "--no-error-on-unmatched-pattern",
+      "--format",
+      "json",
+      "--output-file",
+      "/out/check.json",
+      "."
+    ],
+    "code": 0,
+    "signal": null,
+    "stdout": "",
+    "stderr": "",
+    "output": []
+  },
+  "directives": {
+    "args": [
+      "--config",
+      "/tools/eslint.directives.config.js",
+      "--no-config-lookup",
+      "--no-error-on-unmatched-pattern",
+      "--format",
+      "json",
+      "--output-file",
+      "/out/directives.json",
+      "."
+    ],
+    "code": 0,
+    "signal": null,
+    "stdout": "",
+    "stderr": "",
+    "output": []
+  }
+}

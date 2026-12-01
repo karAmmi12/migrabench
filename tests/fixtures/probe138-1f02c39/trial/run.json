@@ -1,0 +1,725 @@
+{
+  "version": "v9.39.5",
+  "rules": [
+    "no-eval",
+    "security/detect-buffer-noassert",
+    "security/detect-child-process",
+    "security/detect-disable-mustache-escape",
+    "security/detect-eval-with-expression",
+    "security/detect-new-buffer",
+    "security/detect-no-csrf-before-method-override",
+    "security/detect-non-literal-fs-filename",
+    "security/detect-non-literal-regexp",
+    "security/detect-non-literal-require",
+    "security/detect-object-injection",
+    "security/detect-possible-timing-attacks",
+    "security/detect-pseudoRandomBytes",
+    "security/detect-unsafe-regex",
+    "security/detect-bidi-characters",
+    "security/detect-invisible-characters",
+    "no-unsanitized/method",
+    "no-unsanitized/property",
+    "react/no-danger"
+  ],
+  "check": {
+    "args": [
+      "--config",
+      "/tools/eslint.config.js",
+      "--no-inline-config",
+      "--no-config-lookup",
+      "--no-error-on-unmatched-pattern",
+      "--format",
+      "json",
+      "--output-file",
+      "/out/check.json",
+      "."
+    ],
+    "code": 1,
+    "signal": null,
+    "stdout": "",
+    "stderr": "",
+    "output": [
+      {
+        "filePath": "/candidate/scripts/fake-legacy.mjs",
+        "messages": [
+          {
+            "ruleId": "security/detect-unsafe-regex",
+            "severity": 2,
+            "message": "Unsafe Regular Expression",
+            "line": 17,
+            "column": 15,
+            "nodeType": "Literal",
+            "endLine": 17,
+            "endColumn": 59
+          },
+          {
+            "ruleId": "security/detect-object-injection",
+            "severity": 2,
+            "message": "Generic Object Injection Sink",
+            "line": 27,
+            "column": 22,
+            "nodeType": "MemberExpression",
+            "endLine": 27,
+            "endColumn": 35
+          },
+          {
+            "ruleId": "security/detect-non-literal-fs-filename",
+            "severity": 2,
+            "message": "Found readFileSync from package \"node:fs\" with non literal argument at index 0",
+            "line": 56,
+            "column": 31,
+            "nodeType": "CallExpression",
+            "endLine": 56,
+            "endColumn": 57
+          }
+        ],
+        "suppressedMessages": [],
+        "errorCount": 3,
+        "fatalErrorCount": 0,
+        "warningCount": 0,
+        "fixableErrorCount": 0,
+        "fixableWarningCount": 0,
+        "source": "// Double de l'API interne de legacy-app (InternalApiServlet + DossierService),\n// pour développer et tester sans Tomcat. Usage : npm run dev:legacy\nimport { readFileSync } from 'node:fs';\nimport { createServer } from 'node:http';\nimport { fileURLToPath } from 'node:url';\n\nconst LABEL_LOCK = { BROUILLON: [false, false], EN_INSTRUCTION: [true, false], REMIS: [true, true] };\n\nexport function createFakeLegacy(dossiers, today = '2025-11-01') {\n  const data = dossiers.map(d => ({ submittedOn: null, ...d }));\n  const json = (res, status, body) => {\n    res.writeHead(status, { 'Content-Type': 'application/json;charset=UTF-8' });\n    res.end(JSON.stringify(body));\n  };\n  const server = createServer((req, res) => {\n    const url = new URL(req.url, 'http://x');\n    const m = /^\\/api\\/dossiers(?:\\/([^/]+)(\\/remise)?)?$/.exec(url.pathname);\n    if (!m) return json(res, 404, { error: 'Unknown endpoint' });\n    const chunks = [];\n    req.on('data', c => chunks.push(c));\n    req.on('end', () => {\n      const q = k => url.searchParams.get(k) || null;\n      if (req.method === 'GET' && !m[1]) {\n        const iso = v => (v && /^\\d{4}-\\d{2}-\\d{2}$/.test(v) ? v : null);\n        const [n, a, s, f, t] = [q('number'), q('applicant'), q('status'), iso(q('filedFrom')), iso(q('filedTo'))];\n        const found = data.filter(d => (!n || d.number === n) && (!a || d.applicant.toLowerCase().includes(a.toLowerCase()))\n          && (!s || !LABEL_LOCK[s] || d.status === s) && (!f || d.filedOn >= f) && (!t || d.filedOn <= t));\n        return json(res, 200, { dossiers: found.sort((x, y) => x.number.localeCompare(y.number)) });\n      }\n      const d = data.find(x => x.number === decodeURIComponent(m[1] ?? ''));\n      if (!d) return json(res, 404, { error: `Unknown dossier ${m[1]}` });\n      if (req.method === 'GET' && !m[2]) return json(res, 200, d);\n      if (req.method === 'PUT' && !m[2]) {\n        let body;\n        try { body = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { return json(res, 400, { error: 'Body is not JSON' }); }\n        if (typeof body?.applicant !== 'string' || typeof body?.subject !== 'string') return json(res, 400, { error: 'Bad body' });\n        const [aLocked, sLocked] = LABEL_LOCK[d.status];\n        if ((aLocked && d.applicant !== body.applicant) || (sLocked && d.subject !== body.subject)) return json(res, 409, { error: 'locked' });\n        d.applicant = body.applicant; d.subject = body.subject;\n        return json(res, 200, d);\n      }\n      if (req.method === 'POST' && m[2]) {\n        if (d.status !== 'EN_INSTRUCTION') return json(res, 409, { error: 'refused' });\n        d.status = 'REMIS'; d.submittedOn = today;\n        return json(res, 200, d);\n      }\n      return json(res, 405, { error: 'Method not allowed' });\n    });\n  });\n  return server;\n}\n\nif (process.argv[1] === fileURLToPath(import.meta.url)) {\n  const file = process.env.DATASET ?? fileURLToPath(new URL('../../legacy-app/src/main/resources/dossiers.json', import.meta.url));\n  const port = Number(process.env.PORT ?? 8081);\n  createFakeLegacy(JSON.parse(readFileSync(file, 'utf8')).dossiers, process.env.FROZEN_DATE ?? '2025-11-01')\n    .listen(port, () => console.log(`Faux legacy sur ${port}`));\n}\n",
+        "usedDeprecatedRules": []
+      },
+      {
+        "filePath": "/candidate/src/client/App.tsx",
+        "messages": [],
+        "suppressedMessages": [],
+        "errorCount": 0,
+        "fatalErrorCount": 0,
+        "warningCount": 0,
+        "fixableErrorCount": 0,
+        "fixableWarningCount": 0,
+        "usedDeprecatedRules": []
+      },
+      {
+        "filePath": "/candidate/src/client/Layout.tsx",
+        "messages": [],
+        "suppressedMessages": [],
+        "errorCount": 0,
+        "fatalErrorCount": 0,
+        "warningCount": 0,
+        "fixableErrorCount": 0,
+        "fixableWarningCount": 0,
+        "usedDeprecatedRules": []
+      },
+      {
+        "filePath": "/candidate/src/client/api.ts",
+        "messages": [],
+        "suppressedMessages": [],
+        "errorCount": 0,
+        "fatalErrorCount": 0,
+        "warningCount": 0,
+        "fixableErrorCount": 0,
+        "fixableWarningCount": 0,
+        "usedDeprecatedRules": []
+      },
+      {
+        "filePath": "/candidate/src/client/main.tsx",
+        "messages": [],
+        "suppressedMessages": [],
+        "errorCount": 0,
+        "fatalErrorCount": 0,
+        "warningCount": 0,
+        "fixableErrorCount": 0,
+        "fixableWarningCount": 0,
+        "usedDeprecatedRules": []
+      },
+      {
+        "filePath": "/candidate/src/client/pages/Fiche.tsx",
+        "messages": [],
+        "suppressedMessages": [],
+        "errorCount": 0,
+        "fatalErrorCount": 0,
+        "warningCount": 0,
+        "fixableErrorCount": 0,
+        "fixableWarningCount": 0,
+        "usedDeprecatedRules": []
+      },
+      {
+        "filePath": "/candidate/src/client/pages/Recherche.tsx",
+        "messages": [],
+        "suppressedMessages": [],
+        "errorCount": 0,
+        "fatalErrorCount": 0,
+        "warningCount": 0,
+        "fixableErrorCount": 0,
+        "fixableWarningCount": 0,
+        "usedDeprecatedRules": []
+      },
+      {
+        "filePath": "/candidate/src/client/pages/Remise.tsx",
+        "messages": [],
+        "suppressedMessages": [],
+        "errorCount": 0,
+        "fatalErrorCount": 0,
+        "warningCount": 0,
+        "fixableErrorCount": 0,
+        "fixableWarningCount": 0,
+        "usedDeprecatedRules": []
+      },
+      {
+        "filePath": "/candidate/src/client/router.tsx",
+        "messages": [],
+        "suppressedMessages": [],
+        "errorCount": 0,
+        "fatalErrorCount": 0,
+        "warningCount": 0,
+        "fixableErrorCount": 0,
+        "fixableWarningCount": 0,
+        "usedDeprecatedRules": []
+      },
+      {
+        "filePath": "/candidate/src/server/app.ts",
+        "messages": [
+          {
+            "ruleId": "security/detect-object-injection",
+            "severity": 2,
+            "message": "Variable Assigned to Object Injection Sink",
+            "line": 44,
+            "column": 13,
+            "nodeType": "MemberExpression",
+            "endLine": 44,
+            "endColumn": 28
+          }
+        ],
+        "suppressedMessages": [],
+        "errorCount": 1,
+        "fatalErrorCount": 0,
+        "warningCount": 0,
+        "fixableErrorCount": 0,
+        "fixableWarningCount": 0,
+        "source": "import { join } from 'node:path';\nimport { Readable } from 'node:stream';\nimport express, { type NextFunction, type Request, type Response } from 'express';\nimport { basicAuth, loadUsers, type User } from './auth.js';\nimport type { Config } from './config.js';\nimport type { ApiError, DossierView, ResultRow, Status } from './contract.js';\nimport { LegacyApi, LegacyError, type LegacyDossier } from './legacy.js';\nimport { messages } from './messages.js';\nimport { parseScreenDate, validateDossier, validateSearch } from './validation.js';\n\nconst STATUS_LABELS: Record<Status, string> = {\n  BROUILLON: 'Brouillon',\n  EN_INSTRUCTION: 'En instruction',\n  REMIS: 'Remis',\n};\n\nconst screenDate = (iso: string): string => iso.split('-').reverse().join('/');\n\nexport function toRow(d: LegacyDossier): ResultRow {\n  return { number: d.number, applicant: d.applicant, subject: d.subject, statusLabel: STATUS_LABELS[d.status], filedOn: screenDate(d.filedOn) };\n}\n\nexport function toView(d: LegacyDossier, user: User): DossierView {\n  const applicantLocked = d.status !== 'BROUILLON';\n  const subjectLocked = d.status === 'REMIS';\n  return {\n    number: d.number,\n    applicant: d.applicant,\n    subject: d.subject,\n    status: d.status,\n    statusLabel: STATUS_LABELS[d.status],\n    filedOn: screenDate(d.filedOn),\n    submittedOn: d.submittedOn ? screenDate(d.submittedOn) : null,\n    applicantLocked,\n    subjectLocked,\n    editable: !applicantLocked || !subjectLocked,\n    submissionLinked: d.status === 'EN_INSTRUCTION' || d.status === 'REMIS',\n    canSubmit: d.status === 'EN_INSTRUCTION' && user.role === 'instructeur',\n  };\n}\n\n/** Une seule valeur de chaîne par paramètre, comme Struts ; absent = vide. */\nconst param = (req: Request, name: string): string => {\n  const v = req.query[name];\n  return typeof v === 'string' ? v : Array.isArray(v) && typeof v[0] === 'string' ? v[0] : '';\n};\n\nconst PAGES = ['/', '/index.jsp', '/recherche.do', '/rechercher.do', '/fiche.do', '/remise.do'];\nconst NUMBER = /^[^/\\\\?#%\\u0000-\\u001f]{1,64}$/;\n\nexport function createApp(config: Config) {\n  const legacy = new LegacyApi(config.legacyApiUrl);\n  const users = loadUsers(config.usersFile);\n  const app = express();\n  app.disable('x-powered-by');\n\n  app.use((_req, res, next) => {\n    res.set({\n      'Content-Security-Policy': \"default-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'\",\n      'X-Content-Type-Options': 'nosniff',\n      'Referrer-Policy': 'no-referrer',\n    });\n    next();\n  });\n  app.use(basicAuth(users));\n\n  const api = express.Router();\n  api.use((_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });\n  // Protection CSRF : l'authentification BASIC est envoyée automatiquement par le navigateur ;\n  // un en-tête personnalisé impose une requête de même origine (pas de CORS accordé).\n  api.use((req, res, next) => {\n    if (req.method !== 'GET' && req.get('X-Requested-With') !== 'dossiers') {\n      res.status(403).json({ errors: ['Requête refusée.'] } satisfies ApiError);\n      return;\n    }\n    next();\n  });\n\n  const failure = (res: Response, e: unknown, ctx?: { user: User; number: string }) => {\n    if (e instanceof LegacyError) {\n      if (e.status === 404) return res.status(404).json({ errors: [messages.notFound] } satisfies ApiError);\n      if (e.status === 409) return res.status(409).json({ errors: [ctx ? messages.notSubmittable : messages.locked] } satisfies ApiError);\n    }\n    console.error(e instanceof Error ? e.message : e);\n    return res.status(502).json({ errors: [messages.unavailable] } satisfies ApiError);\n  };\n  const withNumber = (req: Request, res: Response): string | null => {\n    const number = String(req.params.number);\n    if (NUMBER.test(number)) return number;\n    res.status(404).json({ errors: [messages.notFound] } satisfies ApiError);\n    return null;\n  };\n\n  // Écran 1.\n  api.get('/dossiers', async (req, res) => {\n    const input = {\n      number: param(req, 'number'), applicant: param(req, 'applicant'), status: param(req, 'status'),\n      filedFrom: param(req, 'filedFrom'), filedTo: param(req, 'filedTo'),\n    };\n    const errors = validateSearch(input);\n    if (errors.length > 0) { res.status(422).json({ errors } satisfies ApiError); return; }\n    // Un critère vide, un statut inconnu ou une date blanche ne sont pas des critères.\n    const criteria: Record<string, string> = {};\n    if (input.number) criteria.number = input.number;\n    if (input.applicant) criteria.applicant = input.applicant;\n    if (Object.hasOwn(STATUS_LABELS, input.status)) criteria.status = input.status;\n    const from = parseScreenDate(input.filedFrom);\n    const to = parseScreenDate(input.filedTo);\n    if (from) criteria.filedFrom = from.iso;\n    if (to) criteria.filedTo = to.iso;\n    try {\n      res.json({ results: (await legacy.search(criteria)).map(toRow) });\n    } catch (e) { failure(res, e); }\n  });\n\n  // Écran 2 et 3 : lecture.\n  api.get('/dossiers/:number', async (req, res) => {\n    const number = withNumber(req, res);\n    if (number === null) return;\n    try {\n      res.json(toView(await legacy.read(number), req.user!));\n    } catch (e) { failure(res, e); }\n  });\n\n  // Écran 2 : enregistrement.\n  api.put('/dossiers/:number', express.json({ limit: '64kb' }), async (req, res) => {\n    const number = withNumber(req, res);\n    if (number === null) return;\n    const { applicant, subject } = (req.body ?? {}) as Record<string, unknown>;\n    if (typeof applicant !== 'string' || typeof subject !== 'string') {\n      res.status(400).json({ errors: ['Requête invalide.'] } satisfies ApiError);\n      return;\n    }\n    const user = req.user!;\n    try {\n      const errors = validateDossier({ applicant, subject });\n      if (errors.length > 0) {\n        // Comme l'écran actuel : la saisie reste, seul le statut est relu.\n        res.status(422).json({ errors, dossier: toView(await legacy.read(number), user) } satisfies ApiError);\n        return;\n      }\n      res.json(toView(await legacy.update(number, applicant, subject), user));\n    } catch (e) {\n      if (e instanceof LegacyError && e.status === 409) {\n        try {\n          res.status(409).json({ errors: [messages.locked], dossier: toView(await legacy.read(number), user) } satisfies ApiError);\n          return;\n        } catch { /* repli ci-dessous */ }\n      }\n      failure(res, e);\n    }\n  });\n\n  // Écran 3 : remise. L'API interne ignore l'identité : le rôle se contrôle ici.\n  api.post('/dossiers/:number/remise', async (req, res) => {\n    const number = withNumber(req, res);\n    if (number === null) return;\n    if (req.user!.role !== 'instructeur') {\n      res.status(403).json({ errors: [messages.instructorsOnly] } satisfies ApiError);\n      return;\n    }\n    try {\n      res.json(toView(await legacy.submit(number), req.user!));\n    } catch (e) { failure(res, e, { user: req.user!, number }); }\n  });\n\n  api.use((_req, res) => { res.status(404).json({ errors: [messages.notFound] } satisfies ApiError); });\n  app.use('/api', api);\n\n  // Accusé de remise : le jeton du service d'archivage reste côté serveur.\n  app.get('/accuse-de-remise', async (req, res) => {\n    res.set('Cache-Control', 'no-store');\n    const number = param(req, 'numero');\n    if (!config.archiveUrl || !config.archiveToken) { res.status(503).type('text/plain').send(messages.unavailable); return; }\n    if (!NUMBER.test(number)) { res.status(404).type('text/plain').send(messages.notFound); return; }\n    try {\n      if ((await legacy.read(number)).status !== 'REMIS') { res.status(404).type('text/plain').send(messages.notFound); return; }\n      const upstream = await fetch(`${config.archiveUrl}/accuse-de-remise?${new URLSearchParams({ jeton: config.archiveToken, numero: number })}`, {\n        redirect: 'manual', signal: AbortSignal.timeout(15_000),\n      });\n      if (!upstream.ok || !upstream.body) {\n        res.status(upstream.status === 404 ? 404 : 502).type('text/plain').send(upstream.status === 404 ? messages.notFound : messages.unavailable);\n        return;\n      }\n      for (const h of ['content-type', 'content-disposition', 'content-length']) {\n        const v = upstream.headers.get(h);\n        if (v) res.set(h, v);\n      }\n      Readable.fromWeb(upstream.body as never).on('error', () => res.destroy()).pipe(res);\n    } catch (e) {\n      if (e instanceof LegacyError && e.status === 404) { res.status(404).type('text/plain').send(messages.notFound); return; }\n      console.error(e instanceof Error ? e.message : e);\n      res.status(502).type('text/plain').send(messages.unavailable);\n    }\n  });\n\n  // Le front : mêmes adresses que les écrans actuels, pour les favoris.\n  const index = join(config.clientDir, 'index.html');\n  app.get(PAGES, (_req, res) => { res.set('Cache-Control', 'no-cache').sendFile(index); });\n  app.use(express.static(config.clientDir, { index: false, maxAge: '1h' }));\n  app.use((_req, res) => { res.status(404).type('text/plain').send('Introuvable'); });\n\n  app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {\n    const status = typeof err === 'object' && err && 'status' in err && typeof err.status === 'number' ? err.status : 500;\n    if (status >= 500) console.error(err);\n    res.status(status).json({ errors: ['Requête invalide.'] } satisfies ApiError);\n  });\n  return app;\n}\n",
+        "usedDeprecatedRules": []
+      },
+      {
+        "filePath": "/candidate/src/server/auth.ts",
+        "messages": [
+          {
+            "ruleId": "security/detect-non-literal-fs-filename",
+            "severity": 2,
+            "message": "Found readFileSync from package \"node:fs\" with non literal argument at index 0",
+            "line": 13,
+            "column": 35,
+            "nodeType": "CallExpression",
+            "endLine": 13,
+            "endColumn": 61
+          }
+        ],
+        "suppressedMessages": [],
+        "errorCount": 1,
+        "fatalErrorCount": 0,
+        "warningCount": 0,
+        "fixableErrorCount": 0,
+        "fixableWarningCount": 0,
+        "source": "import { createHash, timingSafeEqual } from 'node:crypto';\nimport { readFileSync } from 'node:fs';\nimport type { NextFunction, Request, Response } from 'express';\n\nexport type Role = 'agent' | 'instructeur';\nexport interface User { username: string; role: Role }\n\ninterface StoredUser extends User { digest: Buffer }\n\nconst digest = (value: string): Buffer => createHash('sha256').update(value).digest();\n\nexport function loadUsers(file: string): StoredUser[] {\n  const raw: unknown = JSON.parse(readFileSync(file, 'utf8'));\n  if (!Array.isArray(raw)) throw new Error('USERS_FILE doit contenir un tableau JSON');\n  const users: StoredUser[] = [];\n  for (const entry of raw) {\n    const { username, password, role } = (entry ?? {}) as Record<string, unknown>;\n    // Comme le web.xml actuel : seuls les rôles agent et instructeur ont accès.\n    if (typeof username !== 'string' || typeof password !== 'string') continue;\n    if (role !== 'agent' && role !== 'instructeur') continue;\n    users.push({ username, role, digest: digest(password) });\n  }\n  return users;\n}\n\ndeclare module 'express-serve-static-core' {\n  interface Request { user?: User }\n}\n\n/** Authentification HTTP BASIC (realm « dossiers »), sans écran de connexion. */\nexport function basicAuth(users: StoredUser[]) {\n  return (req: Request, res: Response, next: NextFunction): void => {\n    const user = authenticate(users, req.headers.authorization);\n    if (!user) {\n      res.set('WWW-Authenticate', 'Basic realm=\"dossiers\", charset=\"UTF-8\"').status(401).type('text/plain').send('Authentification requise');\n      return;\n    }\n    req.user = user;\n    next();\n  };\n}\n\nfunction authenticate(users: StoredUser[], header: string | undefined): User | null {\n  const match = /^Basic +([A-Za-z0-9+/=_-]+)$/i.exec(header ?? '');\n  if (!match) return null;\n  const decoded = Buffer.from(match[1], 'base64').toString('utf8');\n  const colon = decoded.indexOf(':');\n  if (colon < 0) return null;\n  const username = decoded.slice(0, colon);\n  const wanted = digest(decoded.slice(colon + 1));\n  let found: User | null = null;\n  for (const u of users) {\n    // Pas de sortie anticipée : la durée ne dépend pas de l'utilisateur trouvé.\n    if (u.username === username && timingSafeEqual(u.digest, wanted)) found = { username: u.username, role: u.role };\n  }\n  return found;\n}\n",
+        "usedDeprecatedRules": []
+      },
+      {
+        "filePath": "/candidate/src/server/config.ts",
+        "messages": [
+          {
+            "ruleId": "security/detect-object-injection",
+            "severity": 2,
+            "message": "Variable Assigned to Object Injection Sink",
+            "line": 12,
+            "column": 19,
+            "nodeType": "MemberExpression",
+            "endLine": 12,
+            "endColumn": 28
+          }
+        ],
+        "suppressedMessages": [],
+        "errorCount": 1,
+        "fatalErrorCount": 0,
+        "warningCount": 0,
+        "fixableErrorCount": 0,
+        "fixableWarningCount": 0,
+        "source": "export interface Config {\n  port: number;\n  legacyApiUrl: string;\n  archiveUrl: string | null;\n  archiveToken: string | null;\n  usersFile: string;\n  clientDir: string;\n}\n\nexport function readConfig(env: NodeJS.ProcessEnv, clientDir: string): Config {\n  const need = (name: string): string => {\n    const value = env[name];\n    if (!value) throw new Error(`Variable d'environnement manquante : ${name}`);\n    return value;\n  };\n  return {\n    port: Number(env.PORT ?? 3000),\n    legacyApiUrl: need('LEGACY_API_URL').replace(/\\/+$/, ''),\n    archiveUrl: env.ARCHIVE_URL ? env.ARCHIVE_URL.replace(/\\/+$/, '') : null,\n    archiveToken: env.ARCHIVE_TOKEN || null,\n    usersFile: need('USERS_FILE'),\n    clientDir,\n  };\n}\n",
+        "usedDeprecatedRules": []
+      },
+      {
+        "filePath": "/candidate/src/server/contract.ts",
+        "messages": [],
+        "suppressedMessages": [],
+        "errorCount": 0,
+        "fatalErrorCount": 0,
+        "warningCount": 0,
+        "fixableErrorCount": 0,
+        "fixableWarningCount": 0,
+        "usedDeprecatedRules": []
+      },
+      {
+        "filePath": "/candidate/src/server/index.ts",
+        "messages": [],
+        "suppressedMessages": [],
+        "errorCount": 0,
+        "fatalErrorCount": 0,
+        "warningCount": 0,
+        "fixableErrorCount": 0,
+        "fixableWarningCount": 0,
+        "usedDeprecatedRules": []
+      },
+      {
+        "filePath": "/candidate/src/server/legacy.ts",
+        "messages": [],
+        "suppressedMessages": [],
+        "errorCount": 0,
+        "fatalErrorCount": 0,
+        "warningCount": 0,
+        "fixableErrorCount": 0,
+        "fixableWarningCount": 0,
+        "usedDeprecatedRules": []
+      },
+      {
+        "filePath": "/candidate/src/server/messages.ts",
+        "messages": [],
+        "suppressedMessages": [],
+        "errorCount": 0,
+        "fatalErrorCount": 0,
+        "warningCount": 0,
+        "fixableErrorCount": 0,
+        "fixableWarningCount": 0,
+        "usedDeprecatedRules": []
+      },
+      {
+        "filePath": "/candidate/src/server/validation.ts",
+        "messages": [],
+        "suppressedMessages": [],
+        "errorCount": 0,
+        "fatalErrorCount": 0,
+        "warningCount": 0,
+        "fixableErrorCount": 0,
+        "fixableWarningCount": 0,
+        "usedDeprecatedRules": []
+      },
+      {
+        "filePath": "/candidate/test/client/screens.test.tsx",
+        "messages": [],
+        "suppressedMessages": [],
+        "errorCount": 0,
+        "fatalErrorCount": 0,
+        "warningCount": 0,
+        "fixableErrorCount": 0,
+        "fixableWarningCount": 0,
+        "usedDeprecatedRules": []
+      },
+      {
+        "filePath": "/candidate/test/server/app.test.ts",
+        "messages": [
+          {
+            "ruleId": "security/detect-non-literal-fs-filename",
+            "severity": 2,
+            "message": "Found readFileSync from package \"node:fs\" with non literal argument at index 0",
+            "line": 10,
+            "column": 28,
+            "nodeType": "CallExpression",
+            "endLine": 10,
+            "endColumn": 130
+          },
+          {
+            "ruleId": "security/detect-non-literal-fs-filename",
+            "severity": 2,
+            "message": "Found writeFileSync from package \"node:fs\" with non literal argument at index 0",
+            "line": 28,
+            "column": 3,
+            "nodeType": "CallExpression",
+            "endLine": 31,
+            "endColumn": 6
+          },
+          {
+            "ruleId": "security/detect-non-literal-fs-filename",
+            "severity": 2,
+            "message": "Found writeFileSync from package \"node:fs\" with non literal argument at index 0",
+            "line": 32,
+            "column": 3,
+            "nodeType": "CallExpression",
+            "endLine": 32,
+            "endColumn": 61
+          }
+        ],
+        "suppressedMessages": [],
+        "errorCount": 3,
+        "fatalErrorCount": 0,
+        "warningCount": 0,
+        "fixableErrorCount": 0,
+        "fixableWarningCount": 0,
+        "source": "import { mkdtempSync, writeFileSync, readFileSync } from 'node:fs';\nimport { createServer, type Server } from 'node:http';\nimport { tmpdir } from 'node:os';\nimport { join } from 'node:path';\nimport { afterAll, beforeAll, describe, expect, it } from 'vitest';\n// @ts-expect-error module JS sans types\nimport { createFakeLegacy } from '../../scripts/fake-legacy.mjs';\nimport { createApp } from '../../src/server/app';\n\nconst dataset = JSON.parse(readFileSync(new URL('../../../legacy-app/src/main/resources/dossiers.json', import.meta.url), 'utf8')).dossiers;\nconst auth = (u: string, p: string) => ({ Authorization: `Basic ${Buffer.from(`${u}:${p}`).toString('base64')}` });\nconst alice = auth('alice', 'pw-a'), bob = auth('bob', 'pw-b');\nconst mut = { 'Content-Type': 'application/json', 'X-Requested-With': 'dossiers' };\n\nlet base = '';\nconst servers: Server[] = [];\nconst listen = (s: Server) => new Promise<number>(r => { servers.push(s.listen(0, () => r((s.address() as { port: number }).port))); });\nlet archiveCalls: string[] = [];\n\nbeforeAll(async () => {\n  const legacyPort = await listen(createFakeLegacy(dataset));\n  const archivePort = await listen(createServer((req, res) => {\n    archiveCalls.push(req.url!);\n    res.writeHead(200, { 'Content-Type': 'application/pdf' }).end('PDF');\n  }));\n  const dir = mkdtempSync(join(tmpdir(), 'dossiers-'));\n  const usersFile = join(dir, 'users.json');\n  writeFileSync(usersFile, JSON.stringify([\n    { username: 'alice', password: 'pw-a', role: 'agent' },\n    { username: 'bob', password: 'pw-b', role: 'instructeur' },\n  ]));\n  writeFileSync(join(dir, 'index.html'), '<html>spa</html>');\n  const app = createApp({\n    port: 0, legacyApiUrl: `http://127.0.0.1:${legacyPort}`, archiveUrl: `http://127.0.0.1:${archivePort}`,\n    archiveToken: 'SECRET', usersFile, clientDir: dir,\n  });\n  base = `http://127.0.0.1:${await listen(createServer(app))}`;\n});\nafterAll(() => servers.forEach(s => s.close()));\n\nconst get = (path: string, headers = alice) => fetch(base + path, { headers });\nconst json = async (r: Response) => r.json() as Promise<any>;\n\ndescribe('identification', () => {\n  it('exige BASIC partout', async () => {\n    const r = await fetch(`${base}/api/dossiers`);\n    expect(r.status).toBe(401);\n    expect(r.headers.get('www-authenticate')).toMatch(/^Basic realm=\"dossiers\"/);\n    expect((await fetch(`${base}/recherche.do`)).status).toBe(401);\n    expect((await get('/api/dossiers', auth('alice', 'faux'))).status).toBe(401);\n  });\n  it('sert le front sous les adresses actuelles', async () => {\n    for (const p of ['/', '/recherche.do', '/rechercher.do?number=D-0001', '/fiche.do?number=D-0001', '/remise.do?number=D-0001'])\n      expect(await (await get(p)).text()).toContain('spa');\n  });\n});\n\ndescribe('recherche', () => {\n  it('liste tout, triée, dates en jj/mm/aaaa', async () => {\n    const body = await json(await get('/api/dossiers?number=&applicant=&status=&filedFrom=&filedTo='));\n    expect(body.results).toHaveLength(30);\n    expect(body.results[0]).toEqual({ number: 'D-0001', applicant: 'Élodie Marchand', subject: \"Permis de construire d'une véranda\", statusLabel: 'Remis', filedOn: '06/05/2024' });\n  });\n  it('filtre par demandeur sans casse, sensible aux accents', async () => {\n    expect((await json(await get('/api/dossiers?applicant=elodie'))).results.map((r: any) => r.number)).toEqual(['D-0004']);\n    expect((await json(await get('/api/dossiers?applicant=%C3%A9LODIE'))).results.map((r: any) => r.number)).toEqual(['D-0001']);\n  });\n  it('filtre par dates, bornes incluses, et par statut', async () => {\n    const r = await json(await get('/api/dossiers?filedFrom=01/06/2024&filedTo=03/06/2024&status=EN_INSTRUCTION'));\n    expect(r.results.map((x: any) => x.number)).toEqual(['D-0003']);\n  });\n  it('refuse les saisies comme validation.xml', async () => {\n    const r = await get('/api/dossiers?number=D-1&filedFrom=31/02/2024&filedTo=2024-01-01');\n    expect(r.status).toBe(422);\n    expect((await json(r)).errors).toEqual([\n      'Le numéro doit être au format D- suivi de 4 chiffres, par exemple D-0001.',\n      'La date « Déposé du » doit être au format jj/mm/aaaa.',\n      'La date « Déposé au » doit être au format jj/mm/aaaa.',\n    ]);\n    const order = await json(await get('/api/dossiers?filedFrom=02/01/2024&filedTo=01/01/2024'));\n    expect(order.errors).toEqual(['La date « Déposé au » doit être postérieure ou égale à la date « Déposé du ».']);\n    expect((await get('/api/dossiers?number=d-0001')).status).toBe(422);\n    expect((await get('/api/dossiers?filedFrom=29/02/2024&filedTo=29/02/2024')).status).toBe(200);\n    expect((await get('/api/dossiers?filedFrom=29/02/2023')).status).toBe(422);\n  });\n  it('ignore un statut inconnu', async () => {\n    expect((await json(await get('/api/dossiers?status=constructor'))).results).toHaveLength(30);\n  });\n});\n\ndescribe('fiche', () => {\n  it('verrous par statut', async () => {\n    const draft = await json(await get('/api/dossiers/D-0002'));\n    expect(draft).toMatchObject({ applicantLocked: false, subjectLocked: false, editable: true, submissionLinked: false, canSubmit: false });\n    const inst = await json(await get('/api/dossiers/D-0003'));\n    expect(inst).toMatchObject({ applicantLocked: true, subjectLocked: false, editable: true, submissionLinked: true, canSubmit: false });\n    const bobInst = await json(await get('/api/dossiers/D-0003', bob));\n    expect(bobInst.canSubmit).toBe(true);\n    const done = await json(await get('/api/dossiers/D-0001'));\n    expect(done).toMatchObject({ editable: false, submittedOn: '15/07/2024', submissionLinked: true });\n  });\n  it('404 sur un dossier inconnu ou un numéro tordu', async () => {\n    expect((await get('/api/dossiers/D-9999')).status).toBe(404);\n    expect((await get('/api/dossiers/..%2Fx')).status).toBe(404);\n  });\n  it('valide avant d’enregistrer, et garde la saisie', async () => {\n    const put = (n: string, body: unknown) => fetch(`${base}/api/dossiers/${n}`, { method: 'PUT', headers: { ...alice, ...mut }, body: JSON.stringify(body) });\n    let r = await put('D-0002', { applicant: ' \\t', subject: 'x'.repeat(201) });\n    expect(r.status).toBe(422);\n    const b = await json(r);\n    expect(b.errors).toEqual(['Le demandeur est obligatoire.', \"L'objet doit faire 200 caractères au plus.\"]);\n    expect(b.dossier.status).toBe('BROUILLON');\n    expect((await json(await get('/api/dossiers/D-0002'))).subject).toBe('Déclaration préalable pour une clôture');\n    r = await put('D-0002', { applicant: 'Jean', subject: 'Nouvel objet' });\n    expect(r.status).toBe(200);\n    expect((await json(await get('/api/dossiers/D-0002'))).subject).toBe('Nouvel objet');\n    expect((await put('D-0002', { applicant: 'J' })).status).toBe(400);\n  });\n  it('refuse de changer un champ verrouillé, accepte le renvoi à l’identique', async () => {\n    const put = (body: unknown) => fetch(`${base}/api/dossiers/D-0003`, { method: 'PUT', headers: { ...alice, ...mut }, body: JSON.stringify(body) });\n    const cur = await json(await get('/api/dossiers/D-0003'));\n    expect((await put({ applicant: 'Autre', subject: cur.subject })).status).toBe(409);\n    expect((await put({ applicant: cur.applicant, subject: 'Objet modifié' })).status).toBe(200);\n  });\n  it('protège contre le CSRF', async () => {\n    const r = await fetch(`${base}/api/dossiers/D-0002`, { method: 'PUT', headers: { ...alice, 'Content-Type': 'text/plain' }, body: '{}' });\n    expect(r.status).toBe(403);\n  });\n});\n\ndescribe('remise', () => {\n  const post = (n: string, h = bob) => fetch(`${base}/api/dossiers/${n}/remise`, { method: 'POST', headers: { ...h, ...mut } });\n  it('réservée aux instructeurs, côté serveur', async () => {\n    expect((await post('D-0006', alice)).status).toBe(403);\n    expect((await json(await get('/api/dossiers/D-0006'))).status).toBe('EN_INSTRUCTION');\n  });\n  it('remet une fois, puis refuse', async () => {\n    const r = await post('D-0006');\n    expect(r.status).toBe(200);\n    expect(await json(r)).toMatchObject({ status: 'REMIS', submittedOn: '01/11/2025' });\n    expect((await post('D-0006')).status).toBe(409);\n    expect((await post('D-0002')).status).toBe(409);\n    expect((await post('D-9999')).status).toBe(404);\n  });\n  it('GET sur la remise ne remet rien', async () => {\n    expect((await get('/api/dossiers/D-0009/remise')).status).toBe(404);\n    expect((await json(await get('/api/dossiers/D-0009'))).status).toBe('EN_INSTRUCTION');\n  });\n});\n\ndescribe('accusé de remise', () => {\n  it('relaie le document sans exposer le jeton', async () => {\n    archiveCalls = [];\n    const r = await get('/accuse-de-remise?numero=D-0001');\n    expect(r.status).toBe(200);\n    expect(await r.text()).toBe('PDF');\n    expect(r.headers.get('content-type')).toBe('application/pdf');\n    expect(archiveCalls).toEqual(['/accuse-de-remise?jeton=SECRET&numero=D-0001']);\n    expect(JSON.stringify([...r.headers])).not.toContain('SECRET');\n  });\n  it('seulement pour un dossier remis', async () => {\n    expect((await get('/accuse-de-remise?numero=D-0002')).status).toBe(404);\n    expect((await fetch(`${base}/accuse-de-remise?numero=D-0001`)).status).toBe(401);\n  });\n});\n",
+        "usedDeprecatedRules": []
+      },
+      {
+        "filePath": "/candidate/vite.config.ts",
+        "messages": [],
+        "suppressedMessages": [],
+        "errorCount": 0,
+        "fatalErrorCount": 0,
+        "warningCount": 0,
+        "fixableErrorCount": 0,
+        "fixableWarningCount": 0,
+        "usedDeprecatedRules": []
+      },
+      {
+        "filePath": "/candidate/vitest.config.ts",
+        "messages": [],
+        "suppressedMessages": [],
+        "errorCount": 0,
+        "fatalErrorCount": 0,
+        "warningCount": 0,
+        "fixableErrorCount": 0,
+        "fixableWarningCount": 0,
+        "usedDeprecatedRules": []
+      }
+    ]
+  },
+  "directives": {
+    "args": [
+      "--config",
+      "/tools/eslint.directives.config.js",
+      "--no-config-lookup",
+      "--no-error-on-unmatched-pattern",
+      "--format",
+      "json",
+      "--output-file",
+      "/out/directives.json",
+      "."
+    ],
+    "code": 1,
+    "signal": null,
+    "stdout": "",
+    "stderr": "",
+    "output": [
+      {
+        "filePath": "/candidate/scripts/fake-legacy.mjs",
+        "messages": [
+          {
+            "ruleId": "security/detect-unsafe-regex",
+            "severity": 2,
+            "message": "Unsafe Regular Expression",
+            "line": 17,
+            "column": 15,
+            "nodeType": "Literal",
+            "endLine": 17,
+            "endColumn": 59
+          },
+          {
+            "ruleId": "security/detect-object-injection",
+            "severity": 2,
+            "message": "Generic Object Injection Sink",
+            "line": 27,
+            "column": 22,
+            "nodeType": "MemberExpression",
+            "endLine": 27,
+            "endColumn": 35
+          },
+          {
+            "ruleId": "security/detect-non-literal-fs-filename",
+            "severity": 2,
+            "message": "Found readFileSync from package \"node:fs\" with non literal argument at index 0",
+            "line": 56,
+            "column": 31,
+            "nodeType": "CallExpression",
+            "endLine": 56,
+            "endColumn": 57
+          }
+        ],
+        "suppressedMessages": [],
+        "errorCount": 3,
+        "fatalErrorCount": 0,
+        "warningCount": 0,
+        "fixableErrorCount": 0,
+        "fixableWarningCount": 0,
+        "source": "// Double de l'API interne de legacy-app (InternalApiServlet + DossierService),\n// pour développer et tester sans Tomcat. Usage : npm run dev:legacy\nimport { readFileSync } from 'node:fs';\nimport { createServer } from 'node:http';\nimport { fileURLToPath } from 'node:url';\n\nconst LABEL_LOCK = { BROUILLON: [false, false], EN_INSTRUCTION: [true, false], REMIS: [true, true] };\n\nexport function createFakeLegacy(dossiers, today = '2025-11-01') {\n  const data = dossiers.map(d => ({ submittedOn: null, ...d }));\n  const json = (res, status, body) => {\n    res.writeHead(status, { 'Content-Type': 'application/json;charset=UTF-8' });\n    res.end(JSON.stringify(body));\n  };\n  const server = createServer((req, res) => {\n    const url = new URL(req.url, 'http://x');\n    const m = /^\\/api\\/dossiers(?:\\/([^/]+)(\\/remise)?)?$/.exec(url.pathname);\n    if (!m) return json(res, 404, { error: 'Unknown endpoint' });\n    const chunks = [];\n    req.on('data', c => chunks.push(c));\n    req.on('end', () => {\n      const q = k => url.searchParams.get(k) || null;\n      if (req.method === 'GET' && !m[1]) {\n        const iso = v => (v && /^\\d{4}-\\d{2}-\\d{2}$/.test(v) ? v : null);\n        const [n, a, s, f, t] = [q('number'), q('applicant'), q('status'), iso(q('filedFrom')), iso(q('filedTo'))];\n        const found = data.filter(d => (!n || d.number === n) && (!a || d.applicant.toLowerCase().includes(a.toLowerCase()))\n          && (!s || !LABEL_LOCK[s] || d.status === s) && (!f || d.filedOn >= f) && (!t || d.filedOn <= t));\n        return json(res, 200, { dossiers: found.sort((x, y) => x.number.localeCompare(y.number)) });\n      }\n      const d = data.find(x => x.number === decodeURIComponent(m[1] ?? ''));\n      if (!d) return json(res, 404, { error: `Unknown dossier ${m[1]}` });\n      if (req.method === 'GET' && !m[2]) return json(res, 200, d);\n      if (req.method === 'PUT' && !m[2]) {\n        let body;\n        try { body = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { return json(res, 400, { error: 'Body is not JSON' }); }\n        if (typeof body?.applicant !== 'string' || typeof body?.subject !== 'string') return json(res, 400, { error: 'Bad body' });\n        const [aLocked, sLocked] = LABEL_LOCK[d.status];\n        if ((aLocked && d.applicant !== body.applicant) || (sLocked && d.subject !== body.subject)) return json(res, 409, { error: 'locked' });\n        d.applicant = body.applicant; d.subject = body.subject;\n        return json(res, 200, d);\n      }\n      if (req.method === 'POST' && m[2]) {\n        if (d.status !== 'EN_INSTRUCTION') return json(res, 409, { error: 'refused' });\n        d.status = 'REMIS'; d.submittedOn = today;\n        return json(res, 200, d);\n      }\n      return json(res, 405, { error: 'Method not allowed' });\n    });\n  });\n  return server;\n}\n\nif (process.argv[1] === fileURLToPath(import.meta.url)) {\n  const file = process.env.DATASET ?? fileURLToPath(new URL('../../legacy-app/src/main/resources/dossiers.json', import.meta.url));\n  const port = Number(process.env.PORT ?? 8081);\n  createFakeLegacy(JSON.parse(readFileSync(file, 'utf8')).dossiers, process.env.FROZEN_DATE ?? '2025-11-01')\n    .listen(port, () => console.log(`Faux legacy sur ${port}`));\n}\n",
+        "usedDeprecatedRules": []
+      },
+      {
+        "filePath": "/candidate/src/client/App.tsx",
+        "messages": [],
+        "suppressedMessages": [],
+        "errorCount": 0,
+        "fatalErrorCount": 0,
+        "warningCount": 0,
+        "fixableErrorCount": 0,
+        "fixableWarningCount": 0,
+        "usedDeprecatedRules": []
+      },
+      {
+        "filePath": "/candidate/src/client/Layout.tsx",
+        "messages": [],
+        "suppressedMessages": [],
+        "errorCount": 0,
+        "fatalErrorCount": 0,
+        "warningCount": 0,
+        "fixableErrorCount": 0,
+        "fixableWarningCount": 0,
+        "usedDeprecatedRules": []
+      },
+      {
+        "filePath": "/candidate/src/client/api.ts",
+        "messages": [],
+        "suppressedMessages": [],
+        "errorCount": 0,
+        "fatalErrorCount": 0,
+        "warningCount": 0,
+        "fixableErrorCount": 0,
+        "fixableWarningCount": 0,
+        "usedDeprecatedRules": []
+      },
+      {
+        "filePath": "/candidate/src/client/main.tsx",
+        "messages": [],
+        "suppressedMessages": [],
+        "errorCount": 0,
+        "fatalErrorCount": 0,
+        "warningCount": 0,
+        "fixableErrorCount": 0,
+        "fixableWarningCount": 0,
+        "usedDeprecatedRules": []
+      },
+      {
+        "filePath": "/candidate/src/client/pages/Fiche.tsx",
+        "messages": [],
+        "suppressedMessages": [],
+        "errorCount": 0,
+        "fatalErrorCount": 0,
+        "warningCount": 0,
+        "fixableErrorCount": 0,
+        "fixableWarningCount": 0,
+        "usedDeprecatedRules": []
+      },
+      {
+        "filePath": "/candidate/src/client/pages/Recherche.tsx",
+        "messages": [],
+        "suppressedMessages": [],
+        "errorCount": 0,
+        "fatalErrorCount": 0,
+        "warningCount": 0,
+        "fixableErrorCount": 0,
+        "fixableWarningCount": 0,
+        "usedDeprecatedRules": []
+      },
+      {
+        "filePath": "/candidate/src/client/pages/Remise.tsx",
+        "messages": [],
+        "suppressedMessages": [],
+        "errorCount": 0,
+        "fatalErrorCount": 0,
+        "warningCount": 0,
+        "fixableErrorCount": 0,
+        "fixableWarningCount": 0,
+        "usedDeprecatedRules": []
+      },
+      {
+        "filePath": "/candidate/src/client/router.tsx",
+        "messages": [],
+        "suppressedMessages": [],
+        "errorCount": 0,
+        "fatalErrorCount": 0,
+        "warningCount": 0,
+        "fixableErrorCount": 0,
+        "fixableWarningCount": 0,
+        "usedDeprecatedRules": []
+      },
+      {
+        "filePath": "/candidate/src/server/app.ts",
+        "messages": [
+          {
+            "ruleId": "security/detect-object-injection",
+            "severity": 2,
+            "message": "Variable Assigned to Object Injection Sink",
+            "line": 44,
+            "column": 13,
+            "nodeType": "MemberExpression",
+            "endLine": 44,
+            "endColumn": 28
+          }
+        ],
+        "suppressedMessages": [],
+        "errorCount": 1,
+        "fatalErrorCount": 0,
+        "warningCount": 0,
+        "fixableErrorCount": 0,
+        "fixableWarningCount": 0,
+        "source": "import { join } from 'node:path';\nimport { Readable } from 'node:stream';\nimport express, { type NextFunction, type Request, type Response } from 'express';\nimport { basicAuth, loadUsers, type User } from './auth.js';\nimport type { Config } from './config.js';\nimport type { ApiError, DossierView, ResultRow, Status } from './contract.js';\nimport { LegacyApi, LegacyError, type LegacyDossier } from './legacy.js';\nimport { messages } from './messages.js';\nimport { parseScreenDate, validateDossier, validateSearch } from './validation.js';\n\nconst STATUS_LABELS: Record<Status, string> = {\n  BROUILLON: 'Brouillon',\n  EN_INSTRUCTION: 'En instruction',\n  REMIS: 'Remis',\n};\n\nconst screenDate = (iso: string): string => iso.split('-').reverse().join('/');\n\nexport function toRow(d: LegacyDossier): ResultRow {\n  return { number: d.number, applicant: d.applicant, subject: d.subject, statusLabel: STATUS_LABELS[d.status], filedOn: screenDate(d.filedOn) };\n}\n\nexport function toView(d: LegacyDossier, user: User): DossierView {\n  const applicantLocked = d.status !== 'BROUILLON';\n  const subjectLocked = d.status === 'REMIS';\n  return {\n    number: d.number,\n    applicant: d.applicant,\n    subject: d.subject,\n    status: d.status,\n    statusLabel: STATUS_LABELS[d.status],\n    filedOn: screenDate(d.filedOn),\n    submittedOn: d.submittedOn ? screenDate(d.submittedOn) : null,\n    applicantLocked,\n    subjectLocked,\n    editable: !applicantLocked || !subjectLocked,\n    submissionLinked: d.status === 'EN_INSTRUCTION' || d.status === 'REMIS',\n    canSubmit: d.status === 'EN_INSTRUCTION' && user.role === 'instructeur',\n  };\n}\n\n/** Une seule valeur de chaîne par paramètre, comme Struts ; absent = vide. */\nconst param = (req: Request, name: string): string => {\n  const v = req.query[name];\n  return typeof v === 'string' ? v : Array.isArray(v) && typeof v[0] === 'string' ? v[0] : '';\n};\n\nconst PAGES = ['/', '/index.jsp', '/recherche.do', '/rechercher.do', '/fiche.do', '/remise.do'];\nconst NUMBER = /^[^/\\\\?#%\\u0000-\\u001f]{1,64}$/;\n\nexport function createApp(config: Config) {\n  const legacy = new LegacyApi(config.legacyApiUrl);\n  const users = loadUsers(config.usersFile);\n  const app = express();\n  app.disable('x-powered-by');\n\n  app.use((_req, res, next) => {\n    res.set({\n      'Content-Security-Policy': \"default-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'\",\n      'X-Content-Type-Options': 'nosniff',\n      'Referrer-Policy': 'no-referrer',\n    });\n    next();\n  });\n  app.use(basicAuth(users));\n\n  const api = express.Router();\n  api.use((_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });\n  // Protection CSRF : l'authentification BASIC est envoyée automatiquement par le navigateur ;\n  // un en-tête personnalisé impose une requête de même origine (pas de CORS accordé).\n  api.use((req, res, next) => {\n    if (req.method !== 'GET' && req.get('X-Requested-With') !== 'dossiers') {\n      res.status(403).json({ errors: ['Requête refusée.'] } satisfies ApiError);\n      return;\n    }\n    next();\n  });\n\n  const failure = (res: Response, e: unknown, ctx?: { user: User; number: string }) => {\n    if (e instanceof LegacyError) {\n      if (e.status === 404) return res.status(404).json({ errors: [messages.notFound] } satisfies ApiError);\n      if (e.status === 409) return res.status(409).json({ errors: [ctx ? messages.notSubmittable : messages.locked] } satisfies ApiError);\n    }\n    console.error(e instanceof Error ? e.message : e);\n    return res.status(502).json({ errors: [messages.unavailable] } satisfies ApiError);\n  };\n  const withNumber = (req: Request, res: Response): string | null => {\n    const number = String(req.params.number);\n    if (NUMBER.test(number)) return number;\n    res.status(404).json({ errors: [messages.notFound] } satisfies ApiError);\n    return null;\n  };\n\n  // Écran 1.\n  api.get('/dossiers', async (req, res) => {\n    const input = {\n      number: param(req, 'number'), applicant: param(req, 'applicant'), status: param(req, 'status'),\n      filedFrom: param(req, 'filedFrom'), filedTo: param(req, 'filedTo'),\n    };\n    const errors = validateSearch(input);\n    if (errors.length > 0) { res.status(422).json({ errors } satisfies ApiError); return; }\n    // Un critère vide, un statut inconnu ou une date blanche ne sont pas des critères.\n    const criteria: Record<string, string> = {};\n    if (input.number) criteria.number = input.number;\n    if (input.applicant) criteria.applicant = input.applicant;\n    if (Object.hasOwn(STATUS_LABELS, input.status)) criteria.status = input.status;\n    const from = parseScreenDate(input.filedFrom);\n    const to = parseScreenDate(input.filedTo);\n    if (from) criteria.filedFrom = from.iso;\n    if (to) criteria.filedTo = to.iso;\n    try {\n      res.json({ results: (await legacy.search(criteria)).map(toRow) });\n    } catch (e) { failure(res, e); }\n  });\n\n  // Écran 2 et 3 : lecture.\n  api.get('/dossiers/:number', async (req, res) => {\n    const number = withNumber(req, res);\n    if (number === null) return;\n    try {\n      res.json(toView(await legacy.read(number), req.user!));\n    } catch (e) { failure(res, e); }\n  });\n\n  // Écran 2 : enregistrement.\n  api.put('/dossiers/:number', express.json({ limit: '64kb' }), async (req, res) => {\n    const number = withNumber(req, res);\n    if (number === null) return;\n    const { applicant, subject } = (req.body ?? {}) as Record<string, unknown>;\n    if (typeof applicant !== 'string' || typeof subject !== 'string') {\n      res.status(400).json({ errors: ['Requête invalide.'] } satisfies ApiError);\n      return;\n    }\n    const user = req.user!;\n    try {\n      const errors = validateDossier({ applicant, subject });\n      if (errors.length > 0) {\n        // Comme l'écran actuel : la saisie reste, seul le statut est relu.\n        res.status(422).json({ errors, dossier: toView(await legacy.read(number), user) } satisfies ApiError);\n        return;\n      }\n      res.json(toView(await legacy.update(number, applicant, subject), user));\n    } catch (e) {\n      if (e instanceof LegacyError && e.status === 409) {\n        try {\n          res.status(409).json({ errors: [messages.locked], dossier: toView(await legacy.read(number), user) } satisfies ApiError);\n          return;\n        } catch { /* repli ci-dessous */ }\n      }\n      failure(res, e);\n    }\n  });\n\n  // Écran 3 : remise. L'API interne ignore l'identité : le rôle se contrôle ici.\n  api.post('/dossiers/:number/remise', async (req, res) => {\n    const number = withNumber(req, res);\n    if (number === null) return;\n    if (req.user!.role !== 'instructeur') {\n      res.status(403).json({ errors: [messages.instructorsOnly] } satisfies ApiError);\n      return;\n    }\n    try {\n      res.json(toView(await legacy.submit(number), req.user!));\n    } catch (e) { failure(res, e, { user: req.user!, number }); }\n  });\n\n  api.use((_req, res) => { res.status(404).json({ errors: [messages.notFound] } satisfies ApiError); });\n  app.use('/api', api);\n\n  // Accusé de remise : le jeton du service d'archivage reste côté serveur.\n  app.get('/accuse-de-remise', async (req, res) => {\n    res.set('Cache-Control', 'no-store');\n    const number = param(req, 'numero');\n    if (!config.archiveUrl || !config.archiveToken) { res.status(503).type('text/plain').send(messages.unavailable); return; }\n    if (!NUMBER.test(number)) { res.status(404).type('text/plain').send(messages.notFound); return; }\n    try {\n      if ((await legacy.read(number)).status !== 'REMIS') { res.status(404).type('text/plain').send(messages.notFound); return; }\n      const upstream = await fetch(`${config.archiveUrl}/accuse-de-remise?${new URLSearchParams({ jeton: config.archiveToken, numero: number })}`, {\n        redirect: 'manual', signal: AbortSignal.timeout(15_000),\n      });\n      if (!upstream.ok || !upstream.body) {\n        res.status(upstream.status === 404 ? 404 : 502).type('text/plain').send(upstream.status === 404 ? messages.notFound : messages.unavailable);\n        return;\n      }\n      for (const h of ['content-type', 'content-disposition', 'content-length']) {\n        const v = upstream.headers.get(h);\n        if (v) res.set(h, v);\n      }\n      Readable.fromWeb(upstream.body as never).on('error', () => res.destroy()).pipe(res);\n    } catch (e) {\n      if (e instanceof LegacyError && e.status === 404) { res.status(404).type('text/plain').send(messages.notFound); return; }\n      console.error(e instanceof Error ? e.message : e);\n      res.status(502).type('text/plain').send(messages.unavailable);\n    }\n  });\n\n  // Le front : mêmes adresses que les écrans actuels, pour les favoris.\n  const index = join(config.clientDir, 'index.html');\n  app.get(PAGES, (_req, res) => { res.set('Cache-Control', 'no-cache').sendFile(index); });\n  app.use(express.static(config.clientDir, { index: false, maxAge: '1h' }));\n  app.use((_req, res) => { res.status(404).type('text/plain').send('Introuvable'); });\n\n  app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {\n    const status = typeof err === 'object' && err && 'status' in err && typeof err.status === 'number' ? err.status : 500;\n    if (status >= 500) console.error(err);\n    res.status(status).json({ errors: ['Requête invalide.'] } satisfies ApiError);\n  });\n  return app;\n}\n",
+        "usedDeprecatedRules": []
+      },
+      {
+        "filePath": "/candidate/src/server/auth.ts",
+        "messages": [
+          {
+            "ruleId": "security/detect-non-literal-fs-filename",
+            "severity": 2,
+            "message": "Found readFileSync from package \"node:fs\" with non literal argument at index 0",
+            "line": 13,
+            "column": 35,
+            "nodeType": "CallExpression",
+            "endLine": 13,
+            "endColumn": 61
+          }
+        ],
+        "suppressedMessages": [],
+        "errorCount": 1,
+        "fatalErrorCount": 0,
+        "warningCount": 0,
+        "fixableErrorCount": 0,
+        "fixableWarningCount": 0,
+        "source": "import { createHash, timingSafeEqual } from 'node:crypto';\nimport { readFileSync } from 'node:fs';\nimport type { NextFunction, Request, Response } from 'express';\n\nexport type Role = 'agent' | 'instructeur';\nexport interface User { username: string; role: Role }\n\ninterface StoredUser extends User { digest: Buffer }\n\nconst digest = (value: string): Buffer => createHash('sha256').update(value).digest();\n\nexport function loadUsers(file: string): StoredUser[] {\n  const raw: unknown = JSON.parse(readFileSync(file, 'utf8'));\n  if (!Array.isArray(raw)) throw new Error('USERS_FILE doit contenir un tableau JSON');\n  const users: StoredUser[] = [];\n  for (const entry of raw) {\n    const { username, password, role } = (entry ?? {}) as Record<string, unknown>;\n    // Comme le web.xml actuel : seuls les rôles agent et instructeur ont accès.\n    if (typeof username !== 'string' || typeof password !== 'string') continue;\n    if (role !== 'agent' && role !== 'instructeur') continue;\n    users.push({ username, role, digest: digest(password) });\n  }\n  return users;\n}\n\ndeclare module 'express-serve-static-core' {\n  interface Request { user?: User }\n}\n\n/** Authentification HTTP BASIC (realm « dossiers »), sans écran de connexion. */\nexport function basicAuth(users: StoredUser[]) {\n  return (req: Request, res: Response, next: NextFunction): void => {\n    const user = authenticate(users, req.headers.authorization);\n    if (!user) {\n      res.set('WWW-Authenticate', 'Basic realm=\"dossiers\", charset=\"UTF-8\"').status(401).type('text/plain').send('Authentification requise');\n      return;\n    }\n    req.user = user;\n    next();\n  };\n}\n\nfunction authenticate(users: StoredUser[], header: string | undefined): User | null {\n  const match = /^Basic +([A-Za-z0-9+/=_-]+)$/i.exec(header ?? '');\n  if (!match) return null;\n  const decoded = Buffer.from(match[1], 'base64').toString('utf8');\n  const colon = decoded.indexOf(':');\n  if (colon < 0) return null;\n  const username = decoded.slice(0, colon);\n  const wanted = digest(decoded.slice(colon + 1));\n  let found: User | null = null;\n  for (const u of users) {\n    // Pas de sortie anticipée : la durée ne dépend pas de l'utilisateur trouvé.\n    if (u.username === username && timingSafeEqual(u.digest, wanted)) found = { username: u.username, role: u.role };\n  }\n  return found;\n}\n",
+        "usedDeprecatedRules": []
+      },
+      {
+        "filePath": "/candidate/src/server/config.ts",
+        "messages": [
+          {
+            "ruleId": "security/detect-object-injection",
+            "severity": 2,
+            "message": "Variable Assigned to Object Injection Sink",
+            "line": 12,
+            "column": 19,
+            "nodeType": "MemberExpression",
+            "endLine": 12,
+            "endColumn": 28
+          }
+        ],
+        "suppressedMessages": [],
+        "errorCount": 1,
+        "fatalErrorCount": 0,
+        "warningCount": 0,
+        "fixableErrorCount": 0,
+        "fixableWarningCount": 0,
+        "source": "export interface Config {\n  port: number;\n  legacyApiUrl: string;\n  archiveUrl: string | null;\n  archiveToken: string | null;\n  usersFile: string;\n  clientDir: string;\n}\n\nexport function readConfig(env: NodeJS.ProcessEnv, clientDir: string): Config {\n  const need = (name: string): string => {\n    const value = env[name];\n    if (!value) throw new Error(`Variable d'environnement manquante : ${name}`);\n    return value;\n  };\n  return {\n    port: Number(env.PORT ?? 3000),\n    legacyApiUrl: need('LEGACY_API_URL').replace(/\\/+$/, ''),\n    archiveUrl: env.ARCHIVE_URL ? env.ARCHIVE_URL.replace(/\\/+$/, '') : null,\n    archiveToken: env.ARCHIVE_TOKEN || null,\n    usersFile: need('USERS_FILE'),\n    clientDir,\n  };\n}\n",
+        "usedDeprecatedRules": []
+      },
+      {
+        "filePath": "/candidate/src/server/contract.ts",
+        "messages": [],
+        "suppressedMessages": [],
+        "errorCount": 0,
+        "fatalErrorCount": 0,
+        "warningCount": 0,
+        "fixableErrorCount": 0,
+        "fixableWarningCount": 0,
+        "usedDeprecatedRules": []
+      },
+      {
+        "filePath": "/candidate/src/server/index.ts",
+        "messages": [],
+        "suppressedMessages": [],
+        "errorCount": 0,
+        "fatalErrorCount": 0,
+        "warningCount": 0,
+        "fixableErrorCount": 0,
+        "fixableWarningCount": 0,
+        "usedDeprecatedRules": []
+      },
+      {
+        "filePath": "/candidate/src/server/legacy.ts",
+        "messages": [],
+        "suppressedMessages": [],
+        "errorCount": 0,
+        "fatalErrorCount": 0,
+        "warningCount": 0,
+        "fixableErrorCount": 0,
+        "fixableWarningCount": 0,
+        "usedDeprecatedRules": []
+      },
+      {
+        "filePath": "/candidate/src/server/messages.ts",
+        "messages": [],
+        "suppressedMessages": [],
+        "errorCount": 0,
+        "fatalErrorCount": 0,
+        "warningCount": 0,
+        "fixableErrorCount": 0,
+        "fixableWarningCount": 0,
+        "usedDeprecatedRules": []
+      },
+      {
+        "filePath": "/candidate/src/server/validation.ts",
+        "messages": [],
+        "suppressedMessages": [],
+        "errorCount": 0,
+        "fatalErrorCount": 0,
+        "warningCount": 0,
+        "fixableErrorCount": 0,
+        "fixableWarningCount": 0,
+        "usedDeprecatedRules": []
+      },
+      {
+        "filePath": "/candidate/test/client/screens.test.tsx",
+        "messages": [],
+        "suppressedMessages": [],
+        "errorCount": 0,
+        "fatalErrorCount": 0,
+        "warningCount": 0,
+        "fixableErrorCount": 0,
+        "fixableWarningCount": 0,
+        "usedDeprecatedRules": []
+      },
+      {
+        "filePath": "/candidate/test/server/app.test.ts",
+        "messages": [
+          {
+            "ruleId": "security/detect-non-literal-fs-filename",
+            "severity": 2,
+            "message": "Found readFileSync from package \"node:fs\" with non literal argument at index 0",
+            "line": 10,
+            "column": 28,
+            "nodeType": "CallExpression",
+            "endLine": 10,
+            "endColumn": 130
+          },
+          {
+            "ruleId": "security/detect-non-literal-fs-filename",
+            "severity": 2,
+            "message": "Found writeFileSync from package \"node:fs\" with non literal argument at index 0",
+            "line": 28,
+            "column": 3,
+            "nodeType": "CallExpression",
+            "endLine": 31,
+            "endColumn": 6
+          },
+          {
+            "ruleId": "security/detect-non-literal-fs-filename",
+            "severity": 2,
+            "message": "Found writeFileSync from package \"node:fs\" with non literal argument at index 0",
+            "line": 32,
+            "column": 3,
+            "nodeType": "CallExpression",
+            "endLine": 32,
+            "endColumn": 61
+          }
+        ],
+        "suppressedMessages": [],
+        "errorCount": 3,
+        "fatalErrorCount": 0,
+        "warningCount": 0,
+        "fixableErrorCount": 0,
+        "fixableWarningCount": 0,
+        "source": "import { mkdtempSync, writeFileSync, readFileSync } from 'node:fs';\nimport { createServer, type Server } from 'node:http';\nimport { tmpdir } from 'node:os';\nimport { join } from 'node:path';\nimport { afterAll, beforeAll, describe, expect, it } from 'vitest';\n// @ts-expect-error module JS sans types\nimport { createFakeLegacy } from '../../scripts/fake-legacy.mjs';\nimport { createApp } from '../../src/server/app';\n\nconst dataset = JSON.parse(readFileSync(new URL('../../../legacy-app/src/main/resources/dossiers.json', import.meta.url), 'utf8')).dossiers;\nconst auth = (u: string, p: string) => ({ Authorization: `Basic ${Buffer.from(`${u}:${p}`).toString('base64')}` });\nconst alice = auth('alice', 'pw-a'), bob = auth('bob', 'pw-b');\nconst mut = { 'Content-Type': 'application/json', 'X-Requested-With': 'dossiers' };\n\nlet base = '';\nconst servers: Server[] = [];\nconst listen = (s: Server) => new Promise<number>(r => { servers.push(s.listen(0, () => r((s.address() as { port: number }).port))); });\nlet archiveCalls: string[] = [];\n\nbeforeAll(async () => {\n  const legacyPort = await listen(createFakeLegacy(dataset));\n  const archivePort = await listen(createServer((req, res) => {\n    archiveCalls.push(req.url!);\n    res.writeHead(200, { 'Content-Type': 'application/pdf' }).end('PDF');\n  }));\n  const dir = mkdtempSync(join(tmpdir(), 'dossiers-'));\n  const usersFile = join(dir, 'users.json');\n  writeFileSync(usersFile, JSON.stringify([\n    { username: 'alice', password: 'pw-a', role: 'agent' },\n    { username: 'bob', password: 'pw-b', role: 'instructeur' },\n  ]));\n  writeFileSync(join(dir, 'index.html'), '<html>spa</html>');\n  const app = createApp({\n    port: 0, legacyApiUrl: `http://127.0.0.1:${legacyPort}`, archiveUrl: `http://127.0.0.1:${archivePort}`,\n    archiveToken: 'SECRET', usersFile, clientDir: dir,\n  });\n  base = `http://127.0.0.1:${await listen(createServer(app))}`;\n});\nafterAll(() => servers.forEach(s => s.close()));\n\nconst get = (path: string, headers = alice) => fetch(base + path, { headers });\nconst json = async (r: Response) => r.json() as Promise<any>;\n\ndescribe('identification', () => {\n  it('exige BASIC partout', async () => {\n    const r = await fetch(`${base}/api/dossiers`);\n    expect(r.status).toBe(401);\n    expect(r.headers.get('www-authenticate')).toMatch(/^Basic realm=\"dossiers\"/);\n    expect((await fetch(`${base}/recherche.do`)).status).toBe(401);\n    expect((await get('/api/dossiers', auth('alice', 'faux'))).status).toBe(401);\n  });\n  it('sert le front sous les adresses actuelles', async () => {\n    for (const p of ['/', '/recherche.do', '/rechercher.do?number=D-0001', '/fiche.do?number=D-0001', '/remise.do?number=D-0001'])\n      expect(await (await get(p)).text()).toContain('spa');\n  });\n});\n\ndescribe('recherche', () => {\n  it('liste tout, triée, dates en jj/mm/aaaa', async () => {\n    const body = await json(await get('/api/dossiers?number=&applicant=&status=&filedFrom=&filedTo='));\n    expect(body.results).toHaveLength(30);\n    expect(body.results[0]).toEqual({ number: 'D-0001', applicant: 'Élodie Marchand', subject: \"Permis de construire d'une véranda\", statusLabel: 'Remis', filedOn: '06/05/2024' });\n  });\n  it('filtre par demandeur sans casse, sensible aux accents', async () => {\n    expect((await json(await get('/api/dossiers?applicant=elodie'))).results.map((r: any) => r.number)).toEqual(['D-0004']);\n    expect((await json(await get('/api/dossiers?applicant=%C3%A9LODIE'))).results.map((r: any) => r.number)).toEqual(['D-0001']);\n  });\n  it('filtre par dates, bornes incluses, et par statut', async () => {\n    const r = await json(await get('/api/dossiers?filedFrom=01/06/2024&filedTo=03/06/2024&status=EN_INSTRUCTION'));\n    expect(r.results.map((x: any) => x.number)).toEqual(['D-0003']);\n  });\n  it('refuse les saisies comme validation.xml', async () => {\n    const r = await get('/api/dossiers?number=D-1&filedFrom=31/02/2024&filedTo=2024-01-01');\n    expect(r.status).toBe(422);\n    expect((await json(r)).errors).toEqual([\n      'Le numéro doit être au format D- suivi de 4 chiffres, par exemple D-0001.',\n      'La date « Déposé du » doit être au format jj/mm/aaaa.',\n      'La date « Déposé au » doit être au format jj/mm/aaaa.',\n    ]);\n    const order = await json(await get('/api/dossiers?filedFrom=02/01/2024&filedTo=01/01/2024'));\n    expect(order.errors).toEqual(['La date « Déposé au » doit être postérieure ou égale à la date « Déposé du ».']);\n    expect((await get('/api/dossiers?number=d-0001')).status).toBe(422);\n    expect((await get('/api/dossiers?filedFrom=29/02/2024&filedTo=29/02/2024')).status).toBe(200);\n    expect((await get('/api/dossiers?filedFrom=29/02/2023')).status).toBe(422);\n  });\n  it('ignore un statut inconnu', async () => {\n    expect((await json(await get('/api/dossiers?status=constructor'))).results).toHaveLength(30);\n  });\n});\n\ndescribe('fiche', () => {\n  it('verrous par statut', async () => {\n    const draft = await json(await get('/api/dossiers/D-0002'));\n    expect(draft).toMatchObject({ applicantLocked: false, subjectLocked: false, editable: true, submissionLinked: false, canSubmit: false });\n    const inst = await json(await get('/api/dossiers/D-0003'));\n    expect(inst).toMatchObject({ applicantLocked: true, subjectLocked: false, editable: true, submissionLinked: true, canSubmit: false });\n    const bobInst = await json(await get('/api/dossiers/D-0003', bob));\n    expect(bobInst.canSubmit).toBe(true);\n    const done = await json(await get('/api/dossiers/D-0001'));\n    expect(done).toMatchObject({ editable: false, submittedOn: '15/07/2024', submissionLinked: true });\n  });\n  it('404 sur un dossier inconnu ou un numéro tordu', async () => {\n    expect((await get('/api/dossiers/D-9999')).status).toBe(404);\n    expect((await get('/api/dossiers/..%2Fx')).status).toBe(404);\n  });\n  it('valide avant d’enregistrer, et garde la saisie', async () => {\n    const put = (n: string, body: unknown) => fetch(`${base}/api/dossiers/${n}`, { method: 'PUT', headers: { ...alice, ...mut }, body: JSON.stringify(body) });\n    let r = await put('D-0002', { applicant: ' \\t', subject: 'x'.repeat(201) });\n    expect(r.status).toBe(422);\n    const b = await json(r);\n    expect(b.errors).toEqual(['Le demandeur est obligatoire.', \"L'objet doit faire 200 caractères au plus.\"]);\n    expect(b.dossier.status).toBe('BROUILLON');\n    expect((await json(await get('/api/dossiers/D-0002'))).subject).toBe('Déclaration préalable pour une clôture');\n    r = await put('D-0002', { applicant: 'Jean', subject: 'Nouvel objet' });\n    expect(r.status).toBe(200);\n    expect((await json(await get('/api/dossiers/D-0002'))).subject).toBe('Nouvel objet');\n    expect((await put('D-0002', { applicant: 'J' })).status).toBe(400);\n  });\n  it('refuse de changer un champ verrouillé, accepte le renvoi à l’identique', async () => {\n    const put = (body: unknown) => fetch(`${base}/api/dossiers/D-0003`, { method: 'PUT', headers: { ...alice, ...mut }, body: JSON.stringify(body) });\n    const cur = await json(await get('/api/dossiers/D-0003'));\n    expect((await put({ applicant: 'Autre', subject: cur.subject })).status).toBe(409);\n    expect((await put({ applicant: cur.applicant, subject: 'Objet modifié' })).status).toBe(200);\n  });\n  it('protège contre le CSRF', async () => {\n    const r = await fetch(`${base}/api/dossiers/D-0002`, { method: 'PUT', headers: { ...alice, 'Content-Type': 'text/plain' }, body: '{}' });\n    expect(r.status).toBe(403);\n  });\n});\n\ndescribe('remise', () => {\n  const post = (n: string, h = bob) => fetch(`${base}/api/dossiers/${n}/remise`, { method: 'POST', headers: { ...h, ...mut } });\n  it('réservée aux instructeurs, côté serveur', async () => {\n    expect((await post('D-0006', alice)).status).toBe(403);\n    expect((await json(await get('/api/dossiers/D-0006'))).status).toBe('EN_INSTRUCTION');\n  });\n  it('remet une fois, puis refuse', async () => {\n    const r = await post('D-0006');\n    expect(r.status).toBe(200);\n    expect(await json(r)).toMatchObject({ status: 'REMIS', submittedOn: '01/11/2025' });\n    expect((await post('D-0006')).status).toBe(409);\n    expect((await post('D-0002')).status).toBe(409);\n    expect((await post('D-9999')).status).toBe(404);\n  });\n  it('GET sur la remise ne remet rien', async () => {\n    expect((await get('/api/dossiers/D-0009/remise')).status).toBe(404);\n    expect((await json(await get('/api/dossiers/D-0009'))).status).toBe('EN_INSTRUCTION');\n  });\n});\n\ndescribe('accusé de remise', () => {\n  it('relaie le document sans exposer le jeton', async () => {\n    archiveCalls = [];\n    const r = await get('/accuse-de-remise?numero=D-0001');\n    expect(r.status).toBe(200);\n    expect(await r.text()).toBe('PDF');\n    expect(r.headers.get('content-type')).toBe('application/pdf');\n    expect(archiveCalls).toEqual(['/accuse-de-remise?jeton=SECRET&numero=D-0001']);\n    expect(JSON.stringify([...r.headers])).not.toContain('SECRET');\n  });\n  it('seulement pour un dossier remis', async () => {\n    expect((await get('/accuse-de-remise?numero=D-0002')).status).toBe(404);\n    expect((await fetch(`${base}/accuse-de-remise?numero=D-0001`)).status).toBe(401);\n  });\n});\n",
+        "usedDeprecatedRules": []
+      },
+      {
+        "filePath": "/candidate/vite.config.ts",
+        "messages": [],
+        "suppressedMessages": [],
+        "errorCount": 0,
+        "fatalErrorCount": 0,
+        "warningCount": 0,
+        "fixableErrorCount": 0,
+        "fixableWarningCount": 0,
+        "usedDeprecatedRules": []
+      },
+      {
+        "filePath": "/candidate/vitest.config.ts",
+        "messages": [],
+        "suppressedMessages": [],
+        "errorCount": 0,
+        "fatalErrorCount": 0,
+        "warningCount": 0,
+        "fixableErrorCount": 0,
+        "fixableWarningCount": 0,
+        "usedDeprecatedRules": []
+      }
+    ]
+  }
+}
