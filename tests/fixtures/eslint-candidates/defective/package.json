@@ -1,0 +1,1 @@
+{ "name": "eslint-defective", "private": true, "eslintConfig": { "ignorePatterns": ["**"] } }
