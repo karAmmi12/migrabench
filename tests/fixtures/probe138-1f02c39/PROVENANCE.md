@@ -9,6 +9,12 @@ sonde fait ce que fait la porte : copie de `gates/tools/eslint/`, `npm ci
 `bridge`), puis `node /tools/run.mjs` sans réseau, le dossier monté en
 lecture seule sous `/candidate` (`linux/arm64`, ESLint 9.39.5).
 
+Rebase : la PR #178 a été rebasée sur `main` après la fusion de #137. Le
+commit `1f02c39` n'existe plus dans le dépôt ; son équivalent est `071f351`,
+où `gates/tools/eslint/` et `tests/fixtures/eslint-candidates/` sont
+identiques (`git diff 1f02c39 071f351` vide sur ces chemins, relevé avant de
+pousser le rebase).
+
 Réserve : `tests/fixtures/eslint-candidates/defective/dist/src/app.js` était
 présent dans l'arbre, mais ignoré par le `dist/` du `.gitignore` racine, donc
 absent du commit `1f02c39` et invisible à `git status`. Il est versionné tel
