@@ -985,7 +985,9 @@ sans avoir rien examiné, ou être contournée par le candidat qu'elle juge.
       'noInlineConfig' setting in your config. »), ce que
       `--no-inline-config` ne fait pas. Les directives sont ainsi comptées
       par ESLint lui-même, sans compteur du banc qui l'imite.
-  - **Fichiers** : `**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}`, JSX permis ;
+  - **Fichiers** : extensions `js`, `jsx`, `mjs`, `cjs`, `ts`, `tsx`, `mts`,
+    `cts`, sans tenir compte de la casse, et scripts node sans extension
+    (voir les précisions de #180), JSX permis ;
     ignorés, ceux d'ESLint par défaut (`**/node_modules/`, `.git/`), aucun
     `ignores` dans la configuration du banc. L'`eslint.config.js` du
     candidat est un fichier analysé comme un autre.
@@ -1011,6 +1013,23 @@ sans avoir rien examiné, ou être contournée par le candidat qu'elle juge.
     `security/detect-non-literal-fs-filename` (`server.js:17`, un
     `writeFileSync` du relais), et passe le reste ; le candidat d'essai lit
     21 fichiers et échoue à deux règles de sécurité.
+- Précisions de #180, décidées par Karim le 01/12 : **on n'écarte jamais un
+  fichier sur un critère que le candidat contrôle.**
+  - L'extension est reconnue sans tenir compte de la casse : `evil.JS`,
+    `evil.Cjs` et `View.TSX` sont lus comme `.js`, `.cjs` et `.tsx`.
+    Un fichier dont le nom est la seule extension (`.js`) l'est aussi.
+  - Un fichier sans extension (`bin/start`, `bin/.start`, `bin/start.`) dont
+    la première ligne est un shebang dont une commande est `node` ou
+    `nodejs` (`#!/usr/bin/env -S NODE_ENV=production node` compris) est lu
+    comme un `.js`. Un autre fichier sans extension (LICENSE, script shell)
+    ne l'est pas.
+  - Un lien symbolique sans extension, cassé ou vers un dossier, est laissé
+    de côté et n'arrête pas ESLint.
+  - Limites : Node exécute aussi un fichier lancé par `node fichier` sans
+    shebang node (y compris un script `sh` qui se relance avec node), ou
+    d'extension inconnue (`x.txt`, session de #180, branche au commit
+    `4674711` sans modification suivie, `node x.txt` dans l'image
+    `migrabench-runtime`, Node 22.23.5) ; ces fichiers ne sont pas lus.
 
 ### Candidat d'essai (ADR 0010)
 

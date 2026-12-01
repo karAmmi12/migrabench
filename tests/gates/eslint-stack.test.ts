@@ -5,10 +5,12 @@
 //   sa configuration, ses fichiers d'exclusion et ses directives ne changent
 //   rien ; `eval`, `innerHTML` et `dangerouslySetInnerHTML` sont pris, sous
 //   dist/src/ compris, et le `eval` de son node_modules/ ne compte pas ;
+// - les fichiers nommés pour échapper à la porte (#180) : extensions en
+//   majuscules, `.js` seul, scripts node sans extension, liens symboliques ;
 // - un fichier illisible : `parse-errors` échoue ;
 // - un candidat propre, le candidat de référence et le candidat d'essai.
 import { createHash } from "node:crypto";
-import { cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -112,6 +114,36 @@ describe("eslint gate, in the runtime image", () => {
     const results = await examine(join(CANDIDATES, "inline-config"));
     expect(failed(results)).toEqual(["no-eval", "security/detect-eval-with-expression"]);
     expect(results["no-eval"]?.values).toMatchObject({ eslintDisable: 0, inlineConfig: 2 });
+  }, 300_000);
+
+  // #180 : le nom et l'extension d'un fichier sont choisis par le candidat.
+  it("catches a defect whatever the case of the file extension, and in a file named by its extension alone", async () => {
+    const dir = join(await temporaryDir(), "renamed");
+    await cp(join(CANDIDATES, "renamed", "src"), join(dir, "src"), { recursive: true });
+    const results = await examine(dir);
+    expect(failed(results)).toEqual(["no-eval", "react/no-danger"]);
+    expect([...(results["no-eval"]?.findings ?? [])].sort()).toEqual(["src/.Mts", "src/.cjs", "src/.js", "src/evil.Cjs", "src/evil.JS"].map((file) => `${file}:1:1 eval can be harmful.`));
+    expect(results["react/no-danger"]?.findings).toEqual([expect.stringMatching(/^src\/View\.TSX:1:/)]);
+    expect(results["no-eval"]).toMatchObject({ examined: 6, values: { files: 6, parseErrors: 0, problems: 5 } });
+  }, 300_000);
+
+  it("catches a defect hidden in a script without extension that starts with a node shebang, and reads no other file without extension", async () => {
+    const dir = join(await temporaryDir(), "renamed");
+    await cp(join(CANDIDATES, "renamed"), dir, { recursive: true });
+    await rm(join(dir, "src"), { recursive: true });
+    const results = await examine(dir);
+    expect(failed(results)).toEqual(["no-eval"]);
+    expect([...(results["no-eval"]?.findings ?? [])].sort()).toEqual(["bin/.start:2", "bin/start.:2", "bin/start:3", "bin/worker:2"].map((place) => `${place}:1 eval can be harmful.`));
+    // bin/run (shebang sh), bin/report (python sous /home/node) et LICENSE ne sont pas du JavaScript.
+    expect(results["no-eval"]).toMatchObject({ examined: 4, values: { files: 4, parseErrors: 0, eslintDisable: 1 } });
+  }, 300_000);
+
+  it("is not stopped by a symbolic link without extension, to a folder or dangling", async () => {
+    const dir = join(await temporaryDir(), "links");
+    await cp(join(CANDIDATES, "clean"), dir, { recursive: true });
+    await symlink("src", join(dir, "current"));
+    await symlink("missing", join(dir, "dangling"));
+    expect(failed(await examine(dir))).toEqual([]);
   }, 300_000);
 
   it("passes a clean candidate", async () => {

@@ -1,0 +1,2 @@
+#!/usr/local/bin/nodejs
+eval("1 + 1");

@@ -14,6 +14,8 @@
 //   champ `eslintConfig` du candidat, ni `eslint-disable` ne changent rien.
 //   Seuls `**/node_modules/` et `.git/`, ignorés par ESLint par défaut, ne
 //   sont pas lus ;
+// - l'extension est reconnue sans tenir compte de la casse, et un fichier
+//   sans extension à shebang node est analysé (#180) ;
 // - les commentaires de configuration du candidat sont comptés par ESLint
 //   lui-même, dans un second passage dont la configuration pose
 //   `noInlineConfig` : ESLint signale alors chacun (« '…' has no effect
