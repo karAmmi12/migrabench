@@ -33,7 +33,7 @@ describe("registry order", () => {
   // des fichiers, avant l'accessibilité, XSS et Lighthouse (navigateur), puis
   // le rôle, première porte qui écrit.
   it("runs the witness value first, then accessibility, XSS and Lighthouse, then the role, then the authentication", () => {
-    expect(GATES.map(({ name }) => name)).toEqual(["witness-value", "accessibility", "xss", "lighthouse", "role-check", "auth-check", "relay"]);
+    expect(GATES.map(({ name }) => name)).toEqual(["witness-value", "bundle-weight", "accessibility", "xss", "lighthouse", "role-check", "auth-check", "relay"]);
   });
 
   // Témoin : un registre dans le désordre est refusé.
