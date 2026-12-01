@@ -16,5 +16,5 @@
   "include": ["scripts", "tests", "oracle", "runner", "gates", "shared", "vitest.config.ts"],
   // Sources de candidats écrites pour les tests de la porte tsc (#136) : elles
   // portent des erreurs de type volontaires et des dépendances non installées.
-  "exclude": ["tests/fixtures/tsc-escapes", "tests/fixtures/tsc-vite-template"]
+  "exclude": ["tests/fixtures/tsc-escapes", "tests/fixtures/tsc-vite-template", "tests/fixtures/tsc-candidates"]
 }

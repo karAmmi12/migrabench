@@ -4,13 +4,15 @@
 // tsc-run.test.ts, la porte sur un vrai conteneur dans tsc-stack.test.ts.
 import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { countTypeEscapes, deliveredTsFiles, tscGate, TSC_VERSION } from "../../gates/tsc.ts";
+import { countTypeEscapes, deliveredTsFiles, runContainer, tscGate, TSC_VERSION } from "../../gates/tsc.ts";
 import { ROOT } from "../../shared/root.ts";
 import { absoluteFixturePath } from "../real-fixtures.ts";
 
 const ESCAPES = absoluteFixturePath("tsc-escapes");
+const FILES = ["src/decoys.ts", "src/escapes.ts", "src/late-nocheck.ts", "src/nested/jsx-directives.tsx", "src/nested/unchecked.tsx", "src/upper-nocheck.ts"];
+const TOTALS = { explicitAny: 6, tsIgnore: 4, tsExpectError: 2, tsNocheck: 2 };
 
 const temporary: string[] = [];
 afterEach(async () => {
@@ -19,7 +21,11 @@ afterEach(async () => {
 
 describe("deliveredTsFiles", () => {
   it("lists the TypeScript files of the delivered folder, relative to it, sorted", async () => {
-    expect(await deliveredTsFiles(ESCAPES)).toEqual(["src/decoys.ts", "src/escapes.ts", "src/late-nocheck.ts", "src/nested/unchecked.tsx"]);
+    expect(await deliveredTsFiles(ESCAPES)).toEqual(FILES);
+  });
+
+  it("gives the same paths for a folder written with a trailing slash", async () => {
+    expect(await deliveredTsFiles(`${ESCAPES}/`)).toEqual(FILES);
   });
 
   it("leaves out node_modules/, at any depth, and keeps declaration files", async () => {
@@ -32,13 +38,23 @@ describe("deliveredTsFiles", () => {
     await writeFile(join(dir, "src", "node_modules", "y.ts"), "export const y: any = 1;\n");
     await writeFile(join(dir, "src", "types.d.ts"), "declare const z: any;\n");
     await writeFile(join(dir, "src", "module.mts"), "export const m = 1;\n");
-    expect(await deliveredTsFiles(dir)).toEqual(["src/decoys.ts", "src/escapes.ts", "src/late-nocheck.ts", "src/module.mts", "src/nested/unchecked.tsx", "src/types.d.ts"]);
+    expect(await deliveredTsFiles(dir)).toEqual(["src/decoys.ts", "src/escapes.ts", "src/late-nocheck.ts", "src/module.mts", "src/nested/jsx-directives.tsx", "src/nested/unchecked.tsx", "src/types.d.ts", "src/upper-nocheck.ts"]);
   });
 });
 
 describe("countTypeEscapes", () => {
   it("counts explicit any types and the directives, not the decoys", async () => {
-    expect(await countTypeEscapes(ESCAPES, await deliveredTsFiles(ESCAPES))).toEqual({ explicitAny: 6, tsIgnore: 2, tsExpectError: 1, tsNocheck: 1 });
+    expect(await countTypeEscapes(ESCAPES, await deliveredTsFiles(ESCAPES))).toEqual(TOTALS);
+  });
+
+  it("counts the directives that no node carries: in an empty JSX expression, before a closing parenthesis, not in JSX text", async () => {
+    // Vérité relevée par tsc 7.0.2 (fiche de #136) : les trois directives
+    // sont actives, le texte JSX n'en est pas une.
+    expect(await countTypeEscapes(ESCAPES, ["src/nested/jsx-directives.tsx"])).toEqual({ explicitAny: 0, tsIgnore: 2, tsExpectError: 1, tsNocheck: 0 });
+  });
+
+  it("reads the folder given by a relative path", async () => {
+    expect(await countTypeEscapes(relative(process.cwd(), ESCAPES), FILES)).toEqual(TOTALS);
   });
 
   it("counts no explicit any in a string, a comment, `company` or a variable named any", async () => {
@@ -50,8 +66,40 @@ describe("countTypeEscapes", () => {
     expect(await countTypeEscapes(ESCAPES, ["src/nested/unchecked.tsx"])).toMatchObject({ tsNocheck: 1, explicitAny: 1 });
   });
 
+  it("reads the @ts-nocheck pragma whatever its case, as TypeScript does", async () => {
+    expect(await countTypeEscapes(ESCAPES, ["src/upper-nocheck.ts"])).toMatchObject({ tsNocheck: 1 });
+  });
+
   it("counts nothing without files", async () => {
     expect(await countTypeEscapes(ESCAPES, [])).toEqual({ explicitAny: 0, tsIgnore: 0, tsExpectError: 0, tsNocheck: 0 });
+  });
+});
+
+describe("runContainer", () => {
+  it("leaves no unhandled rejection when the container cannot be removed after an abort", async () => {
+    const path = process.env.PATH;
+    const unhandled: unknown[] = [];
+    const record = (reason: unknown) => void unhandled.push(reason);
+    process.on("unhandledRejection", record);
+    try {
+      // Un faux `docker` qui attend : le conteneur « tourne ». Puis `docker`
+      // quitte le PATH, et le `docker rm` de l'arrêt ne peut pas se lancer.
+      const fake = await mkdtemp(join(tmpdir(), "mb-tsc-docker-"));
+      temporary.push(fake);
+      await writeFile(join(fake, "docker"), "#!/bin/sh\nexec sleep 5\n", { mode: 0o755 });
+      process.env.PATH = `${fake}:${path}`;
+      const controller = new AbortController();
+      const run = runContainer("migrabench-gate-tsc-test", ["true"], controller.signal);
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      process.env.PATH = fake.replace(/docker-/, "nothing-");
+      controller.abort();
+      await expect(run).resolves.toMatchObject({ code: 1 });
+      await new Promise((resolve) => setTimeout(resolve, 200));
+    } finally {
+      process.env.PATH = path;
+      process.off("unhandledRejection", record);
+    }
+    expect(unhandled).toEqual([]);
   });
 });
 

@@ -1,0 +1,1 @@
+{ "compilerOptions": { "strict": true, "types": [], "lib": ["es2023"], "allowJs": true, "checkJs": false }, "include": ["src"] }

@@ -22,10 +22,11 @@ rien ne doit jamais passer.
   référencer d'autres projets (`references`) ; `tsc -b` construit chaque
   projet référencé, et `--force` fait comme si aucun n'était à jour. —
   [Project References](https://www.typescriptlang.org/docs/handbook/project-references.html)
-- **Options de tsc** : `--noEmit` (aucune sortie), `--listFiles` (les
-  fichiers du programme), `--showConfig` (la configuration résolue,
-  `extends` compris), `--pretty false` (une erreur par ligne). La
-  documentation ne dit rien de `--noEmit` avec `--build`. —
+- **Options de tsc** : `--noEmit` (aucune sortie), `--noCheck` (pas de
+  vérification des types), `--listFiles` (les fichiers du programme),
+  `--showConfig` (la configuration résolue, `extends` compris), `--pretty
+  false` (une erreur par ligne). `tsc -b --help` liste `--noEmit` et
+  `--noCheck` parmi les options du mode build. —
   [tsc CLI Options](https://www.typescriptlang.org/docs/handbook/compiler-options.html)
 - **`.tsbuildinfo` toujours écrit en mode build**, depuis TypeScript 5.6 :
   le mode build écrit donc dans le dossier vérifié. —
@@ -52,8 +53,8 @@ de `create-vite` répond `403` à `curl` : le dépôt est cité à sa place.
     `node /tools/run.mjs` dans l'image d'exécution, sans réseau, avec les
     limites de la construction. Le conteneur est supprimé si la porte est
     interrompue.
-  - `readTscRun`, fonction pure : les erreurs, les fichiers du candidat
-    vérifiés, `strict`.
+  - `readTscRun`, fonction pure : les erreurs, les sources TypeScript du
+    candidat vérifiées, `strict`.
   - `deliveredTsFiles` et `countTypeEscapes` : les fichiers TS du dossier
     remis, et les contournements comptés par l'API de TypeScript.
   - `missingTsconfigFinding` : le constat du candidat sans `tsconfig.json`.
@@ -76,11 +77,14 @@ de `create-vite` répond `403` à `curl` : le dépôt est cité à sa place.
     version épinglée partout la même ;
   - `tests/gates/tsc-run.test.ts` : l'analyse de vraies sorties de tsc ;
   - `tests/gates/tsc-stack.test.ts` : la porte sur un vrai conteneur, sur le
-    gabarit Vite (échec) et sur le candidat d'essai (non évaluable).
+    gabarit Vite (échec), sur le candidat d'essai (non évaluable) et sur les
+    petits candidats de `tests/fixtures/tsc-candidates/`, en vérifiant que
+    ni le dossier remis ni la copie construite ne changent.
 - **Fixtures** : `tests/fixtures/tsc-vite-template/` (gabarit de
   `create-vite` 9.4.0, puis une erreur de type dans un commit à part),
   `tests/fixtures/tsc-escapes/` (leurres et directives),
-  `tests/fixtures/probe136-72965f2/` (trois `run.json` réels).
+  `tests/fixtures/probe136-72965f2/` (trois `run.json` réels),
+  `tests/fixtures/tsc-candidates/` (candidats écrits pour la revue séparée).
 - **`scripts/measure-cases.ts`** : le job des mesures attend `tsc`
   `not-evaluable`, avec le constat « pas de tsconfig.json à la racine », sur
   le candidat de référence et les deux candidats sans écran du relais.
@@ -102,28 +106,31 @@ de `create-vite` répond `403` à `curl` : le dépôt est cité à sa place.
   `tsconfig.server.json`, est non évaluable, et le constat le dit. Écarté :
   vérifier tous les `tsconfig*.json` de la racine.
 - **Références suivies en mode build** (règle de Karim du 01/12, arrivée en
-  cours de ticket) : `tsc -b --force --noEmit`. Sans elle, le gabarit Vite
-  ne vérifie aucun fichier.
+  cours de ticket) : `tsc -b --force`. Sans elle, le gabarit Vite ne vérifie
+  aucun fichier. Sans `--noEmit` depuis la revue séparée : tsc l'applique à
+  chaque projet et refuse un projet `composite` référencé (`TS6310`).
 - **`--force`** : la construction du gabarit Vite lance `tsc -b`, qui laisse
   ses `.tsbuildinfo`. Sans `--force`, un projet à jour serait sauté, et la
   porte ne verrait ni ses fichiers ni ses erreurs.
 - **Une copie de travail de la copie construite** : le mode build écrit ses
-  `.tsbuildinfo`. Sur une copie montée en lecture seule, tsc ajoute
+  sorties et ses `.tsbuildinfo`, et les `.tsbuildinfo` du candidat y sont
+  supprimés avant tsc. Sur une copie montée en lecture seule, tsc ajoute
   `TS5033: Could not write file` ; sur la copie construite elle-même, il
   écrirait dans le dossier du candidat qui tourne.
 - **L'analyse est côté banc, le script du conteneur reste mince** : `run.mjs`
   ne fait que lancer tsc et écrire ses sorties. L'analyse en TypeScript est
   testée sur de vraies sorties.
-- **`examined` = les fichiers listés par `--listFiles` sous la racine du
-  candidat, hors `node_modules/`** : c'est le nombre de fichiers du candidat
-  vraiment vérifiés, qui porte l'invariant « aucun fichier vérifié, jamais
-  `passed` ».
+- **`examined` = les sources TypeScript listées par `--listFiles` sous la
+  racine du candidat, hors `node_modules/` et hors déclarations** : c'est le
+  nombre de sources du candidat vraiment vérifiées, qui porte l'invariant
+  « aucune source vérifiée, jamais `passed` ».
 - **Contournements comptés sur l'hôte, par l'API de TypeScript 7.0.2** :
   l'API analyse les fichiers sans les exécuter, dans un projet du banc sans
   résolution d'import ni bibliothèque.
   - `explicitAny` : les nœuds `AnyKeyword` de l'arbre ;
-  - `tsIgnore` et `tsExpectError` : chaque commentaire de l'arbre passe par
-    le scanner de TypeScript, qui reconnaît lui-même les directives ;
+  - `tsIgnore` et `tsExpectError` : tout le texte du fichier hors des jetons
+    passe par le scanner de TypeScript, qui reconnaît lui-même les
+    directives ;
   - `tsNocheck` : le JavaScript de TypeScript 7 ne porte pas la règle du
     pragma ; la porte reprend celle de TypeScript : un commentaire `//` de
     tête de fichier. Écarté : une expression régulière sur le texte, que la
@@ -131,10 +138,12 @@ de `create-vite` répond `403` à `curl` : le dépôt est cité à sa place.
 - **`strict` = 1 si chaque projet qui a des fichiers a `strict`** dans sa
   configuration résolue : la racine du gabarit Vite, sans fichiers, ne
   compte pas.
-- **Une porte qui ne vérifie aucun fichier mais signale une erreur** (un
-  `tsconfig.json` illisible) reste `not-evaluable` : c'est la règle commune
-  (`examined: 0`), et les erreurs sont dans `findings`. Les deux issues
-  comptent comme un échec.
+- **Une porte qui ne vérifie aucune source mais signale une erreur** reste
+  `not-evaluable` : c'est la règle commune (`examined: 0`), et les erreurs
+  sont dans `findings`. Les deux issues comptent comme un échec. Un
+  `tsconfig.json` illisible n'en est pas un exemple, contrairement à ce que
+  disait la première version de cette fiche : tsc signale l'erreur et
+  vérifie quand même les fichiers (voir les difficultés).
 - **TypeScript épinglé à `7.0.2` dans les dépendances du banc** : l'API sert
   à l'exécution de la porte, et doit être la version installée dans le
   conteneur. Un test vérifie la même version dans les deux locks et dans
@@ -142,12 +151,14 @@ de `create-vite` répond `403` à `curl` : le dépôt est cité à sa place.
 
 ## Difficultés rencontrées
 
-- **La documentation ne dit rien de `tsc -b --noEmit`.**
+- **`tsc -b --noEmit` cherché dans les pages web seules.**
   - Symptôme : ni la page des références de projets, ni celle des options,
-    ni les notes de TypeScript 5.6 ne parlent de `--noEmit` avec `--build`.
-  - Résolution : vérifié par un essai dans l'image d'exécution, avec
-    TypeScript 7.0.2 : l'option est acceptée, les projets référencés sont
-    vérifiés, et les `.tsbuildinfo` sont écrits.
+    ni les notes de TypeScript 5.6 ne parlent de `--noEmit` avec `--build`,
+    et la fiche affirmait que la documentation n'en disait rien.
+  - Résolution : un essai dans l'image d'exécution, avec TypeScript 7.0.2 :
+    l'option est acceptée, les projets référencés sont vérifiés, et les
+    `.tsbuildinfo` sont écrits. L'affirmation était fausse : voir la puce
+    de la revue séparée plus bas.
 - **Une erreur globale masque les erreurs des fichiers.**
   - Symptôme : sur le gabarit Vite sans dépendances, tsc ne signale que deux
     `TS2688` (types `vite/client` et `node` introuvables), et pas l'erreur
@@ -188,6 +199,69 @@ de `create-vite` répond `403` à `curl` : le dépôt est cité à sa place.
   commentaires de tête, `tsIgnore` tombe à 0 ; sans le filtre des projets
   sans fichiers, `strict` change.
 
+- **Erreurs trouvées par la revue séparée de la PR #176** (Gemini, dans
+  Antigravity, chaque point vérifié sur TypeScript 7.0.2). Chaque correction
+  a eu son test rouge d'abord, observé dans la session de correction :
+  - Directives en JSX non comptées : `{/* @ts-ignore */}` et
+    `{/* @ts-expect-error */}` dans un `.tsx`, ni un commentaire avant la
+    parenthèse fermante d'un appel, que l'arbre ne rattache à aucun nœud.
+    Correction : le scanner lit tout le texte hors des jetons (les intervalles
+    que les enfants de chaque nœud ne couvrent pas, et les commentaires de
+    tête des jetons). Témoin vérifié par tsc : chaque directive changée en
+    `@ts-expect-error` est active (`TS7026` masquée, `TS2578` en ligne 16),
+    le texte JSX `// @ts-ignore` ne l'est pas.
+  - `TS6310` : `tsc -b --force --noEmit` refusait un projet valide dont la
+    racine référence un projet `composite` (« Referenced project may not
+    disable emit »). Correction : plus de `--noEmit` en mode build, la copie
+    de travail reçoit les sorties. Témoin : `tsc-candidates/composite`,
+    `failed` avant, `passed` après.
+  - `"noCheck": true` dans le `tsconfig.json` du candidat faisait passer la
+    porte malgré une erreur. Correction : `--noCheck false` dans les deux
+    modes ; l'essai sur 7.0.2 montre qu'il vaut aussi pour un projet
+    référencé. Témoins : `nocheck-project` et `nocheck-build`.
+  - `checkedFiles` comptait un `.js`, un `.json` ou un `.d.ts` : un programme
+    sans source TypeScript passait (`js-only` : `passed`, `examined: 2`).
+    Correction : seules les sources `.ts`, `.tsx`, `.mts`, `.cts`, hors
+    déclarations, comptent ; `js-only` est `not-evaluable`.
+  - Un `.tsbuildinfo` laissé par le candidat, périmé ou forgé, faisait passer
+    tsc en mode `-p` avec `incremental` (essai sur 7.0.2 : cache vidé de ses
+    diagnostics, code 0 ; avec `--incremental false`, `TS2322`). Correction :
+    les `.tsbuildinfo` de la copie de travail sont supprimés avant tsc.
+  - `// @TS-NOCHECK` n'était pas compté, alors que tsc 7.0.2 le lit (fichier
+    avec une erreur, code 0). Correction : nom du pragma lu sans la casse.
+  - Chemins : `slice()` donnait `rc/decoys.ts` pour un dossier écrit avec une
+    barre finale, `join()` cassait un dossier relatif dans `countTypeEscapes`
+    (« TypeScript did not parse ») et une référence absolue dans
+    `referencePath`. Correction : `relative()` et `resolve()` ; `run.mjs`
+    exporte `referencePath` et ne se lance plus quand on l'importe.
+  - Le `docker rm` lancé à l'arrêt de la porte pouvait rejeter sans
+    gestionnaire (`spawn docker ENOENT`). Correction : `.catch()`.
+  - Tests manquants : un candidat TypeScript qui passe, un `tsconfig.json`
+    illisible, la non-modification du dossier remis et de la copie
+    construite. Ajoutés. Le test du `tsconfig.json` illisible a corrigé une
+    affirmation de cette fiche : tsc rend
+    `tsconfig.json(2,1): error TS1005: '}' expected.`, vérifie quand même
+    `src/index.ts`, et la porte est `failed`, pas `not-evaluable`.
+  - La documentation de `tsc -b --noEmit` existait : `tsc -b --help` liste
+    `--noEmit` et `--noCheck` parmi les options du mode build. Correction :
+    l'affirmation est retirée de la spec, de `gates/tsc.ts` et de cette fiche.
+- **Une boucle sans fin dans la session de correction.**
+  - Symptôme : les tests unitaires ne finissaient pas (coupés après 120 s).
+  - Cause : `SyntaxKind.EndOfFileToken`, qui n'existe pas dans TypeScript 7
+    (`undefined` à l'exécution ; le nom est `SyntaxKind.EndOfFile`). Les
+    tests ont été lancés avant `npm run typecheck`.
+  - Résolution : le bon nom, puis la vérification des types.
+- **Un test qui tuait le lanceur des tests.**
+  - Symptôme : le premier test de `runContainer`, `docker` retiré du PATH
+    avant le lancement, finissait `npm test` avec le code 137, sans sortie.
+  - Cause : dans Node, tuer un processus dont le lancement a échoué
+    (`pid undefined`) tue tout le groupe de processus : sonde
+    `spawn("nonexistent-cmd-xyz").kill("SIGKILL")`, sortie immédiate. Le
+    défaut est dans `shared/process.ts`, hors du périmètre de la revue.
+  - Résolution : le test lance un faux `docker` qui attend, et ne retire
+    `docker` du PATH qu'avant l'arrêt. Le défaut est une limite connue,
+    écrite dans la PR.
+
 ## Leçons
 
 - **Une règle de vérification s'éprouve sur la configuration la plus
@@ -197,8 +271,20 @@ de `create-vite` répond `403` à `curl` : le dépôt est cité à sa place.
 - **Un outil épinglé natif dépend de la plateforme où il tourne.** Le
   `node_modules` de l'hôte ne se monte pas dans un conteneur d'une autre
   plateforme ; un lock installé dans le conteneur, si.
-- **Une option que la documentation ne décrit pas se vérifie par un essai
-  réel**, consigné avec sa version (`tsc -b --noEmit` sur 7.0.2).
+- **La documentation d'un outil, c'est aussi son `--help`.** Avant d'écrire
+  « la documentation n'en dit rien », lire l'aide de la version épinglée :
+  `tsc -b --help` documentait `--noEmit`, ce que la revue séparée a montré.
+- **Une option qui s'applique à plusieurs projets s'éprouve sur plusieurs
+  formes de projets.** `--noEmit` passait sur le gabarit Vite et cassait un
+  projet `composite` ; `noCheck` et un cache du candidat coupaient la
+  vérification sans erreur. Une porte doit refuser que la configuration du
+  candidat l'éteigne.
+- **Lire les commentaires aux bornes des nœuds ne les lit pas tous.** Une
+  directive peut n'être rattachée à aucun nœud (JSX vide, avant une
+  parenthèse) : il faut couvrir tout le texte, et comparer le compte à tsc
+  lui-même (`@ts-expect-error` inutilisé donne `TS2578`).
+- **`npm run typecheck` avant les tests**, toujours : il aurait signalé
+  `SyntaxKind.EndOfFileToken` avant la boucle sans fin.
 
 ## Vérifier soi-même
 
@@ -209,6 +295,10 @@ npm test -- tests/gates/tsc.test.ts tests/gates/tsc-run.test.ts tests/gates/tsc-
 Observé sur le commit `675986d`, dans la suite complète
 (`Test Files  113 passed (113)`, `Tests  1319 passed (1319)`) ; le test
 sur la vraie pile demande Docker et la construction de l'image d'exécution.
+Après les corrections de la revue séparée, observé dans la session de
+correction sur l'arbre de son commit, avant l'enregistrement : `Tests  51
+passed (51)` pour les tests unitaires de la porte, du bundle et des
+résultats, et `Tests  9 passed (9)` pour `tsc-stack.test.ts`.
 
 ```sh
 npm run stack:up
@@ -234,8 +324,8 @@ de 2,5 s.
 - #100 : l'étalonnage du délai de conception de la porte (10 minutes).
 - Limites connues : le dossier temporaire de TypeScript reste dans le
   dossier temporaire du système si la porte est coupée avant son examen ;
-  le comptage des contournements porte sur tout le dossier remis, tests et
-  `dist/` compris.
+  le comptage des contournements porte sur tout le dossier remis, tests,
+  `dist/` et déclarations `.d.ts` compris.
 - Un candidat d'agent au gabarit Vite donnerait la première vérification
   réelle d'une sortie d'agent par cette porte : le candidat d'essai de #126
   n'a pas de `tsconfig.json` à la racine.
