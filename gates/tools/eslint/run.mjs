@@ -10,9 +10,11 @@
 // - `directives` : le même ESLint avec eslint.directives.config.js, pour que
 //   ESLint signale chaque commentaire de configuration du candidat.
 // `--no-error-on-unmatched-pattern` : un dossier sans fichier à analyser rend
-// une liste vide, pas une erreur.
+// une liste vide, pas une erreur. `rules` : les règles de la configuration,
+// que la porte compare à celles qu'elle déclare.
 import { spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
+import { RULES } from "./eslint.config.js";
 
 const ESLINT = "/tools/node_modules/eslint/bin/eslint.js";
 
@@ -32,4 +34,4 @@ function eslint(name, args) {
 const check = eslint("check", ["--config", "/tools/eslint.config.js", "--no-inline-config"]);
 const directives = eslint("directives", ["--config", "/tools/eslint.directives.config.js"]);
 const version = spawnSync(process.execPath, [ESLINT, "--version"], { encoding: "utf8" }).stdout.trim();
-writeFileSync("/out/run.json", `${JSON.stringify({ version, check, directives }, null, 2)}\n`);
+writeFileSync("/out/run.json", `${JSON.stringify({ version, rules: Object.keys(RULES), check, directives }, null, 2)}\n`);
