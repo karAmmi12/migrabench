@@ -102,9 +102,8 @@ Décision de Karim le 25/11.
   logique, une revue.
 - Aux deux niveaux, la fiche suit le modèle de `/fiche-ticket` ; ses
   décisions, ses erreurs rattrapées et ses leçons s'écrivent en entier.
-- Les remarques mineures d'une revue se corrigent dans la PR en cours ou
-  deviennent des limites connues, écrites dans la PR. Pas d'issue pour un
-  petit correctif.
+- Pas d'issue pour une remarque de revue ni pour un petit correctif : la
+  correction va dans la PR en cours, la limite s'écrit dans la PR.
 - Quand une revue séparée trouve des erreurs, le commit qui les corrige
   complète aussi la fiche : dans « Difficultés rencontrées », une puce par
   erreur (l'erreur trouvée, la revue qui l'a trouvée, la correction), et dans

@@ -266,6 +266,14 @@ if (exit === "wait") {
 const lock = process.env.FAKE_VITEST_LOCK;
 const held = existsSync(lock) ? JSON.parse(readFileSync(lock, "utf8")).tool : null;
 appendFileSync(process.env.FAKE_ORDER, \`sync lock=\${held}\\n\`);
+if (process.env.FAKE_SYNC_WAIT) {
+  // Comme \`docker compose up\` sous stack-sync : un petit-enfant du groupe.
+  const { spawn } = await import("node:child_process");
+  const grandchild = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], { stdio: "ignore" });
+  appendFileSync(process.env.FAKE_ORDER, \`grandchild \${grandchild.pid}\\n\`);
+  setInterval(() => {}, 1000);
+  await new Promise(() => {});
+}
 process.exit(Number(process.env.FAKE_SYNC_EXIT ?? 0));
 `;
 
@@ -343,6 +351,32 @@ process.exit(Number(process.env.FAKE_SYNC_EXIT ?? 0));
     expect(existsSync(copied.seen)).toBe(false);
     expect(existsSync(copied.file)).toBe(false);
   });
+
+  it("relays an interruption during the stack sync to the whole group of the sync, then releases the bench lock without launching vitest", async () => {
+    const copied = repo(0);
+    const order = join(copied.root, "order.log");
+    const npm = spawn(process.execPath, [join(copied.root, "scripts", "test.ts")], { cwd: copied.root, env: { ...copied.env, FAKE_SYNC_WAIT: "1" }, stdio: "ignore", detached: true });
+    holders.push(npm);
+    const exited = new Promise<number | null>((resolve) => npm.once("exit", (code) => resolve(code)));
+    for (let waited = 0; !existsSync(order) || !readFileSync(order, "utf8").includes("grandchild"); waited += 50) {
+      if (waited > 10_000) throw new Error("the stack sync was not launched");
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    const grandchild = Number(/grandchild (\d+)/.exec(readFileSync(order, "utf8"))?.[1]);
+    try {
+      process.kill(npm.pid ?? 0, "SIGTERM");
+
+      expect(await exited).not.toBe(0);
+      expect(existsSync(copied.seen)).toBe(false);
+      expect(existsSync(copied.file)).toBe(false);
+      for (let waited = 0; spawnSync("ps", ["-p", String(grandchild)]).status === 0; waited += 50) {
+        if (waited > 5_000) throw new Error("the process started by the stack sync is still running");
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      }
+    } finally {
+      if (spawnSync("ps", ["-p", String(grandchild)]).status === 0) process.kill(grandchild, "SIGKILL");
+    }
+  }, 30_000);
 
   it("releases the bench lock after failing tests, keeping the exit code of vitest", () => {
     const copied = repo(1);

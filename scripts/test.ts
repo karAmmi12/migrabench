@@ -40,12 +40,17 @@ function launch(args: string[], env: NodeJS.ProcessEnv = process.env): ChildProc
 // double sous Ctrl+C. Le verrou du banc n'est libéré qu'à la fin de l'enfant,
 // après son nettoyage. Pour l'arrêter sans attendre : SIGKILL sur son PID.
 let child: ChildProcess | undefined;
+let sync: ChildProcess | undefined;
 let relayed = false;
 for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"] as const) {
   process.on(signal, () => {
     if (relayed) return;
     relayed = true;
-    child?.kill(signal);
+    // La resynchronisation lance `docker compose` : le signal vise tout son
+    // groupe, sinon la pile serait encore recréée verrou libéré.
+    const syncGroup = child === undefined || child !== sync ? undefined : sync?.pid;
+    if (syncGroup !== undefined) process.kill(-syncGroup, signal);
+    else child?.kill(signal);
   });
 }
 
@@ -71,14 +76,15 @@ function runVitest(): void {
   });
 }
 
-const sync = launch([STACK_SYNC]);
-child = sync;
-sync.once("error", (error) => fail(`Cannot sync the stack: ${error.message}`));
-sync.once("exit", (code, signal) => {
+const syncing = launch([STACK_SYNC]);
+sync = syncing;
+child = syncing;
+syncing.once("error", (error) => fail(`Cannot sync the stack: ${error.message}`));
+syncing.once("exit", (code, signal) => {
   // Interrompue, ou en échec : Vitest n'est pas lancé.
   if (relayed || code !== 0) {
     lock.release();
-    process.exit(code === 0 ? 130 : exitCodeOf(code, signal));
+    process.exit(code === 0 ? 128 + constants.signals.SIGINT : exitCodeOf(code, signal));
   }
   runVitest();
 });
