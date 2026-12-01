@@ -804,9 +804,73 @@ sans avoir rien examiné, ou être contournée par le candidat qu'elle juge.
   le vecteur CVSS de `severity[]` en repli. `audit/unknown` ne disparaît
   jamais.
 - **`values`** contient les avis, les paquets touchés et `prodOnly`.
-  `examined` est le nombre de paquets du lock.
 - La forme réelle de la sortie est relevée hors ligne, sur le lock du
   candidat d'essai, avant toute fixture.
+- Précisions de #137, décidées par Karim le 01/12 :
+  - **La base** est `all.zip` du bucket public d'OSV
+    (`https://osv-vulnerabilities.storage.googleapis.com/npm/all.zip`),
+    téléchargé le 01/12 (222 848 790 octets, md5 conforme à `x-goog-hash`),
+    publié tel quel comme asset de la Release `osv-npm-2026-12-01`. Le bucket
+    est réécrit en continu : **la date de la base** est le plus grand champ
+    `modified` de ses avis (`2026-12-01T14:30:11.404309689Z`), recalculable
+    sur l'asset seul. `gates/tools/osv/db.json` versionne la Release, l'URL de
+    l'asset, la source, la taille, le sha256 et la date.
+  - **Traçabilité** : `environment.gateTools` porte `osv-scanner` (`2.7.1`)
+    et `osv-npm` (`<date> sha256:<empreinte>`). Chaque résultat `audit/*`
+    cite aussi la base dans `raw`, par son empreinte seule, sous
+    `osv-scalibr/npm/all.zip` : l'asset n'est pas copié dans les bruts.
+  - **`examined`** est le nombre de locks lus, 1 ou 0, comme le poids du
+    bundle : un lock sans dépendance, celui du candidat de référence (sur
+    lequel osv-scanner répond « found 0 packages », code 128), est évalué et
+    passe. `values.packages` donne le nombre de paquets. Sans
+    `package-lock.json` à la racine, les cinq résultats sont
+    `not-evaluable`.
+- Précisions de #137, prises par l'implémentation :
+  - **Outil** : l'image officielle `ghcr.io/google/osv-scanner:v2.7.1`,
+    épinglée par l'empreinte de son index, tirée par la préparation si elle
+    manque. `scan source --offline --format json --all-packages --all-vulns
+    --lockfile`, dans un conteneur sans réseau, sous l'utilisateur et avec
+    les limites de la construction, la base montée en lecture seule et
+    désignée par `OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY` (documentation
+    `offline-mode.md` de la 2.7.1).
+  - **Seul le lock est copié** dans le conteneur : un `osv-scanner.toml` du
+    candidat (`IgnoredVulns`, `PackageOverrides`), qu'osv-scanner lit à côté
+    du lock, n'est jamais appliqué. Un lock qui n'est pas un fichier
+    ordinaire (lien symbolique) n'est pas lu : `not-evaluable`.
+  - **Base** : `npm run osv-db` télécharge l'asset, le vérifie (taille et
+    sha256) et le range sous `<MB_OSV_DB_DIR>/osv-scalibr/npm/all.zip`
+    (`.osv-db/` par défaut), où l'outil le cherche. La préparation refuse
+    une base absente ou d'une autre empreinte (`tool-missing`,
+    `before-candidate`). En CI, `actions/cache` la garde sous la clé
+    `osv-npm-<sha256>`.
+  - **Un avis** est un groupe d'alias d'osv-scanner sur un paquet (nom et
+    version), comme le compte l'outil. Sa gravité est la plus haute
+    `database_specific.severity` (`CRITICAL`, `HIGH`, `MODERATE`, `LOW`)
+    des avis du groupe ; sans elle, le score CVSS du groupe
+    (`max_severity`, calculé par l'outil sur les vecteurs de `severity[]`),
+    classé par le barème CVSS 3.0 comme le fait osv-scanner
+    (`CalculateRating`) ; sans score, ou à 0, `unknown`. Sur la base du
+    01/12, les 225 126 avis `MAL-` (paquets malveillants) n'ont ni gravité ni
+    vecteur : ils sont `unknown`. Aucun groupe n'y atteint le repli CVSS
+    (le seul avis sans gravité GitHub avec un vecteur, `EEF-CVE-2026-56812`,
+    est groupé avec `GHSA-63mc-hw7g-86rr`, MODERATE).
+  - **Test différentiel** : classés par leur seul score CVSS, les avis lus
+    par la porte sur le corpus (`tests/fixtures/audit-corpus/`) donnent le
+    décompte qu'osv-scanner imprime lui-même sous son tableau (38 avis : 1
+    critique, 16 hauts, 19 moyens, 1 bas, 1 inconnu). La porte s'en écarte
+    par construction sur un avis dont GitHub donne une autre gravité que
+    son vecteur (`GHSA-62hf-57xw-28j9` : MODERATE, 7.5 par CVSS v3).
+  - **Arrêts d'osv-scanner** : code 0 (aucun avis) ou 1 (des avis), avec la
+    sortie JSON ; 128 avec « found 0 packages » : aucun paquet. Tout autre
+    arrêt (127 sur un lock illisible) rend la porte `errored`,
+    `on-candidate`.
+  - **Résultats** jugés `audit/critical`, `high`, `moderate`, `low`,
+    `unknown`. `values` : `packages`, `advisories` (les avis de la
+    gravité), `affectedPackages` (les paquets qu'ils touchent) et `prodOnly`
+    (ceux de ces avis qui touchent un paquet hors du groupe `dev` du lock).
+    `findings` : une ligne par avis (`paquet@version id (prod|dev,
+    origine de la gravité)`). `raw` : `gates/audit/run.json` (arguments,
+    code, sorties et sortie JSON d'osv-scanner) et la base.
 
 ### Analyse statique (ESLint, ADR 0009)
 
