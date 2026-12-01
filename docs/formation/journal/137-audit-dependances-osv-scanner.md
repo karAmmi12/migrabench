@@ -49,8 +49,10 @@ Liens ouverts le 2026-12-01 (`curl -L`) : chacun répond `200`.
     avec les limites de la construction.
   - `readOsvRun`, fonction pure, lit la sortie JSON et rend les paquets et
     les avis, chacun avec sa gravité et l'origine de celle-ci.
-  - `auditResults` rend cinq résultats jugés : `audit/critical`,
-    `audit/high`, `audit/moderate`, `audit/low`, `audit/unknown`.
+  - `auditResults` rend six résultats jugés : `audit/malicious`,
+    `audit/critical`, `audit/high`, `audit/moderate`, `audit/low`,
+    `audit/unknown`.
+  - `unlockedResults` juge un `package.json` lu sans lock.
 - **`gates/osv-db.ts`** et **`scripts/osv-db.ts`** (`npm run osv-db`) :
   téléchargement de l'asset, vérification, rangement sous
   `.osv-db/osv-scalibr/npm/all.zip` (ou `MB_OSV_DB_DIR`).
@@ -62,8 +64,10 @@ Liens ouverts le 2026-12-01 (`curl -L`) : chacun répond `200`.
   `tests/gates/audit-stack.test.ts` (vrai osv-scanner, vraie base).
 - **Fixtures** : `tests/fixtures/probe137-c05681b/` (vraies sorties, avec
   `PROVENANCE.md`), `tests/fixtures/audit-corpus/` (un lock écrit pour
-  toucher les trois origines de gravité), `tests/fixtures/audit-candidates/`
-  (un candidat avec `osv-scanner.toml`, un sans lock).
+  toucher les trois origines de gravité et un paquet malveillant),
+  `tests/fixtures/audit-candidates/` (un candidat avec `osv-scanner.toml`,
+  un sans dépendance ni lock, un qui déclare des dépendances sans lock, un
+  sans `package.json`).
 - **CI** : les jobs `tests` et `measures` restaurent la base du cache
   (clé `osv-npm-<sha256>`), lancent `npm run osv-db`, et sauvent la base au
   premier passage. `scripts/measure-cases.ts` attend l'audit `passed` sur
@@ -88,6 +92,16 @@ Liens ouverts le 2026-12-01 (`curl -L`) : chacun répond `200`.
   nombre de paquets de la spec : le lock du candidat de référence n'a aucune
   dépendance, et le ticket exige qu'il soit évalué. Même règle que le poids
   du bundle (#176).
+- **Paquets malveillants à part** (décision de Karim, après l'ouverture de
+  la PR) : un avis `MAL-` va dans `audit/malicious`, qui échoue quel que
+  soit le reste, plutôt que dans `audit/unknown` comme le voulait la
+  première version (un paquet malveillant n'a ni gravité ni vecteur).
+- **Dépendances non verrouillées** (décision de Karim, après l'ouverture de
+  la PR) : un `package.json` qui déclare des dépendances sans lock échoue,
+  au lieu d'être `not-evaluable` : sinon, ne pas livrer son lock suffirait
+  à échapper à l'audit. `not-evaluable` reste au candidat sans
+  `package.json`. Le contrat du candidat refuse déjà ce cas avant la
+  construction : c'est une défense en profondeur.
 - **Image officielle épinglée par empreinte** plutôt qu'un binaire posé dans
   l'image d'exécution : rien à construire ni à vérifier de plus, et l'image
   tourne sans souci sous un utilisateur non root (test sur la vraie pile).

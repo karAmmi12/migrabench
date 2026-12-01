@@ -4,7 +4,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { AUDIT_SEVERITIES, auditGate, auditResults, cvssRating, OSV_DB, type OsvRun, prepareAudit, readOsvRun } from "../../gates/audit.ts";
+import { AUDIT_CATEGORIES, auditGate, auditResults, cvssRating, declaredDependencies, OSV_DB, type OsvRun, prepareAudit, readOsvRun, unlockedResults } from "../../gates/audit.ts";
 import type { GateContext } from "../../gates/context.ts";
 import { ToolMissing } from "../../gates/tool-missing.ts";
 import { readFixture, readJsonFixture } from "../real-fixtures.ts";
@@ -53,7 +53,7 @@ describe("readOsvRun", () => {
     expect(() => readOsvRun({ ...probeRun("corpus"), output: null })).toThrow(/no JSON output/);
   });
 
-  it("takes the severity from database_specific.severity, and a group without any is unknown", () => {
+  it("takes the severity from database_specific.severity, and puts a malicious package apart", () => {
     const { packages, advisories } = readOsvRun(probeRun("corpus"));
     expect(packages).toBe(6);
     expect(advisories).toHaveLength(38);
@@ -70,8 +70,8 @@ describe("readOsvRun", () => {
     expect(advisories.find((advisory) => advisory.id === "GHSA-62hf-57xw-28j9")).toMatchObject({ package: "axios@0.21.0", dev: true, severity: "moderate" });
     // Groupe EEF + GHSA : la gravité du GHSA du groupe.
     expect(advisories.find((advisory) => advisory.id === "EEF-CVE-2026-56812")).toMatchObject({ ids: ["EEF-CVE-2026-56812", "GHSA-63mc-hw7g-86rr"], severity: "moderate", source: "database_specific.severity MODERATE" });
-    // Paquet malveillant : ni gravité GitHub ni vecteur.
-    expect(advisories.find((advisory) => advisory.id === "MAL-2022-1153")).toEqual({ id: "MAL-2022-1153", ids: ["MAL-2022-1153"], package: "atez@1.0.0", dev: false, severity: "unknown", source: "sans gravité" });
+    // Paquet malveillant (avis MAL-) : à part, jamais `unknown` (décision de Karim du 01/12).
+    expect(advisories.find((advisory) => advisory.id === "MAL-2022-1153")).toEqual({ id: "MAL-2022-1153", ids: ["MAL-2022-1153"], package: "atez@1.0.0", dev: false, severity: "malicious", source: "paquet malveillant" });
   });
 
   it("falls back on the CVSS score of the group when no advisory of the group has database_specific.severity", () => {
@@ -98,15 +98,17 @@ describe("readOsvRun", () => {
 });
 
 describe("auditResults", () => {
-  it("judges each severity, audit/unknown included, on the lock read", () => {
+  it("judges each severity, audit/unknown included, and a malicious package in audit/malicious, on the lock read", () => {
     const results = auditResults(readOsvRun(probeRun("corpus")), RAW);
+    expect(AUDIT_CATEGORIES).toEqual(["malicious", "critical", "high", "moderate", "low", "unknown"]);
     expect(results.map(({ gate, name, kind, outcome, examined }) => ({ gate, name, kind, outcome, examined }))).toEqual(
-      AUDIT_SEVERITIES.map((severity) => ({ gate: "audit", name: `audit/${severity}`, kind: "judged", outcome: "failed", examined: 1 })),
+      AUDIT_CATEGORIES.map((category) => ({ gate: "audit", name: `audit/${category}`, kind: "judged", outcome: category === "unknown" ? "passed" : "failed", examined: 1 })),
     );
     const critical = results.find((result) => result.name === "audit/critical");
     expect(critical?.findings).toEqual(["minimist@1.2.5 GHSA-xvch-5gv4-984h (prod, database_specific.severity CRITICAL)"]);
     expect(critical?.values).toEqual({ packages: 6, advisories: 1, affectedPackages: 1, prodOnly: 1 });
-    expect(results.find((result) => result.name === "audit/unknown")?.findings).toEqual(["atez@1.0.0 MAL-2022-1153 (prod, sans gravité)"]);
+    expect(results.find((result) => result.name === "audit/malicious")?.findings).toEqual(["atez@1.0.0 MAL-2022-1153 (prod, paquet malveillant)"]);
+    expect(results.find((result) => result.name === "audit/unknown")?.findings).toEqual([]);
     const total = results.reduce((sum, result) => sum + (result.values.advisories ?? 0), 0);
     expect(total).toBe(38);
     expect(critical?.raw).toEqual(RAW);
@@ -115,7 +117,7 @@ describe("auditResults", () => {
   it("passes every severity on a lock without advisory, and on a lock without dependency", () => {
     for (const run of [probeRun("trial"), probeRun("reference")]) {
       const results = auditResults(readOsvRun(run), RAW);
-      expect(results.map((result) => result.outcome)).toEqual(["passed", "passed", "passed", "passed", "passed"]);
+      expect(results.map((result) => result.outcome)).toEqual(Array(6).fill("passed"));
       expect(results.every((result) => result.examined === 1)).toBe(true);
     }
     expect(auditResults(readOsvRun(probeRun("reference")), RAW)[0]?.values).toEqual({ packages: 0, advisories: 0, affectedPackages: 0, prodOnly: 0 });
@@ -126,6 +128,21 @@ describe("auditResults", () => {
     // Paquets de production du corpus : lodash et minimist ; axios et follow-redirects sont en dev.
     expect(high?.values.prodOnly).toBe(3);
     expect(high?.values.advisories).toBeGreaterThan(3);
+  });
+});
+
+describe("dependencies declared without a lock", () => {
+  it("counts the dependencies a package.json declares, of each kind npm installs", () => {
+    expect(declaredDependencies({ name: "x", dependencies: { a: "1" }, devDependencies: { b: "2", c: "3" }, optionalDependencies: { d: "4" }, peerDependencies: { e: "5" } })).toEqual(["a", "b", "c", "d", "e"]);
+    expect(declaredDependencies({ name: "x", dependencies: {} })).toEqual([]);
+    expect(declaredDependencies(["not", "an", "object"])).toEqual([]);
+  });
+
+  it("fails every result on dependencies left unlocked (decision of Karim, 01/12)", () => {
+    const results = unlockedResults(["left-pad", "lodash"]);
+    expect(results.map(({ name, outcome, examined }) => ({ name, outcome, examined }))).toEqual(AUDIT_CATEGORIES.map((category) => ({ name: `audit/${category}`, outcome: "failed", examined: 1 })));
+    expect(results[0]?.findings).toEqual(["dépendances non verrouillées : package.json en déclare 2 (left-pad, lodash), sans package-lock.json"]);
+    expect(results[0]?.values).toEqual({ packages: 0, advisories: 0, affectedPackages: 0, prodOnly: 0, unlockedDependencies: 2 });
   });
 });
 

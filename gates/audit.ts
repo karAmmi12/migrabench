@@ -17,18 +17,25 @@
 // - seul le lock est copié dans le conteneur : un `osv-scanner.toml` du
 //   candidat, qui pourrait ignorer des avis, n'est jamais lu.
 //
-// Cinq résultats jugés, `audit/critical`, `high`, `moderate`, `low` et `unknown`,
-// chacun `failed` dès un avis de sa gravité. Un avis est un groupe d'alias
-// d'osv-scanner sur un paquet (nom et version), comme le compte l'outil. Sa
-// gravité est la plus haute `database_specific.severity` des avis du groupe ;
+// Six résultats jugés, `audit/malicious`, `critical`, `high`, `moderate`,
+// `low` et `unknown`, chacun `failed` dès un avis de sa catégorie. Un avis est
+// un groupe d'alias d'osv-scanner sur un paquet (nom et version), comme le
+// compte l'outil. Un groupe qui contient un avis `MAL-` (paquet malveillant)
+// va dans `audit/malicious`, jamais dans `audit/unknown` (décision de Karim du
+// 01/12). Sinon, sa gravité est la plus haute `database_specific.severity` des avis du groupe ;
 // sans elle, le score CVSS du groupe (`max_severity`, calculé par l'outil sur
 // les vecteurs de `severity[]`), classé par le barème CVSS 3.0 comme le fait
 // osv-scanner (`CalculateRating`) ; sans score, ou à 0, `unknown`.
 //
 // `examined` : le nombre de locks lus, 1 ou 0 (décision de Karim du 01/12,
 // comme le poids du bundle) : un lock sans dépendance, celui du candidat de
-// référence, est évalué et passe. Sans package-lock.json à la racine, les
-// cinq résultats sont `not-evaluable`.
+// référence, est évalué et passe. Sans package-lock.json à la racine
+// (décision de Karim du 01/12), le package.json est lu (`examined` 1) : s'il
+// déclare des dépendances, les six résultats sont `failed` (« dépendances non
+// verrouillées ») ; sinon ils passent. Seul un candidat sans package.json est
+// `not-evaluable`. Le contrat du candidat refuse déjà, avant la construction,
+// un candidat sans l'un ou l'autre (runner/contract.ts) : dans une mesure, la
+// porte ne voit pas ce cas.
 //
 // `values` de chaque résultat : `packages` (les paquets du lock),
 // `advisories` (les avis de cette gravité), `affectedPackages` (les paquets
@@ -80,7 +87,13 @@ export type AuditSeverity = (typeof AUDIT_SEVERITIES)[number];
 // Nom du résultat d'une gravité : `audit/<gravité>`, comme la spec l'écrit.
 // Une gravité seule (`unknown`) serait un mot cherché par le témoin de la
 // copie expurgée, qui le trouve dans le legacy (#125).
-const resultName = (severity: AuditSeverity) => `audit/${severity}`;
+const resultName = (category: AuditCategory) => `audit/${category}`;
+// Catégories des résultats : les paquets malveillants, puis les gravités.
+export const AUDIT_CATEGORIES = ["malicious", ...AUDIT_SEVERITIES] as const;
+export type AuditCategory = (typeof AUDIT_CATEGORIES)[number];
+// Avis d'un paquet malveillant : identifiant `MAL-` (base OSV, source
+// OpenSSF Malicious Packages).
+const isMalicious = (id: string) => id.startsWith("MAL-");
 
 // Note d'un score CVSS par le barème CVSS 3.0, que suit osv-scanner 2.7.1
 // (`internal/utility/severity/severity.go`, `CalculateRating`) : 9.0 et plus
@@ -107,9 +120,9 @@ export interface Advisory {
   package: string;
   // Paquet du seul groupe `dev` du lock.
   dev: boolean;
-  severity: AuditSeverity;
-  // D'où vient la gravité : `database_specific.severity <VALEUR>`,
-  // `CVSS <score>` ou `sans gravité`.
+  severity: AuditCategory;
+  // D'où vient la catégorie : `paquet malveillant`,
+  // `database_specific.severity <VALEUR>`, `CVSS <score>` ou `sans gravité`.
   source: string;
   // Score CVSS du groupe, calculé par osv-scanner, s'il en a un.
   score?: string;
@@ -169,8 +182,9 @@ export function readOsvRun(run: OsvRun): OsvReading {
           .sort((a, b) => AUDIT_SEVERITIES.indexOf(GITHUB_SEVERITIES[a] as AuditSeverity) - AUDIT_SEVERITIES.indexOf(GITHUB_SEVERITIES[b] as AuditSeverity))[0];
         const score = group.max_severity === undefined || group.max_severity === "" ? undefined : group.max_severity;
         const fromScore = score === undefined ? "unknown" : cvssRating(score);
-        const [severity, source] =
-          github !== undefined ? [GITHUB_SEVERITIES[github] as AuditSeverity, `database_specific.severity ${github}`] : fromScore !== "unknown" ? [fromScore, `CVSS ${score}`] : ["unknown" as const, "sans gravité"];
+        const [severity, source]: [AuditCategory, string] = ids.some(isMalicious)
+          ? ["malicious", "paquet malveillant"]
+          : github !== undefined ? [GITHUB_SEVERITIES[github] as AuditSeverity, `database_specific.severity ${github}`] : fromScore !== "unknown" ? [fromScore, `CVSS ${score}`] : ["unknown" as const, "sans gravité"];
         advisories.push({ id, ids, package: key, dev, severity, source, ...(score === undefined ? {} : { score }) });
       }
     }
@@ -178,9 +192,9 @@ export function readOsvRun(run: OsvRun): OsvReading {
   return { packages: packages.size, advisories };
 }
 
-// Les cinq résultats jugés, sur un lock lu.
+// Les six résultats jugés, sur un lock lu.
 export function auditResults({ packages, advisories }: OsvReading, raw: Record<string, string>): GateResult[] {
-  return AUDIT_SEVERITIES.map((severity) => {
+  return AUDIT_CATEGORIES.map((severity) => {
     const found = advisories.filter((advisory) => advisory.severity === severity);
     const findings = found.map((advisory) => `${advisory.package} ${advisory.id} (${advisory.dev ? "dev" : "prod"}, ${advisory.source})`).sort();
     const values = { packages, advisories: found.length, affectedPackages: new Set(found.map((advisory) => advisory.package)).size, prodOnly: found.filter((advisory) => !advisory.dev).length };
@@ -188,9 +202,41 @@ export function auditResults({ packages, advisories }: OsvReading, raw: Record<s
   });
 }
 
-// Les cinq résultats d'un candidat dont le lock n'a pas été lu.
+// Les six résultats d'un candidat sans package.json.
 function notEvaluable(finding: string): GateResult[] {
-  return AUDIT_SEVERITIES.map((severity) => judged({ gate: GATE, name: resultName(severity), examined: 0, passed: true, findings: [finding] }));
+  return AUDIT_CATEGORIES.map((category) => judged({ gate: GATE, name: resultName(category), examined: 0, passed: true, findings: [finding] }));
+}
+
+// Dépendances déclarées par un package.json, de chaque sorte que npm
+// installe : `dependencies`, `devDependencies`, `optionalDependencies` et
+// `peerDependencies`.
+export function declaredDependencies(packageJson: unknown): string[] {
+  if (packageJson === null || typeof packageJson !== "object" || Array.isArray(packageJson)) return [];
+  const fields = ["dependencies", "devDependencies", "optionalDependencies", "peerDependencies"] as const;
+  return [...new Set(fields.flatMap((field) => {
+    const value = (packageJson as Record<string, unknown>)[field];
+    return value !== null && typeof value === "object" && !Array.isArray(value) ? Object.keys(value) : [];
+  }))];
+}
+
+const NO_VALUES = { packages: 0, advisories: 0, affectedPackages: 0, prodOnly: 0 };
+
+// Les six résultats d'un package.json lu sans lock : `failed` s'il déclare
+// des dépendances (décision de Karim du 01/12), sinon `passed`.
+export function unlockedResults(dependencies: readonly string[]): GateResult[] {
+  const finding =
+    dependencies.length === 0
+      ? "aucune dépendance déclarée, pas de package-lock.json"
+      : `dépendances non verrouillées : package.json en déclare ${dependencies.length} (${dependencies.join(", ")}), sans package-lock.json`;
+  return AUDIT_CATEGORIES.map((category) =>
+    judged({ gate: GATE, name: resultName(category), examined: 1, passed: dependencies.length === 0, findings: [finding], values: { ...NO_VALUES, unlockedDependencies: dependencies.length } }),
+  );
+}
+
+// Fichier ordinaire du dossier remis, ou rien (absent, lien, dossier).
+async function regularFile(path: string): Promise<boolean> {
+  const stats = await lstat(path).catch(() => undefined);
+  return stats?.isFile() === true;
 }
 
 // Dossier de la base : `MB_OSV_DB_DIR`, ou `.osv-db/` à la racine du dépôt.
@@ -260,15 +306,23 @@ export async function runOsvScanner(context: GateContext, dbDir: string, lock: s
 export const auditGate: Gate<string> = {
   name: GATE,
   group: "files",
-  results: Object.fromEntries(AUDIT_SEVERITIES.map((severity) => [resultName(severity), "judged"])),
+  results: Object.fromEntries(AUDIT_CATEGORIES.map((category) => [resultName(category), "judged"])),
   timeoutMs: AUDIT_TIMEOUT_MS,
   tools: () => ({ "osv-scanner": OSV_SCANNER_VERSION, "osv-npm": `${OSV_DB.date} ${cited(OSV_DB.sha256)}` }),
   prepare: prepareAudit,
   examine: async (context, dbDir) => {
     const lock = join(context.candidateDir, "package-lock.json");
-    const stats = await lstat(lock).catch(() => undefined);
-    if (stats === undefined) return notEvaluable("pas de package-lock.json à la racine");
-    if (!stats.isFile()) return notEvaluable("package-lock.json n'est pas un fichier ordinaire");
+    if (!(await regularFile(lock))) {
+      // Sans lock lisible (absent, ou lien symbolique), le package.json dit
+      // s'il y avait des dépendances à verrouiller.
+      const packageJson = join(context.candidateDir, "package.json");
+      if (!(await regularFile(packageJson))) return notEvaluable("pas de package.json à la racine");
+      const declared = await readFile(packageJson, "utf8").then(
+        (text) => declaredDependencies(JSON.parse(text)),
+        () => ["(package.json illisible)"],
+      );
+      return unlockedResults(declared);
+    }
     const run = await runOsvScanner(context, dbDir, lock);
     const [path, digest] = await saveGateRaw(context.rawDir, GATE, "run.json", `${JSON.stringify(run, null, 2)}\n`);
     return auditResults(readOsvRun(run), { [path]: digest, [OSV_DB_RAW_KEY]: cited(OSV_DB.sha256) });

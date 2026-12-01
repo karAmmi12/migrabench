@@ -822,9 +822,25 @@ sans avoir rien examiné, ou être contournée par le candidat qu'elle juge.
   - **`examined`** est le nombre de locks lus, 1 ou 0, comme le poids du
     bundle : un lock sans dépendance, celui du candidat de référence (sur
     lequel osv-scanner répond « found 0 packages », code 128), est évalué et
-    passe. `values.packages` donne le nombre de paquets. Sans
-    `package-lock.json` à la racine, les cinq résultats sont
-    `not-evaluable`.
+    passe. `values.packages` donne le nombre de paquets.
+  - **Paquets malveillants** (décision de Karim du 01/12, après
+    l'ouverture de la PR #177) : un groupe qui contient un avis `MAL-` va
+    dans un résultat à part, `audit/malicious`, `failed` quel que soit le
+    reste ; il ne tombe jamais dans `audit/unknown`. Le corpus en contient
+    un (`atez@1.0.0`, `MAL-2022-1153`).
+  - **Dépendances non verrouillées** (décision de Karim du 01/12, après
+    l'ouverture de la PR #177) : sans `package-lock.json` à la racine, la
+    porte lit le `package.json`. S'il déclare des dépendances
+    (`dependencies`, `devDependencies`, `optionalDependencies`,
+    `peerDependencies`), les six résultats sont `failed` (« dépendances non
+    verrouillées »), `examined: 1`, `values.unlockedDependencies` : ne pas
+    livrer son lock n'échappe pas à l'audit. Sans dépendance déclarée, ils
+    passent. `not-evaluable` est réservé à un candidat sans `package.json`.
+    Le contrat du candidat refuse déjà, avant la construction, un candidat
+    sans `package.json` ou sans `package-lock.json` (`runner/contract.ts`) :
+    dans une mesure, la porte ne voit pas ce cas, qui reste une défense en
+    profondeur. Un lock ou un `package.json` qui n'est pas un fichier
+    ordinaire (lien symbolique) compte comme absent.
 - Précisions de #137, prises par l'implémentation :
   - **Outil** : l'image officielle `ghcr.io/google/osv-scanner:v2.7.1`,
     épinglée par l'empreinte de son index, tirée par la préparation si elle
@@ -835,8 +851,7 @@ sans avoir rien examiné, ou être contournée par le candidat qu'elle juge.
     `offline-mode.md` de la 2.7.1).
   - **Seul le lock est copié** dans le conteneur : un `osv-scanner.toml` du
     candidat (`IgnoredVulns`, `PackageOverrides`), qu'osv-scanner lit à côté
-    du lock, n'est jamais appliqué. Un lock qui n'est pas un fichier
-    ordinaire (lien symbolique) n'est pas lu : `not-evaluable`.
+    du lock, n'est jamais appliqué.
   - **Base** : `npm run osv-db` télécharge l'asset, le vérifie (taille et
     sha256) et le range sous `<MB_OSV_DB_DIR>/osv-scalibr/npm/all.zip`
     (`.osv-db/` par défaut), où l'outil le cherche. La préparation refuse
@@ -851,7 +866,7 @@ sans avoir rien examiné, ou être contournée par le candidat qu'elle juge.
     classé par le barème CVSS 3.0 comme le fait osv-scanner
     (`CalculateRating`) ; sans score, ou à 0, `unknown`. Sur la base du
     01/12, les 225 126 avis `MAL-` (paquets malveillants) n'ont ni gravité ni
-    vecteur : ils sont `unknown`. Aucun groupe n'y atteint le repli CVSS
+    vecteur : ils vont dans `audit/malicious` (ci-dessus). Aucun groupe n'y atteint le repli CVSS
     (le seul avis sans gravité GitHub avec un vecteur, `EEF-CVE-2026-56812`,
     est groupé avec `GHSA-63mc-hw7g-86rr`, MODERATE).
   - **Test différentiel** : classés par leur seul score CVSS, les avis lus
@@ -864,8 +879,8 @@ sans avoir rien examiné, ou être contournée par le candidat qu'elle juge.
     sortie JSON ; 128 avec « found 0 packages » : aucun paquet. Tout autre
     arrêt (127 sur un lock illisible) rend la porte `errored`,
     `on-candidate`.
-  - **Résultats** jugés `audit/critical`, `high`, `moderate`, `low`,
-    `unknown`, de la porte `audit` : le nom de chaque résultat porte le
+  - **Résultats** jugés `audit/malicious`, `critical`, `high`, `moderate`,
+    `low`, `unknown`, de la porte `audit` : le nom de chaque résultat porte le
     préfixe `audit/`. Une gravité seule (`unknown`) serait un mot cherché par
     le témoin de la copie expurgée (noms des résultats lus dans le registre),
     qui le trouve dans deux fichiers du legacy. `values` : `packages`, `advisories` (les avis de la

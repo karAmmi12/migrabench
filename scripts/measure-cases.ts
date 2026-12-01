@@ -73,7 +73,7 @@ const LIGHTHOUSE = { gate: "lighthouse", name: "performance" };
 const BUNDLE_MEASURED_TSC_NOT_EVALUABLE = [
   { gate: "bundle-weight", name: "js-resources", outcome: "measured" as const },
   { gate: "tsc", name: "type-check", outcome: "not-evaluable" as const, findingCites: "pas de tsconfig.json à la racine" },
-  ...(["critical", "high", "moderate", "low", "unknown"] as const).map((severity) => ({ gate: "audit", name: `audit/${severity}`, outcome: "passed" as const })),
+  ...(["malicious", "critical", "high", "moderate", "low", "unknown"] as const).map((severity) => ({ gate: "audit", name: `audit/${severity}`, outcome: "passed" as const })),
 ];
 // Un candidat sans écran : aucune passe n'aboutit.
 const LIGHTHOUSE_NOT_EVALUABLE = { ...LIGHTHOUSE, outcome: "not-evaluable" as const };

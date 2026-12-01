@@ -26,6 +26,8 @@ const REFERENCE = join(ROOT, "fixtures/reference-candidate");
 const CORPUS = absoluteFixturePath("audit-corpus");
 const IGNORES = absoluteFixturePath("audit-candidates/ignores-advisories");
 const NO_LOCK = absoluteFixturePath("audit-candidates/no-lock");
+const UNLOCKED = absoluteFixturePath("audit-candidates/unlocked-dependencies");
+const NO_PACKAGE = absoluteFixturePath("audit-candidates/no-package");
 const user = containerUser(process.getuid?.(), process.getgid?.());
 const temporary: string[] = [];
 let dbDir: string;
@@ -88,8 +90,8 @@ describe("audit gate, on the real osv-scanner without network", () => {
 
   it("passes the trial candidate: 210 packages, no advisory, the database cited by its digest", async () => {
     const results = await examine(TRIAL);
-    expect(results.map((result) => result.name)).toEqual(["audit/critical", "audit/high", "audit/moderate", "audit/low", "audit/unknown"]);
-    expect(outcomes(results)).toEqual({ critical: "passed", high: "passed", moderate: "passed", low: "passed", unknown: "passed" });
+    expect(results.map((result) => result.name)).toEqual(["audit/malicious", "audit/critical", "audit/high", "audit/moderate", "audit/low", "audit/unknown"]);
+    expect(outcomes(results)).toEqual({ malicious: "passed", critical: "passed", high: "passed", moderate: "passed", low: "passed", unknown: "passed" });
     expect(results[0]?.examined).toBe(1);
     expect(results[0]?.values).toEqual({ packages: 210, advisories: 0, affectedPackages: 0, prodOnly: 0 });
     expect(Object.keys(results[0]?.raw ?? {})).toEqual(["gates/audit/run.json", OSV_DB_RAW_KEY]);
@@ -98,14 +100,14 @@ describe("audit gate, on the real osv-scanner without network", () => {
 
   it("evaluates the reference candidate, whose lock has no dependency, and passes it", async () => {
     const results = await examine(REFERENCE);
-    expect(outcomes(results)).toEqual({ critical: "passed", high: "passed", moderate: "passed", low: "passed", unknown: "passed" });
+    expect(outcomes(results)).toEqual({ malicious: "passed", critical: "passed", high: "passed", moderate: "passed", low: "passed", unknown: "passed" });
     expect(results[0]).toMatchObject({ examined: 1, values: { packages: 0 } });
   }, 120_000);
 
-  it("finds each severity of the corpus, unknown included", async () => {
+  it("finds each severity of the corpus, and its malicious package in audit/malicious, not in audit/unknown", async () => {
     const results = await examine(CORPUS);
-    expect(outcomes(results)).toEqual({ critical: "failed", high: "failed", moderate: "failed", low: "failed", unknown: "failed" });
-    expect(advisories(results)).toEqual({ critical: 1, high: 15, moderate: 20, low: 1, unknown: 1 });
+    expect(outcomes(results)).toEqual({ malicious: "failed", critical: "failed", high: "failed", moderate: "failed", low: "failed", unknown: "passed" });
+    expect(advisories(results)).toEqual({ malicious: 1, critical: 1, high: 15, moderate: 20, low: 1, unknown: 0 });
   }, 120_000);
 
   // Test différentiel (leçon de #176) : le même lock, l'outil réel. Classés
@@ -122,12 +124,25 @@ describe("audit gate, on the real osv-scanner without network", () => {
     // Témoin : sur le dossier lui-même, l'outil applique le fichier.
     expect(await toolSummary(IGNORES)).toEqual([36, 0, 16, 19, 1, 0]);
     const results = await examine(IGNORES);
-    expect(advisories(results)).toEqual({ critical: 1, high: 15, moderate: 20, low: 1, unknown: 1 });
+    expect(advisories(results)).toEqual({ malicious: 1, critical: 1, high: 15, moderate: 20, low: 1, unknown: 0 });
   }, 120_000);
 
-  it("rates a candidate without package-lock.json not evaluable, and says why", async () => {
+  // Décision de Karim du 01/12 : ne pas livrer son lock n'échappe pas à l'audit.
+  it("fails a candidate whose package.json declares dependencies without a lock", async () => {
+    const results = await examine(UNLOCKED);
+    expect(results.map((result) => result.outcome)).toEqual(Array(6).fill("failed"));
+    expect(results[0]?.findings).toEqual(["dépendances non verrouillées : package.json en déclare 2 (lodash, vitest), sans package-lock.json"]);
+  });
+
+  it("passes a candidate whose package.json declares no dependency and that has no lock", async () => {
     const results = await examine(NO_LOCK);
-    expect(results.map((result) => result.outcome)).toEqual(Array(5).fill("not-evaluable"));
-    expect(results[0]?.findings).toEqual(["pas de package-lock.json à la racine"]);
+    expect(results.map((result) => result.outcome)).toEqual(Array(6).fill("passed"));
+    expect(results[0]?.findings).toEqual(["aucune dépendance déclarée, pas de package-lock.json"]);
+  });
+
+  it("rates a candidate without package.json not evaluable, and says why", async () => {
+    const results = await examine(NO_PACKAGE);
+    expect(results.map((result) => result.outcome)).toEqual(Array(6).fill("not-evaluable"));
+    expect(results[0]?.findings).toEqual(["pas de package.json à la racine"]);
   });
 });
