@@ -113,6 +113,15 @@ Liens ouverts le 2026-12-01 (`curl -L`) : chacun répond `200`.
   signale `TS1109` dans `tests/fixtures/eslint-candidates/parse-error/src/broken.ts`.
   Résolution : le dossier rejoint les `exclude` de `tsconfig.json`, comme
   les fixtures de tsc.
+- **Le `dist/` du candidat défectueux absent de Git.** Symptôme : en CI
+  (exécution 46677886900, commit `d48df47`), le test sur la vraie image ne
+  trouve que `react/no-danger` : `expected [ 'react/no-danger' ] to deeply
+  equal [ 'no-eval', …(3) ]`. Cause : le `.gitignore` racine ignore `dist/`,
+  et `tests/fixtures/eslint-candidates/defective/dist/src/app.js` n'a jamais
+  été versionné. En local, le fichier était là, et `git status --porcelain`
+  ne montre pas un fichier ignoré : l'arbre semblait propre. Résolution : une
+  exception `!tests/fixtures/eslint-candidates/**/dist/` dans `.gitignore`,
+  et le fichier versionné (identique, `cmp`, à celui de la sonde).
 - **Tests écrits avant le code, mais lancés après.** Le fichier
   `tests/gates/eslint.test.ts` a été écrit avant `gates/eslint.ts`, mais je
   ne l'ai pas lancé avant d'écrire le module : son premier passage, déjà sur
@@ -128,6 +137,9 @@ Liens ouverts le 2026-12-01 (`curl -L`) : chacun répond `200`.
   pas de compteur à éprouver, pas de test différentiel à maintenir.
 - Avant de copier une fixture, `git status --porcelain` vide, sinon la
   provenance ment ; la sonde l'écrit dans `status.txt`.
+- Une fixture sous un nom que le `.gitignore` ignore (`dist/`,
+  `node_modules/`) passe en local et manque en CI : après avoir ajouté une
+  fixture, `git ls-files` sur son dossier, pas seulement `git status`.
 - Lancer le test rouge avant d'écrire le module, pas seulement l'écrire :
   ici le rouge n'a pas été observé avant le code.
 

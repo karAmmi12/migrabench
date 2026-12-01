@@ -1,5 +1,8 @@
 node_modules/
 dist/
+# Sauf le dist/ des candidats de la porte d'analyse statique (#138) : un
+# dist/ versionné par l'agent est son code (ADR 0009).
+!tests/fixtures/eslint-candidates/**/dist/
 target/
 .env
 .env.*
