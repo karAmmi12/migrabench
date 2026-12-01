@@ -120,3 +120,6 @@ function App() {
 }
 
 export default App
+
+// Erreur de type volontaire (tests/fixtures/tsc-vite-template/PROVENANCE.md).
+export const clickCount: number = 'zero'
