@@ -24,16 +24,21 @@ Lire `PROTOCOL.md` (le pourquoi) et `docs/PLAN.md` (le comment) avant toute tâc
 - Ne jamais pousser sur `main` directement.
 - Avant d'ouvrir une PR de ticket, lancer `/fiche-ticket`. La fiche s'écrit
   une fois ; les résultats de la CI se citent dans la description de la PR.
-- Questions (décision de Karim du 01/12) : une option conforme à la spec et
-  à la règle 7 de `PROTOCOL.md` se choisit sans demander, et s'écrit dans
-  « Décidé seul » du compte rendu, de la PR et de la fiche. Une question se
-  pose seulement pour un choix qui change un verdict, une métrique ou la
-  spec.
-- Revues séparées (décision de Karim du 01/12) : à réception, corriger les
-  bloquants et les points à corriger ; écrire les remarques comme limites
-  connues, sans issue. Remonter à l'humain seulement ce qui changerait la
-  spec ou `PROTOCOL.md`. Après la correction d'un bloquant, la relecture
-  ciblée porte sur les seuls bloquants.
+- Pour un ticket de verdict, avant de coder, relis l'issue et la spec et
+  liste en une seule fois, dans un commentaire de l'issue, les cas que la
+  spec ne tranche pas et qui peuvent changer un verdict (contournement
+  possible par le candidat, catégorie d'un résultat, cas limite
+  d'évaluabilité). Propose une réponse pour chacun, puis arrête-toi : une
+  revue de conception est faite avant le code. Après validation, code sans
+  t'arrêter ; les contournements validés deviennent des candidats de test
+  dès le départ. Le reste, décide-le seul et note-le dans « Décidé seul ».
+  Les tickets légers (CI, docs, rangement) sautent cette étape.
+- Questions : choisis sans demander l'option conforme à la spec et à la
+  règle 7 de `PROTOCOL.md`.
+- Revues séparées : corrige les bloquants et les points à corriger, mets les
+  remarques en limites, ne remonte que ce qui change la spec.
+- Après la correction d'un bloquant, la relecture ciblée porte sur les seuls
+  bloquants.
 
 ## Travail autonome
 
@@ -56,7 +61,9 @@ Décision de Karim le 25/11.
   - aucune décision n'est ouverte ;
   - le plan de test de la PR est entièrement coché, avec ses preuves.
 - Tu t'arrêtes et tu demandes (AskUserQuestion) uniquement pour :
-  - une décision de conception que la spec ne tranche pas ;
+  - un ticket de verdict : l'arrêt pour la revue de conception, avant le
+    code, décrit dans « Façon de travailler » (toute autre décision de
+    conception se prend seule) ;
   - un écart à la spec ;
   - une action irréversible hors fusion ;
   - une dépense notable de minutes de CI non prévue par le ticket.
