@@ -12,3 +12,6 @@ par le banc.
   `node_modules/` (ignoré par Git) dont le `eval` ne doit pas compter.
 - `parse-error/` : un fichier TypeScript illisible à côté d'un fichier sain.
 - `clean/` : un seul fichier TypeScript sans constat.
+- `inline-config/` : un commentaire `/* eslint no-eval: "off" */` et un
+  `/* global foo */`, qui ne sont pas des `eslint-disable` (revue séparée de
+  la PR #178).

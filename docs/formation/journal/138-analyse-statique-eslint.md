@@ -133,6 +133,24 @@ Liens ouverts le 2026-12-01 (`curl -L`) : chacun répond `200`.
   ne l'ai pas lancé avant d'écrire le module : son premier passage, déjà sur
   le code, a rendu trois échecs (colonne, message d'arrêt, typecheck).
 
+- **Revue séparée de Gemini, bloquant 1 : chemin avec `:`.** `eslintResults`
+  retrouvait les fichiers non analysés en coupant chaque ligne de
+  `parseErrors` au premier `:` ; pour `src/a:b.ts` illisible, il gardait
+  `src/a`, comptait un fichier analysé, et les 18 règles jugées passaient
+  sans avoir rien lu. Correction : `readEslintRun` garde les chemins non
+  analysés tels qu'ESLint les donne (`unparsedFiles`), test rouge d'abord
+  sur une copie de la vraie sortie.
+- **Revue séparée, point 1 : versions épinglées non comparées au lock.** Le
+  commentaire de `ESLINT_TOOLS` annonçait une vérification que le test ne
+  faisait pas. Correction : un test lit `gates/tools/eslint/package.json` et
+  son lock, comme celui de tsc.
+- **Revue séparée, point 2 : branches sans test.** Aucun test pour : tous
+  les fichiers illisibles, un message supprimé, un commentaire `/* eslint
+  … */` qui n'est pas un `eslint-disable`, et l'isolement du dossier remis
+  et des bruts. Correction : un test pour chacun (le dernier sur la vraie
+  image, avec le candidat `inline-config/`). Ils passaient dès leur
+  écriture : les comportements existaient, seuls les tests manquaient.
+
 ## Leçons
 
 - Une option d'outil et sa version « configuration » ne font pas toujours la
@@ -146,6 +164,11 @@ Liens ouverts le 2026-12-01 (`curl -L`) : chacun répond `200`.
 - Une fixture sous un nom que le `.gitignore` ignore (`dist/`,
   `node_modules/`) passe en local et manque en CI : après avoir ajouté une
   fixture, `git ls-files` sur son dossier, pas seulement `git status`.
+- Une valeur déjà structurée (un chemin) se garde telle quelle ; la relire
+  dans une chaîne formatée pour l'affichage la casse au premier caractère
+  ambigu (`:` dans un nom de fichier).
+- Un commentaire qui annonce une vérification (« vérifiées par les tests »)
+  se prouve par le test qu'il nomme, sinon il ment.
 - Lancer le test rouge avant d'écrire le module, pas seulement l'écrire :
   ici le rouge n'a pas été observé avant le code.
 
@@ -155,14 +178,14 @@ Liens ouverts le 2026-12-01 (`curl -L`) : chacun répond `200`.
 npm test -- tests/gates/eslint.test.ts
 ```
 
-Attendu : `Tests  10 passed (10)`.
+Attendu : `Tests  15 passed (15)`.
 
 ```sh
 npm test -- tests/gates/eslint-stack.test.ts
 ```
 
-Attendu (Docker) : `Test Files  1 passed (1)`, `Tests  5 passed (5)`,
-environ 23 s.
+Attendu (Docker) : `Test Files  1 passed (1)`, `Tests  6 passed (6)`,
+environ 32 s.
 
 ```sh
 npm test -- tests/legacy-copy/legacy-copy-real.test.ts tests/measure-cases.test.ts tests/gates/registry.test.ts
@@ -171,7 +194,9 @@ npm test -- tests/legacy-copy/legacy-copy-real.test.ts tests/measure-cases.test.
 Attendu : `Test Files  3 passed (3)`, `Tests  236 passed (236)` (les noms
 des résultats d'ESLint ne sont pas pris par le témoin de la copie expurgée).
 
-Ces sorties ont été relevées au commit `18e4684`, arbre propre ; la suite complète au même commit rend `Tests  1378 passed` et les 4 échecs de
+Les deux premières sorties ont été relevées dans la session de correction de
+la revue séparée, tous les fichiers de son commit présents ; la troisième au
+commit `18e4684`, arbre propre, où la suite complète rend `Tests  1378 passed` et les 4 échecs de
 `tests/seam-a/stack-images.test.ts` (pile construite depuis une autre
 copie), qui passent (`Tests  5 passed (5)`) après `npm run stack:up`.
 

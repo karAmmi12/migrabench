@@ -135,6 +135,10 @@ export interface EslintReading {
   files: string[];
   // Erreurs fatales (fichiers non analysés), `fichier:ligne:colonne message`.
   parseErrors: string[];
+  // Fichiers non analysés, relatifs au dossier remis, triés : pris du chemin
+  // d'ESLint, jamais relus dans `parseErrors` (un nom de fichier peut
+  // contenir `:`, revue séparée de la PR #178).
+  unparsedFiles: string[];
   // Constats par règle, dans l'ordre d'ESLint ; une règle sans constat est absente.
   problems: Record<string, string[]>;
   directives: { eslintDisable: number; inlineConfig: number };
@@ -167,12 +171,16 @@ export function readEslintRun(run: EslintRun): EslintReading {
   const declared = new Set<string>(ESLINT_RULES);
   const check = passOutput("check", run.check);
   const parseErrors: string[] = [];
+  const unparsed = new Set<string>();
   const problems: Record<string, string[]> = {};
   for (const file of check) {
     // Un message supprimé ne devrait pas exister avec `--no-inline-config` :
     // il compte comme les autres.
     for (const message of [...file.messages, ...(file.suppressedMessages ?? [])]) {
-      if (message.fatal === true) parseErrors.push(line(file, message));
+      if (message.fatal === true) {
+        parseErrors.push(line(file, message));
+        unparsed.add(relativePath(file.filePath));
+      }
       else if (message.ruleId !== null && declared.has(message.ruleId)) (problems[message.ruleId] ??= []).push(line(file, message));
       else throw new Error(`ESLint reported a message of rule ${message.ruleId} that the bench configuration does not declare: ${line(file, message)}`);
     }
@@ -186,12 +194,12 @@ export function readEslintRun(run: EslintRun): EslintReading {
       if (/^eslint-disable(?:-line|-next-line)?$/.test(directiveName(comment))) directives.eslintDisable++;
     }
   }
-  return { files: check.map((file) => relativePath(file.filePath)).sort(), parseErrors, problems, directives };
+  return { files: check.map((file) => relativePath(file.filePath)).sort(), parseErrors, unparsedFiles: [...unparsed].sort(), problems, directives };
 }
 
 // Les résultats jugés : un par règle, puis `parse-errors`.
-export function eslintResults({ files, parseErrors, problems, directives }: EslintReading, raw: Record<string, string>): GateResult[] {
-  const unparsed = new Set(parseErrors.map((error) => error.slice(0, error.indexOf(":"))));
+export function eslintResults({ files, parseErrors, unparsedFiles, problems, directives }: EslintReading, raw: Record<string, string>): GateResult[] {
+  const unparsed = new Set(unparsedFiles);
   const parsed = files.filter((file) => !unparsed.has(file)).length;
   const values = (count: number) => ({ files: files.length, parseErrors: parseErrors.length, problems: count, ...directives });
   return [

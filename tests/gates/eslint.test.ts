@@ -1,7 +1,10 @@
 // Porte d'analyse statique (#138) : lecture des vraies sorties de
 // gates/tools/eslint/run.mjs (ESLint 9.39.5, tests/fixtures/probe138-1f02c39/).
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { ESLINT_RULES, eslintGate, eslintResults, type EslintRun, readEslintRun } from "../../gates/eslint.ts";
+import { ESLINT_RULES, ESLINT_TOOLS, eslintGate, eslintResults, type EslintRun, readEslintRun } from "../../gates/eslint.ts";
+import { ROOT } from "../../shared/root.ts";
 import type { GateResult } from "../../gates/result.ts";
 import { readJsonFixture } from "../real-fixtures.ts";
 
@@ -30,11 +33,12 @@ describe("readEslintRun", () => {
     const reading = readEslintRun(run("parse-error"));
     expect(reading.files).toEqual(["src/broken.ts", "src/fine.ts"]);
     expect(reading.parseErrors).toEqual(["src/broken.ts:1:18 Parsing error: Expression expected."]);
+    expect(reading.unparsedFiles).toEqual(["src/broken.ts"]);
     expect(reading.problems).toEqual({});
   });
 
   it("reads a folder without any file to analyse as zero files", () => {
-    expect(readEslintRun(run("empty"))).toEqual({ files: [], parseErrors: [], problems: {}, directives: { eslintDisable: 0, inlineConfig: 0 } });
+    expect(readEslintRun(run("empty"))).toEqual({ files: [], parseErrors: [], unparsedFiles: [], problems: {}, directives: { eslintDisable: 0, inlineConfig: 0 } });
   });
 
   it("refuses a run whose rules are not the declared ones, a stopped ESLint, or a rule nobody declared", () => {
@@ -46,6 +50,40 @@ describe("readEslintRun", () => {
     const message = foreign.check.output?.[0]?.messages[0];
     if (message !== undefined) message.ruleId = "foreign/rule";
     expect(() => readEslintRun(foreign)).toThrow(/rule foreign\/rule/);
+  });
+});
+
+// Revue séparée de la PR #178.
+describe("files ESLint could not parse", () => {
+  it("keeps a path with a colon whole (bloquant 1 de la revue séparée)", () => {
+    const colon = run("parse-error");
+    // Seul changement de la copie : le fichier illisible s'appelle src/a:b.ts, et le fichier sain est retiré.
+    colon.check.output = (colon.check.output ?? []).filter((file) => file.filePath.endsWith("broken.ts")).map((file) => ({ ...file, filePath: "/candidate/src/a:b.ts" }));
+    const named = byName(eslintResults(readEslintRun(colon), RAW));
+    expect(named["parse-errors"]).toMatchObject({ outcome: "failed", examined: 1, findings: ["src/a:b.ts:1:18 Parsing error: Expression expected."] });
+    expect(named["no-eval"]).toMatchObject({ outcome: "not-evaluable", examined: 0 });
+  });
+
+  it("rates every rule not evaluable when no file could be parsed", () => {
+    const broken = run("parse-error");
+    // Seul changement de la copie : le fichier sain est retiré.
+    broken.check.output = (broken.check.output ?? []).filter((file) => file.filePath.endsWith("broken.ts"));
+    const results = eslintResults(readEslintRun(broken), RAW);
+    expect(results.filter((result) => result.name !== "parse-errors").every((result) => result.outcome === "not-evaluable" && result.examined === 0)).toBe(true);
+    expect(byName(results)["parse-errors"]?.outcome).toBe("failed");
+  });
+});
+
+describe("suppressed messages", () => {
+  it("counts a suppressed message as a finding", () => {
+    const suppressed = run("defective");
+    // Seul changement de la copie : le constat de react/no-danger passe dans suppressedMessages.
+    const view = suppressed.check.output?.find((file) => file.filePath.endsWith("View.tsx"));
+    if (view !== undefined) {
+      view.suppressedMessages = view.messages;
+      view.messages = [];
+    }
+    expect(readEslintRun(suppressed).problems["react/no-danger"]).toEqual(["src/View.tsx:4:15 Dangerous property 'dangerouslySetInnerHTML' found"]);
   });
 });
 
@@ -92,6 +130,18 @@ describe("security/detect-object-injection, measured without a verdict (decision
       findings: ["scripts/fake-legacy.mjs:27:22 Generic Object Injection Sink", "src/server/app.ts:44:13 Variable Assigned to Object Injection Sink", "src/server/config.ts:12:19 Variable Assigned to Object Injection Sink"],
     });
     expect(Object.values(named).filter((result) => result.outcome === "failed").map((result) => result.name)).toEqual(["security/detect-non-literal-fs-filename", "security/detect-unsafe-regex"]);
+  });
+});
+
+describe("pinned ESLint tools", () => {
+  it("are the versions of the lock of the gate", async () => {
+    const json = async (path: string) => JSON.parse(await readFile(join(ROOT, path), "utf8")) as { dependencies?: Record<string, string>; packages?: Record<string, { version?: string }> };
+    const manifest = await json("gates/tools/eslint/package.json");
+    const lock = await json("gates/tools/eslint/package-lock.json");
+    for (const [tool, version] of Object.entries(ESLINT_TOOLS)) {
+      const name = tool === "typescript (eslint parser)" ? "typescript" : tool;
+      expect([tool, manifest.dependencies?.[name], lock.packages?.[`node_modules/${name}`]?.version]).toEqual([tool, version, version]);
+    }
   });
 });
 

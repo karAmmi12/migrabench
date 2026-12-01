@@ -7,9 +7,10 @@
 //   dist/src/ compris, et le `eval` de son node_modules/ ne compte pas ;
 // - un fichier illisible : `parse-errors` échoue ;
 // - un candidat propre, le candidat de référence et le candidat d'essai.
-import { cp, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { GateContext } from "../../gates/context.ts";
 import { eslintGate, installEslint } from "../../gates/eslint.ts";
@@ -49,10 +50,29 @@ async function temporaryDir(): Promise<string> {
   return dir;
 }
 
+// Empreinte d'un dossier : chaque chemin, avec le contenu de chaque fichier.
+async function treeDigest(dir: string): Promise<string> {
+  const hash = createHash("sha256");
+  const entries = await readdir(dir, { recursive: true, withFileTypes: true });
+  for (const entry of entries.sort((a, b) => join(a.parentPath, a.name).localeCompare(join(b.parentPath, b.name)))) {
+    const path = join(entry.parentPath, entry.name);
+    hash.update(`${relative(dir, path)}\0`);
+    if (entry.isFile()) hash.update(await readFile(path));
+  }
+  return hash.digest("hex");
+}
+
+// Examine un candidat avec une copie de l'ESLint installé, et vérifie que le
+// dossier remis ne change pas et que la porte n'écrit que son brut
+// (revue séparée de la PR #178).
 async function examine(candidateDir: string): Promise<Record<string, GateResult>> {
   const tools = join(await temporaryDir(), "tools");
   await cp(installed, tools, { recursive: true, verbatimSymlinks: true });
-  const results = await eslintGate.examine(context(candidateDir, await temporaryDir()), tools);
+  const rawDir = await temporaryDir();
+  const before = await treeDigest(candidateDir);
+  const results = await eslintGate.examine(context(candidateDir, rawDir), tools);
+  expect(await treeDigest(candidateDir)).toBe(before);
+  expect((await readdir(rawDir, { recursive: true, withFileTypes: true })).filter((entry) => entry.isFile()).map((entry) => relative(rawDir, join(entry.parentPath, entry.name)))).toEqual(["gates/eslint/run.json"]);
   return Object.fromEntries(results.map((result) => [result.name, result]));
 }
 
@@ -85,6 +105,12 @@ describe("eslint gate, in the runtime image", () => {
     const results = await examine(join(CANDIDATES, "parse-error"));
     expect(failed(results)).toEqual(["parse-errors"]);
     expect(results["parse-errors"]?.findings).toEqual(["src/broken.ts:1:18 Parsing error: Expression expected."]);
+  }, 300_000);
+
+  it("neutralises an inline rule configuration and counts it apart from the eslint-disable directives", async () => {
+    const results = await examine(join(CANDIDATES, "inline-config"));
+    expect(failed(results)).toEqual(["no-eval", "security/detect-eval-with-expression"]);
+    expect(results["no-eval"]?.values).toMatchObject({ eslintDisable: 0, inlineConfig: 2 });
   }, 300_000);
 
   it("passes a clean candidate", async () => {
