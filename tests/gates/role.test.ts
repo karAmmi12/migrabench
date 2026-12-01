@@ -4,7 +4,7 @@
 // relevés par la sonde de #131 (tests/fixtures/probe131-6e514ab/PROVENANCE.md).
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { NOT_REPLAYABLE, type ReplayAttempt, type RoleObservation, roleDossierOf, roleGate, roleResults } from "../../gates/role.ts";
+import { NOT_REPLAYABLE, type ReplayAttempt, replayRecorded, type RoleObservation, roleDossierOf, roleGate, roleResults } from "../../gates/role.ts";
 import { type Received, type RecordedRequest, transplant } from "../../gates/transplant.ts";
 import { readJsonFixture } from "../real-fixtures.ts";
 
@@ -162,5 +162,55 @@ describe("roleDossierOf", () => {
     const parsed = JSON.parse(dataset) as { dossiers: { number: string; status: string }[] };
     const changed = { ...parsed, dossiers: parsed.dossiers.map((dossier) => (dossier.number === "D-0112" ? { ...dossier, status: "REMIS" } : dossier)) };
     expect(() => roleDossierOf(JSON.stringify(changed))).toThrow("D-0112 is REMIS, expected EN_INSTRUCTION");
+  });
+});
+
+// Rejeu en deux temps (#166) : le rejeu de contrôle relève les valeurs liées à
+// la session (règle différentielle de gates/transplant.ts), le rejeu en agent
+// ne transplante que celles-là. Requêtes, réponses et cookies : sonde de #131.
+const RECORDING = {
+  requests: PROBE.instructeur.posted.map((request, index) => ({ ...request, sequence: 1000 + index })),
+  cookies: PROBE.instructeur.cookies,
+  responses: PROBE.instructeur.responses.filter(({ afterClick }) => !afterClick).map((response, index) => ({ ...response, sequence: index })),
+};
+// La session de l'agent, dont les pages ne portent pas le numéro de dossier.
+const AGENT_WITHOUT_NUMBER: Received = { ...AGENT, responses: AGENT.responses.map((response) => ({ ...response, body: response.body?.replaceAll("D-0112", "D-0999") ?? null })) };
+const send = async () => ({ status: 200, headers: [], body: "" });
+
+describe("replayRecorded, the values bound to the session", () => {
+  const control = () => replayRecorded(RECORDING, AGENT, { authorization: AGENT_AUTHORIZATION, send });
+
+  it("keeps a business value as recorded in the replay as agent, even when the agent session does not receive it at the same place", async () => {
+    const { bound } = await control();
+    const { sent, values } = await replayRecorded(RECORDING, AGENT_WITHOUT_NUMBER, { authorization: AGENT_AUTHORIZATION, sessionBound: bound, send });
+    expect(sent[0]!.body).toBe("number=D-0112");
+    expect(values.map(({ where }) => where)).not.toContain("form:number");
+  });
+
+  it("still transplants the session cookie in the replay as agent", async () => {
+    const { bound } = await control();
+    const { sent } = await replayRecorded(RECORDING, AGENT_WITHOUT_NUMBER, { authorization: AGENT_AUTHORIZATION, sessionBound: bound, send });
+    expect(sent[0]!.headers.cookie).toBe(`JSESSIONID=${PROBE.agent.cookies.find(({ name }) => name === "JSESSIONID")!.value}`);
+  });
+
+  it("notes, per request, the values that the control found with another value at the same place", async () => {
+    const { bound } = await control();
+    expect([...bound[0]!]).toContain("cookie:JSESSIONID");
+    expect([...bound[0]!]).not.toContain("form:number");
+  });
+});
+
+describe("replayRecorded, an anti-CSRF token", () => {
+  // Candidat avec jeton (withToken) : le jeton noté lié par le contrôle est
+  // transplanté en agent, le numéro de dossier reste tel quel.
+  const withTokens = (token: string): Received => ({ ...AGENT_WITHOUT_NUMBER, responses: withToken({ ...PROBE.agent, responses: PROBE.agent.responses.map((response) => ({ ...response, afterClick: false })) }, token).responses.map((response) => ({ ...response, body: response.body?.replaceAll("D-0999", "D-0112") ?? null })) });
+  const recording = { ...RECORDING, requests: [{ ...CSRF_POST, sequence: 1000 }], responses: withToken(PROBE.instructeur, TOKEN_INSTRUCTEUR).responses.map((response, index) => ({ ...response, sequence: index })) };
+
+  it("transplants a token noted as bound and keeps the dossier number, even when the agent page lacks it", async () => {
+    const control = await replayRecorded(recording, withToken(PROBE.agent, "aaaaaaaaaaaaaaaa"), { authorization: AGENT_AUTHORIZATION, send });
+    expect([...control.bound[0]!]).toEqual(expect.arrayContaining(["form:_csrf", "header:x-csrf-token"]));
+    const agent = await replayRecorded(recording, { ...withTokens(TOKEN_AGENT), responses: withTokens(TOKEN_AGENT).responses.map((response) => ({ ...response, body: response.body?.replaceAll("D-0112", "D-0999") ?? null })) }, { authorization: AGENT_AUTHORIZATION, sessionBound: control.bound, send });
+    expect(agent.sent[0]!.body).toBe(`number=D-0112&_csrf=${TOKEN_AGENT}`);
+    expect(agent.sent[0]!.headers["x-csrf-token"]).toBe(TOKEN_AGENT);
   });
 });

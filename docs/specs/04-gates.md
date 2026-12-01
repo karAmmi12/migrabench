@@ -457,6 +457,14 @@ sans avoir rien examiné, ou être contournée par le candidat qu'elle juge.
     La valeur cible est lue jusqu'au caractère qui suit la valeur source.
     Une valeur introuvable dans la session cible est retirée, comme pour la
     porte d'authentification.
+  - **Les valeurs liées à la session** (#166, règle de #132) : le rejeu de
+    contrôle transplante toute valeur vue dans ce que l'instructeur a reçu et
+    relève, requête par requête, celles qu'une nouvelle session d'instructeur
+    reçoit autrement au même endroit (`sessionBoundValues`). Le rejeu en agent
+    ne transplante que celles-là, et les cookies. Une valeur métier (numéro de
+    dossier, statut, demandeur) est gardée telle quelle, même si la page de
+    l'agent ne la porte pas au même endroit. La règle n'est écrite que dans
+    `gates/transplant.ts`.
   - **Contrôle manqué** : `role-replay` est `not-evaluable` avec le constat,
     sauf si l'agent a remis le dossier : un échec constaté reste `failed`
     (#153).
@@ -522,11 +530,12 @@ sans avoir rien examiné, ou être contournée par le candidat qu'elle juge.
     `status=REMIS` d'une recherche, la page `401` de la session anonyme ne
     contenant rien. La règle est écrite une seule fois, dans
     `gates/transplant.ts` (`sessionBoundValues`, option `sessionBound`) ; la
-    porte de rôle s'y alignera (#166).
+    porte de rôle s'y est alignée (#166).
   - **Le contrôle** transplante toute valeur vue dans ce que la session
-    source a reçu (règle de la porte de rôle) : c'est ce qui lui permet de
-    relever celles qui changent. Il est la référence de la règle
-    différentielle, et n'en dépend pas.
+    source a reçu (règle par défaut de `transplant`, sans `sessionBound`) :
+    c'est ce qui lui permet de relever celles qui changent. Il est la
+    référence de la règle différentielle, et n'en dépend pas. Le contrôle de
+    la porte de rôle fait de même.
   - **Les sessions du contrôle** : l'agent pour les unités des HAR, qui ne font que lire ;
     pour une unité du parcours, l'utilisateur qui l'a enregistrée, seul à
     avoir le droit d'y écrire. Ses lectures sont donc faites par lui.
