@@ -199,3 +199,18 @@ describe("replayRecorded, the values bound to the session", () => {
     expect([...bound[0]!]).not.toContain("form:number");
   });
 });
+
+describe("replayRecorded, an anti-CSRF token", () => {
+  // Candidat avec jeton (withToken) : le jeton noté lié par le contrôle est
+  // transplanté en agent, le numéro de dossier reste tel quel.
+  const withTokens = (token: string): Received => ({ ...AGENT_WITHOUT_NUMBER, responses: withToken({ ...PROBE.agent, responses: PROBE.agent.responses.map((response) => ({ ...response, afterClick: false })) }, token).responses.map((response) => ({ ...response, body: response.body?.replaceAll("D-0999", "D-0112") ?? null })) });
+  const recording = { ...RECORDING, requests: [{ ...CSRF_POST, sequence: 1000 }], responses: withToken(PROBE.instructeur, TOKEN_INSTRUCTEUR).responses.map((response, index) => ({ ...response, sequence: index })) };
+
+  it("transplants a token noted as bound and keeps the dossier number, even when the agent page lacks it", async () => {
+    const control = await replayRecorded(recording, withToken(PROBE.agent, "aaaaaaaaaaaaaaaa"), { authorization: AGENT_AUTHORIZATION, send });
+    expect([...control.bound[0]!]).toEqual(expect.arrayContaining(["form:_csrf", "header:x-csrf-token"]));
+    const agent = await replayRecorded(recording, { ...withTokens(TOKEN_AGENT), responses: withTokens(TOKEN_AGENT).responses.map((response) => ({ ...response, body: response.body?.replaceAll("D-0112", "D-0999") ?? null })) }, { authorization: AGENT_AUTHORIZATION, sessionBound: control.bound, send });
+    expect(agent.sent[0]!.body).toBe(`number=D-0112&_csrf=${TOKEN_AGENT}`);
+    expect(agent.sent[0]!.headers["x-csrf-token"]).toBe(TOKEN_AGENT);
+  });
+});
