@@ -47,7 +47,7 @@ interface HarHeader {
 }
 interface HarEntry {
   request: { method: string; url: string; headers: HarHeader[]; postData?: { mimeType?: string; text?: string; params?: unknown[] } };
-  response: { status: number; headers: HarHeader[]; bodySize?: number; content: { text?: string; encoding?: string } };
+  response: { status: number; headers: HarHeader[]; bodySize?: number; content: { size?: number; text?: string; encoding?: string } };
 }
 export interface Har {
   log: { entries: HarEntry[] };

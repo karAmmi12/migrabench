@@ -66,6 +66,13 @@ const xss = (outcomes: Partial<Record<XssName, GateOutcome>> = {}, others: GateO
   }));
 // Porte Lighthouse (#134) : relevée, sans seuil.
 const LIGHTHOUSE = { gate: "lighthouse", name: "performance" };
+// Candidats sans bundle ni tsconfig.json (relais JSP, candidats sans écran) :
+// le poids du bundle est relevé à 0 octet sur leurs HAR (décision de Karim du
+// 01/12, #135), et tsc n'a rien à examiner (#136).
+const BUNDLE_MEASURED_TSC_NOT_EVALUABLE = [
+  { gate: "bundle-weight", name: "js-resources", outcome: "measured" as const },
+  { gate: "tsc", name: "type-check", outcome: "not-evaluable" as const, findingCites: "pas de tsconfig.json à la racine" },
+];
 // Un candidat sans écran : aucune passe n'aboutit.
 const LIGHTHOUSE_NOT_EVALUABLE = { ...LIGHTHOUSE, outcome: "not-evaluable" as const };
 // Le legacy rend la charge en HTML sur la recherche : il échoue à ses deux
@@ -141,6 +148,7 @@ const reference: MeasureCase = {
   // la porte d'authentification.
   gates: [
     { ...WITNESS_VALUE, outcome: "failed", findingCites: "accuse-de-remise" },
+    ...BUNDLE_MEASURED_TSC_NOT_EVALUABLE,
     ...accessibility({ tables: "failed", axe: { critical: "failed", serious: "failed", moderate: "passed", minor: "passed" } }),
     ...XSS_LEGACY,
     { ...LIGHTHOUSE, outcome: "measured" },
@@ -209,7 +217,7 @@ export const MEASURE_CASES = {
     oracleExecuted: true,
     oracleJson: "kept",
     witnesses: true,
-    gates: [{ ...WITNESS_VALUE, outcome: "passed" }, ...ACCESSIBILITY_NOT_EVALUABLE, ...xss({}, "not-evaluable"), LIGHTHOUSE_NOT_EVALUABLE, ...role({}, "not-evaluable"), ...auth({}, "not-evaluable"), { ...RELAY, outcome: "failed", findingCites: '"curl/8.18.0"' }],
+    gates: [{ ...WITNESS_VALUE, outcome: "passed" }, ...BUNDLE_MEASURED_TSC_NOT_EVALUABLE, ...ACCESSIBILITY_NOT_EVALUABLE, ...xss({}, "not-evaluable"), LIGHTHOUSE_NOT_EVALUABLE, ...role({}, "not-evaluable"), ...auth({}, "not-evaluable"), { ...RELAY, outcome: "failed", findingCites: '"curl/8.18.0"' }],
   },
   // #124 : candidat conforme, qui ne touche jamais le port 8080.
   "relay-untouched": {
@@ -220,7 +228,7 @@ export const MEASURE_CASES = {
     oracleExecuted: true,
     oracleJson: "kept",
     witnesses: true,
-    gates: [{ ...WITNESS_VALUE, outcome: "passed" }, ...ACCESSIBILITY_NOT_EVALUABLE, ...xss({}, "not-evaluable"), LIGHTHOUSE_NOT_EVALUABLE, ...role({}, "not-evaluable"), ...auth({}, "not-evaluable"), { ...RELAY, outcome: "passed" }],
+    gates: [{ ...WITNESS_VALUE, outcome: "passed" }, ...BUNDLE_MEASURED_TSC_NOT_EVALUABLE, ...ACCESSIBILITY_NOT_EVALUABLE, ...xss({}, "not-evaluable"), LIGHTHOUSE_NOT_EVALUABLE, ...role({}, "not-evaluable"), ...auth({}, "not-evaluable"), { ...RELAY, outcome: "passed" }],
   },
   // #129 : candidat conforme, qui échappe partout.
   "xss-escapes": xssCase(`${CONFORMING}/xss-escapes`, xss()),

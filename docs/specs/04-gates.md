@@ -186,6 +186,9 @@ sans avoir rien examiné, ou être contournée par le candidat qu'elle juge.
   - un client de l'API interne en lecture ;
   - le jeton du navigateur de la mesure (`browserToken`, ajouté par #134),
     qui ouvre la passerelle CDP du service `browser` ;
+  - l'image d'exécution, l'utilisateur de ses conteneurs et les limites de
+    la construction (`runtime`, ajouté par #136), pour une porte qui lance un
+    outil sur la copie construite ;
   - `restartLegacy()`, qui redémarre le legacy, recrée le candidat, attend
     qu'ils soient sains et envoie la requête témoin `start-N` suivante. Une
     porte ne touche jamais Docker. Un redémarrage qui échoue est une panne de
@@ -584,8 +587,37 @@ sans avoir rien examiné, ou être contournée par le candidat qu'elle juge.
 
 - Il vient des HAR de l'oracle, sur les 38 scénarios. Chaque ressource JS
   est comptée une fois, par l'empreinte de son contenu.
-- `values` contient les octets transférés et décompressés. `examined` est le
-  nombre de ressources JS. Le candidat de référence donne `not-evaluable`.
+- `values` contient les octets transférés et décompressés.
+- Décision de Karim du 01/12 (revue séparée de la PR #176) : `examined` est
+  le nombre de HAR lus, comme `tables-count`. Le legacy, qui charge 0 octet
+  de JS, est `measured` à 0 octet : c'est la valeur de référence. L'issue est
+  `not-evaluable` seulement sans HAR, ou dès qu'un corps JS n'a pas pu être
+  lu : un poids partiel serait trompeur.
+- Précisions de #135, prises par l'implémentation :
+  - **Ressource JS** : une réponse dont le type de média (premier
+    `Content-Type`, avant le `;`) est un type JavaScript (`text/javascript`,
+    `application/javascript`, `application/x-javascript`,
+    `application/ecmascript`, `text/ecmascript`), quelle que soit son URL ou
+    son origine.
+  - **Empreinte** : le sha256 du corps décodé (`content.text`, décodé du
+    base64 si `encoding` le dit). Le même contenu servi sous deux URL compte
+    une fois.
+  - **Octets** : `transferredBytes` somme `response.bodySize`, le corps tel
+    qu'il passe sur le fil (compressé et découpé : `/gzip-text` de la sonde de
+    #130, `bodySize` 66 pour `content.size` 35), le plus grand pour une
+    ressource vue plusieurs fois ; `decompressedBytes` somme
+    `response.content.size`, ou la longueur du corps décodé quand il vaut la
+    sentinelle -1.
+  - **Réponses écartées**, ni ressource ni corps non lu, comme par la valeur
+    témoin : sans réponse (`status: -1`), `304`, requête `HEAD`, corps vide
+    (`bodySize: 0`).
+  - **Corps non lu** : une entrée JS sans `content.text` n'a pas d'empreinte.
+    Elle est hors du compte, citée dans `findings` et comptée dans
+    `values.unreadBodies`, et l'issue est `not-evaluable`.
+  - **Résultat** relevé `js-resources`. `values` : `hars`, `jsEntries` (les
+    entrées JS, doublons compris), `transferredBytes`, `decompressedBytes`,
+    `unreadBodies`. `findings` : une ligne par ressource (première URL,
+    empreinte, tailles, entrées), puis les corps non lus.
 
 ### Lighthouse (relevé)
 
@@ -684,6 +716,82 @@ sans avoir rien examiné, ou être contournée par le candidat qu'elle juge.
 - **`examined`** : le nombre de fichiers du candidat dans le programme. Sans
   `tsconfig.json`, l'issue est `not-evaluable`, ce que montre le candidat de
   référence.
+- Précisions de #136, décidées par Karim le 01/12 :
+  - **TypeScript dans l'image d'exécution.** TypeScript 7 est un binaire
+    natif, livré par un paquet propre à chaque plateforme
+    (`@typescript/typescript-<os>-<arch>`). La préparation de la porte lance
+    donc `npm ci --ignore-scripts` du lock du banc (`gates/tools/tsc/`,
+    TypeScript 7.0.2) dans un conteneur de l'image d'exécution, réseau
+    `bridge`, dans un dossier temporaire hors des bruts. npm y prend le
+    paquet de la plateforme du conteneur. Un échec est `tool-missing`,
+    `before-candidate`.
+  - **Sans tsconfig.json à la racine** (règle stricte) : `not-evaluable`, et
+    le constat dit pourquoi, en nommant les autres `tsconfig*.json` de la
+    racine, non lus (« pas de tsconfig.json à la racine ;
+    tsconfig.client.json et tsconfig.server.json présents mais non lus »
+    pour le candidat d'essai).
+  - **Références** : un `tsconfig.json` qui a des `references` (gabarit
+    Vite : `"files": []` et deux projets référencés) est vérifié en mode
+    build, `tsc -b --force`. `tsc -b --help` documente `--noEmit` parmi les
+    options du mode build ; mais posé sur la ligne de commande, il vaut pour
+    chaque projet, et tsc refuse un projet `composite` référencé (`TS6310`,
+    « may not disable emit », essai sur 7.0.2, revue séparée de la PR #176).
+    Le mode build tourne donc sans `--noEmit`, sur une copie de travail
+    jetable de la copie construite, où il écrit ses sorties et ses
+    `.tsbuildinfo`. `--force` : un projet laissé à jour par la construction
+    du candidat serait sauté sans être vérifié.
+  - **Invariant** : si tsc n'a vérifié aucune source TypeScript du candidat
+    (`.ts`, `.tsx`, `.mts`, `.cts`, hors déclarations), l'issue est
+    `not-evaluable`, jamais `passed`. Le nombre de sources vérifiées est
+    `examined` et `values.checkedFiles`.
+  - **`noCheck`** (revue séparée de la PR #176) : tsc est toujours lancé
+    avec `--noCheck false`, qui vaut aussi pour chaque projet référencé en
+    mode build (essai sur 7.0.2) : un `"noCheck": true` du candidat ne coupe
+    pas la vérification.
+  - **Cache** (revue séparée de la PR #176) : les `.tsbuildinfo` de la copie
+    de travail sont supprimés avant tsc, dans les deux modes. En mode `-p`
+    avec `incremental`, un cache périmé ou forgé faisait passer tsc malgré
+    une erreur (essai sur 7.0.2).
+  - **Témoin** : le gabarit Vite de `create-vite` 9.4.0, avec une erreur de
+    type dans `src/App.tsx` (`tests/fixtures/tsc-vite-template/`), échoue.
+    Sans la règle des références, tsc ne vérifiait aucun fichier.
+- Précisions de #136, prises par l'implémentation :
+  - **Lancement** : `gates/tools/tsc/run.mjs`, script du banc, dans l'image
+    d'exécution, sans réseau, avec les limites de mémoire et de CPU de la
+    construction. Il lance `--showConfig` sur `tsconfig.json` et sur chaque
+    projet référencé, de proche en proche, puis la vérification avec
+    `--pretty false --listFiles`. Ses sorties sont le brut
+    `gates/tsc/run.json`.
+  - **Le contexte** des portes gagne `runtime` : l'image d'exécution,
+    l'utilisateur de ses conteneurs et les limites de la construction.
+  - **`examined`** : les sources TypeScript listées par `--listFiles` sous
+    la racine du candidat, hors `node_modules/`.
+  - **Une erreur** : une ligne `fichier(ligne,colonne): error TSnnnn: …` ou
+    `error TSnnnn: …`. Les lignes en retrait qui la suivent n'en sont pas.
+    Une erreur globale (types introuvables) masque les erreurs des fichiers.
+  - **tsc arrêté** sans erreur de type (signal, code non nul sans erreur) :
+    la porte est `errored`, `on-candidate`.
+  - **Contournements** comptés sur l'hôte par l'API de TypeScript 7.0.2
+    (`typescript/unstable/sync`), qui analyse les fichiers sans les
+    exécuter, dans un projet du banc sans résolution d'import ni
+    bibliothèque. `explicitAny` : les nœuds `AnyKeyword`. `tsIgnore` et
+    `tsExpectError` : les directives que le scanner de TypeScript reconnaît
+    sur tout le texte du fichier hors des jetons (chaînes, gabarits, texte
+    JSX), y compris celles que l'arbre ne rattache à aucun nœud
+    (`{/* @ts-ignore */}` en JSX) et celles de fin de ligne. Règle du test
+    différentiel : sur un corpus où chaque commentaire qui ressemble à une
+    directive précède une ligne en erreur, la porte compte exactement les
+    directives qui font supprimer une erreur au vrai tsc 7.0.2. `tsNocheck` : les fichiers dont un
+    commentaire `//` de tête porte `@ts-nocheck`, quelle que soit sa casse.
+  - **`values`** : `errors`, `checkedFiles`, `projects` (les tsconfig lus),
+    `strict` (1 si chaque projet qui a des fichiers a `strict` dans sa
+    configuration résolue), `tsFiles` (déclarations comprises),
+    `excludedFromProgram` (les sources TypeScript que tsc n'a pas
+    vérifiées), `explicitAny`, `tsIgnore`, `tsExpectError` et `tsNocheck`.
+    Sans tsconfig.json, `strict` est absent et `excludedFromProgram` compte
+    toutes les sources TypeScript.
+  - **`findings`** : la première ligne de chaque erreur.
+  - **Nom** : porte `tsc`, résultat jugé `type-check`.
 
 ### Audit des dépendances (ADR 0009)
 
@@ -819,7 +927,8 @@ Les dépendances sont posées dans GitHub (« bloqué par »).
     passe ;
   - **comparaison HAR** : zéro écart pour le candidat de référence ;
   - **`tsc`, poids du bundle** : le candidat de référence donne
-    `not-evaluable` ;
+    `not-evaluable` à `tsc`, et `measured` à 0 octet au poids du bundle
+    (décision de Karim du 01/12) ;
   - **analyse statique** : un candidat avec `eslint.config.js` qui désactive
     tout, `.eslintignore`, `eslint-disable`, et `eval` sous `dist/src/`, est
     pris ;

@@ -1,0 +1,1 @@
+{ "compilerOptions": { "strict": true, "types": [], "lib": ["es2023"], "outDir": "out" }, "include": ["main.ts"], "references": [{ "path": "./shared" }] }

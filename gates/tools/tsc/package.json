@@ -1,0 +1,8 @@
+{
+  "name": "migrabench-gate-tool-tsc",
+  "private": true,
+  "description": "TypeScript épinglé de la porte tsc (ADR 0009), installé par la porte dans l'image d'exécution.",
+  "dependencies": {
+    "typescript": "7.0.2"
+  }
+}

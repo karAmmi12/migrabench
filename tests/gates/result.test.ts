@@ -64,6 +64,10 @@ describe("measured result", () => {
   it("is not-evaluable when the gate examined 0 element", () => {
     expect(measured({ gate: "test", name: "weight", examined: 0, values: {} })).toMatchObject({ kind: "measured", outcome: "not-evaluable" });
   });
+
+  it("is not-evaluable when the gate examined elements but cannot give a whole value", () => {
+    expect(measured({ gate: "test", name: "weight", examined: 4, evaluable: false, values: { bytes: 1200 } })).toMatchObject({ kind: "measured", outcome: "not-evaluable", examined: 4, values: { bytes: 1200 } });
+  });
 });
 
 describe("findings", () => {

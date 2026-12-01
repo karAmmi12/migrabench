@@ -69,8 +69,10 @@ export function judged({ passed, evaluable = true, ...input }: ResultInput & { p
 }
 
 // Résultat relevé : des valeurs sans jugement, sauf s'il n'a rien examiné.
-export function measured(input: ResultInput): MeasuredResult {
-  return fields(input, "measured", input.examined === 0 ? "not-evaluable" : "measured");
+// `evaluable: false` : la porte a examiné des éléments sans pouvoir donner
+// une valeur entière (poids du bundle avec un corps JS non lu, #135).
+export function measured({ evaluable = true, ...input }: ResultInput & { evaluable?: boolean }): MeasuredResult {
+  return fields(input, "measured", input.examined === 0 || !evaluable ? "not-evaluable" : "measured");
 }
 
 // Résultat d'une porte en erreur, pour un de ses résultats nommés.
