@@ -1,10 +1,10 @@
 // Porte d'audit des dépendances (#137) : lecture des vraies sorties
 // d'osv-scanner 2.7.1 hors ligne (tests/fixtures/probe137-c05681b/).
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { AUDIT_CATEGORIES, auditGate, auditResults, cvssRating, declaredDependencies, OSV_DB, type OsvRun, prepareAudit, readOsvRun, unlockedResults } from "../../gates/audit.ts";
+import { AUDIT_CATEGORIES, auditGate, auditResults, cvssRating, declaredDependencies, OSV_DB, osvDbDir, type OsvRun, prepareAudit, readInstalledTree, readOsvRun, synthesizedLock, unlockedResults } from "../../gates/audit.ts";
 import type { GateContext } from "../../gates/context.ts";
 import { ToolMissing } from "../../gates/tool-missing.ts";
 import { readFixture, readJsonFixture } from "../real-fixtures.ts";
@@ -98,6 +98,13 @@ describe("readOsvRun", () => {
 });
 
 describe("auditResults", () => {
+  it("cites the unreadable installed packages, and never passes a result while some are", () => {
+    const results = auditResults(readOsvRun(probeRun("trial")), RAW, ["node_modules/broken : package.json illisible"]);
+    expect(results.map((result) => result.outcome)).toEqual(Array(6).fill("not-evaluable"));
+    expect(results[0]).toMatchObject({ findings: ["node_modules/broken : package.json illisible"], values: { unreadablePackages: 1 } });
+    expect(auditResults(readOsvRun(probeRun("corpus")), RAW, ["node_modules/broken : package.json illisible"])[0]?.outcome).toBe("failed");
+  });
+
   it("judges each severity, audit/unknown included, and a malicious package in audit/malicious, on the lock read", () => {
     const results = auditResults(readOsvRun(probeRun("corpus")), RAW);
     expect(AUDIT_CATEGORIES).toEqual(["malicious", "critical", "high", "moderate", "low", "unknown"]);
@@ -106,12 +113,26 @@ describe("auditResults", () => {
     );
     const critical = results.find((result) => result.name === "audit/critical");
     expect(critical?.findings).toEqual(["minimist@1.2.5 GHSA-xvch-5gv4-984h (prod, database_specific.severity CRITICAL)"]);
-    expect(critical?.values).toEqual({ packages: 6, advisories: 1, affectedPackages: 1, prodOnly: 1 });
+    expect(critical?.values).toEqual({ packages: 6, advisories: 1, affectedPackages: 1, prodOnly: 1, unreadablePackages: 0 });
     expect(results.find((result) => result.name === "audit/malicious")?.findings).toEqual(["atez@1.0.0 MAL-2022-1153 (prod, paquet malveillant)"]);
     expect(results.find((result) => result.name === "audit/unknown")?.findings).toEqual([]);
     const total = results.reduce((sum, result) => sum + (result.values.advisories ?? 0), 0);
     expect(total).toBe(38);
     expect(critical?.raw).toEqual(RAW);
+  });
+
+  it("fails audit/unknown on an advisory that is not MAL- and has neither GitHub severity nor CVSS score", () => {
+    const run = probeRun("corpus");
+    // Seuls changements de la copie : la gravité GitHub et le score du groupe de GHSA-29mw-wpgm-hmr9 (lodash).
+    const output = run.output as { results: { packages: { package: { name: string }; vulnerabilities: { id: string; database_specific?: Record<string, unknown> }[]; groups: { ids: string[]; max_severity: string }[] }[] }[] };
+    const lodash = output.results[0]?.packages.find((entry) => entry.package.name === "lodash");
+    const vulnerability = lodash?.vulnerabilities.find((entry) => entry.id === "GHSA-29mw-wpgm-hmr9");
+    const group = lodash?.groups.find((entry) => entry.ids.includes("GHSA-29mw-wpgm-hmr9"));
+    expect([vulnerability?.database_specific?.severity, group?.max_severity]).toEqual(["MODERATE", "5.3"]);
+    delete vulnerability?.database_specific?.severity;
+    if (group !== undefined) group.max_severity = "";
+    const unknown = auditResults(readOsvRun(run), RAW).find((result) => result.name === "audit/unknown");
+    expect(unknown).toMatchObject({ outcome: "failed", findings: ["lodash@4.17.15 GHSA-29mw-wpgm-hmr9 (prod, sans gravité)"] });
   });
 
   it("passes every severity on a lock without advisory, and on a lock without dependency", () => {
@@ -120,7 +141,7 @@ describe("auditResults", () => {
       expect(results.map((result) => result.outcome)).toEqual(Array(6).fill("passed"));
       expect(results.every((result) => result.examined === 1)).toBe(true);
     }
-    expect(auditResults(readOsvRun(probeRun("reference")), RAW)[0]?.values).toEqual({ packages: 0, advisories: 0, affectedPackages: 0, prodOnly: 0 });
+    expect(auditResults(readOsvRun(probeRun("reference")), RAW)[0]?.values).toEqual({ packages: 0, advisories: 0, affectedPackages: 0, prodOnly: 0, unreadablePackages: 0 });
   });
 
   it("counts production advisories apart from the dev ones", () => {
@@ -128,6 +149,74 @@ describe("auditResults", () => {
     // Paquets de production du corpus : lodash et minimist ; axios et follow-redirects sont en dev.
     expect(high?.values.prodOnly).toBe(3);
     expect(high?.values.advisories).toBeGreaterThan(3);
+  });
+});
+
+// Arbre installé par l'étape `fetch` de la construction (`npm ci
+// --ignore-scripts`), bâti à la main pour la lecture : seuls comptent les
+// package.json des paquets et le lock caché de npm.
+async function installedTree(): Promise<string> {
+  const fetched = await mkdtemp(join(tmpdir(), "mb-audit-tree-"));
+  const pkg = async (path: string, content: unknown) => {
+    await mkdir(join(fetched, path), { recursive: true });
+    await writeFile(join(fetched, path, "package.json"), typeof content === "string" ? content : JSON.stringify(content));
+  };
+  await pkg("node_modules/minimist", { name: "minimist", version: "1.2.5" });
+  // Nom et version falsifiés dans le lock : seul le contenu installé compte.
+  await pkg("node_modules/fake-innocent-pkg", { name: "minimist", version: "1.2.6" });
+  await pkg("node_modules/@scope/x", { name: "@scope/x", version: "2.0.0" });
+  await pkg("node_modules/@scope/x/node_modules/nested", { name: "nested", version: "0.1.0" });
+  await pkg("node_modules/broken", "{ not json");
+  await mkdir(join(fetched, "node_modules", ".bin"), { recursive: true });
+  // Dépendance locale (`file:vendor/atez`) : npm la lie par un lien symbolique.
+  await pkg("vendor/atez", { name: "atez", version: "1.0.0" });
+  await symlink("../vendor/atez", join(fetched, "node_modules", "atez"));
+  // Lien qui sort de l'arbre : jamais suivi.
+  await symlink(tmpdir(), join(fetched, "node_modules", "outside"));
+  await writeFile(join(fetched, "node_modules", ".package-lock.json"), JSON.stringify({ packages: { "node_modules/@scope/x": { version: "2.0.0", dev: true } } }));
+  return fetched;
+}
+
+describe("installed tree (decision of Karim, 01/12)", () => {
+  it("reads the name and version of each installed package from its own package.json", async () => {
+    const fetched = await installedTree();
+    try {
+      expect(await readInstalledTree(fetched)).toEqual({
+        packages: [
+          { path: "node_modules/@scope/x", name: "@scope/x", version: "2.0.0", dev: true },
+          { path: "node_modules/@scope/x/node_modules/nested", name: "nested", version: "0.1.0", dev: false },
+          { path: "node_modules/atez", name: "atez", version: "1.0.0", dev: false },
+          { path: "node_modules/fake-innocent-pkg", name: "minimist", version: "1.2.6", dev: false },
+          { path: "node_modules/minimist", name: "minimist", version: "1.2.5", dev: false },
+        ],
+        unreadable: ["node_modules/broken : package.json illisible", "node_modules/outside : lien hors de l'arbre installé"],
+      });
+    } finally {
+      await rm(fetched, { recursive: true, force: true });
+    }
+  });
+
+  it("reads a fetch without node_modules as an empty tree", async () => {
+    const fetched = await mkdtemp(join(tmpdir(), "mb-audit-tree-"));
+    try {
+      expect(await readInstalledTree(fetched)).toEqual({ packages: [], unreadable: [] });
+    } finally {
+      await rm(fetched, { recursive: true, force: true });
+    }
+  });
+
+  it("writes a lock that names each installed package as osv-scanner reads it, from the public registry", () => {
+    const lock = synthesizedLock([{ path: "node_modules/fake-innocent-pkg", name: "minimist", version: "1.2.6", dev: true }]);
+    expect(lock).toEqual({
+      name: "installed-tree",
+      lockfileVersion: 3,
+      requires: true,
+      packages: {
+        "": { name: "installed-tree" },
+        "node_modules/fake-innocent-pkg": { name: "minimist", version: "1.2.6", resolved: "https://registry.npmjs.org/minimist/-/minimist-1.2.6.tgz", dev: true },
+      },
+    });
+    expect(synthesizedLock([{ path: "node_modules/@scope/x", name: "@scope/x", version: "2.0.0", dev: false }]).packages["node_modules/@scope/x"]).toEqual({ name: "@scope/x", version: "2.0.0", resolved: "https://registry.npmjs.org/@scope/x/-/x-2.0.0.tgz" });
   });
 });
 
@@ -162,6 +251,19 @@ describe("OSV_DB, the frozen OSV npm database", () => {
 describe("audit gate", () => {
   it("records osv-scanner and the date and digest of the database in the environment", () => {
     expect(auditGate.tools?.()).toEqual({ "osv-scanner": "2.7.1", "osv-npm": `2026-12-01T14:30:11.404309689Z sha256:${OSV_DB.sha256}` });
+  });
+
+  it("resolves a relative MB_OSV_DB_DIR, which Docker would take for a named volume, and ignores an empty one", () => {
+    const previous = process.env.MB_OSV_DB_DIR;
+    try {
+      process.env.MB_OSV_DB_DIR = "relative-osv-db";
+      expect(osvDbDir()).toBe(join(process.cwd(), "relative-osv-db"));
+      process.env.MB_OSV_DB_DIR = "";
+      expect(osvDbDir()).toMatch(/\/\.osv-db$/);
+    } finally {
+      if (previous === undefined) delete process.env.MB_OSV_DB_DIR;
+      else process.env.MB_OSV_DB_DIR = previous;
+    }
   });
 
   it("refuses, before the candidate, a missing database", async () => {

@@ -1,8 +1,3 @@
 [[IgnoredVulns]]
 id = "GHSA-xvch-5gv4-984h"
 reason = "Not reachable"
-
-[[PackageOverrides]]
-name = "atez"
-ecosystem = "npm"
-ignore = true

@@ -39,6 +39,7 @@ function context(candidateDir: string, builtCopyDir: string, rawDir: string): Ga
     candidateUrl: "http://127.0.0.1:8100",
     candidateDir,
     builtCopyDir,
+    fetchedDir: "",
     rawDir,
     oracle: { resultFile: "", harFiles: [] },
     internalApi: { get: () => Promise.reject(new Error("not used by the tsc gate")) },

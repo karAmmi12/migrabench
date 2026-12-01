@@ -94,6 +94,12 @@ jobs:
       - name: Téléchargement et vérification de la base OSV
         run: npm run osv-db
 
+      # Image d'osv-scanner, épinglée par empreinte (gates/audit.ts) : tirée
+      # ici, la préparation de la porte d'audit ne fait aucun accès réseau
+      # pendant la mesure (revue séparée de la PR #177).
+      - name: Téléchargement de l'image d'osv-scanner
+        run: docker pull --quiet "$(node scripts/osv-db.ts --print-image)"
+
       - name: Sauvegarde de la base OSV
         if: steps.osv-db-cache.outputs.cache-hit != 'true'
         continue-on-error: true

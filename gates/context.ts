@@ -12,6 +12,10 @@ export interface GateContext {
   // Dossier du candidat tel qu'il a été remis, et sa copie construite.
   candidateDir: string;
   builtCopyDir: string;
+  // Dossier `fetch` de la construction (runner/build.ts) : la copie où
+  // `npm ci --ignore-scripts` a installé les dépendances, sans code du
+  // candidat. La porte d'audit y lit l'arbre installé (#137).
+  fetchedDir: string;
   // Résultat de l'oracle de la mesure et HAR de ses scénarios.
   oracle: { resultFile: string; harFiles: readonly string[] };
   // Journal d'accès figé à la clôture, avec la position des requêtes

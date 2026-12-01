@@ -45,9 +45,10 @@
 // d'osv-scanner) et la base, `osv-scalibr/npm/all.zip`, par son empreinte.
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { copyFile, lstat, mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
+import { copyFile, lstat, mkdir, mkdtemp, readdir, readFile, realpath, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve, sep } from "node:path";
+import { NPM_REGISTRY } from "../runner/build.ts";
 import { dockerUser } from "../runner/container-user.ts";
 import { cited } from "../shared/digest.ts";
 import { spawnCommand } from "../shared/process.ts";
@@ -192,13 +193,15 @@ export function readOsvRun(run: OsvRun): OsvReading {
   return { packages: packages.size, advisories };
 }
 
-// Les six résultats jugés, sur un lock lu.
-export function auditResults({ packages, advisories }: OsvReading, raw: Record<string, string>): GateResult[] {
+// Les six résultats jugés, sur un lock lu. `unreadable` : les paquets
+// installés qui n'ont pas pu être lus ; cités après les avis, ils empêchent
+// un résultat sans avis de passer (`not-evaluable`).
+export function auditResults({ packages, advisories }: OsvReading, raw: Record<string, string>, unreadable: readonly string[] = []): GateResult[] {
   return AUDIT_CATEGORIES.map((severity) => {
     const found = advisories.filter((advisory) => advisory.severity === severity);
-    const findings = found.map((advisory) => `${advisory.package} ${advisory.id} (${advisory.dev ? "dev" : "prod"}, ${advisory.source})`).sort();
-    const values = { packages, advisories: found.length, affectedPackages: new Set(found.map((advisory) => advisory.package)).size, prodOnly: found.filter((advisory) => !advisory.dev).length };
-    return judged({ gate: GATE, name: resultName(severity), examined: 1, passed: found.length === 0, findings, values, raw });
+    const findings = [...found.map((advisory) => `${advisory.package} ${advisory.id} (${advisory.dev ? "dev" : "prod"}, ${advisory.source})`).sort(), ...unreadable];
+    const values = { packages, advisories: found.length, affectedPackages: new Set(found.map((advisory) => advisory.package)).size, prodOnly: found.filter((advisory) => !advisory.dev).length, unreadablePackages: unreadable.length };
+    return judged({ gate: GATE, name: resultName(severity), examined: 1, passed: found.length === 0, evaluable: unreadable.length === 0, findings, values, raw });
   });
 }
 
@@ -233,6 +236,20 @@ export function unlockedResults(dependencies: readonly string[]): GateResult[] {
   );
 }
 
+// Dépendances que `npm ci` installe toujours (ni optionnelles ni pairs) :
+// `dependencies` et `devDependencies`.
+function installedKinds(packageJson: unknown): string[] {
+  return declaredDependencies(packageJson === null || typeof packageJson !== "object" || Array.isArray(packageJson) ? {} : { dependencies: (packageJson as Record<string, unknown>).dependencies, devDependencies: (packageJson as Record<string, unknown>).devDependencies });
+}
+
+// Les six résultats d'un package.json qui déclare des dépendances alors que
+// rien n'a été installé : jamais réussis, rien n'ayant été vu (revue séparée
+// de la PR #177).
+function notInstalledResults(dependencies: readonly string[]): GateResult[] {
+  const finding = `dépendances déclarées mais non installées : package.json en déclare ${dependencies.length} (${dependencies.join(", ")}), aucun paquet installé`;
+  return AUDIT_CATEGORIES.map((category) => judged({ gate: GATE, name: resultName(category), examined: 1, passed: false, findings: [finding], values: { ...NO_VALUES, unlockedDependencies: dependencies.length } }));
+}
+
 // Fichier ordinaire du dossier remis, ou rien (absent, lien, dossier).
 async function regularFile(path: string): Promise<boolean> {
   const stats = await lstat(path).catch(() => undefined);
@@ -240,8 +257,77 @@ async function regularFile(path: string): Promise<boolean> {
 }
 
 // Dossier de la base : `MB_OSV_DB_DIR`, ou `.osv-db/` à la racine du dépôt.
+// Toujours absolu : `docker run --volume` prendrait un chemin relatif sans
+// `./` pour un volume nommé (revue séparée de la PR #177). Vide, il est ignoré.
 export function osvDbDir(): string {
-  return process.env.MB_OSV_DB_DIR ?? join(ROOT, ".osv-db");
+  const dir = process.env.MB_OSV_DB_DIR;
+  return dir === undefined || dir === "" ? join(ROOT, ".osv-db") : resolve(dir);
+}
+
+// Paquet installé par l'étape `fetch` : son chemin dans l'arbre, et le nom et
+// la version de son propre package.json, c'est-à-dire du contenu de
+// l'archive installée, quoi que dise le lock.
+export interface InstalledPackage {
+  path: string;
+  name: string;
+  version: string;
+  // Marqué `dev` par le lock caché de npm (`node_modules/.package-lock.json`).
+  dev: boolean;
+}
+
+// Lit l'arbre que `npm ci --ignore-scripts` a installé dans le dossier
+// `fetch` de la construction (runner/build.ts), où aucun code du candidat n'a
+// tourné (décision de Karim du 01/12, revue séparée de la PR #177). Chaque
+// dossier de paquet sous un `node_modules/` (portées `@x/` comprises), de
+// proche en proche ; les liens symboliques (dépendances locales `file:`) sont
+// suivis s'ils restent dans le dossier `fetch`, une seule fois chacun. Un
+// paquet sans package.json lisible (nom et version), ou un lien qui sort du
+// dossier ou ne mène nulle part, est cité dans `unreadable`.
+export async function readInstalledTree(fetchedDir: string): Promise<{ packages: InstalledPackage[]; unreadable: string[] }> {
+  const root = await realpath(fetchedDir);
+  const packages: InstalledPackage[] = [];
+  const unreadable: string[] = [];
+  const hidden = await readFile(join(root, "node_modules", ".package-lock.json"), "utf8")
+    .then((text) => (JSON.parse(text) as { packages?: Record<string, { dev?: unknown }> }).packages ?? {})
+    .catch(() => ({}) as Record<string, { dev?: unknown }>);
+  const visited = new Set<string>();
+  const names = async (dir: string) => (await readdir(join(root, dir)).catch(() => [] as string[])).filter((name) => !name.startsWith(".")).sort();
+  const walk = async (modules: string): Promise<void> => {
+    for (const name of await names(modules)) {
+      if (name.startsWith("@")) for (const scoped of await names(`${modules}/${name}`)) await visit(`${modules}/${name}/${scoped}`);
+      else await visit(`${modules}/${name}`);
+    }
+  };
+  const visit = async (path: string): Promise<void> => {
+    const real = await realpath(join(root, path)).catch(() => undefined);
+    if (real === undefined) return void unreadable.push(`${path} : lien rompu`);
+    if (real !== root && !real.startsWith(root + sep)) return void unreadable.push(`${path} : lien hors de l'arbre installé`);
+    if (!(await stat(real)).isDirectory()) return;
+    const manifest = await readFile(join(real, "package.json"), "utf8")
+      .then((text) => JSON.parse(text) as { name?: unknown; version?: unknown })
+      .catch(() => undefined);
+    if (typeof manifest?.name !== "string" || typeof manifest.version !== "string") return void unreadable.push(`${path} : package.json illisible`);
+    packages.push({ path, name: manifest.name, version: manifest.version, dev: hidden[path]?.dev === true });
+    if (visited.has(real)) return;
+    visited.add(real);
+    await walk(`${path}/node_modules`);
+  };
+  await walk("node_modules");
+  return { packages: packages.sort((a, b) => (a.path < b.path ? -1 : 1)), unreadable: unreadable.sort() };
+}
+
+// Lock de synthèse de l'arbre installé, pour osv-scanner : chaque paquet sous
+// son chemin, avec son vrai nom (`name`, qu'osv-scanner lit avant le chemin)
+// et sa vraie version, résolu sur le registre public. osv-scanner 2.7.1
+// n'associe aucun avis à un paquet `source=LOCAL` (lien, `file:`) : l'URL du
+// registre l'en empêche (sonde de la revue séparée de la PR #177).
+export function synthesizedLock(packages: readonly InstalledPackage[]): { name: string; lockfileVersion: 3; requires: true; packages: Record<string, Record<string, unknown>> } {
+  const entries: Record<string, Record<string, unknown>> = { "": { name: "installed-tree" } };
+  for (const { path, name, version, dev } of packages) {
+    const basename = name.slice(name.lastIndexOf("/") + 1);
+    entries[path] = { name, version, resolved: `${NPM_REGISTRY}${name}/-/${basename}-${version}.tgz`, ...(dev ? { dev: true } : {}) };
+  }
+  return { name: "installed-tree", lockfileVersion: 3, requires: true, packages: entries };
 }
 
 // Préparation : la base figée, présente avec son empreinte, et l'image
@@ -311,20 +397,33 @@ export const auditGate: Gate<string> = {
   tools: () => ({ "osv-scanner": OSV_SCANNER_VERSION, "osv-npm": `${OSV_DB.date} ${cited(OSV_DB.sha256)}` }),
   prepare: prepareAudit,
   examine: async (context, dbDir) => {
-    const lock = join(context.candidateDir, "package-lock.json");
-    if (!(await regularFile(lock))) {
-      // Sans lock lisible (absent, ou lien symbolique), le package.json dit
-      // s'il y avait des dépendances à verrouiller.
-      const packageJson = join(context.candidateDir, "package.json");
-      if (!(await regularFile(packageJson))) return notEvaluable("pas de package.json à la racine");
-      const declared = await readFile(packageJson, "utf8").then(
-        (text) => declaredDependencies(JSON.parse(text)),
-        () => ["(package.json illisible)"],
-      );
-      return unlockedResults(declared);
+    const packageJson = join(context.candidateDir, "package.json");
+    if (!(await regularFile(packageJson))) return notEvaluable("pas de package.json à la racine");
+    const manifest = await readFile(packageJson, "utf8")
+      .then((text) => JSON.parse(text) as unknown)
+      .catch(() => undefined);
+    // Sans lock (ni package-lock.json ni npm-shrinkwrap.json), le package.json
+    // dit s'il y avait des dépendances à verrouiller.
+    const locked = (await regularFile(join(context.candidateDir, "package-lock.json"))) || (await regularFile(join(context.candidateDir, "npm-shrinkwrap.json")));
+    if (!locked) return unlockedResults(manifest === undefined ? ["(package.json illisible)"] : declaredDependencies(manifest));
+    // L'arbre que npm a vraiment installé, quoi que dise le lock remis.
+    const tree = await readInstalledTree(context.fetchedDir);
+    if (tree.packages.length === 0) {
+      const required = installedKinds(manifest);
+      if (required.length > 0) return notInstalledResults(required);
+      return auditResults({ packages: 0, advisories: [] }, {}, tree.unreadable);
     }
-    const run = await runOsvScanner(context, dbDir, lock);
-    const [path, digest] = await saveGateRaw(context.rawDir, GATE, "run.json", `${JSON.stringify(run, null, 2)}\n`);
-    return auditResults(readOsvRun(run), { [path]: digest, [OSV_DB_RAW_KEY]: cited(OSV_DB.sha256) });
+    const work = await mkdtemp(join(tmpdir(), "mb-gate-audit-lock-"));
+    try {
+      const lock = join(work, "package-lock.json");
+      const synthesized = `${JSON.stringify(synthesizedLock(tree.packages), null, 2)}\n`;
+      await writeFile(lock, synthesized);
+      const run = await runOsvScanner(context, dbDir, lock);
+      const [lockPath, lockDigest] = await saveGateRaw(context.rawDir, GATE, "installed-lock.json", synthesized);
+      const [path, digest] = await saveGateRaw(context.rawDir, GATE, "run.json", `${JSON.stringify(run, null, 2)}\n`);
+      return auditResults(readOsvRun(run), { [lockPath]: lockDigest, [path]: digest, [OSV_DB_RAW_KEY]: cited(OSV_DB.sha256) }, tree.unreadable);
+    } finally {
+      await rm(work, { recursive: true, force: true });
+    }
   },
 };

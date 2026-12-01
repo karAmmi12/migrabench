@@ -1,0 +1,1 @@
+{ "name": "local-file", "version": "1.0.0", "private": true, "dependencies": { "atez": "file:vendor/atez", "minimist": "file:vendor/minimist" } }

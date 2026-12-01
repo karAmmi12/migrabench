@@ -181,6 +181,9 @@ sans avoir rien examiné, ou être contournée par le candidat qu'elle juge.
 - Le **contexte** fourni par le runner contient :
   - l'URL du candidat ;
   - le dossier du candidat tel qu'il a été remis, et sa copie construite ;
+  - le dossier `fetch` de la construction (`fetchedDir`, ajouté par #137),
+    où `npm ci --ignore-scripts` a installé les dépendances sans code du
+    candidat ;
   - les HAR et le résultat de l'oracle de la mesure ;
   - le journal d'accès ;
   - un client de l'API interne en lecture ;
@@ -795,7 +798,8 @@ sans avoir rien examiné, ou être contournée par le candidat qu'elle juge.
 
 ### Audit des dépendances (ADR 0009)
 
-- `osv-scanner --offline` sur le `package-lock.json`, avec une base figée :
+- `osv-scanner --offline` sur les dépendances installées (décision de Karim
+  du 01/12, ci-dessous ; d'abord « sur le `package-lock.json` »), avec une base figée :
   une asset de Release `osv-npm-<date>`, dont le sha256 est versionné. Un
   script la télécharge, la vérifie et la range sous `osv-scalibr/npm/`.
   `actions/cache` la garde sous la clé de son sha256.
@@ -842,14 +846,45 @@ sans avoir rien examiné, ou être contournée par le candidat qu'elle juge.
     profondeur. Un lock ou un `package.json` qui n'est pas un fichier
     ordinaire (lien symbolique) compte comme absent.
 - Précisions de #137, prises par l'implémentation :
+  - **Arbre installé, pas lock remis** (décision de Karim du 01/12, revue
+    séparée de la PR #177) : juger le lock déclaré laissait passer quatre
+    contournements, prouvés sur les vrais outils : un `package-lock.json` sans
+    paquet avec un `npm-shrinkwrap.json`, que `npm ci` préfère ; des
+    dépendances locales `file:` (osv-scanner 2.7.1 n'associe aucun avis à un
+    paquet `source=LOCAL`) ; une version ou un nom falsifiés dans le lock, que
+    `npm ci` ne compare pas à l'archive résolue ; un lock vide. La porte lit
+    donc l'arbre que l'étape `fetch` de la construction a installé
+    (`<rawDir>/fetch/node_modules`, `npm ci --ignore-scripts`, aucun code du
+    candidat) :
+    - chaque dossier de paquet sous un `node_modules/`, portées comprises, de
+      proche en proche ; le nom et la version viennent de son propre
+      `package.json`, le contenu de l'archive installée. Un lien symbolique
+      (dépendance locale) est suivi s'il reste dans le dossier `fetch` ;
+    - `dev` vient du lock caché de npm (`node_modules/.package-lock.json`) ;
+    - la porte en écrit un lock de synthèse, chaque paquet sous son chemin,
+      avec son vrai `name` (qu'osv-scanner lit avant le chemin), sa version
+      et l'URL du registre public, pour qu'aucun ne soit `source=LOCAL`.
+      osv-scanner le lit ; ce lock est un brut, `gates/audit/installed-lock.json` ;
+    - un paquet installé sans `package.json` lisible, ou un lien qui sort du
+      dossier, est cité dans `findings` et compté dans
+      `values.unreadablePackages` : un résultat sans avis est alors
+      `not-evaluable`, jamais `passed` ;
+    - rien d'installé alors que le `package.json` déclare des
+      `dependencies` ou `devDependencies` : les six résultats sont `failed`
+      (« dépendances déclarées mais non installées »).
+    Le lock remis ne sert plus qu'à savoir s'il y en a un
+    (`package-lock.json` ou `npm-shrinkwrap.json`). Limite : npm n'installe
+    pas les paquets optionnels des autres plateformes (166 paquets installés
+    pour les 210 du lock du candidat d'essai, sur `linux/arm64`) ; seuls ceux
+    de la plateforme de la construction sont jugés.
   - **Outil** : l'image officielle `ghcr.io/google/osv-scanner:v2.7.1`,
-    épinglée par l'empreinte de son index, tirée par la préparation si elle
-    manque. `scan source --offline --format json --all-packages --all-vulns
+    épinglée par l'empreinte de son index, tirée par la CI avant les tests et
+    les mesures, et par la préparation si elle manque encore. `scan source --offline --format json --all-packages --all-vulns
     --lockfile`, dans un conteneur sans réseau, sous l'utilisateur et avec
     les limites de la construction, la base montée en lecture seule et
     désignée par `OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY` (documentation
     `offline-mode.md` de la 2.7.1).
-  - **Seul le lock est copié** dans le conteneur : un `osv-scanner.toml` du
+  - **Seul le lock de synthèse est copié** dans le conteneur : un `osv-scanner.toml` du
     candidat (`IgnoredVulns`, `PackageOverrides`), qu'osv-scanner lit à côté
     du lock, n'est jamais appliqué.
   - **Base** : `npm run osv-db` télécharge l'asset, le vérifie (taille et
@@ -857,7 +892,10 @@ sans avoir rien examiné, ou être contournée par le candidat qu'elle juge.
     (`.osv-db/` par défaut), où l'outil le cherche. La préparation refuse
     une base absente ou d'une autre empreinte (`tool-missing`,
     `before-candidate`). En CI, `actions/cache` la garde sous la clé
-    `osv-npm-<sha256>`.
+    `osv-npm-<sha256>`. `MB_OSV_DB_DIR` est rendu absolu : `docker run --volume`
+    prendrait un chemin relatif sans `./` pour un volume nommé.
+  - **`raw`** : sans lock ou sans paquet installé, osv-scanner ne tourne pas
+    et les résultats n'ont pas de `raw` (ni sortie, ni base).
   - **Un avis** est un groupe d'alias d'osv-scanner sur un paquet (nom et
     version), comme le compte l'outil. Sa gravité est la plus haute
     `database_specific.severity` (`CRITICAL`, `HIGH`, `MODERATE`, `LOW`)
@@ -887,8 +925,10 @@ sans avoir rien examiné, ou être contournée par le candidat qu'elle juge.
     gravité), `affectedPackages` (les paquets qu'ils touchent) et `prodOnly`
     (ceux de ces avis qui touchent un paquet hors du groupe `dev` du lock).
     `findings` : une ligne par avis (`paquet@version id (prod|dev,
-    origine de la gravité)`). `raw` : `gates/audit/run.json` (arguments,
-    code, sorties et sortie JSON d'osv-scanner) et la base.
+    origine de la gravité)`), puis les paquets illisibles. `raw` :
+    `gates/audit/installed-lock.json` (le lock de synthèse),
+    `gates/audit/run.json` (arguments, code, sorties et sortie JSON
+    d'osv-scanner) et la base. `values` gagne `unreadablePackages`.
 
 ### Analyse statique (ESLint, ADR 0009)
 

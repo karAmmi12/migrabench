@@ -53,6 +53,8 @@ Liens ouverts le 2026-12-01 (`curl -L`) : chacun répond `200`.
     `audit/critical`, `audit/high`, `audit/moderate`, `audit/low`,
     `audit/unknown`.
   - `unlockedResults` juge un `package.json` lu sans lock.
+  - `readInstalledTree` lit l'arbre installé par l'étape `fetch`, et
+    `synthesizedLock` en écrit le lock qu'osv-scanner lit.
 - **`gates/osv-db.ts`** et **`scripts/osv-db.ts`** (`npm run osv-db`) :
   téléchargement de l'asset, vérification, rangement sous
   `.osv-db/osv-scalibr/npm/all.zip` (ou `MB_OSV_DB_DIR`).
@@ -66,8 +68,8 @@ Liens ouverts le 2026-12-01 (`curl -L`) : chacun répond `200`.
   `PROVENANCE.md`), `tests/fixtures/audit-corpus/` (un lock écrit pour
   toucher les trois origines de gravité et un paquet malveillant),
   `tests/fixtures/audit-candidates/` (un candidat avec `osv-scanner.toml`,
-  un sans dépendance ni lock, un qui déclare des dépendances sans lock, un
-  sans `package.json`).
+  les quatre contournements de la revue séparée, un sans dépendance ni lock,
+  un qui déclare des dépendances sans lock, un sans `package.json`).
 - **CI** : les jobs `tests` et `measures` restaurent la base du cache
   (clé `osv-npm-<sha256>`), lancent `npm run osv-db`, et sauvent la base au
   premier passage. `scripts/measure-cases.ts` attend l'audit `passed` sur
@@ -102,6 +104,13 @@ Liens ouverts le 2026-12-01 (`curl -L`) : chacun répond `200`.
   à échapper à l'audit. `not-evaluable` reste au candidat sans
   `package.json`. Le contrat du candidat refuse déjà ce cas avant la
   construction : c'est une défense en profondeur.
+- **L'arbre installé, pas le lock remis** (décision de Karim, après la revue
+  séparée) : la porte lit `<rawDir>/fetch/node_modules`, installé par
+  `npm ci --ignore-scripts` sans code du candidat, et juge le nom et la
+  version du `package.json` de chaque paquet installé. L'option « rapiécer
+  le lock » (lire `npm-shrinkwrap.json`, vérifier les URL, lire les
+  dépendances locales) est écartée : un contrôle par contournement connu,
+  sans garantie pour le suivant.
 - **Image officielle épinglée par empreinte** plutôt qu'un binaire posé dans
   l'image d'exécution : rien à construire ni à vérifier de plus, et l'image
   tourne sans souci sous un utilisateur non root (test sur la vraie pile).
@@ -151,6 +160,42 @@ Liens ouverts le 2026-12-01 (`curl -L`) : chacun répond `200`.
   `Readable.fromWeb(response.body)` (`ReadableStream` du DOM et de Node).
   Résolution : conversion explicite vers le type de `node:stream/web`.
 
+- **Revue séparée de Gemini, bloquant 1 : `npm-shrinkwrap.json`.** Un
+  `package-lock.json` sans paquet et un `npm-shrinkwrap.json`, que `npm ci`
+  préfère, installaient `minimist@1.2.5` (critique) et passaient les six
+  résultats. Correction : la porte juge l'arbre installé ; test sur la vraie
+  pile (`shrinkwrap/`).
+- **Revue séparée, bloquant 2 : dépendances locales `file:`.** osv-scanner
+  2.7.1 n'associe aucun avis à un paquet `source=LOCAL` : `atez@1.0.0`
+  (malveillant) et `minimist@1.2.5` en `file:vendor/…` passaient. Correction :
+  le lock de synthèse résout chaque paquet sur le registre public ; test
+  `local-file/`.
+- **Revue séparée, bloquant 3 : version ou nom falsifiés dans le lock.**
+  `npm ci` installe l'archive de `resolved` sans comparer son `package.json`
+  au lock ; osv-scanner jugeait le nom et la version déclarés. Correction :
+  nom et version lus dans le paquet installé ; tests `forged-version/` et
+  `forged-name/`.
+- **Revue séparée, bloquant 4 : lock vide.** Un `package-lock.json` sans
+  paquet (`{}`) rendait six `passed`, le `package.json` n'étant plus lu.
+  Correction : rien d'installé alors que des dépendances sont déclarées
+  donne six `failed`.
+- **Revue séparée, point 5 : `MB_OSV_DB_DIR` relatif.** Docker prenait
+  `.osv-db` pour un volume nommé vide : la préparation passait, l'examen
+  plantait au compte du candidat. Correction : chemin rendu absolu, vide
+  ignoré, test rouge d'abord.
+- **Revue séparée, point 6 : `docker pull` pendant la mesure.** Aucun
+  workflow ne tirait l'image d'osv-scanner. Correction : étape de CI
+  « Téléchargement de l'image d'osv-scanner » (`npm run osv-db`
+  `--print-image`).
+- **Revue séparée, point 7 : plus de test qui fasse échouer
+  `audit/unknown`.** Correction : un test sur une copie de la sortie réelle,
+  privée de la gravité GitHub et du score d'un avis de `lodash`. Il passait
+  dès son écriture : le comportement existait, seul le test manquait.
+- **Arbre installé du candidat d'essai : 166 paquets, pas 210.** Le premier
+  test sur la vraie pile attendait les 210 paquets du lock. npm n'installe
+  pas les paquets optionnels des autres plateformes (binaires natifs) :
+  limite écrite dans la spec.
+
 ## Leçons
 
 - Un critère d'acceptation se vérifie sur la vraie sortie avant de coder :
@@ -166,6 +211,10 @@ Liens ouverts le 2026-12-01 (`curl -L`) : chacun répond `200`.
 - Un nom de porte ou de résultat entre dans le témoin de la copie expurgée :
   avant la PR, lancer aussi `tests/legacy-copy/`, pas seulement les tests de
   la porte. Le témoin a pris `unknown` après l'ouverture de la PR.
+- Un audit juge ce qui est installé, jamais ce qui est déclaré : les quatre
+  bloquants de la revue venaient de la même confiance dans le lock remis.
+  Le dossier `fetch` de la construction, installé sans code du candidat,
+  était déjà là.
 - Un témoin dit qu'un leurre est réel : le test vérifie que l'outil, lancé
   sur le dossier, applique bien l'`osv-scanner.toml` du candidat (36 avis au
   lieu de 38) avant de montrer que la porte garde les deux avis.
