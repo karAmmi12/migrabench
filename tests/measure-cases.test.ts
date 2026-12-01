@@ -3,7 +3,6 @@
 // tableau de la spec de l'étape 3 (« Candidats défectueux »), et, pour la
 // mesure comptée du candidat de référence, au critère de fin (« Notes »).
 import { describe, expect, it } from "vitest";
-import type { GateOutcome } from "../gates/result.ts";
 import { MEASURE_CASES, type MeasureCase, type Observed, caseProblems } from "../scripts/measure-cases.ts";
 import { ACCESSIBILITY_MEASURES, GATE_MEASURES, MEASURES, readJsonFixture, readMeasure } from "./real-fixtures.ts";
 
@@ -277,7 +276,7 @@ describe("caseProblems, accessibility gate (#128)", () => {
 // référence (tests/fixtures/ci45861318349/).
 describe("caseProblems, expected values of a gate result (#133)", () => {
   const measure = observedMeasure(ACCESSIBILITY_MEASURES.reference);
-  const real = (measure.record as { gates: { gate: string; name: string; outcome: GateOutcome; values: Record<string, number> }[] }).gates.find(({ name }) => name === "axe/critical");
+  const real = readMeasure(ACCESSIBILITY_MEASURES.reference).gates.find(({ name }) => name === "axe/critical");
   if (real === undefined) throw new Error("the measure has no axe/critical result");
   const problemsWith = (values: Record<string, number | "at-least-one">) =>
     caseProblems({ ...beforeWitnessValue(MEASURE_CASES.reference), gates: [{ gate: real.gate, name: real.name, outcome: real.outcome, values }] }, measure);
