@@ -28,6 +28,7 @@ import { access, readFile } from "node:fs/promises";
 import { join, relative } from "node:path";
 import type { JSONReport, JSONReportSpec, JSONReportSuite } from "@playwright/test/reporter";
 import { archiveReference } from "../oracle/archive-reference.ts";
+import { VARIANT_ANNOTATION } from "../oracle/collect.ts";
 import { citedFileSha256 } from "../shared/digest.ts";
 import { ROOT } from "../shared/root.ts";
 import { saveGateRaw } from "./raw.ts";
@@ -83,7 +84,7 @@ export function oracleScenarios(report: JSONReport): OracleScenario[] {
     return {
       title,
       passed: result.status === "passed" && test.status === "expected",
-      inputBlocked: [...test.annotations, ...result.annotations].some(({ type, description }) => type === "mb:variant" && description === "maxlength=input-blocked"),
+      inputBlocked: [...test.annotations, ...result.annotations].some(({ type, description }) => type === VARIANT_ANNOTATION && description === "maxlength=input-blocked"),
       har,
     };
   });

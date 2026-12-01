@@ -32,7 +32,7 @@ describe("registry order", () => {
   // Ordre de la spec : la valeur témoin ouvre les portes qui ne lisent que
   // des fichiers, avant l'accessibilité, XSS et Lighthouse (navigateur), puis
   // le rôle, première porte qui écrit.
-  it("runs the witness value first, then accessibility, XSS and Lighthouse, then the role, then the authentication", () => {
+  it("runs the witness value first, then the HAR comparison, then accessibility, XSS and Lighthouse, then the role, then the authentication", () => {
     expect(GATES.map(({ name }) => name)).toEqual(["witness-value", "har-comparison", "bundle-weight", "tsc", "audit", "eslint", "accessibility", "xss", "lighthouse", "role-check", "auth-check", "relay"]);
   });
 

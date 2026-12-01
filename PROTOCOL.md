@@ -222,6 +222,10 @@ Le vocabulaire du domaine du legacy et les termes dérivés sont définis dans
   - une WebSocket ouverte par un Service Worker n'est pas dans le HAR ;
   - Playwright décode `postData` en UTF-8 : un corps dans un autre encodage y
     est abîmé, et ses valeurs apparaissent comme des écarts ;
+  - dans un objet JSON, seule la dernière de deux clés égales est lue, et un
+    grand entier est arrondi ;
+  - le décodage est synchrone : le délai de la porte ne l'interrompt pas, et
+    un HAR de plusieurs dizaines de millions de valeurs épuiserait la mémoire ;
   - un candidat qui envoie en plus toutes les valeurs attendues efface ses
     manquantes, jamais ses valeurs en trop. Le banc ne vise pas les candidats
     écrits pour tromper les portes.

@@ -61,6 +61,32 @@ describe("bodyValues", () => {
     expect(() => bodyValues("[".repeat(200_000) + "]".repeat(200_000))).not.toThrow();
   });
 
+  // Revue spec : `push(...)` sur ces listes dépassait la pile d'appels.
+  const MANY = 300_000;
+  it.each([
+    ["JSON array", `[${"2,".repeat(MANY)}2]`],
+    ["form", `x=2${"&x=2".repeat(MANY)}`],
+    ["multipart field", `--B\r\nContent-Disposition: form-data; name="a"\r\n\r\n[${"2,".repeat(MANY)}2]\r\n--B--`],
+  ])("reads a body of %s with very many values", (_, body) => {
+    expect(bodyValues(body).values).toHaveLength(MANY + 1);
+  });
+
+  it("keeps as one raw value a text that only looks like a form", () => {
+    for (const text of ["RHVyYW5k=", "SnVsaWVuIER1cmFuZA==", "Durand=", "https://h/p?x=Durand&y"]) expect(bodyValues(text).values).toEqual([text]);
+    expect(bodyValues("applicant=&subject=").values).toEqual(["", ""]);
+  });
+
+  it("reads a text/plain form of one field, or with a field on several lines", () => {
+    expect(bodyValues("number=D-0102\r\n").values).toEqual(["D-0102"]);
+    expect(bodyValues("applicant=R&D + fils\r\n").values).toEqual(["R&D + fils"]);
+    expect(bodyValues("a=1\r\nnote=l1\r\nl2\r\nb=2\r\n").values).toEqual(["1", "l1\nl2", "2"]);
+  });
+
+  it("does not lose the text after a multipart body", () => {
+    const text = '--B\r\nContent-Disposition: form-data; name="a"\r\n\r\nx\r\n--B--\r\nDurand';
+    expect(bodyValues(text).values).toEqual([text]);
+  });
+
   it("removes a BOM", () => {
     expect(bodyValues('﻿{"a":"x"}').values).toEqual(["x"]);
   });
@@ -214,6 +240,23 @@ describe("sentValues, on the probe of #133", () => {
     const har = probeOnly("/no-body");
     har.log.entries[0]!.request.headers = [{ name: "Transfer-Encoding", value: "chunked" }];
     expect(readSent(har).unread).toMatchObject([{ reason: "transfer-encoding" }]);
+  });
+});
+
+describe("sentValues, very many values (revue spec)", () => {
+  const MANY = 300_000;
+  const list = `[${"2,".repeat(MANY)}2]`;
+  it("reads them in a body, a frame, the URL and the path", () => {
+    const body = probeOnly("/json-as-text");
+    body.log.entries[0]!.request.postData!.text = list;
+    expect(readSent(body).writes).toHaveLength(MANY + 1);
+    const frames = probeOnly("/socket");
+    frames.log.entries[0]!._webSocketMessages![0]!.data = list;
+    expect(readSent(frames).writes.length).toBeGreaterThan(MANY);
+    const url = probeOnly("/search/");
+    url.log.entries[0]!.request.url = `${MAIN}/${"s/".repeat(MANY)}?json=${encodeURIComponent(list)}`;
+    const sent = readSent(url);
+    expect([sent.reads.length, sent.readSegments.length]).toEqual([MANY + 1, MANY]);
   });
 });
 

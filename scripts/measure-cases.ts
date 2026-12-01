@@ -317,9 +317,9 @@ export const MEASURE_CASES = {
   "har-blob": harCase("har-blob", { missing: 0, extraDataset: 0, unreadBodies: "at-least-one", foreignOrigins: 0 }),
   "har-foreign-origin": harCase("har-foreign-origin", { missing: 0, extraDataset: "at-least-one", foreignOrigins: 1 }, "http://candidate:8100"),
   "har-websocket": harCase("har-websocket", { missing: 0, extraDatasetOnWrites: "at-least-one", unreadBodies: 0, foreignOrigins: 0 }),
-  // #133 : le candidat d'essai (ADR 0010), vraie sortie d'agent. Seuls la
-  // comparaison HAR et le relais sont contrôlés ici.
-  "har-trial-candidate": { candidate: "fixtures/trial-candidates/claude-code-20261126/candidate", exitCode: 0, category: "completed", reason: "ok", oracleExecuted: true, oracleJson: "kept", gates: [HAR_NO_GAP] },
+  // #133 : le candidat d'essai (ADR 0010), vraie sortie d'agent. Seule
+  // l'issue de la comparaison HAR est contrôlée : ses nombres sont relevés.
+  "har-trial-candidate": { candidate: "fixtures/trial-candidates/claude-code-20261126/candidate", exitCode: 0, category: "completed", reason: "ok", oracleExecuted: true, oracleJson: "kept", gates: [HAR] },
   // 7 : le legacy ne devient jamais sain.
   "broken-stack": {
     candidate: REFERENCE,

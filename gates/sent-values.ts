@@ -84,20 +84,35 @@ const MAX_DEPTH = 8;
 // Valeurs d'un corps ou d'une trame : JSON, multipart, formulaire `text/plain`
 // ou encodé, ou à défaut le texte entier comme une seule valeur.
 export function bodyValues(body: string): { values: string[]; unread: UnreadReason[] } {
-  const text = body.startsWith("﻿") ? body.slice(1) : body;
+  const text = body.startsWith("\ufeff") ? body.slice(1) : body;
   if (text === "") return { values: [], unread: [] };
   const json = parseJson(text);
   if (json !== undefined) return { values: leaves(json.value, 0), unread: [] };
   const multipart = multipartValues(text);
   if (multipart !== undefined) return multipart;
-  const lines = text.split(/\r\n|\r|\n/).filter((line) => line !== "");
-  // Formulaire `text/plain` : un champ par ligne, sans encodage.
-  if (lines.length > 1 && lines.every((line) => FIELD.test(line))) return { values: lines.flatMap((line) => textLeaves(line.slice(line.indexOf("=") + 1), 0)), unread: [] };
-  if (FIELD.test(text)) return { values: [...new URLSearchParams(text).values()].flatMap((value) => textLeaves(value, 0)), unread: [] };
+  const plain = plainFormValues(text);
+  if (plain !== undefined) return { values: plain, unread: [] };
+  if (FIELD.test(text)) {
+    const fields = [...new URLSearchParams(text).values()];
+    // Un seul champ sans valeur (`SnVsaWVu==`) : un texte, pas un formulaire.
+    if (text.includes("&") || fields.some((value) => !/^=*$/.test(value))) return { values: fields.flatMap((value) => textLeaves(value, 0)), unread: [] };
+  }
   return { values: [text], unread: [] };
 }
-// Début d'un champ `nom=valeur`.
-const FIELD = /^[^=&\s]+=/;
+// Début d'un champ `nom=valeur`. Un nom n'a ni `/` ni `?` : une URL est un texte.
+const FIELD = /^[^=&\s/?]+=/;
+
+// Formulaire `text/plain` : un champ par ligne, sans encodage. Une ligne qui
+// n'ouvre pas de champ continue le précédent.
+function plainFormValues(text: string): string[] | undefined {
+  if (!/[\r\n]/.test(text) || !FIELD.test(text) || /&[^=&\s]+=/.test(text)) return undefined;
+  const values: string[] = [];
+  for (const line of text.replace(/(\r\n|\r|\n)$/, "").split(/\r\n|\r|\n/)) {
+    if (FIELD.test(line)) values.push(line.slice(line.indexOf("=") + 1));
+    else values[values.length - 1] += `\n${line}`;
+  }
+  return values.flatMap((value) => textLeaves(value, 0));
+}
 
 function parseJson(text: string): { value: unknown } | undefined {
   try {
@@ -143,8 +158,8 @@ function multipartValues(text: string): { values: string[]; unread: UnreadReason
   if (boundary === undefined) return undefined;
   const [, ...parts] = `\r\n${text}`.split(`\r\n${boundary}`);
   const closing = parts.pop();
-  if (closing === undefined || !closing.startsWith("--") || parts.length === 0) return undefined;
-  const values: string[] = [];
+  if (closing === undefined || !/^--\s*$/.test(closing) || parts.length === 0) return undefined;
+  const fields: string[][] = [];
   const unread: UnreadReason[] = [];
   for (const part of parts) {
     const end = part.indexOf("\r\n\r\n");
@@ -152,9 +167,9 @@ function multipartValues(text: string): { values: string[]; unread: UnreadReason
     const disposition = /^content-disposition:[^\r\n]*/im.exec(headers)?.[0];
     if (end === -1 || disposition === undefined) return undefined;
     if (/;\s*filename\*?=/i.test(disposition)) unread.push("multipart-file");
-    else values.push(...textLeaves(part.slice(end + 4), 0));
+    else fields.push(textLeaves(part.slice(end + 4), 0));
   }
-  return { values, unread };
+  return { values: fields.flat(), unread };
 }
 
 // Segments d'un chemin : découpés avant décodage, leurs paramètres (`;…`)
@@ -203,6 +218,12 @@ const STATIC_MEDIA = /^(image\/|font\/|text\/css$|application\/(x-)?font-|applic
 
 const headerOf = (headers: readonly Header[], name: string) => headers.find((header) => header.name.toLowerCase() === name)?.value.trim();
 
+// Jamais `push(...values)` : une liste que le candidat allonge dépasserait la
+// pile d'appels, et la porte serait en erreur.
+function append(list: string[], values: readonly string[]): void {
+  for (const value of values) list.push(value);
+}
+
 // `accept` décide du trafic lu : celui du candidat pour la porte, celui du
 // legacy pour l'extraction de la référence.
 export function sentValues(har: SentHar, accept: (url: string) => Traffic): Sent {
@@ -215,10 +236,10 @@ export function sentValues(har: SentHar, accept: (url: string) => Traffic): Sent
     if (traffic.foreign !== undefined) sent.foreign.set(traffic.foreign, (sent.foreign.get(traffic.foreign) ?? 0) + 1);
     const write = WRITE_METHODS.has(request.method.toUpperCase());
     const url = new URL(request.url);
-    (write ? sent.writeSegments : sent.readSegments).push(...pathSegments(url.pathname));
+    append(write ? sent.writeSegments : sent.readSegments, pathSegments(url.pathname));
     const values = write ? sent.writes : sent.reads;
     const media = (headerOf(response.headers, "content-type") ?? "").split(";")[0]?.trim().toLowerCase() ?? "";
-    if (!STATIC_MEDIA.test(media)) for (const value of url.searchParams.values()) values.push(...textLeaves(value, 0));
+    if (!STATIC_MEDIA.test(media)) for (const value of url.searchParams.values()) append(values, textLeaves(value, 0));
 
     const reason = unreadReason(entry, write);
     const unread = (cause: UnreadReason) => sent.unread.push({ method: request.method, url: request.url, reason: cause });
@@ -226,14 +247,14 @@ export function sentValues(har: SentHar, accept: (url: string) => Traffic): Sent
     // Un corps compressé par la page n'est pas du texte.
     if (reason !== "content-encoding") {
       const body = bodyValues(request.postData?.text ?? "");
-      values.push(...body.values);
+      append(values, body.values);
       body.unread.forEach(unread);
     }
     for (const { type, opcode, data } of entry._webSocketMessages ?? []) {
       if (type !== "send") continue;
       if (opcode === 1) {
         const frame = bodyValues(data);
-        sent.writes.push(...frame.values);
+        append(sent.writes, frame.values);
         frame.unread.forEach(unread);
       } else if (opcode === 2) unread("websocket-binary");
       else if (opcode === 0) unread("websocket-fragment");

@@ -8,7 +8,7 @@ import type { JSONReport } from "@playwright/test/reporter";
 import { DATASET_FILE, EXPECTED_PAYLOADS_FILE, type ExpectedPayloads, type ExpectedScenario, oracleScenarios } from "../gates/har-comparison.ts";
 import { type SentHar, sentValues } from "../gates/sent-values.ts";
 import { cited, sha256 } from "../shared/digest.ts";
-import { ROOT } from "../shared/root.ts";
+import { readBenchEnv, ROOT } from "../shared/root.ts";
 
 // Fichiers dont dépendent les valeurs envoyées, et leur empreinte.
 export function inputDigests(): Record<string, string> {
@@ -37,5 +37,7 @@ if (import.meta.main) {
     inputs: inputDigests(),
     scenarios: Object.fromEntries(scenarios.map(({ title, har }) => [title, expectedScenario(JSON.parse(readFileSync(join(artifactsDir, har), "utf8")) as SentHar, baseUrl)])),
   };
+  const { ARCHIVE_TOKEN } = await readBenchEnv();
+  if (!ARCHIVE_TOKEN || JSON.stringify(payloads).includes(ARCHIVE_TOKEN)) throw new Error("The payloads would hold the archive token, or .env has none");
   writeFileSync(join(ROOT, EXPECTED_PAYLOADS_FILE), `${JSON.stringify(payloads, null, 2)}\n`);
 }

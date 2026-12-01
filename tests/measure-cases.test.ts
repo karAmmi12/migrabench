@@ -62,6 +62,8 @@ function summary(passed: number, failed: number, unreached: number) {
 // La mesure de diagnostic correspondante : même mesure, pas prévue pour compter.
 const COMPLETE: Record<string, unknown> = { ...referenceMeasure, counted: false, environment: { ...(referenceMeasure.environment as object), worktree: "dirty" } };
 
+const observedMeasure = (measure: { results: string }) => ({ exitCode: 0, record: readMeasure(measure), oracle: readJsonFixture<object>(`${measure.results}/oracle.json`) });
+
 // oracle.json de la mesure, son sel (config.metadata.saltImposed) remplacé.
 function oracleJson(saltImposed: unknown) {
   const oracle = structuredClone(referenceOracle) as { config: { metadata: Record<string, unknown> } };
@@ -253,8 +255,6 @@ describe("caseProblems, relay gate (#124)", () => {
 
 // Mesures de l'exécution 45861318349 (PR #147), les premières avec la porte
 // d'accessibilité : copies sans modification (tests/fixtures/ci45861318349/).
-const observedMeasure = (measure: { results: string }) => ({ exitCode: 0, record: readMeasure(measure), oracle: readJsonFixture<object>(`${measure.results}/oracle.json`) });
-
 describe("caseProblems, accessibility gate (#128)", () => {
 
   it.each([
