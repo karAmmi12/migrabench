@@ -88,6 +88,11 @@ Décision de Karim le 25/11.
 - Les remarques mineures d'une revue se corrigent dans la PR en cours ou
   deviennent des limites connues, écrites dans la PR. Pas d'issue pour un
   petit correctif.
+- Quand une revue séparée trouve des erreurs, le commit qui les corrige
+  complète aussi la fiche : dans « Difficultés rencontrées », une puce par
+  erreur (l'erreur trouvée, la revue qui l'a trouvée, la correction), et dans
+  « Leçons », ce qu'elle apprend. C'est le même commit que les corrections,
+  jamais un commit de plus (décision de Karim du 01/12).
 
 ### Règles de preuve
 

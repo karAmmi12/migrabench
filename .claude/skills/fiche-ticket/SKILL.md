@@ -25,6 +25,12 @@ cite les seules preuves déjà obtenues à ce moment, chacune avec son état
 (commit, arbre propre). Les résultats de la CI (lien d'exécution, commit,
 durée, sortie) se citent dans la description de la PR, jamais dans la fiche.
 
+**Exception, revue séparée** : quand une revue séparée trouve des erreurs, le
+commit qui les corrige complète aussi la fiche. « Difficultés rencontrées »
+reçoit une puce par erreur : l'erreur trouvée, la revue qui l'a trouvée, la
+correction. « Leçons » reçoit ce qu'elle apprend. C'est le même commit que les
+corrections, jamais un commit de plus.
+
 **Session d'origine** : la session où le ticket a été implémenté. Si la session
 en cours ne contient pas ce travail, les sections « Difficultés rencontrées »
 et « Leçons » contiennent seulement la ligne
