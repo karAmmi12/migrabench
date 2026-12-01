@@ -1,0 +1,7 @@
+{
+  "name": "har-foreign-origin",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Candidat défectueux de la comparaison HAR : envoie le dossier à candidate:8100.",
+  "type": "module"
+}

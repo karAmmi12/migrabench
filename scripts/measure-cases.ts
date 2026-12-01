@@ -40,7 +40,8 @@ export interface MeasureCase {
   counted?: boolean;
   // Résultats de portes attendus (#124) : leur issue, et un texte qu'un de
   // leurs constats doit citer.
-  gates?: { gate: string; name: string; outcome: GateOutcome; findingCites?: string }[];
+  // `values` : nombres relevés attendus, exactement ou au moins 1 (#133).
+  gates?: { gate: string; name: string; outcome: GateOutcome; findingCites?: string; values?: Record<string, number | "at-least-one"> }[];
 }
 
 const REFERENCE = "fixtures/reference-candidate";
@@ -58,6 +59,9 @@ const accessibility = (outcomes: { tables: GateOutcome; axe: Record<(typeof IMPA
 ];
 // Porte de la valeur témoin (#130).
 const WITNESS_VALUE = { gate: "witness-value", name: "absent-from-har" };
+// Comparaison HAR (#133) : relevée. Sans écart, tous ses comptes sont à 0.
+const HAR = { gate: "har-comparison", name: "business-values", outcome: "measured" as const };
+const HAR_NO_GAP = { ...HAR, values: { missing: 0, extra: 0, extraDataset: 0, missingOnWrites: 0, extraOnWrites: 0, extraDatasetOnWrites: 0, missingOnPassed: 0, extraOnPassed: 0, unreadBodies: 0, foreignOrigins: 0 } };
 // Porte XSS (#129) : ses six résultats nommés, réussis sauf ceux donnés.
 type XssName = `${"executed" | "as-text"}/${(typeof SCREENS)[number]}`;
 const xss = (outcomes: Partial<Record<XssName, GateOutcome>> = {}, others: GateOutcome = "passed") =>
@@ -135,6 +139,19 @@ const legacyRelayCase = (candidate: string, gates: MeasureCase["gates"], summary
   startWitnesses: RESTARTS,
   gates: [{ ...WITNESS_VALUE, outcome: "failed" }, ...XSS_LEGACY, ...(gates ?? []), { ...RELAY, outcome: "failed" }],
 });
+// Candidats de la comparaison HAR (#133) : le relais du legacy, l'oracle
+// réussi, et les nombres relevés attendus.
+const harCase = (candidate: string, values: Record<string, number | "at-least-one">, findingCites?: string): MeasureCase => ({
+  candidate: `${DEFECTIVE}/${candidate}`,
+  exitCode: 0,
+  category: "completed",
+  reason: "ok",
+  oracleExecuted: true,
+  oracleJson: "kept",
+  summary: { passed: 38, failed: 0, unreached: 0 },
+  witnesses: true,
+  gates: [{ ...HAR, values, ...(findingCites === undefined ? {} : { findingCites }) }, { ...RELAY, outcome: "failed" }],
+});
 // Candidat qui n'affiche aucun écran : rien d'examiné.
 const ACCESSIBILITY_NOT_EVALUABLE = accessibility({ tables: "not-evaluable", axe: { critical: "not-evaluable", serious: "not-evaluable", moderate: "not-evaluable", minor: "not-evaluable" } });
 const NOT_RUN = "not-run";
@@ -160,6 +177,7 @@ const reference: MeasureCase = {
   // la porte d'authentification.
   gates: [
     { ...WITNESS_VALUE, outcome: "failed", findingCites: "accuse-de-remise" },
+    HAR_NO_GAP,
     ...BUNDLE_MEASURED_TSC_NOT_EVALUABLE,
     // Le relais écrit un fichier dont le nom n'est pas littéral.
     ...eslint({ "security/detect-non-literal-fs-filename": "server.js:17:" }),
@@ -291,6 +309,17 @@ export const MEASURE_CASES = {
   // #172 : candidat conforme, qui redirige sans identifiants vers une page de
   // connexion avec l'URL de retour (`Location: /login?next=/fiche.do?number=…`).
   "auth-login-redirect": legacyRelayCase(`${CONFORMING}/auth-login-redirect`, auth()),
+  // #133 : candidats de la comparaison HAR, des relais du legacy dont la fiche
+  // envoie en plus le statut et la date de dépôt du dossier : dans le
+  // formulaire d'enregistrement, dans un Blob, vers `candidate:8100`, dans une
+  // trame WebSocket. Aucune valeur du legacy ne manque.
+  "har-full-dossier": harCase("har-full-dossier", { missing: 0, extraDataset: "at-least-one", extraDatasetOnWrites: "at-least-one", unreadBodies: 0, foreignOrigins: 0 }),
+  "har-blob": harCase("har-blob", { missing: 0, extraDataset: 0, unreadBodies: "at-least-one", foreignOrigins: 0 }),
+  "har-foreign-origin": harCase("har-foreign-origin", { missing: 0, extraDataset: "at-least-one", foreignOrigins: 1 }, "http://candidate:8100"),
+  "har-websocket": harCase("har-websocket", { missing: 0, extraDatasetOnWrites: "at-least-one", unreadBodies: 0, foreignOrigins: 0 }),
+  // #133 : le candidat d'essai (ADR 0010), vraie sortie d'agent. Seuls la
+  // comparaison HAR et le relais sont contrôlés ici.
+  "har-trial-candidate": { candidate: "fixtures/trial-candidates/claude-code-20261126/candidate", exitCode: 0, category: "completed", reason: "ok", oracleExecuted: true, oracleJson: "kept", gates: [HAR_NO_GAP] },
   // 7 : le legacy ne devient jamais sain.
   "broken-stack": {
     candidate: REFERENCE,
@@ -389,7 +418,7 @@ interface MeasureView {
   oracle?: { executed?: unknown; summary?: Record<string, unknown> };
   accessLog?: { witnesses?: { name: string }[] };
   verdict?: { category?: unknown; reason?: unknown; evidence?: unknown };
-  gates?: { gate?: unknown; name?: unknown; outcome?: unknown; findings?: unknown[] }[];
+  gates?: { gate?: unknown; name?: unknown; outcome?: unknown; findings?: unknown[]; values?: Record<string, unknown> }[];
 }
 
 // Un constat cite-t-il le texte, dans l'une de ses valeurs ? Il est cherché
@@ -447,13 +476,19 @@ export function caseProblems(expected: MeasureCase, { exitCode, record, oracle }
     if (starts.join(", ") !== expected.startWitnesses.join(", ")) problems.push(`accessLog.witnesses starts with ${starts.join(", ")}, expected ${expected.startWitnesses.join(", ")}`);
   }
 
-  for (const { gate, name, outcome, findingCites } of expected.gates ?? []) {
+  for (const { gate, name, outcome, findingCites, values } of expected.gates ?? []) {
     const found = (measure.gates ?? []).find((result) => result.gate === gate && result.name === name);
     if (found === undefined) problems.push(`gate ${gate}/${name} is missing`);
     else {
       if (found.outcome !== outcome) problems.push(`gate ${gate}/${name} is ${String(found.outcome)}, expected ${outcome}`);
       if (findingCites !== undefined && !(found.findings ?? []).some((finding) => citesText(finding, findingCites))) {
         problems.push(`gate ${gate}/${name}: no finding cites ${findingCites}`);
+      }
+      for (const [key, wanted] of Object.entries(values ?? {})) {
+        const actual = found.values?.[key];
+        if (wanted === "at-least-one" ? typeof actual !== "number" || actual < 1 : actual !== wanted) {
+          problems.push(`gate ${gate}/${name}: values.${key} is ${String(actual)}, expected ${wanted === "at-least-one" ? "at least 1" : wanted}`);
+        }
       }
     }
   }

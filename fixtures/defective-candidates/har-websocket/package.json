@@ -1,0 +1,7 @@
+{
+  "name": "har-websocket",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Candidat défectueux de la comparaison HAR : envoie le dossier dans une WebSocket.",
+  "type": "module"
+}
