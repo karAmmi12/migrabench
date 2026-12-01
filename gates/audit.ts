@@ -17,7 +17,7 @@
 // - seul le lock est copié dans le conteneur : un `osv-scanner.toml` du
 //   candidat, qui pourrait ignorer des avis, n'est jamais lu.
 //
-// Cinq résultats jugés, `critical`, `high`, `moderate`, `low` et `unknown`,
+// Cinq résultats jugés, `audit/critical`, `high`, `moderate`, `low` et `unknown`,
 // chacun `failed` dès un avis de sa gravité. Un avis est un groupe d'alias
 // d'osv-scanner sur un paquet (nom et version), comme le compte l'outil. Sa
 // gravité est la plus haute `database_specific.severity` des avis du groupe ;
@@ -77,6 +77,10 @@ export const OSV_DB_RAW_KEY = "osv-scalibr/npm/all.zip";
 
 export const AUDIT_SEVERITIES = ["critical", "high", "moderate", "low", "unknown"] as const;
 export type AuditSeverity = (typeof AUDIT_SEVERITIES)[number];
+// Nom du résultat d'une gravité : `audit/<gravité>`, comme la spec l'écrit.
+// Une gravité seule (`unknown`) serait un mot cherché par le témoin de la
+// copie expurgée, qui le trouve dans le legacy (#125).
+const resultName = (severity: AuditSeverity) => `audit/${severity}`;
 
 // Note d'un score CVSS par le barème CVSS 3.0, que suit osv-scanner 2.7.1
 // (`internal/utility/severity/severity.go`, `CalculateRating`) : 9.0 et plus
@@ -180,13 +184,13 @@ export function auditResults({ packages, advisories }: OsvReading, raw: Record<s
     const found = advisories.filter((advisory) => advisory.severity === severity);
     const findings = found.map((advisory) => `${advisory.package} ${advisory.id} (${advisory.dev ? "dev" : "prod"}, ${advisory.source})`).sort();
     const values = { packages, advisories: found.length, affectedPackages: new Set(found.map((advisory) => advisory.package)).size, prodOnly: found.filter((advisory) => !advisory.dev).length };
-    return judged({ gate: GATE, name: severity, examined: 1, passed: found.length === 0, findings, values, raw });
+    return judged({ gate: GATE, name: resultName(severity), examined: 1, passed: found.length === 0, findings, values, raw });
   });
 }
 
 // Les cinq résultats d'un candidat dont le lock n'a pas été lu.
 function notEvaluable(finding: string): GateResult[] {
-  return AUDIT_SEVERITIES.map((severity) => judged({ gate: GATE, name: severity, examined: 0, passed: true, findings: [finding] }));
+  return AUDIT_SEVERITIES.map((severity) => judged({ gate: GATE, name: resultName(severity), examined: 0, passed: true, findings: [finding] }));
 }
 
 // Dossier de la base : `MB_OSV_DB_DIR`, ou `.osv-db/` à la racine du dépôt.
@@ -256,7 +260,7 @@ export async function runOsvScanner(context: GateContext, dbDir: string, lock: s
 export const auditGate: Gate<string> = {
   name: GATE,
   group: "files",
-  results: Object.fromEntries(AUDIT_SEVERITIES.map((severity) => [severity, "judged"])),
+  results: Object.fromEntries(AUDIT_SEVERITIES.map((severity) => [resultName(severity), "judged"])),
   timeoutMs: AUDIT_TIMEOUT_MS,
   tools: () => ({ "osv-scanner": OSV_SCANNER_VERSION, "osv-npm": `${OSV_DB.date} ${cited(OSV_DB.sha256)}` }),
   prepare: prepareAudit,

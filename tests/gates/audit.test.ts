@@ -101,12 +101,12 @@ describe("auditResults", () => {
   it("judges each severity, audit/unknown included, on the lock read", () => {
     const results = auditResults(readOsvRun(probeRun("corpus")), RAW);
     expect(results.map(({ gate, name, kind, outcome, examined }) => ({ gate, name, kind, outcome, examined }))).toEqual(
-      AUDIT_SEVERITIES.map((name) => ({ gate: "audit", name, kind: "judged", outcome: "failed", examined: 1 })),
+      AUDIT_SEVERITIES.map((severity) => ({ gate: "audit", name: `audit/${severity}`, kind: "judged", outcome: "failed", examined: 1 })),
     );
-    const critical = results.find((result) => result.name === "critical");
+    const critical = results.find((result) => result.name === "audit/critical");
     expect(critical?.findings).toEqual(["minimist@1.2.5 GHSA-xvch-5gv4-984h (prod, database_specific.severity CRITICAL)"]);
     expect(critical?.values).toEqual({ packages: 6, advisories: 1, affectedPackages: 1, prodOnly: 1 });
-    expect(results.find((result) => result.name === "unknown")?.findings).toEqual(["atez@1.0.0 MAL-2022-1153 (prod, sans gravité)"]);
+    expect(results.find((result) => result.name === "audit/unknown")?.findings).toEqual(["atez@1.0.0 MAL-2022-1153 (prod, sans gravité)"]);
     const total = results.reduce((sum, result) => sum + (result.values.advisories ?? 0), 0);
     expect(total).toBe(38);
     expect(critical?.raw).toEqual(RAW);
@@ -122,7 +122,7 @@ describe("auditResults", () => {
   });
 
   it("counts production advisories apart from the dev ones", () => {
-    const high = auditResults(readOsvRun(probeRun("corpus")), RAW).find((result) => result.name === "high");
+    const high = auditResults(readOsvRun(probeRun("corpus")), RAW).find((result) => result.name === "audit/high");
     // Paquets de production du corpus : lodash et minimist ; axios et follow-redirects sont en dev.
     expect(high?.values.prodOnly).toBe(3);
     expect(high?.values.advisories).toBeGreaterThan(3);

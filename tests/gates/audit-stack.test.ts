@@ -68,8 +68,10 @@ async function toolSummary(dir: string): Promise<number[]> {
   return summary.slice(1).map(Number);
 }
 
-const outcomes = (results: GateResult[]) => Object.fromEntries(results.map((result) => [result.name, result.outcome]));
-const advisories = (results: GateResult[]) => Object.fromEntries(results.map((result) => [result.name, result.values.advisories]));
+// Par gravité : le nom du résultat sans son préfixe `audit/`.
+const severityOf = (result: GateResult) => result.name.replace(/^audit\//, "");
+const outcomes = (results: GateResult[]) => Object.fromEntries(results.map((result) => [severityOf(result), result.outcome]));
+const advisories = (results: GateResult[]) => Object.fromEntries(results.map((result) => [severityOf(result), result.values.advisories]));
 
 beforeAll(async () => {
   dbDir = await prepareAudit(context(TRIAL, await temporaryDir()));
@@ -86,6 +88,7 @@ describe("audit gate, on the real osv-scanner without network", () => {
 
   it("passes the trial candidate: 210 packages, no advisory, the database cited by its digest", async () => {
     const results = await examine(TRIAL);
+    expect(results.map((result) => result.name)).toEqual(["audit/critical", "audit/high", "audit/moderate", "audit/low", "audit/unknown"]);
     expect(outcomes(results)).toEqual({ critical: "passed", high: "passed", moderate: "passed", low: "passed", unknown: "passed" });
     expect(results[0]?.examined).toBe(1);
     expect(results[0]?.values).toEqual({ packages: 210, advisories: 0, affectedPackages: 0, prodOnly: 0 });

@@ -49,8 +49,8 @@ Liens ouverts le 2026-12-01 (`curl -L`) : chacun répond `200`.
     avec les limites de la construction.
   - `readOsvRun`, fonction pure, lit la sortie JSON et rend les paquets et
     les avis, chacun avec sa gravité et l'origine de celle-ci.
-  - `auditResults` rend cinq résultats jugés : `critical`, `high`,
-    `moderate`, `low`, `unknown`.
+  - `auditResults` rend cinq résultats jugés : `audit/critical`,
+    `audit/high`, `audit/moderate`, `audit/low`, `audit/unknown`.
 - **`gates/osv-db.ts`** et **`scripts/osv-db.ts`** (`npm run osv-db`) :
   téléchargement de l'asset, vérification, rangement sous
   `.osv-db/osv-scalibr/npm/all.zip` (ou `MB_OSV_DB_DIR`).
@@ -125,6 +125,14 @@ Liens ouverts le 2026-12-01 (`curl -L`) : chacun répond `200`.
   échoue, l'avis lu a un champ `score` de plus. Cause : le test avait été
   écrit avant que `Advisory` garde le score pour le test différentiel.
   Résolution : le score réel (`9.8`) est ajouté à l'attendu.
+- **Noms des résultats pris par le témoin de la copie expurgée.**
+  Symptôme : après l'ouverture de la PR, `tests/legacy-copy/legacy-copy-real.test.ts`
+  échoue sur `InternalApiServlet.java` et `UnknownDossierException.java` :
+  `expected [ 'unknown' ] to deeply equal []`. Cause : le témoin de 1a
+  cherche en mots entiers les noms des résultats du registre, et le
+  résultat s'appelait `unknown`, un mot du legacy. Je n'avais lancé que les
+  tests de `tests/gates/`. Résolution : les résultats s'appellent
+  `audit/<gravité>`, comme la spec les écrit, test rouge d'abord.
 - **Types des flux web.** Symptôme : `npm run typecheck` refuse
   `Readable.fromWeb(response.body)` (`ReadableStream` du DOM et de Node).
   Résolution : conversion explicite vers le type de `node:stream/web`.
@@ -141,6 +149,9 @@ Liens ouverts le 2026-12-01 (`curl -L`) : chacun répond `200`.
 - Une branche du code que la vraie base n'atteint pas (le repli CVSS) se
   dit dans la spec et se teste sur une copie modifiée d'un seul champ,
   plutôt que sur une sortie inventée.
+- Un nom de porte ou de résultat entre dans le témoin de la copie expurgée :
+  avant la PR, lancer aussi `tests/legacy-copy/`, pas seulement les tests de
+  la porte. Le témoin a pris `unknown` après l'ouverture de la PR.
 - Un témoin dit qu'un leurre est réel : le test vérifie que l'outil, lancé
   sur le dossier, applique bien l'`osv-scanner.toml` du candidat (36 avis au
   lieu de 38) avant de montrer que la porte garde les deux avis.

@@ -865,7 +865,10 @@ sans avoir rien examiné, ou être contournée par le candidat qu'elle juge.
     arrêt (127 sur un lock illisible) rend la porte `errored`,
     `on-candidate`.
   - **Résultats** jugés `audit/critical`, `high`, `moderate`, `low`,
-    `unknown`. `values` : `packages`, `advisories` (les avis de la
+    `unknown`, de la porte `audit` : le nom de chaque résultat porte le
+    préfixe `audit/`. Une gravité seule (`unknown`) serait un mot cherché par
+    le témoin de la copie expurgée (noms des résultats lus dans le registre),
+    qui le trouve dans deux fichiers du legacy. `values` : `packages`, `advisories` (les avis de la
     gravité), `affectedPackages` (les paquets qu'ils touchent) et `prodOnly`
     (ceux de ces avis qui touchent un paquet hors du groupe `dev` du lock).
     `findings` : une ligne par avis (`paquet@version id (prod|dev,
