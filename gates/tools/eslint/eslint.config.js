@@ -34,13 +34,25 @@ export const RULES = {
   "react/no-danger": "error",
 };
 
-const withExtension = (...extensions) => (filePath) => extensions.includes(extname(filePath).toLowerCase());
+// Fin du nom, et non `extname`, qui rend une extension vide pour un fichier
+// nommé `.js`.
+const withExtension = (...extensions) => (filePath) => extensions.some((extension) => filePath.toLowerCase().endsWith(extension));
 
-// Large exprès : `#!/usr/bin/env -S NODE_ENV=production node` et `nodejs`
-// comptent. Un nom qui finit par un point n'a pas d'extension non plus. Une
+// Shebang dont une commande est `node` ou `nodejs`, suivie ou non d'une
+// version : `#!/usr/bin/env -S NODE_ENV=production node` compte,
+// `#!/home/node/.venv/bin/python3` non.
+const NODE_SHEBANG = /^\uFEFF?#!(?:[^\n]*(?:[\s/"']|-S))?node(?:js)?[\d.]*(?![^\s"'])/;
+// Un lien cassé ou vers un dossier n'a pas de contenu à analyser. Toute autre
 // erreur de lecture remonte : ESLint s'arrête, la porte est `errored`.
-const NODE_SHEBANG = /^\uFEFF?#![^\n]*node/;
-const isNodeScript = (filePath) => ["", "."].includes(extname(filePath)) && NODE_SHEBANG.test(readFileSync(filePath, "utf8"));
+function isNodeScript(filePath) {
+  if (!["", "."].includes(extname(filePath))) return false;
+  try {
+    return NODE_SHEBANG.test(readFileSync(filePath, "utf8"));
+  } catch (error) {
+    if (error.code === "ENOENT" || error.code === "EISDIR") return false;
+    throw error;
+  }
+}
 
 export default [
   {
