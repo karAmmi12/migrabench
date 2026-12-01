@@ -68,10 +68,12 @@ const xss = (outcomes: Partial<Record<XssName, GateOutcome>> = {}, others: GateO
 const LIGHTHOUSE = { gate: "lighthouse", name: "performance" };
 // Candidats sans bundle ni tsconfig.json (relais JSP, candidats sans écran) :
 // le poids du bundle est relevé à 0 octet sur leurs HAR (décision de Karim du
-// 01/12, #135), et tsc n'a rien à examiner (#136).
+// 01/12, #135), et tsc n'a rien à examiner (#136). Leur lock n'a aucune
+// dépendance : l'audit le lit et passe (décision de Karim du 01/12, #137).
 const BUNDLE_MEASURED_TSC_NOT_EVALUABLE = [
   { gate: "bundle-weight", name: "js-resources", outcome: "measured" as const },
   { gate: "tsc", name: "type-check", outcome: "not-evaluable" as const, findingCites: "pas de tsconfig.json à la racine" },
+  ...(["critical", "high", "moderate", "low", "unknown"] as const).map((name) => ({ gate: "audit", name, outcome: "passed" as const })),
 ];
 // Un candidat sans écran : aucune passe n'aboutit.
 const LIGHTHOUSE_NOT_EVALUABLE = { ...LIGHTHOUSE, outcome: "not-evaluable" as const };

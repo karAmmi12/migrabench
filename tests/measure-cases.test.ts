@@ -9,9 +9,10 @@ import { ACCESSIBILITY_MEASURES, GATE_MEASURES, MEASURES, readJsonFixture, readM
 // Cas attendu, sans les résultats des portes nommées : pour les vraies
 // mesures copiées d'avant ces portes.
 // Toutes ces mesures sont d'avant les portes de rôle (#131),
-// d'authentification (#132), du poids du bundle (#135) et tsc (#136) : ni
-// leurs résultats, ni les témoins des redémarrages du legacy.
-const LATER_GATES = ["role-check", "auth-check", "bundle-weight", "tsc"];
+// d'authentification (#132), du poids du bundle (#135), tsc (#136) et
+// d'audit (#137) : ni leurs résultats, ni les témoins des redémarrages du
+// legacy.
+const LATER_GATES = ["role-check", "auth-check", "bundle-weight", "tsc", "audit"];
 function withoutGates(expected: MeasureCase, ...gates: string[]): MeasureCase {
   const { startWitnesses: _startWitnesses, ...rest } = expected;
   return { ...rest, gates: (expected.gates ?? []).filter(({ gate }) => !gates.includes(gate) && !LATER_GATES.includes(gate)) };
