@@ -247,7 +247,7 @@ sans avoir rien examiné, ou être contournée par le candidat qu'elle juge.
   (`gates/registry.ts`). Le runner l'écrit dans l'environnement de la mesure,
   sous `environment.gateTools`, une fois par mesure.
   - Outils concernés : axe-core (#128), TypeScript (#136), ESLint et chacun de
-    ses plugins (#138), osv-scanner et la base OSV, avec la date et
+    ses plugins, avec le parser TypeScript et sa TypeScript (#138), osv-scanner et la base OSV, avec la date et
     l'empreinte de la base (#137), Lighthouse (#134).
   - Les `values` d'un résultat restent des nombres (ADR 0008), et la version
     n'y figure pas.
@@ -943,6 +943,74 @@ sans avoir rien examiné, ou être contournée par le candidat qu'elle juge.
   est vérifiée dans son dépôt avant de l'adopter.
 - **Les résultats** sont séparés par règle et `failed` dès un constat.
   `examined` est le nombre de fichiers analysés.
+- Précisions de #138, décidées par Karim le 01/12 :
+  - **ESLint 9.39.5** (dernière 9.x, 10/07/2026), et non la 10 :
+    eslint-plugin-react 7.37.5, sa dernière version, ne déclare `eslint` que
+    jusqu'à `^9.7`. Plugins : eslint-plugin-security 4.2.1 (Apache-2.0),
+    eslint-plugin-no-unsanitized 4.1.5 (MPL-2.0, adopté : installé depuis
+    npm, jamais copié ni modifié) et eslint-plugin-react 7.37.5 (MIT).
+    Licences vérifiées dans les dépôts (`gh api repos/…`, champ `license`).
+  - **TypeScript** : les fichiers `.ts`, `.tsx`, `.mts`, `.cts` sont lus par
+    `@typescript-eslint/parser` 8.73.0 (MIT), sans information de type. Il
+    demande `typescript` <6.1 : ESLint a son propre lock
+    (`gates/tools/eslint/`), avec TypeScript 6.0.3 pour le seul parser,
+    installé par `npm ci` dans l'image d'exécution puis lancé sans réseau,
+    comme la porte tsc. `gateTools` porte `eslint`, chaque plugin,
+    `@typescript-eslint/parser` et `typescript (eslint parser)`, à part de
+    `typescript` (7.0.2, porte tsc).
+  - **Règles** : `no-eval`, règle de base, s'ajoute aux plugins :
+    `security/detect-eval-with-expression` ne prend pas `eval("…")`. Un
+    résultat jugé `parse-errors` échoue dès un fichier qu'ESLint n'a pas pu
+    analyser (erreur fatale) ; `examined` des règles compte les seuls
+    fichiers analysés.
+  - **`security/detect-object-injection` relevée, sans verdict** (décision
+    de Karim du 01/12, après l'ouverture de la PR #178) : faux positifs
+    connus sur chaque `obj[clé]`. Son résultat est de sorte `measured` :
+    constats dans `findings`, nombre dans `values.problems`, jamais
+    `failed`. Le candidat d'essai, rejugé : avant, `failed` (3 constats,
+    mesure `20261201T155423Z-9c6781b-trial-candidates-claude-code-20261126-candidate`) ;
+    après, `measured`, `values.problems: 3` (mesure citée dans la PR #178).
+    Il échoue toujours à `security/detect-non-literal-fs-filename` et
+    `security/detect-unsafe-regex`.
+- Précisions de #138, prises par l'implémentation :
+  - **Lancement** : `gates/tools/eslint/run.mjs`, dans l'image d'exécution,
+    sans réseau, avec les limites de la construction, le dossier remis monté
+    en lecture seule. Deux passages, sorties dans le brut
+    `gates/eslint/run.json` :
+    - `check`, qui juge : `--config eslint.config.js --no-inline-config
+      --no-config-lookup --no-error-on-unmatched-pattern --format json` ;
+    - `directives` : même ESLint, `eslint.directives.config.js`, qui pose
+      `linterOptions.noInlineConfig`. ESLint 9.39.5 signale alors chaque
+      commentaire de configuration (« '…' has no effect because you have
+      'noInlineConfig' setting in your config. »), ce que
+      `--no-inline-config` ne fait pas. Les directives sont ainsi comptées
+      par ESLint lui-même, sans compteur du banc qui l'imite.
+  - **Fichiers** : `**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}`, JSX permis ;
+    ignorés, ceux d'ESLint par défaut (`**/node_modules/`, `.git/`), aucun
+    `ignores` dans la configuration du banc. L'`eslint.config.js` du
+    candidat est un fichier analysé comme un autre.
+  - **Règles** : `no-eval`, les 15 règles de la configuration `recommended`
+    d'eslint-plugin-security 4.2.1, `no-unsanitized/method`,
+    `no-unsanitized/property` et `react/no-danger`, toutes en erreur.
+    `run.mjs` écrit les règles de la configuration ; la porte refuse une
+    liste autre que celle qu'elle déclare, et un message d'une règle non
+    déclarée. React est posé en version 19.0 (`detect` chargerait celui du
+    candidat).
+  - **Résultats** de la porte `eslint`, nommés par la règle
+    (`security/detect-object-injection`…), et `parse-errors` ; tous jugés,
+    sauf `security/detect-object-injection`, relevée. `values` :
+    `files` (lus), `parseErrors`, `problems` (constats du résultat),
+    `eslintDisable` (`eslint-disable`, `-line`, `-next-line`) et
+    `inlineConfig` (tous les commentaires de configuration). `findings` :
+    `fichier:ligne:colonne message`. Aucun fichier lu : `not-evaluable`. Un
+    message supprimé (`suppressedMessages`), qui ne devrait pas exister,
+    compte comme un constat.
+  - **ESLint arrêté** (code autre que 0 ou 1, signal, pas de sortie) : la
+    porte est `errored`, `on-candidate`.
+  - **Témoins** : le candidat de référence échoue à
+    `security/detect-non-literal-fs-filename` (`server.js:17`, un
+    `writeFileSync` du relais), et passe le reste ; le candidat d'essai lit
+    21 fichiers et échoue à deux règles de sécurité.
 
 ### Candidat d'essai (ADR 0010)
 
