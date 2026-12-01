@@ -24,6 +24,16 @@ Lire `PROTOCOL.md` (le pourquoi) et `docs/PLAN.md` (le comment) avant toute tâc
 - Ne jamais pousser sur `main` directement.
 - Avant d'ouvrir une PR de ticket, lancer `/fiche-ticket`. La fiche s'écrit
   une fois ; les résultats de la CI se citent dans la description de la PR.
+- Questions (décision de Karim du 01/12) : une option conforme à la spec et
+  à la règle 7 de `PROTOCOL.md` se choisit sans demander, et s'écrit dans
+  « Décidé seul » du compte rendu, de la PR et de la fiche. Une question se
+  pose seulement pour un choix qui change un verdict, une métrique ou la
+  spec.
+- Revues séparées (décision de Karim du 01/12) : à réception, corriger les
+  bloquants et les points à corriger ; écrire les remarques comme limites
+  connues, sans issue. Remonter à l'humain seulement ce qui changerait la
+  spec ou `PROTOCOL.md`. Après la correction d'un bloquant, la relecture
+  ciblée porte sur les seuls bloquants.
 
 ## Travail autonome
 
