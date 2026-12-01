@@ -25,10 +25,10 @@ Le job « Mesures » prouve les portes sur la vraie pile, mais la règle de
 
 ## Ce qui a été construit
 
-- `scripts/ci-scope.ts` : `gates/` et 21 fichiers hors de `gates/` (`oracle/`,
+- `scripts/ci-scope.ts` : `ci-scope.ts` et `write-ci-scope.ts` eux-mêmes, `gates/` et 21 fichiers hors de `gates/` (`oracle/`,
   `runner/`, `scripts/users.ts`, `shared/`) rejoignent les chemins de
   `measures`.
-- `tests/ci-scope.test.ts` : cinq nouveaux chemins dans le test paramétré, et un
+- `tests/ci-scope.test.ts` : sept nouveaux chemins dans le test paramétré, et un
   test qui relève les imports des portes et exige que chaque fichier hors de
   `gates/` déclenche `measures`.
 - `docs/formation/journal/166-porte-role-regle-differentielle.md` : les mesures
@@ -67,6 +67,15 @@ Le job « Mesures » prouve les portes sur la vraie pile, mais la règle de
   cette fiche écrivait que la CI de la PR serait la première à lancer ces
   mesures, et citait ses sources sans dire leur nature. La revue des normes l'a
   trouvé ; l'affirmation est retirée et la nature des sources précisée.
+- **Le job « Mesures » sauté sur la PR même** : la PR ne touchait ni `gates/`
+  ni un chemin de `measures` (`scripts/ci-scope.ts` n'y figurait pas), et
+  `gh pr checks 186` donnait `measures skipping`. Cause : l'hypothèse du ticket
+  (« la PR touche ci-scope, donc Mesures tourne ») était fausse. Résolu en
+  ajoutant `scripts/ci-scope.ts` et `scripts/write-ci-scope.ts` aux chemins.
+- **Test paramétré sans valeur** : les deux nouveaux cas passaient sans le
+  correctif, car le fichier de base du test (`runner/verdict.ts`) déclenchait
+  déjà `measures`. Résolu en prenant `runner/cli.ts` comme base ; les deux cas
+  sont alors rouges.
 
 ## Leçons
 
@@ -74,6 +83,8 @@ Le job « Mesures » prouve les portes sur la vraie pile, mais la règle de
   touche pas, pas pris au hasard : il a cassé dès que le périmètre a grandi.
 - Une règle de périmètre dérivée d'un graphe d'imports se teste sur le graphe,
   pas sur une liste copiée.
+- Un test vert avant le correctif ne prouve rien : le contrôler en le voyant
+  rouge, et vérifier le fichier de base de chaque cas.
 - Une phrase sur ce que la CI fera n'est pas une mesure : elle s'écrit après
   l'exécution, dans la PR, ou pas du tout.
 - Une fiche qui cite un commit doit pouvoir le revérifier : relever l'état
@@ -85,7 +96,7 @@ Le job « Mesures » prouve les portes sur la vraie pile, mais la règle de
 npm test -- tests/ci-scope.test.ts
 ```
 
-Résultat observé : `Test Files 1 passed (1)`, `Tests 56 passed (56)`.
+Résultat observé : `Test Files 1 passed (1)`, `Tests 58 passed (58)`.
 
 ```sh
 npm run typecheck

@@ -62,6 +62,9 @@ const JOB_PATHS: Partial<Record<HeavyJob, string[]>> = {
     "fixtures/conforming-candidates/",
     "fixtures/browser/",
     "tests/fixtures/broken-stack/",
+    // La règle elle-même (#184) : la changer doit se prouver sur la PR qui la change.
+    "scripts/ci-scope.ts",
+    "scripts/write-ci-scope.ts",
     "gates/",
     "oracle/browser.ts",
     "oracle/navigation.ts",

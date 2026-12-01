@@ -94,13 +94,15 @@ describe("shouldRun", () => {
     "scripts/start-report.ts",
     "fixtures/defective-candidates/never-ready/server.js",
     "tests/fixtures/broken-stack/legacy-never-healthy.compose.yml",
+    "scripts/ci-scope.ts",
+    "scripts/write-ci-scope.ts",
     "gates/role.ts",
     "gates/tools/osv/db.json",
     "oracle/navigation.ts",
     "shared/digest.ts",
     "scripts/users.ts",
   ])("runs measures on a pull request touching %s", async (file) => {
-    expect((await shouldRun("measures", pr("runner/verdict.ts", file), history())).run).toBe(true);
+    expect((await shouldRun("measures", pr("runner/cli.ts", file), history())).run).toBe(true);
   });
 
   // #184 : le code des portes produit des verdicts, la preuve sur la vraie
@@ -110,7 +112,7 @@ describe("shouldRun", () => {
     const outside = filesImportedByGates();
     expect(outside.length).toBeGreaterThan(0);
     for (const file of outside) {
-      expect((await shouldRun("measures", pr("runner/verdict.ts", file), history())).run, file).toBe(true);
+      expect((await shouldRun("measures", pr("runner/cli.ts", file), history())).run, file).toBe(true);
     }
   });
 
