@@ -83,6 +83,39 @@ describe("calibrationSummary", () => {
   });
 });
 
+// Limites du démarrage sous la charge de l'oracle et des portes (#100,
+// décision de Karim du 02/12, écart à la spec 03) : max(pic sous charge ×
+// multiple, limite de la construction). Un vrai candidat avec framework ne
+// doit pas être tué parce que le candidat d'étalonnage est minimal : #100
+// relève les limites du démarrage, jamais ne les abaisse.
+describe("calibrationSummary under load", () => {
+  const BUILD = calibrationSummary(VALUES, MULTIPLES, CPUS).limits;
+  const load = (peakMemoryBytes: number, peakCpus: number) => ({ peakMemoryBytes, peakCpus, oracleDurationMs: 60_000, gatesDurationMs: 120_000 });
+
+  it("keeps the build limits when the load asks for less, and says so", () => {
+    const { limits, underLoad } = calibrationSummary(VALUES, MULTIPLES, CPUS, [load(40 * MIB, 0.3), load(60 * MIB, 0.5)]);
+
+    expect(limits).toEqual({ ...BUILD, startMemoryBytes: BUILD.buildMemoryBytes, startCpus: BUILD.buildCpus, startBound: { memory: "build-limits", cpus: "build-limits" } });
+    expect(underLoad).toEqual({ minimum: load(40 * MIB, 0.3), maximum: load(60 * MIB, 0.5) });
+  });
+
+  it("raises memory and CPU to the peak under load times the resource multiple, rounded up, when it is higher", () => {
+    const { limits } = calibrationSummary(VALUES, MULTIPLES, 4, [load(400 * MIB + 1, 1.201)]);
+
+    expect(limits).toMatchObject({ startMemoryBytes: 801 * MIB, startCpus: 2.41, startBound: { memory: "under-load", cpus: "under-load" } });
+  });
+
+  it("caps the start CPU limit at the CPU count of the calibration machine", () => {
+    const { limits } = calibrationSummary(VALUES, MULTIPLES, CPUS, [load(40 * MIB, 1.5)]);
+
+    expect(limits).toMatchObject({ startCpus: CPUS, startBound: { cpus: "machine-cpus" } });
+  });
+
+  it("has no start limits without readings under load: a format 1 calibration", () => {
+    expect(calibrationSummary(VALUES, MULTIPLES, CPUS).limits).not.toHaveProperty("startMemoryBytes");
+  });
+});
+
 describe("chooseCalibration", () => {
   // Le vrai enregistrement, sa date et son exécution de CI changées ; sans
   // `run`, un étalonnage local, sans ciRun.

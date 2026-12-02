@@ -25,6 +25,20 @@ export interface Limits {
   readyTimeoutMs: number;
   buildMemoryBytes: number;
   buildCpus: number;
+  // Limites du démarrage sous la charge de l'oracle et des portes (#100),
+  // présentes seulement dans un étalonnage de format 2 : sans elles, le
+  // démarrage reprend les limites de la construction, à titre provisoire.
+  startMemoryBytes?: number;
+  startCpus?: number;
+  startBound?: StartBound;
+}
+
+// Ce qui a fixé chaque limite du démarrage (runner/calibration.ts) : le pic
+// sous charge × multiple, la limite de la construction (plancher, décision de
+// Karim du 02/12) ou, pour le CPU, le nombre de CPU de la machine (plafond).
+export interface StartBound {
+  memory: "under-load" | "build-limits";
+  cpus: "under-load" | "build-limits" | "machine-cpus";
 }
 
 // Résultat d'étalonnage appliqué à une mesure : son chemin depuis la racine
@@ -57,7 +71,7 @@ export function measureLimits({ safetyCap, calibration, timeoutCapMs }: MeasureL
     calibration === undefined
       ? { provisional: true, source: "safety-cap" }
       : { provisional: false, source: "calibration", calibration: { file: calibration.file, digest: calibration.digest }, multiples: calibration.multiples };
-  if (timeoutCapMs === undefined) return { limits: base, record: { ...source, ...base, start: startRecord(base) } };
+  if (timeoutCapMs === undefined) return { limits: base, record: { ...source, ...buildFields(base), start: startRecord(base) } };
   if (!Number.isInteger(timeoutCapMs) || timeoutCapMs <= 0) {
     throw new Error("--timeout-cap-ms must be a positive whole number of milliseconds");
   }
@@ -68,7 +82,13 @@ export function measureLimits({ safetyCap, calibration, timeoutCapMs }: MeasureL
     buildTimeoutMs: Math.min(base.buildTimeoutMs, timeoutCapMs),
     readyTimeoutMs: Math.min(base.readyTimeoutMs, timeoutCapMs),
   };
-  return { limits, record: { ...source, ...limits, imposedTimeoutCapMs: timeoutCapMs, start: startRecord(limits) } };
+  return { limits, record: { ...source, ...buildFields(limits), imposedTimeoutCapMs: timeoutCapMs, start: startRecord(limits) } };
+}
+
+// Délais et limites de la construction, sans celles du démarrage, enregistrées
+// à part (`start`).
+function buildFields({ buildTimeoutMs, readyTimeoutMs, buildMemoryBytes, buildCpus }: Limits) {
+  return { buildTimeoutMs, readyTimeoutMs, buildMemoryBytes, buildCpus };
 }
 
 // Nombre de processus du service `candidate`, paramètre déclaré du banc : il
@@ -82,15 +102,16 @@ export interface StartLimits {
   pids: number;
 }
 
-// Limite provisoire de conception, pas un relevé : l'étalonnage ne relève le
-// démarrage que jusqu'à la disponibilité, bien en dessous de ce que demande la
-// charge de l'oracle (#100). Mémoire et CPU reprennent ceux de la construction.
-export function startLimits({ buildMemoryBytes, buildCpus }: Limits): StartLimits {
-  return { memoryBytes: buildMemoryBytes, cpus: buildCpus, pids: START_PIDS };
+// Celles de l'étalonnage sous la charge de l'oracle et des portes (#100). Un
+// étalonnage de format 1 n'en a pas : mémoire et CPU reprennent alors ceux de
+// la construction, limite provisoire de conception (#66), pas un relevé.
+export function startLimits({ buildMemoryBytes, buildCpus, startMemoryBytes, startCpus }: Limits): StartLimits {
+  return { memoryBytes: startMemoryBytes ?? buildMemoryBytes, cpus: startCpus ?? buildCpus, pids: START_PIDS };
 }
 
 function startRecord(limits: Limits) {
-  return { provisional: true, source: "build-limits", ...startLimits(limits) };
+  if (limits.startMemoryBytes === undefined || limits.startCpus === undefined) return { provisional: true, source: "build-limits", ...startLimits(limits) };
+  return { provisional: false, source: "calibration", ...(limits.startBound === undefined ? {} : { bound: limits.startBound }), ...startLimits(limits) };
 }
 
 // Garde-fou d'une mesure : Docker refuse un `--cpus` supérieur au nombre de CPU
@@ -98,7 +119,9 @@ function startRecord(limits: Limits) {
 // appliquer est une erreur du banc, jamais un échec du candidat : la mesure
 // s'arrête avant `npm ci`, en `runner-error-before-candidate`, avec cette
 // preuve. `machineCpus` : le nombre de CPU vu par Docker (`docker info`).
+// Le démarrage a sa propre limite de CPU (#100) : la plus haute des deux compte.
 export function cpuShortfall(limits: Limits, machineCpus: number): string | undefined {
-  if (limits.buildCpus <= machineCpus) return undefined;
-  return `The applied CPU limit (${limits.buildCpus}) exceeds the ${machineCpus} CPUs of the machine that measures: docker would refuse --cpus ${limits.buildCpus}`;
+  const cpus = Math.max(limits.buildCpus, limits.startCpus ?? 0);
+  if (cpus <= machineCpus) return undefined;
+  return `The applied CPU limit (${cpus}) exceeds the ${machineCpus} CPUs of the machine that measures: docker would refuse --cpus ${cpus}`;
 }

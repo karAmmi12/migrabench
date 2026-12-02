@@ -2,7 +2,7 @@
 // fonctions pures qui tirent les valeurs de chaque relevé du candidat
 // d'étalonnage, leur dispersion et les limites d'une mesure.
 import type { BuildStep } from "./build-outcome.ts";
-import type { Limits } from "./limits.ts";
+import type { Limits, StartBound } from "./limits.ts";
 import type { ResourceUsage } from "./resource-usage.ts";
 
 // Multiples déclarés : paramètres du banc, pas des mesures. Ils sont copiés
@@ -61,9 +61,26 @@ export function readingValues({ build, start }: CalibrationReading): ReadingValu
   };
 }
 
+// Un relevé sous la charge de l'oracle et des portes (#100) : une mesure de
+// diagnostic du candidat d'étalonnage, sous le plafond de sécurité. Pics de
+// tous les conteneurs `candidate` de la mesure (runner/candidate-usage.ts),
+// et durées des deux phases, pour information.
+export interface UnderLoadValues {
+  peakMemoryBytes: number;
+  peakCpus: number;
+  oracleDurationMs: number;
+  gatesDurationMs: number;
+}
+
+// Nombre de relevés sous charge, paramètre déclaré du banc (décision de
+// Karim du 02/12) : chacun est une mesure entière, oracle et portes.
+export const UNDER_LOAD_READINGS = 3;
+
 export interface CalibrationSummary {
   minimum: ReadingValues;
   maximum: ReadingValues;
+  // Présent avec des relevés sous charge (format 2).
+  underLoad?: { minimum: UnderLoadValues; maximum: UnderLoadValues };
   limits: Limits;
 }
 
@@ -75,29 +92,42 @@ const MIB = 1024 ** 2;
 // d'étalonnage : Docker refuse un `--cpus` supérieur au nombre de CPU de sa
 // machine (code 125), ce qu'a produit 1,13 × 2 = 2,26 sur un runner à 2 CPU
 // (exécution 45279347841).
-export function calibrationSummary(readings: readonly ReadingValues[], multiples: Multiples, machineCpus: number): CalibrationSummary {
+//
+// Limites du démarrage (#100), avec des relevés sous charge : max(pic sous
+// charge × multiple, limite de la construction). C'est un écart à la formule
+// de la spec 03, décidé par Karim le 02/12 : le candidat d'étalonnage est
+// minimal, et un vrai candidat avec framework ne doit pas être tué pour
+// autant. L'étalonnage sous charge relève donc les limites du démarrage,
+// jamais ne les abaisse. Le CPU reste plafonné au nombre de CPU de la machine.
+export function calibrationSummary(readings: readonly ReadingValues[], multiples: Multiples, machineCpus: number, underLoad: readonly UnderLoadValues[] = []): CalibrationSummary {
   if (readings.length === 0) throw new Error("A calibration needs at least one reading");
   const minimum = combine(readings, Math.min);
   const maximum = combine(readings, Math.max);
-  return {
-    minimum,
-    maximum,
-    limits: {
-      buildTimeoutMs: ceilTo(maximum.buildDurationMs * multiples.timeouts, 1),
-      readyTimeoutMs: ceilTo(maximum.readyDurationMs * multiples.timeouts, 1),
-      buildMemoryBytes: ceilTo(maximum.buildPeakMemoryBytes * multiples.resources, MIB),
-      buildCpus: Math.min(ceilTo(maximum.buildCpus * multiples.resources, 0.01), machineCpus),
-    },
+  const limits: Limits = {
+    buildTimeoutMs: ceilTo(maximum.buildDurationMs * multiples.timeouts, 1),
+    readyTimeoutMs: ceilTo(maximum.readyDurationMs * multiples.timeouts, 1),
+    buildMemoryBytes: ceilTo(maximum.buildPeakMemoryBytes * multiples.resources, MIB),
+    buildCpus: Math.min(ceilTo(maximum.buildCpus * multiples.resources, 0.01), machineCpus),
   };
+  if (underLoad.length === 0) return { minimum, maximum, limits };
+  const load = { minimum: combine(underLoad, Math.min), maximum: combine(underLoad, Math.max) };
+  const memory = ceilTo(load.maximum.peakMemoryBytes * multiples.resources, MIB);
+  const cpus = ceilTo(load.maximum.peakCpus * multiples.resources, 0.01);
+  const startCpus = Math.min(Math.max(cpus, limits.buildCpus), machineCpus);
+  const startBound: StartBound = {
+    memory: memory > limits.buildMemoryBytes ? "under-load" : "build-limits",
+    cpus: Math.max(cpus, limits.buildCpus) > machineCpus ? "machine-cpus" : cpus > limits.buildCpus ? "under-load" : "build-limits",
+  };
+  return { minimum, maximum, underLoad: load, limits: { ...limits, startMemoryBytes: Math.max(memory, limits.buildMemoryBytes), startCpus, startBound } };
 }
 
 function cpus(cpuSeconds: number, durationMs: number): number {
   return cpuSeconds / (durationMs / 1_000);
 }
 
-function combine(readings: readonly ReadingValues[], pick: (...values: number[]) => number): ReadingValues {
-  const keys = Object.keys(readings[0]!) as (keyof ReadingValues)[];
-  return Object.fromEntries(keys.map((key) => [key, pick(...readings.map((reading) => reading[key]))])) as unknown as ReadingValues;
+function combine<V extends object>(readings: readonly V[], pick: (...values: number[]) => number): V {
+  const keys = Object.keys(readings[0]!) as (keyof V)[];
+  return Object.fromEntries(keys.map((key) => [key, pick(...readings.map((reading) => reading[key] as number))])) as V;
 }
 
 // Arrondi vers le haut au multiple de `unit`, sans compter un écart de
