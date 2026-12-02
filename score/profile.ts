@@ -380,17 +380,50 @@ function checkPlanted(reference: ScoreInput, traps: TrapsFile, table: CriteriaTa
   throw new ScoreError(`Reference ${reference.measure.measureId} does not plant traps: ${described.join(", ")}`);
 }
 
-// Même campagne : même commit du banc, même étalonnage (ADR 0011). Le fichier
-// de campagne viendra au ticket de la campagne (#200).
+// Même campagne (ADR 0011, #200, point A1, avec la correction de Karim du
+// 03/12) : même commit du banc, même étalonnage, même empreinte de contexte
+// des images. Les identifiants d'images ne se comparent pas : ils changent à
+// chaque construction (attestations BuildKit, #102). L'image du navigateur et
+// la version de Chromium sont fixées par le commit (image épinglée par
+// empreinte) : une différence y est une anomalie du banc.
 function checkSameCampaign(run: ScoreMeasure, reference: ScoreMeasure): void {
-  const differences = [
-    ...(benchCommit(run) === benchCommit(reference) ? [] : [`bench commit ${benchCommit(run)} against ${benchCommit(reference)}`]),
-    ...(calibrationDigest(run) === calibrationDigest(reference) ? [] : [`calibration ${calibrationDigest(run)} against ${calibrationDigest(reference)}`]),
-  ];
+  const differences = campaignDifferences(run, reference);
   if (differences.length > 0) throw new ScoreError(`Reference ${reference.measureId} is not of the same campaign as ${run.measureId}: ${differences.join(", ")}`);
 }
 
-function benchCommit(measure: ScoreMeasure): string {
+// Écarts de campagne entre deux mesures ; vide si aucun. Refuse une mesure
+// qui ne cite pas son commit, son étalonnage ou ses contextes d'images.
+export function campaignDifferences(a: ScoreMeasure, b: ScoreMeasure): string[] {
+  const browser = (measure: ScoreMeasure) => String(asRecord(measure.environment["browserImage"])?.["image"]);
+  const chromium = (measure: ScoreMeasure) => String(measure.environment["chromium"]);
+  return [
+    ...(benchCommit(a) === benchCommit(b) ? [] : [`bench commit ${benchCommit(a)} against ${benchCommit(b)}`]),
+    ...(calibrationDigest(a) === calibrationDigest(b) ? [] : [`calibration ${calibrationDigest(a)} against ${calibrationDigest(b)}`]),
+    ...(imageContexts(a) === imageContexts(b) ? [] : [`image contexts ${imageContexts(a)} against ${imageContexts(b)}`]),
+    ...(browser(a) === browser(b) ? [] : [`browser image ${browser(a)} against ${browser(b)}`]),
+    ...(chromium(a) === chromium(b) ? [] : [`chromium ${chromium(a)} against ${chromium(b)}`]),
+  ];
+}
+
+// Empreintes de contexte des images, en une chaîne aux clés triées.
+function imageContexts(measure: ScoreMeasure): string {
+  const contexts = asRecord(measure.environment["imageContexts"]);
+  if (contexts === undefined || Object.keys(contexts).length === 0) throw new ScoreError(`Measure ${measure.measureId} has no image contexts (environment.imageContexts)`);
+  return JSON.stringify(Object.fromEntries(Object.entries(contexts).toSorted(([x], [y]) => x.localeCompare(y))));
+}
+
+// Les références d'une campagne, chacune contrôlée (#200, points A2, A3, C2) :
+// terminée, lisible entière, plantant chaque piège, compteurs HAR qui jugent
+// à 0, constats d'axe entiers, mêmes scénarios.
+export function checkReferences(references: readonly ScoreInput[], table: CriteriaTable = CRITERIA_TABLE, traps: TrapsFile = TRAPS): void {
+  for (const reference of referenceList(references)) {
+    checkReference(reference, table);
+    checkPlanted(reference, traps, table);
+  }
+  compareToReference(references[0] as ScoreInput, references, table);
+}
+
+export function benchCommit(measure: ScoreMeasure): string {
   const commit = measure.environment["benchCommit"];
   if (typeof commit !== "string") throw new ScoreError(`Measure ${measure.measureId} has no environment.benchCommit`);
   return commit;
@@ -404,7 +437,7 @@ function limits(measure: ScoreMeasure): Record<string, unknown> {
   return asRecord(measure.environment["limits"]) ?? {};
 }
 
-function calibration(measure: ScoreMeasure): unknown {
+export function calibration(measure: ScoreMeasure): unknown {
   return limits(measure)["calibration"] ?? null;
 }
 
