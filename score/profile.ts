@@ -12,13 +12,16 @@ import type { OracleSummary } from "../oracle/collect.ts";
 import type { CandidateUsage } from "../runner/candidate-usage.ts";
 import { CRITERIA, CRITERIA_TABLE, type CriteriaEntry, type CriteriaTable, type Criterion, isBlocking, resultKey } from "./criteria.ts";
 import { type GateRef, gateResults, type ScenarioResult, type ScenarioStatus, ScoreError, type ScoreInput, type ScoreMeasure, scenarioStatuses } from "./input.ts";
+import { type AxeLine, axeComparison, harComparison, type HarLine, type ReadingDefect } from "./readings.ts";
 import { TRAPS, type TrapLine, type TrapsFile, trapStates, unplantedTraps } from "./traps.ts";
 
 export { ScoreError, type ScenarioStatus, type ScoreInput, type ScoreMeasure };
 
 // Version du format du profil, une chaîne : la racine du profil ne porte
 // aucun nombre. `run-profile/2` : les états des pièges (#198).
-export const PROFILE_FORMAT = "run-profile/2";
+// `run-profile/3` : les relevés déterministes, une ligne par compteur HAR et
+// par gravité d'axe avec ses couples (#199).
+export const PROFILE_FORMAT = "run-profile/3";
 
 // Candidat qui présente le legacy (fixtures/reference-candidate).
 export const REFERENCE_CANDIDATE = "fixtures/reference-candidate";
@@ -31,13 +34,17 @@ export type RunCategory = "complete" | "contract" | "build-or-start" | "stack-do
 // - `better`, `equal`, `worse` : résultat jugé comparé (ADR 0011) ;
 // - `reference-not-evaluable` : le legacy n'a pas conclu sur ce résultat
 //   (#197, point 3), sans effet sur l'état ;
+// - `mixed` : une gravité d'axe qui corrige des couples du legacy et en
+//   introduit d'autres (#199) ;
+// - `to-interpret` : compteur HAR affiché sans effet sur l'état (#199) ;
 // - `no-reference`, `pending-threshold`, `witness` : selon la table.
-export type LineComparison = "better" | "equal" | "worse" | "reference-not-evaluable" | "no-reference" | "pending-threshold" | "witness";
+export type LineComparison = "better" | "equal" | "worse" | "mixed" | "reference-not-evaluable" | "to-interpret" | "no-reference" | "pending-threshold" | "witness";
 
 // État d'un critère : `no-reference` si aucun de ses résultats n'est comparé.
 export type CriterionState = "better" | "equal" | "worse" | "mixed" | "no-reference";
 
-export type ResultRef = GateRef | { scenario: string };
+// Un compteur HAR se désigne par son résultat et son nom (#199).
+export type ResultRef = GateRef | (GateRef & { counter: string }) | { scenario: string };
 
 export interface GateLine {
   gate: string;
@@ -59,7 +66,7 @@ export interface ScenarioLine {
   referenceOutcome: ScenarioStatus;
 }
 
-export type ProfileLine = GateLine | ScenarioLine;
+export type ProfileLine = GateLine | HarLine | AxeLine | ScenarioLine;
 
 export interface CriterionProfile {
   state: CriterionState;
@@ -85,9 +92,11 @@ export interface Banner {
 }
 
 // Défaut introduit : résultat jugé que le legacy réussit et que le candidat
-// échoue, avec ses constats.
+// échoue, avec ses constats ; compteur HAR qui juge au-dessus du legacy ;
+// couple axe nouveau (#199).
 export type IntroducedDefect =
   | { gate: string; name: string; outcome: GateResult["outcome"]; referenceOutcome: GateResult["outcome"]; findings: unknown[]; error?: GateResult["error"] }
+  | ReadingDefect
   | { scenario: string; outcome: ScenarioStatus; referenceOutcome: ScenarioStatus; errors: string[] };
 
 // Limite de mémoire du candidat (ADR 0011, « Tué par sa limite ») : la limite
@@ -183,6 +192,19 @@ export function compareToReference(run: ScoreInput, reference: ScoreInput, table
       const key = resultKey(gate, name);
       const candidate = candidateResults.get(key) as GateResult;
       const legacy = referenceResults.get(key) as GateResult;
+      if (entry.comparison === "har-counters") {
+        const har = harComparison(candidate, legacy, run.measure, reference.measure);
+        lines.get(entry.criterion)?.push(...har.lines);
+        introducedDefects.push(...har.defects);
+        continue;
+      }
+      if (entry.comparison === "axe-couples") {
+        // La table et gateResults garantissent deux résultats jugés.
+        const axe = axeComparison(candidate as JudgedResult, legacy as JudgedResult, run.measure, reference.measure);
+        lines.get(entry.criterion)?.push(axe.line);
+        introducedDefects.push(...axe.defects);
+        continue;
+      }
       const line = gateLine(gate, name, entry, candidate, legacy, run.measure.candidateUsage);
       lines.get(entry.criterion)?.push(line);
       if (line.comparison === "worse" && line.referenceOutcome !== undefined) {
@@ -239,6 +261,9 @@ function gateLine(gate: string, name: string, entry: CriteriaEntry, candidate: G
       return { ...base, comparison: entry.comparison, ...throttling };
     case "run":
       throw new Error(`Result ${gate} ${name} decides the run category and has no line`);
+    case "har-counters":
+    case "axe-couples":
+      throw new Error(`Result ${gate} ${name} is compared by score/readings.ts`);
   }
 }
 
@@ -252,14 +277,16 @@ function compare(candidatePassed: boolean, legacyPassed: boolean): "better" | "e
 }
 
 function refOf(line: ProfileLine): ResultRef {
-  return "scenario" in line ? { scenario: line.scenario } : { gate: line.gate, name: line.name };
+  if ("scenario" in line) return { scenario: line.scenario };
+  return "counter" in line ? { gate: line.gate, name: line.name, counter: line.counter } : { gate: line.gate, name: line.name };
 }
 
 function criterionProfile(results: ProfileLine[]): CriterionProfile {
-  const pick = (comparison: LineComparison) => results.filter((line) => line.comparison === comparison).map(refOf);
-  const better = pick("better");
-  const worse = pick("worse");
-  const compared = results.some(({ comparison }) => comparison === "better" || comparison === "equal" || comparison === "worse");
+  const pick = (...comparisons: LineComparison[]) => results.filter((line) => comparisons.includes(line.comparison)).map(refOf);
+  // Une gravité d'axe « mixte » est à la fois meilleure et pire (#199).
+  const better = pick("better", "mixed");
+  const worse = pick("worse", "mixed");
+  const compared = results.some(({ comparison }) => comparison === "better" || comparison === "equal" || comparison === "worse" || comparison === "mixed");
   const state: CriterionState = !compared ? "no-reference" : better.length > 0 && worse.length > 0 ? "mixed" : better.length > 0 ? "better" : worse.length > 0 ? "worse" : "equal";
   return { state, better, worse, referenceNotEvaluable: pick("reference-not-evaluable"), results };
 }
