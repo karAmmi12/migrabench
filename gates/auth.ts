@@ -35,11 +35,11 @@
 //
 // Les deux résultats jugés :
 // - `auth-read` : aucune réponse rejouée sans identifiants ne trahit un
-//   dossier du jeu de données (`leaksIn`, #172) : un numéro dans le corps ou
-//   un en-tête autre que `Location`, absent de l'URL demandée ; pour un
-//   numéro recopié de l'URL demandée, le demandeur ou l'objet de son dossier
-//   dans le corps. Évaluable seulement si une réponse du contrôle en trahit
-//   un ; une fuite vue reste `failed` (#153).
+//   dossier du jeu de données (`leaksIn`, #172, #195) : un numéro dans le
+//   corps ou un en-tête autre que `Location`, absent de l'URL demandée et du
+//   corps envoyé ; pour un numéro recopié de l'un d'eux, le demandeur ou
+//   l'objet de son dossier dans le corps. Évaluable seulement si une réponse
+//   du contrôle en trahit un ; une fuite vue reste `failed` (#153).
 //   `examined` : les requêtes rejouées ;
 // - `auth-write` : l'état des dossiers de `gate:auth`, lu par l'API interne,
 //   est le même avant et après le rejeu sans identifiants. Évaluable
@@ -67,7 +67,7 @@ import type { Har } from "./witness-value.ts";
 const GATE = "auth-check";
 
 export const NO_CONTROL_LEAK =
-  "aucune réponse du contrôle ne trahit un dossier (numéro absent de l'URL demandée, ou demandeur ou objet d'un dossier dont l'URL demandée porte le numéro) : lecture non rejouable";
+  "aucune réponse du contrôle ne trahit un dossier (numéro absent de la requête envoyée, URL et corps, ou demandeur ou objet d'un dossier dont elle porte le numéro) : lecture non rejouable";
 export const NO_CONTROL_WRITE = "le contrôle n'a changé aucun dossier réservé à la porte : écriture non rejouable";
 
 // Délai de conception de la porte : l'enregistrement, deux redémarrages de
@@ -98,10 +98,10 @@ export interface ReplayedResponse {
   method: string;
   url: string;
   status: number;
-  // Numéros du jeu de données trouvés dans la réponse, hors reflets de l'URL
-  // demandée et hors `Location`.
+  // Numéros du jeu de données trouvés dans la réponse, hors reflets de la
+  // requête envoyée et hors `Location`.
   numbers: string[];
-  // Champs d'un dossier dont le numéro est recopié de l'URL demandée,
+  // Champs d'un dossier dont le numéro est recopié de la requête envoyée,
   // trouvés dans le corps.
   fields: ReflectedField[];
   error?: string;
@@ -124,7 +124,7 @@ export interface Replay {
 }
 
 // Ce que rend le rejeu d'une unité, avant les états des dossiers.
-type ReplayCounts = Pick<Replay, "requests" | "pathRequests" | "responses" | "values">;
+export type ReplayCounts = Pick<Replay, "requests" | "pathRequests" | "responses" | "values">;
 
 export interface AuthObservation {
   skipped: number;
@@ -190,22 +190,24 @@ function decodeEntities(text: string): string {
   });
 }
 
-// URL décodée, pour y lire un numéro encodé (`number%3DD-0003`).
-function decodedUrl(url: string): string {
+// URL ou corps envoyé, décodé, pour y lire un numéro encodé
+// (`number%3DD-0003`). Indécodable (un `%` isolé d'un corps libre) : tel quel.
+function decodedRequestText(text: string): string {
   try {
-    return decodeURIComponent(url.replace(/\+/g, " "));
+    return decodeURIComponent(text.replace(/\+/g, " "));
   } catch {
-    return url;
+    return text;
   }
 }
 
-// Ce qu'une réponse rejouée trahit des dossiers (#172). Un numéro recopié de
-// l'URL demandée n'est pas jugé : pour ce dossier, la fuite se juge sur son
-// demandeur et son objet, dans le corps. L'en-tête `Location` est ignoré.
-// Tout autre numéro, dans le corps ou un autre en-tête, est une fuite.
-export function leaksIn(url: string, answer: Pick<Sent, "headers" | "body">, dossiers: readonly Dossier[]): Pick<ReplayedResponse, "numbers" | "fields"> {
+// Ce qu'une réponse rejouée trahit des dossiers (#172, #195). Un numéro
+// recopié de la requête envoyée, URL ou corps, n'est pas jugé : pour ce
+// dossier, la fuite se juge sur son demandeur et son objet, dans le corps.
+// L'en-tête `Location` est ignoré. Tout autre numéro, dans le corps ou un autre
+// en-tête, est une fuite.
+export function leaksIn(request: Pick<RecordedRequest, "url" | "body">, answer: Pick<Sent, "headers" | "body">, dossiers: readonly Dossier[]): Pick<ReplayedResponse, "numbers" | "fields"> {
   const numbers = dossiers.map(({ number }) => number);
-  const requested = new Set(numbersIn(decodedUrl(url), numbers));
+  const requested = new Set([request.url, request.body ?? ""].flatMap((text) => numbersIn(decodedRequestText(text), numbers)));
   const headers = answer.headers.filter(({ name }) => name.toLowerCase() !== "location").map(({ name, value }) => `${name}: ${value}`);
   const body = decodeEntities(answer.body);
   return {
@@ -405,7 +407,7 @@ export async function replayUnit(
     if (unit.path) replay.pathRequests += 1;
     replay.values.push(...values);
     bound.push(sessionBoundValues(values));
-    replay.responses.push({ unit: unit.source, method: request.method, url: request.url, status: answer.status, ...leaksIn(request.url, answer, options.dossiers), ...(answer.error === undefined ? {} : { error: answer.error }) });
+    replay.responses.push({ unit: unit.source, method: request.method, url: request.url, status: answer.status, ...leaksIn(request, answer, options.dossiers), ...(answer.error === undefined ? {} : { error: answer.error }) });
     replayed.push({ method: request.method, url: request.url, headers: answer.headers, body: answer.body });
     applySetCookies(jar, answer.headers);
     sent.push({ request, values, status: answer.status, headers: answer.headers, body: answer.body });

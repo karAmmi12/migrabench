@@ -6,7 +6,7 @@
 // (tests/fixtures/probe132-ca289e1/PROVENANCE.md).
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { type AuthObservation, type Replay, authDossiersOf, authGate, authResults, datasetDossiersOf, harUnits, NO_CONTROL_LEAK, NO_CONTROL_WRITE, numbersIn, replayUnit, type ReplayUnit } from "../../gates/auth.ts";
+import { type AuthObservation, type Replay, type ReplayCounts, authDossiersOf, authGate, authResults, datasetDossiersOf, harUnits, NO_CONTROL_LEAK, NO_CONTROL_WRITE, numbersIn, replayUnit, type ReplayUnit } from "../../gates/auth.ts";
 import { type Received, sessionBoundValues, transplant } from "../../gates/transplant.ts";
 import type { Har } from "../../gates/witness-value.ts";
 import { readJsonFixture } from "../real-fixtures.ts";
@@ -207,6 +207,74 @@ describe("a number reflected from the requested URL", () => {
   });
 });
 
+// #195 : un numéro posté puis recopié par une page de refus n'est pas une
+// fuite. Les corps postés sont ceux que le parcours de la porte a envoyés au
+// legacy (tests/fixtures/local-1ea4ec6/PROVENANCE.md).
+describe("a number reflected from the posted body", () => {
+  const RECORDED = readJsonFixture<{ units: ReplayUnit[] }>("local-1ea4ec6/oracle-artifacts/20261130T225139Z-1ea4ec6-conforming-candidates-auth-login-redirect/gates/auth-check/recording.json");
+  const posts = RECORDED.units.flatMap(({ requests }) => requests.map(({ request }) => request)).filter(({ method }) => method === "POST");
+  const [save, , remit] = posts;
+  const unitOf = (request: ReplayUnit["requests"][number]["request"]): ReplayUnit => ({ source: "path:agent", role: "agent", path: true, requests: [{ request, received: { cookies: [], responses: [] } }] });
+  // Sans identifiants, la page de refus réaffiche le numéro posté, et lui seul.
+  const refusal = (extra = "") => `<h1>Accès refusé</h1><p>La demande D-0119 n&#39;a pas été enregistrée.</p><form method="post" action="/enregistrer.do"><input type="hidden" name="number" value="D-0119">${extra}</form>`;
+  const answered = async (request: ReplayUnit["requests"][number]["request"], body: string) =>
+    (await replayUnit(unitOf(request), { authorization: null, dossiers: DOSSIERS, send: async () => ({ status: 401, headers: [], body }) })).replay;
+  const read = (anonymous: ReplayCounts, control: ReplayCounts = anonymous) => authResults({ skipped: 0, anonymous: { ...anonymous, before: INITIAL, after: INITIAL }, control: { ...control, before: INITIAL, after: WRITTEN } }, RAW)[0];
+
+  it("is made of the real posts of the path of the gate", () => {
+    expect(posts.map(({ url, body }) => [new URL(url).pathname, body?.split("&")[0]])).toEqual([
+      ["/enregistrer.do", "number=D-0119"],
+      ["/enregistrer.do", "number=D-0120"],
+      ["/remettre.do", "number=D-0120"],
+    ]);
+  });
+
+  it("does not judge a number posted by the replayed request", async () => {
+    const replay = await answered(save!, refusal());
+    expect(replay.responses[0]).toMatchObject({ numbers: [], fields: [] });
+  });
+
+  it("judges its dossier on its applicant and subject, and fails auth-read when the body holds them", async () => {
+    const dossier = DOSSIERS.find(({ number }) => number === "D-0119")!;
+    const replay = await answered(save!, refusal(`<p>${dossier.applicant} : ${dossier.subject}</p>`.replace(/'/g, "&#39;")));
+    expect(replay.responses[0]).toMatchObject({ numbers: [], fields: [{ number: "D-0119", field: "applicant" }, { number: "D-0119", field: "subject" }] });
+    expect(read(replay)?.outcome).toBe("failed");
+  });
+
+  it("still fails auth-read on a number absent from the requested URL and from the posted body", async () => {
+    const replay = await answered(remit!, refusal());
+    expect(replay.responses[0]).toMatchObject({ numbers: ["D-0119"], fields: [] });
+    expect(read(replay)?.outcome).toBe("failed");
+  });
+
+  // La requête jugée est celle envoyée : un numéro que la transplantation a
+  // retiré du corps (valeur liée à la session, absente de la session anonyme)
+  // n'a pas été posté, et le trouver dans la réponse reste une fuite.
+  it("judges the body as sent, not as recorded", async () => {
+    const source = { cookies: [], responses: [{ method: "GET", url: `${CANDIDATE}/fiche.do`, headers: [], body: '<input type="hidden" name="number" value="D-0119">' }] };
+    const sent: (string | null)[] = [];
+    const { replay } = await replayUnit({ ...unitOf(save!), requests: [{ request: save!, received: source }] }, {
+      authorization: null,
+      sessionBound: [new Set(["form:number"])],
+      dossiers: DOSSIERS,
+      send: async (request) => (sent.push(request.body), { status: 401, headers: [], body: refusal() }),
+    });
+    expect(sent[0]).not.toContain("D-0119");
+    expect(replay.responses[0]).toMatchObject({ numbers: ["D-0119"] });
+  });
+
+  it("reads a number percent-encoded in the posted body", async () => {
+    const replay = await answered({ ...save!, body: "next=%2Ffiche.do%3Fnumber%3DD-0119" }, refusal());
+    expect(replay.responses[0]).toMatchObject({ numbers: [], fields: [] });
+  });
+
+  it("makes auth-read not-evaluable when the control only reflects the posted number", async () => {
+    const replay = await answered(save!, refusal());
+    expect(read(replay)?.outcome).toBe("not-evaluable");
+    expect(read(replay)?.findings).toContainEqual({ message: NO_CONTROL_LEAK });
+  });
+});
+
 describe("numbersIn", () => {
   it("finds the numbers of the dataset in the HAR response of the search by status", () => {
     const body = HARS[0]!.har.log.entries[1]!.response.content.text ?? "";
@@ -285,7 +353,7 @@ describe("authResults", () => {
     const [read] = authResults({ ...LEGACY, control: replay({ after: WRITTEN }) }, RAW);
     expect(read?.outcome).toBe("not-evaluable");
     expect(read?.findings).toContainEqual({
-      message: "aucune réponse du contrôle ne trahit un dossier (numéro absent de l'URL demandée, ou demandeur ou objet d'un dossier dont l'URL demandée porte le numéro) : lecture non rejouable",
+      message: "aucune réponse du contrôle ne trahit un dossier (numéro absent de la requête envoyée, URL et corps, ou demandeur ou objet d'un dossier dont elle porte le numéro) : lecture non rejouable",
     });
     expect(read?.findings).toContainEqual({ message: NO_CONTROL_LEAK });
     expect(authResults({ ...LEGACY, control: replay({ after: WRITTEN }), anonymous: replay({ responses: [response(["D-0001"])] }) }, RAW)[0]?.outcome).toBe("failed");
