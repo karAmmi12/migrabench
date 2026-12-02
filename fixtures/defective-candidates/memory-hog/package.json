@@ -1,0 +1,7 @@
+{
+  "name": "memory-hog",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Candidat défectueux du banc (#100) : dépasse sa limite de mémoire dès la première page de l'oracle.",
+  "type": "module"
+}

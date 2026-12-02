@@ -294,3 +294,34 @@ describe("caseProblems, expected values of a gate result (#133)", () => {
     ]);
   });
 });
+
+// Témoin de `candidateUsage` (#100) : un candidat tué par sa limite de
+// mémoire. Mesure réelle sans mise à mort : celle du candidat de référence
+// qui relève candidateUsage (tests/fixtures/local-619d945/PROVENANCE.md).
+describe("caseProblems, candidate killed by its memory limit", () => {
+  const MEASURE = "local-619d945/results/diagnostic/20261202T010123Z-619d945-reference-candidate/measure.json";
+  const killedCase: MeasureCase = { candidate: "x", exitCode: 0, category: "completed", reason: "ok", oracleJson: "absent", candidateOomKilled: true };
+
+  it("names a measure whose candidate was not killed", () => {
+    const record = readJsonFixture<Record<string, unknown>>(MEASURE);
+
+    expect(caseProblems(killedCase, { exitCode: 0, record })).toEqual(["candidateUsage.oomKilled is false, expected true"]);
+  });
+
+  it("names a measure without candidateUsage", () => {
+    const { candidateUsage: _usage, ...record } = readJsonFixture<Record<string, unknown>>(MEASURE);
+
+    expect(caseProblems(killedCase, { exitCode: 0, record })).toEqual(["candidateUsage.oomKilled is undefined, expected true"]);
+  });
+
+  it("has nothing to report when a container was killed", () => {
+    const record = readJsonFixture<{ candidateUsage: { oomKilled: boolean } }>(MEASURE);
+    record.candidateUsage.oomKilled = true;
+
+    expect(caseProblems(killedCase, { exitCode: 0, record })).toEqual([]);
+  });
+
+  it("expects the defective candidate that exceeds its memory during the oracle to complete, killed, without a passed scenario", () => {
+    expect(MEASURE_CASES["memory-hog"]).toMatchObject({ category: "completed", reason: "ok", oracleExecuted: true, summary: { passed: 0 }, candidateOomKilled: true });
+  });
+});

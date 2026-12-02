@@ -474,6 +474,24 @@ de la mesure>/`, cités par empreinte (ADR 0005).
 - **`accessLog`** : empreinte du journal d'accès de la mesure, nombre de
   lignes, position des deux requêtes témoins.
 - **`gates`** : liste vide à l'étape 3, remplie à l'étape 4.
+- **`gateTimings`** (précisé par #100) : pour chaque porte lancée, dans
+  l'ordre, son nom, son délai de conception (`timeoutMs`) et sa durée
+  (`durationMs`), préparation et examen. Absent si aucune porte n'a tourné.
+- **`candidateUsage`** (précisé par #100) : les ressources de chaque
+  conteneur `candidate` de la mesure, un par démarrage (redémarrages du
+  legacy par une porte compris). Pour chacun : `container`, `oomKilled`
+  (`docker inspect`), le nombre de lectures du cgroup réussies (`samples`)
+  et, si lisibles, `peakMemoryBytes` (`memory.peak`), `cpuSeconds`,
+  `peakCpus` (plus grand nombre de cœurs occupés entre deux lectures, une
+  par seconde), `throttledPeriods` et `throttledUsec` (`nr_throttled`,
+  `throttled_usec` de `cpu.stat`). Puis, pour la mesure : le plus haut pic
+  de mémoire et de CPU de tous les conteneurs, `oomKilled` si un conteneur a
+  été tué par sa limite de mémoire, et le freinage cumulé. Absent si aucun
+  conteneur n'a démarré. **Il ne change pas le verdict** : un candidat tué
+  par sa limite échoue à l'oracle et aux portes, à son compte (règle 7, il
+  peut fabriquer sa consommation), et `candidateUsage` le montre à
+  l'étape 5. Les lectures passent par `docker exec … cat` dans le
+  conteneur ; une lecture qui échoue (conteneur arrêté ou tué) est ignorée.
 - **`verdict`** :
   - `category` : `completed`, `contract-failure`, `candidate-failure`,
     `stack-down-while-candidate` ou `invalid` ;
@@ -673,14 +691,14 @@ le candidat tourne ensuite (voir les règles des issues).
   - **sans privilège supplémentaire** : toutes les capacités retirées
     (`cap_drop: ALL`) et `no-new-privileges` ; aucun montage hors de la
     copie et de `USERS_FILE` ;
-  - **limites du démarrage** : mémoire (sans échange au-delà) et CPU
-    reprennent les limites de la construction, et le nombre de processus
-    vaut 256. C'est une **limite provisoire de conception, pas un relevé** :
-    l'étalonnage ne relève le démarrage que jusqu'à la disponibilité, bien
-    en dessous de la charge de l'oracle. L'étalonnage du démarrage sous
-    cette charge est l'objet de #100. Ces limites sont enregistrées dans
-    `environment.limits.start`, marquées `provisional: true` et
-    `source: "build-limits"` ;
+  - **limites du démarrage** : mémoire (sans échange au-delà) et CPU, et
+    un nombre de processus de 256, paramètre déclaré. Précisé par #100 :
+    elles sortent de l'étalonnage sous la charge de l'oracle et des portes
+    (« Candidat d'étalonnage »), enregistrées dans `environment.limits.start`
+    avec `provisional: false`, `source: "calibration"` et `bound`, ce qui a
+    fixé chacune. Sous un étalonnage de format 1, qui n'en relève pas, elles
+    reprennent les limites de la construction, comme l'avait posé #66 :
+    `provisional: true`, `source: "build-limits"` ;
   - **constat de démarrage** : le candidat de référence et le candidat
     défectueux 5 écrivent sur leur sortie une ligne
     `migrabench start report <JSON>`, que le runner garde dans le brut
@@ -779,6 +797,37 @@ le candidat tourne ensuite (voir les règles des issues).
 - Délais et limites = maximum relevé × multiple déclaré. Les multiples sont
   des paramètres du banc, déclarés et versionnés avec le résultat
   d'étalonnage, pas des mesures.
+- **Étalonnage sous charge** (précisé par #100) : après les relevés
+  jusqu'à la disponibilité, `migrabench calibrate` fait 3 relevés sous la
+  charge réelle d'une mesure (paramètre déclaré, `--under-load-readings`
+  pour le diagnostic). Chacun est une mesure de diagnostic du candidat
+  d'étalonnage, oracle et portes, sous le plafond de sécurité et sous le
+  verrou du banc que tient l'étalonnage. Il relève le plus haut pic de
+  mémoire et de CPU de tous les conteneurs `candidate` de la mesure
+  (`candidateUsage`). Un relevé dont une phase ne finit pas `ok`, dont un
+  pic est illisible ou dont le candidat a été tué par sa limite arrête
+  l'étalonnage.
+- **Limites du démarrage : écart à la formule ci-dessus** (décision de
+  Karim du 02/12, #100). Limite du démarrage = max(pic sous charge ×
+  multiple, limite de la construction), pour la mémoire comme pour le CPU,
+  le CPU plafonné au nombre de CPU de la machine d'étalonnage. L'étalonnage
+  sous charge relève donc les limites du démarrage, jamais ne les abaisse.
+  Raison : le candidat d'étalonnage est minimal (une couche serveur sans
+  dépendance), et un vrai candidat avec framework ne doit pas être tué parce
+  qu'il demande plus que lui. Une limite trop basse fabrique un faux échec,
+  que la règle 7 interdit ensuite d'invalider ; une limite trop haute ne
+  coûte que de la mémoire à la machine. `limits.startBound` dit, pour chaque
+  limite, ce qui l'a fixée : `under-load`, `build-limits` ou, pour le CPU,
+  `machine-cpus`.
+- **Pic de CPU sous charge** (précisé par #100) : le plus grand nombre de
+  cœurs occupés entre deux lectures du cgroup, une par seconde. La moyenne
+  sur toute la mesure ne dirait rien : le candidat attend le navigateur la
+  plupart du temps.
+- **Format du résultat** (précisé par #100) : format 2, avec
+  `underLoadReadings` (pour chaque relevé : la mesure citée par son chemin
+  et son empreinte, ses valeurs, `candidateUsage` et `gateTimings`),
+  `underLoad` (minimum et maximum) et, dans `limits`, `startMemoryBytes`,
+  `startCpus` et `startBound`. Un résultat de format 1 se relit toujours.
 - **Limite du relevé de CPU** (précisée par #72) : l'usage de CPU relevé
   est une moyenne, le temps CPU du conteneur divisé par la durée de
   l'étape, pas un pic. La limite `--cpus` qui en sort peut donc freiner une

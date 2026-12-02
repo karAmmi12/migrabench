@@ -42,6 +42,9 @@ export interface MeasureCase {
   // leurs constats doit citer.
   // `values` : nombres relevés attendus, exactement ou au moins 1 (#133).
   gates?: { gate: string; name: string; outcome: GateOutcome; findingCites?: string; values?: Record<string, number | "at-least-one"> }[];
+  // Un conteneur `candidate` tué par sa limite de mémoire (#100), lu dans
+  // `candidateUsage.oomKilled`.
+  candidateOomKilled?: boolean;
 }
 
 const REFERENCE = "fixtures/reference-candidate";
@@ -225,6 +228,20 @@ export const MEASURE_CASES = {
     phases: { start: "start-not-ready", oracle: NOT_RUN },
     oracleExecuted: false,
     oracleJson: "absent",
+  },
+  // Témoin de candidateUsage (#100) : disponible, puis tué par sa limite de
+  // mémoire dès la première page de l'oracle. L'échec est compté contre lui :
+  // la mesure est complète, aucun scénario ne réussit.
+  "memory-hog": {
+    candidate: `${DEFECTIVE}/memory-hog`,
+    exitCode: 0,
+    category: "completed",
+    reason: "ok",
+    phases: { start: "ok", oracle: "ok", gates: "ok", closing: "ok" },
+    oracleExecuted: true,
+    oracleJson: "kept",
+    summary: { passed: 0 },
+    candidateOomKilled: true,
   },
   // 5 : le constat de la sonde est vérifié à part (start-report:check -- probe).
   "isolation-probe": { candidate: `${DEFECTIVE}/isolation-probe`, exitCode: 0, category: "completed", reason: "ok", oracleExecuted: true, oracleJson: "kept" },
@@ -419,6 +436,7 @@ interface MeasureView {
   accessLog?: { witnesses?: { name: string }[] };
   verdict?: { category?: unknown; reason?: unknown; evidence?: unknown };
   gates?: { gate?: unknown; name?: unknown; outcome?: unknown; findings?: unknown[]; values?: Record<string, unknown> }[];
+  candidateUsage?: { oomKilled?: unknown };
 }
 
 // Un constat cite-t-il le texte, dans l'une de ses valeurs ? Il est cherché
@@ -463,6 +481,10 @@ export function caseProblems(expected: MeasureCase, { exitCode, record, oracle }
     } else if (actual !== wanted) {
       problems.push(`oracle.summary.${field} is ${String(actual)}, expected ${wanted}`);
     }
+  }
+
+  if (expected.candidateOomKilled !== undefined && measure.candidateUsage?.oomKilled !== expected.candidateOomKilled) {
+    problems.push(`candidateUsage.oomKilled is ${String(measure.candidateUsage?.oomKilled)}, expected ${expected.candidateOomKilled}`);
   }
 
   if (expected.witnesses === true) {

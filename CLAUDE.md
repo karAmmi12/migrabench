@@ -75,8 +75,8 @@ Décision de Karim le 25/11.
 - D'abord vérifier que la PR est fusionnable (`gh pr view <n> --json
   mergeable` répond `MERGEABLE` ; `UNKNOWN` se redemande) et que des checks
   existent (`gh pr checks <n>` les liste, au lieu de « no checks reported »).
-- Puis une seule commande, bornée à 70 minutes (la plus longue chaîne de
-  `timeout-minutes` des workflows en compte 65) et lancée en arrière-plan.
+- Puis une seule commande, bornée à 100 minutes (la plus longue chaîne de
+  `timeout-minutes` des workflows en compte 95, étalonnage, #100) et lancée en arrière-plan.
   macOS n'a pas `timeout`, et `gh` ignore `SIGALRM`
   (`perl -e 'alarm …; exec'` ne le borne pas) : le lanceur ci-dessous lui
   envoie `SIGTERM` au délai et sort avec le code 124. Sinon, il rend le code
@@ -84,7 +84,7 @@ Décision de Karim le 25/11.
 
   ```sh
   perl -e '$p = fork // die; if (!$p) { exec @ARGV[1..$#ARGV]; exit 127 } $SIG{ALRM} = sub { kill "TERM", $p; waitpid $p, 0; exit 124 }; alarm $ARGV[0]; waitpid $p, 0; exit($? & 127 ? 128 + ($? & 127) : $? >> 8)' \
-    4200 gh pr checks <n> --watch --interval 30
+    6000 gh pr checks <n> --watch --interval 30
   ```
 
 - Pas de réveils `/loop` ni d'autre sondage.
