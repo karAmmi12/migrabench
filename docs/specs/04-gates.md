@@ -558,9 +558,9 @@ sans avoir rien examiné, ou être contournée par le candidat qu'elle juge.
       les en-têtes, l'en-tête `Location` excepté, et absent de l'URL et du
       corps de la requête rejouée (lus décodés) ;
     - un numéro qui apparaît aussi dans l'URL ou le corps de la requête
-      rejouée envoyée est un simple reflet, et n'est pas jugé : pour ce dossier, la fuite se juge
-      sur son demandeur et son objet, cherchés dans le corps, entités HTML
-      décodées. Une redirection vers une page de connexion qui garde l'URL
+      rejouée envoyée est un simple reflet, et n'est pas jugé : pour ce
+      dossier, la fuite se juge sur son demandeur et son objet, cherchés dans
+      le corps, entités HTML décodées. Une redirection vers une page de connexion qui garde l'URL
       de retour (`Location: /login?next=/fiche.do?number=D-0003`) passe donc,
       comme une page de refus qui recopie le numéro posté.
 

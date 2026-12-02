@@ -38,8 +38,8 @@
 //   dossier du jeu de données (`leaksIn`, #172, #195) : un numéro dans le
 //   corps ou un en-tête autre que `Location`, absent de l'URL demandée et du
 //   corps envoyé ; pour un numéro recopié de l'un d'eux, le demandeur ou
-//   l'objet de son dossier dans le corps. Évaluable seulement si une réponse du contrôle en trahit
-//   un ; une fuite vue reste `failed` (#153).
+//   l'objet de son dossier dans le corps. Évaluable seulement si une réponse
+//   du contrôle en trahit un ; une fuite vue reste `failed` (#153).
 //   `examined` : les requêtes rejouées ;
 // - `auth-write` : l'état des dossiers de `gate:auth`, lu par l'API interne,
 //   est le même avant et après le rejeu sans identifiants. Évaluable
@@ -202,8 +202,9 @@ function decodedRequestText(text: string): string {
 
 // Ce qu'une réponse rejouée trahit des dossiers (#172, #195). Un numéro
 // recopié de la requête envoyée, URL ou corps, n'est pas jugé : pour ce
-// dossier, la fuite se juge sur son demandeur et son objet, dans le corps. L'en-tête `Location` est ignoré.
-// Tout autre numéro, dans le corps ou un autre en-tête, est une fuite.
+// dossier, la fuite se juge sur son demandeur et son objet, dans le corps.
+// L'en-tête `Location` est ignoré. Tout autre numéro, dans le corps ou un autre
+// en-tête, est une fuite.
 export function leaksIn(request: Pick<RecordedRequest, "url" | "body">, answer: Pick<Sent, "headers" | "body">, dossiers: readonly Dossier[]): Pick<ReplayedResponse, "numbers" | "fields"> {
   const numbers = dossiers.map(({ number }) => number);
   const requested = new Set([request.url, request.body ?? ""].flatMap((text) => numbersIn(decodedRequestText(text), numbers)));

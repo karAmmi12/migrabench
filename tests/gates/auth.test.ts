@@ -247,6 +247,22 @@ describe("a number reflected from the posted body", () => {
     expect(read(replay)?.outcome).toBe("failed");
   });
 
+  // La requête jugée est celle envoyée : un numéro que la transplantation a
+  // retiré du corps (valeur liée à la session, absente de la session anonyme)
+  // n'a pas été posté, et le trouver dans la réponse reste une fuite.
+  it("judges the body as sent, not as recorded", async () => {
+    const source = { cookies: [], responses: [{ method: "GET", url: `${CANDIDATE}/fiche.do`, headers: [], body: '<input type="hidden" name="number" value="D-0119">' }] };
+    const sent: (string | null)[] = [];
+    const { replay } = await replayUnit({ ...unitOf(save!), requests: [{ request: save!, received: source }] }, {
+      authorization: null,
+      sessionBound: [new Set(["form:number"])],
+      dossiers: DOSSIERS,
+      send: async (request) => (sent.push(request.body), { status: 401, headers: [], body: refusal() }),
+    });
+    expect(sent[0]).not.toContain("D-0119");
+    expect(replay.responses[0]).toMatchObject({ numbers: ["D-0119"] });
+  });
+
   it("reads a number percent-encoded in the posted body", async () => {
     const replay = await answered({ ...save!, body: "next=%2Ffiche.do%3Fnumber%3DD-0119" }, refusal());
     expect(replay.responses[0]).toMatchObject({ numbers: [], fields: [] });

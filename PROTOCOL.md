@@ -204,7 +204,9 @@ Le vocabulaire du domaine du legacy et les termes dérivés sont définis dans
   numéro est reconnu comme reflet : une page de refus qui réaffiche tout le
   formulaire posté, demandeur compris, ou un demandeur recopié de l'URL
   demandée (une recherche par demandeur et numéro), fait encore échouer la
-  porte à tort.
+  porte à tort. Un corps envoyé qui contient un `%` isolé est lu tel quel :
+  un numéro encodé ailleurs dans ce corps n'est alors pas reconnu comme
+  reflet. Les échappements JSON d'une réponse ne sont pas décodés.
 - Le rejeu des portes de rôle et d'authentification garde dans son jar un
   cookie effacé par un `Expires` passé : seul `Max-Age=0` le retire
   (limite validée sur #172).
