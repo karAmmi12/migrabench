@@ -7,7 +7,7 @@
 // les a écrits. Chaque variante part de la copie et ne change que ce que son
 // test regarde.
 import { describe, expect, it } from "vitest";
-import { type CalibrationReading, calibrationSummary, chooseCalibration, type Multiples, type ReadingValues, readingValues } from "../../runner/calibration.ts";
+import { type CalibrationReading, calibrationSummary, chooseCalibration, type Multiples, type ReadingValues, readingValues, type UnderLoadMeasure, underLoadValues } from "../../runner/calibration.ts";
 import { CALIBRATION, readJsonFixture } from "../real-fixtures.ts";
 
 const MIB = 1024 ** 2;
@@ -142,5 +142,39 @@ describe("chooseCalibration", () => {
 
   it("has nothing to choose without any calibration", () => {
     expect(chooseCalibration([])).toBeUndefined();
+  });
+});
+
+// Valeurs d'un relevé sous charge, lues dans le measure.json de la mesure de
+// l'étalonnage. Mesure : la première qui relève candidateUsage et
+// gateTimings (tests/fixtures/local-619d945/PROVENANCE.md), six conteneurs
+// `candidate`, un par démarrage.
+describe("underLoadValues", () => {
+  const MEASURE = "local-619d945/results/diagnostic/20261202T010123Z-619d945-reference-candidate/measure.json";
+  const measure = () => readJsonFixture<UnderLoadMeasure>(MEASURE);
+
+  it("takes the highest peaks of all the candidate containers, and the durations of the oracle and the gates", () => {
+    expect(underLoadValues(measure())).toEqual({ peakMemoryBytes: 23_998_464, peakCpus: 0.09238419618528611, oracleDurationMs: 7_872, gatesDurationMs: 95_929 });
+  });
+
+  it("refuses a measure that did not run entirely", () => {
+    const stopped = measure();
+    stopped.phases.find(({ name }) => name === "gates")!.outcome = "stack-down-while-candidate";
+
+    expect(() => underLoadValues(stopped)).toThrow("The calibration measure did not run entirely: gates stack-down-while-candidate");
+  });
+
+  it("refuses a measure without a peak: nothing read is never a peak of 0", () => {
+    const unread = measure();
+    delete unread.candidateUsage!.peakCpus;
+
+    expect(() => underLoadValues(unread)).toThrow("no memory or CPU peak of the candidate");
+  });
+
+  it("refuses a candidate killed by the memory limit of the safety cap: its peak would be the cap's", () => {
+    const killed = measure();
+    killed.candidateUsage!.oomKilled = true;
+
+    expect(() => underLoadValues(killed)).toThrow("killed by the memory limit of the safety cap");
   });
 });

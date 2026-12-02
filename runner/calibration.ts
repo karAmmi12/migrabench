@@ -72,6 +72,29 @@ export interface UnderLoadValues {
   gatesDurationMs: number;
 }
 
+// Ce que l'étalonnage lit dans le measure.json d'un relevé sous charge.
+export interface UnderLoadMeasure {
+  phases: { name: string; outcome: string; durationMs: number }[];
+  candidateUsage?: { peakMemoryBytes?: number; peakCpus?: number; oomKilled: boolean };
+}
+
+// Valeurs d'un relevé sous charge. Le relevé n'est retenu que si chaque
+// phase a fini `ok` : une mesure arrêtée avant les portes n'a pas porté la
+// charge entière. Un pic illisible arrête l'étalonnage, comme un compteur
+// absent (runner/resource-usage.ts) : une valeur par défaut fausserait les
+// limites. Sous le plafond de sécurité, une mise à mort par la mémoire
+// l'arrête aussi : le pic relevé serait celui du plafond.
+export function underLoadValues({ phases, candidateUsage }: UnderLoadMeasure): UnderLoadValues {
+  const failed = phases.filter(({ outcome }) => outcome !== "ok");
+  if (failed.length > 0) throw new Error(`The calibration measure did not run entirely: ${failed.map(({ name, outcome }) => `${name} ${outcome}`).join(", ")}`);
+  if (candidateUsage === undefined || candidateUsage.peakMemoryBytes === undefined || candidateUsage.peakCpus === undefined) {
+    throw new Error("The calibration measure has no memory or CPU peak of the candidate: candidateUsage could not read its cgroup");
+  }
+  if (candidateUsage.oomKilled) throw new Error("The calibration candidate was killed by the memory limit of the safety cap");
+  const duration = (name: string) => phases.find((phase) => phase.name === name)!.durationMs;
+  return { peakMemoryBytes: candidateUsage.peakMemoryBytes, peakCpus: candidateUsage.peakCpus, oracleDurationMs: duration("oracle"), gatesDurationMs: duration("gates") };
+}
+
 // Nombre de relevés sous charge, paramètre déclaré du banc (décision de
 // Karim du 02/12) : chacun est une mesure entière, oracle et portes.
 export const UNDER_LOAD_READINGS = 3;

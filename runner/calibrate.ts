@@ -4,13 +4,16 @@
 // plafond de sécurité et sans autre délai, comme une mesure le construirait
 // et le démarrerait, et relève à chaque fois la durée de construction, la
 // durée jusqu'à la disponibilité, le pic de mémoire et l'usage de CPU de
-// chaque phase. Il n'exécute pas l'oracle : le candidat n'a pas à le réussir.
+// chaque phase, jusqu'à la disponibilité. Puis, sous la charge de l'oracle et
+// des portes (#100), il mesure le candidat comme un candidat, sans qu'il ait
+// à réussir l'oracle, et relève le pic de mémoire et de CPU de tous ses
+// conteneurs : les limites du démarrage en sortent.
 //
 // En CI, le résultat va dans results/calibration/, pour être versionné ;
 // ailleurs, dans results/diagnostic/calibration/, ignoré par Git et jamais
 // appliqué à une mesure (runner/calibration.ts, chooseCalibration).
 import { randomBytes } from "node:crypto";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { arch, cpus, platform, release, totalmem } from "node:os";
 import { join, relative } from "node:path";
 import { browserVersions } from "../oracle/browser-versions.ts";
@@ -23,7 +26,7 @@ import { citedFileSha256 as digestOf } from "../shared/digest.ts";
 import { spawnCommand, stdoutOf } from "../shared/process.ts";
 import { ARTIFACTS_DIR_FROM_ROOT, readBenchEnv, ROOT } from "../shared/root.ts";
 import { buildCandidate } from "./build.ts";
-import { CALIBRATION_READINGS, type CalibrationReading, calibrationSummary, DECLARED_MULTIPLES, readingValues } from "./calibration.ts";
+import { CALIBRATION_READINGS, type CalibrationReading, calibrationSummary, DECLARED_MULTIPLES, readingValues, UNDER_LOAD_READINGS, type UnderLoadMeasure, underLoadValues } from "./calibration.ts";
 import { contentDigest } from "./candidate-content.ts";
 import {
   buildRuntimeImage,
@@ -41,18 +44,26 @@ import {
 import { containerUser } from "./container-user.ts";
 import { contractPhase } from "./contract-phase.ts";
 import { measureLimits, SAFETY_CAP } from "./limits.ts";
+import { measureForCalibration } from "./measure.ts";
 import { CALIBRATION_DIR_FROM_ROOT, LOCAL_CALIBRATION_DIR_FROM_ROOT } from "./paths.ts";
 import { cgroupUsage, type ResourceUsage } from "./resource-usage.ts";
 
 export const CALIBRATION_CANDIDATE = "fixtures/calibration-candidate";
-export const CALIBRATION_FORMAT = 1;
+// Format 2 (#100) : relevés sous charge et limites du démarrage. Un résultat
+// de format 1 se relit toujours : sans limites du démarrage, une mesure
+// reprend celles de la construction, à titre provisoire (runner/limits.ts).
+export const CALIBRATION_FORMAT = 2;
 
 export interface CalibrateOptions {
-  // Nombre de relevés ; défaut : le paramètre déclaré du banc.
+  // Prise du verrou du banc, que tient `migrabench calibrate` : citée par les
+  // mesures sous charge.
+  lockTakenAt: string;
+  // Nombre de relevés ; défaut : les paramètres déclarés du banc.
   readings?: number;
+  underLoadReadings?: number;
 }
 
-export async function calibrateCandidate({ readings = CALIBRATION_READINGS }: CalibrateOptions = {}): Promise<{ resultFile: string }> {
+export async function calibrateCandidate({ lockTakenAt, readings = CALIBRATION_READINGS, underLoadReadings = UNDER_LOAD_READINGS }: CalibrateOptions): Promise<{ resultFile: string }> {
   const calibratedAt = new Date();
   const ciRun = ciRunOf(process.env);
   const benchCommit = await stdoutOf("git", ["rev-parse", "HEAD"]);
@@ -121,12 +132,31 @@ export async function calibrateCandidate({ readings = CALIBRATION_READINGS }: Ca
     });
   }
 
+  // Sous la charge de l'oracle et des portes (#100) : chaque relevé est une
+  // mesure de diagnostic entière, sous le plafond de sécurité.
+  const underLoad = [];
+  for (let reading = 1; reading <= underLoadReadings; reading++) {
+    console.log(`Calibration reading under load ${reading}/${underLoadReadings}`);
+    const { measureDir } = await measureForCalibration({ candidate: CALIBRATION_CANDIDATE, lockTakenAt });
+    const measureFile = join(measureDir, "measure.json");
+    const measured = JSON.parse(await readFile(measureFile, "utf8")) as UnderLoadMeasure & { measureId: string; gateTimings?: unknown; candidateUsage?: unknown };
+    underLoad.push({
+      reading,
+      measureId: measured.measureId,
+      measure: { file: relative(ROOT, measureFile), digest: await digestOf(measureFile) },
+      values: underLoadValues(measured),
+      candidateUsage: measured.candidateUsage,
+      gateTimings: measured.gateTimings,
+    });
+  }
+
   // La limite de CPU est bornée au nombre de CPU de la machine d'étalonnage.
   const host = await machine();
   const summary = calibrationSummary(
     recorded.map(({ values }) => values),
     DECLARED_MULTIPLES,
     host.cpus,
+    underLoad.map(({ values }) => values),
   );
   const env = await readBenchEnv();
   const record = {
@@ -152,6 +182,8 @@ export async function calibrateCandidate({ readings = CALIBRATION_READINGS }: Ca
     },
     multiples: DECLARED_MULTIPLES,
     readings: recorded,
+    underLoadReadings: underLoad,
+    ...(summary.underLoad === undefined ? {} : { underLoad: summary.underLoad }),
     minimum: summary.minimum,
     maximum: summary.maximum,
     limits: summary.limits,
