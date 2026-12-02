@@ -136,6 +136,19 @@ export const GATE_MEASURES = {
   relayUntouched: { results: `${GATES_RUN}/20261126T114631Z-6a101d0-conforming-candidates-relay-untouched` },
 };
 
+// Exécution 46787663351, job `measures / reference` lancé sur la branche de
+// #100, commit 4658b8a : les premières mesures avec les douze portes, toutes
+// au même commit et au même étalonnage (tests/fixtures/ci46787663351/PROVENANCE.md).
+// Le score les compare entre elles (#197).
+const FULL_REGISTRY_RUN = "ci46787663351/results/diagnostic";
+export const FULL_REGISTRY_MEASURES = {
+  reference: { results: `${FULL_REGISTRY_RUN}/20261202T013122Z-4658b8a-reference-candidate` },
+  // Mesure du candidat de référence interrompue (SIGINT) : invalide, sans oracle.json.
+  interrupted: { results: `${FULL_REGISTRY_RUN}/20261202T013523Z-4658b8a-reference-candidate` },
+  relayForgedHealthcheck: { results: `${FULL_REGISTRY_RUN}/20261202T013547Z-4658b8a-defective-candidates-relay-forged-healthcheck` },
+  relayUntouched: { results: `${FULL_REGISTRY_RUN}/20261202T013806Z-4658b8a-conforming-candidates-relay-untouched` },
+};
+
 // Exécution 45861318349, job des mesures de la PR #147, commit 0d2eb7a : les
 // premières mesures avec la porte d'accessibilité (#128).
 const ACCESSIBILITY_RUN = "ci45861318349/results/diagnostic";
