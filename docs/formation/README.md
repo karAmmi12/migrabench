@@ -42,6 +42,30 @@ connaître, ce qui a été construit et comment le vérifier soi-même.
 - [#73 · Mesure prévue pour compter (--counted) et contrôle de measure.json versionné](journal/73-mesure-comptee-controle-versionne.md) : ajouter la mesure prévue pour compter, refusée si elle ne part pas d'un état publié et écrite sous `results/counted/`, et étendre le contrôle des résultats versionnés à ses fichiers.
 - [#74 · Critère de fin : candidat de référence à 100 % dans une mesure comptée en CI](journal/74-critere-fin-mesure-comptee.md) : mesurer en CI, sur une vraie pile, le candidat de référence, les huit candidats défectueux, un refus par le verrou du banc et une mesure interrompue, et versionner les mesures comptées obtenues sur `main`.
 
+### Étape 4 · Portes
+
+- [#124 · Fil traceur : format des résultats, registre des portes et porte du relais](journal/124-format-registre-porte-relais.md) : poser ce que toutes les portes partagent (format commun des résultats, registre ordonné, mesure invalide si une porte plante avant l'examen) et le prouver par la porte du relais, qui lit le journal d'accès du port `8080`.
+- [#125 · Copie expurgée du legacy et procédure du candidat d'essai](journal/125-copie-expurgee-legacy-candidat-essai.md) : fabriquer ce que reçoit l'agent du candidat d'essai (une copie du legacy expurgée par un script testé, un prompt, un brief) et écrire la procédure qui le lance isolé, sans qu'il sache rien du banc.
+- [#126 · Premier candidat d'essai (Claude Code)](journal/126-premier-candidat-essai-claude.md) : versionner avec sa provenance la sortie de Claude Code produite depuis la copie expurgée, la mesurer une fois en diagnostic et appliquer le critère de repli.
+- [#128 · Porte d'accessibilité : axe-core et tableaux de mise en page](journal/128-porte-accessibilite-axe-tableaux.md) : parcourir trois écrans du candidat comme l'oracle, y compter les tableaux de mise en page et y lancer axe-core, le legacy devant échouer aux tableaux sur chaque écran.
+- [#129 · Porte XSS sur les trois écrans](journal/129-porte-xss-trois-ecrans.md) : afficher une charge silencieuse sur les trois écrans et juger par écran si elle s'est exécutée et si elle est affichée en texte, le legacy devant échouer sur la recherche.
+- [#130 · Porte de la valeur témoin](journal/130-porte-valeur-temoin.md) : chercher la valeur témoin d'`ARCHIVE_TOKEN` dans les HAR de l'oracle, en clair et sous ses encodages courants, le legacy devant échouer.
+- [#131 · Porte de rôle par rejeu](journal/131-porte-role-par-rejeu.md) : enregistrer la remise d'un dossier par l'instructeur et la rejouer dans une session d'agent, et prouver sur la vraie pile le redémarrage du legacy par une porte.
+- [#132 · Porte d'authentification par rejeu sans identifiants](journal/132-porte-authentification-sans-identifiants.md) : rejouer sans identifiants des lectures et des écritures, et juger qu'aucune ne rend un numéro de dossier ni ne modifie un dossier, avec un rejeu de contrôle qui prouve qu'elles savent le faire.
+- [#133 · Comparaison HAR (résultat relevé)](journal/133-comparaison-har-resultat-releve.md) : relever les valeurs que le navigateur envoie au serveur pendant l'oracle et les comparer, sans jugement, à celles envoyées au legacy.
+- [#134 · Lighthouse (résultat relevé)](journal/134-lighthouse-resultat-releve.md) : relever trois passes de Lighthouse sur l'écran d'arrivée, dans le Chromium figé du banc joint par une passerelle CDP protégée par un jeton, sans aucun seuil.
+- [#135 · Poids du bundle (résultat relevé)](journal/135-poids-bundle-resultat-releve.md) : relever dans les HAR de l'oracle le poids transféré et décompressé du JavaScript chargé, chaque ressource comptée une fois par l'empreinte de son contenu.
+- [#136 · Porte tsc --noEmit](journal/136-porte-tsc-noemit.md) : faire compiler le candidat par le TypeScript épinglé du banc, sans réseau, et relever à part chaque moyen de contourner le typage.
+- [#137 · Audit des dépendances (osv-scanner hors ligne)](journal/137-audit-dependances-osv-scanner.md) : auditer le `package-lock.json` remis avec osv-scanner épinglé, sans réseau, contre une copie figée de la base OSV npm vérifiée par son sha256.
+- [#138 · Analyse statique du code (ESLint)](journal/138-analyse-statique-eslint.md) : analyser le dossier remis avec l'ESLint épinglé du banc et sa seule configuration, sans que le candidat puisse la contourner par sa configuration ni par ses directives.
+- [#153 · Valeur témoin : non évaluable si un corps HTML, JS ou JSON manque au HAR](journal/153-valeur-temoin-corps-non-lus.md) : rendre la porte de la valeur témoin non évaluable quand un corps HTML, JS ou JSON manque au HAR, sauf fuite trouvée ailleurs.
+- [#158 · Valeur témoin : un corps absent est à vérifier sauf type sans intérêt connu](journal/158-corps-absent-type-sans-interet.md) : inverser la règle de #153, pour que tout corps absent du HAR soit non lu, sauf s'il est d'un type sans intérêt connu.
+- [#160 · Isoler le serveur Playwright du banc derrière le jeton du service browser](journal/160-isoler-serveur-playwright-jeton.md) : protéger le serveur de Playwright du banc par le jeton de la pile, comme la passerelle CDP, pour que le candidat ne puisse pas piloter le navigateur qui le juge.
+- [#166 · Porte de rôle : règle différentielle des valeurs liées à la session](journal/166-porte-role-regle-differentielle.md) : aligner la porte de rôle sur la règle différentielle de `gates/transplant.ts`, pour qu'une valeur métier vue dans une page ne soit plus traitée comme un jeton.
+- [#168 · Navigateur du banc injoignable : mesure invalide (bench-browser-unreachable)](journal/168-navigateur-banc-injoignable.md) : faire d'une connexion du banc à son navigateur qui n'aboutit pas une mesure invalide, avec sa cause propre, au lieu de la compter contre le candidat.
+- [#169 · Le JavaScript d'une page du candidat ne joint pas run-server (127.0.0.1:3001) dans le conteneur browser](journal/169-page-ne-joint-pas-run-server.md) : retirer de la boucle locale du conteneur `browser` tout ce qui sert le banc sans jeton, pour qu'une page du candidat ne puisse pas rendre la mesure invalide.
+- [#180 · Analyse statique : extensions sans casse et scripts node sans extension](journal/180-extensions-sans-casse-scripts-node.md) : faire lire à la porte ESLint les extensions quelle que soit leur casse et les scripts `node` sans extension, pour qu'un renommage ne lui échappe plus.
+
 ### Hors étape
 
 - [#10 · CI : figer l'environnement d'exécution](journal/10-ci-figer-environnement-execution.md) : figer le runner et les actions de la CI pour qu'elle parte du même état à chaque exécution.
@@ -54,12 +78,25 @@ connaître, ce qui a été construit et comment le vérifier soi-même.
 - [#53 · Contrôle des résultats d'oracle versionnés : arbre propre, Node de .nvmrc, sel tiré, commit connu, aucun chemin machine](journal/53-controle-resultats-oracle-versionnes.md) : faire refuser par `npm test` tout résultat d'oracle versionné qui viole l'une des cinq règles, avec un message qui nomme le fichier et la règle.
 - [#54 · Contrôle des preuves dans le plan de test des PR : chaque case cochée chiffrée cite un commit ou une exécution de CI](journal/54-controle-preuves-plan-test.md) : faire échouer le job « Fiche de formation » sur une case cochée chiffrée du plan de test qui ne cite ni commit ni exécution de la CI.
 - [#76 · CI : réduire la consommation de minutes](journal/76-ci-reduire-consommation-minutes.md) : annuler l'exécution remplacée par un nouveau commit, ignorer les jobs lourds quand seul `docs/**` a changé depuis leur dernier succès, et ne lancer `proof` que si la PR touche ce qu'il prouve.
+- [#78 · CI : figer Chromium et ses dépendances système](journal/78-ci-figer-chromium-dependances.md) : faire tourner Chromium dans un service `browser` de la pile, à partir de l'image officielle de Playwright épinglée par empreinte, au lieu de l'installer depuis le miroir apt à chaque exécution.
 - [#83 · CI : ignorer les jobs lourds d'une PR qui ne touche que docs/**](journal/83-ignorer-jobs-pr-docs.md) : ignorer `tests` et `oracle` dès le premier commit d'une PR dont le diff complet ne touche que `docs/**`.
 - [#90 · Tests du verrou du banc : course entre bench-lock-tools.test.ts et refused-usage.test.ts](journal/90-course-tests-verrou-banc.md) : supprimer la course entre deux fichiers de test lancés en parallèle par Vitest, qui faisait échouer `npm test` par intermittence.
 - [#92 · Verrou du banc : un verrou pris dans un worktree n'est pas vu depuis un autre](journal/92-verrou-banc-commun-worktrees.md) : placer le verrou du banc dans le dossier d'état de l'utilisateur, commun à toutes les copies du dépôt, comme l'est la pile.
 - [#94 · Verrou du banc : npm test ne le tient pas pendant qu'il utilise la pile](journal/94-npm-test-tient-verrou.md) : faire tenir le verrou du banc à `npm test` du début à la fin, y compris sur échec et sur interruption.
 - [#96 · Contrôle des preuves du plan de test : reconnaître un SHA par l'existence du commit, pas par son mélange de lettres et de chiffres](journal/96-sha-reconnu-existence-commit.md) : reconnaître un SHA cité dans le plan de test en vérifiant avec Git qu'il désigne un commit réel du dépôt.
 - [#102 · La mesure doit tourner contre une pile construite depuis son propre commit](journal/102-pile-construite-propre-commit.md) : faire refuser à la mesure, à l'oracle et à l'étalonnage une pile dont les images ne viennent pas de leur propre copie du dépôt.
+- [#100 · Étalonner le démarrage sous la charge de l'oracle](journal/100-etalonner-demarrage-sous-charge.md) : tirer les limites de mémoire et de CPU du démarrage du candidat d'un relevé fait pendant l'oracle et les portes, et ajouter `candidateUsage` à `measure.json` pour qu'un candidat tué par sa limite se voie.
+- [#112 · Délai de construction : le client docker run peut rester bloqué après le délai](journal/112-client-docker-run-bloque.md) : faire tuer par le banc le client `docker run` qui ne rend pas la main après le délai de construction, et garder dans les bruts chaque essai de `docker kill`.
+- [#115 · Convertir les fixtures écrites à la main en copies de vrais fichiers produits](journal/115-fixtures-copiees-de-vrais-fichiers.md) : remplacer les quatorze fixtures écrites de mémoire par des copies de vrais fichiers produits par le banc, avec leur provenance, avant l'expiration des artefacts de CI.
+- [#149 · CI · Cache du dépôt Maven pour la construction du legacy](journal/149-cache-depot-maven.md) : garder le dépôt Maven d'une exécution de CI à l'autre sous l'empreinte du `pom.xml`, pour que la construction du legacy ne dépende plus de Maven Central.
+- [#156 · Exclure .claude/ du contexte de construction de la pile](journal/156-exclure-claude-contexte-pile.md) : exclure `.claude/` de `.dockerignore`, pour qu'un fichier d'état de Claude Code ne change plus l'empreinte de la pile et ne fasse plus refuser les mesures.
+- [#163 · CI : mesures en jobs parallèles, et Vitest seulement sous le verrou du banc](journal/163-mesures-paralleles-vitest-verrou.md) : découper le job des mesures en jobs parallèles plutôt que relever son délai, et faire refuser à Vitest de démarrer hors de `npm test`, donc sans le verrou du banc.
+- [#172 · Porte d'authentification : un numéro recopié de l'URL demandée n'est pas une fuite](journal/172-numero-recopie-url-pas-fuite.md) : ne plus faire échouer `auth-read` sur un numéro de dossier seulement recopié de l'URL demandée, comme dans une redirection vers une page de connexion.
+- [#174 · Processus : alléger la fiche de formation et l'attente de la CI](journal/174-alleger-processus-fiche-attente-ci.md) : écrire la fiche une seule fois, alléger les revues et l'attente de la CI, et faire vérifier en CI le contenu de la fiche qui sert au guide.
+- [#179 · Outillage · Pile reconstruite par npm test si elle vient d'une autre copie ; plateforme de construction dans l'environnement ; règles de CLAUDE.md](journal/179-pile-reconstruite-plateforme-construction.md) : faire reconstruire par `npm test`, sous le verrou du banc, une pile construite depuis une autre copie, relever la plateforme de construction dans chaque mesure, et remettre en ordre `CLAUDE.md`.
+- [#184 · CI · Mesures se lance quand gates/ change, fiche #166 sur les mesures de 71d7dcf](journal/184-mesures-sur-gates-fiche-166.md) : lancer le job « Mesures » quand `gates/` ou ce que les portes importent change, et corriger la fiche de #166, qui citait un commit disparu.
+- [#187 · ci(scope): measures also runs when the data read by gates and oracle changes](journal/187-mesures-sur-donnees-des-portes.md) : lancer aussi « Mesures » quand change une donnée que les portes et l'oracle lisent à l'exécution, relevée dans le code par un test.
+- [#189 · ci(scope): measures also runs when the oracle code changes](journal/189-mesures-sur-code-oracle.md) : lancer aussi « Mesures » quand change le code de l'oracle, `oracle/` en entier et ce qu'il importe hors de lui.
 
 ## Parcours de lecture
 
@@ -231,6 +268,117 @@ les lire après l'étape 2.
     fiches précédentes. Elle introduit le clone complet, `exec`, le délai
     d'une étape, le résumé d'un job et le nombre de workers de Playwright.
 
+### Entre les étapes 3 et 4 · Délais de construction et fixtures copiées
+
+Ces fiches viennent de la rétro de l'étape 3. L'étape 4 s'appuie sur elles :
+les lire après l'étape 3.
+
+1. **[#112](journal/112-client-docker-run-bloque.md).** Elle reprend le délai
+   de construction (#65) et le code de sortie de `docker run` (#68). Elle
+   introduit la différence entre le client `docker run` et le conteneur,
+   `AbortController`, `SIGKILL` et le faux `docker` en tête du `PATH`, que
+   les tests des portes réutilisent.
+2. **[#115](journal/115-fixtures-copiees-de-vrais-fichiers.md).** Elle
+   applique la règle des fixtures copiées, née de #74. Elle introduit les
+   artefacts d'une exécution, le rapport JSON de Playwright, les fichiers
+   `cpu.stat` et `memory.peak` du cgroup v2, le défaut volontaire (idée du
+   test par mutation) et `structuredClone`. Chaque porte part ensuite de
+   `tests/real-fixtures.ts`.
+
+### Étape 4 · Portes
+
+1. **[#124](journal/124-format-registre-porte-relais.md), seule et en
+   premier.** Elle introduit le socle de toutes les portes : résultat jugé et
+   résultat relevé, non évaluable, registre ordonné, `@ts-expect-error`. Elle
+   reprend `AbortController` (#112) et le journal d'accès (#67), et ajoute le
+   champ `%a` de la valve d'accès.
+2. **[#125](journal/125-copie-expurgee-legacy-candidat-essai.md) puis
+   [#126](journal/126-premier-candidat-essai-claude.md), ensemble.** Elles
+   produisent le candidat d'essai sur lequel les portes écrivent leurs
+   fixtures. #125 introduit les commentaires Java, XML, JSP et `.properties`
+   et l'isolement de Claude Code. #126 ajoute `claude -p`, le jeton
+   d'abonnement et la fusion en merge commit (comparée au squash de #53).
+3. **[#78](journal/78-ci-figer-chromium-dependances.md) puis
+   [#149](journal/149-cache-depot-maven.md), ensemble (hors étape).** Elles
+   figent la pile sur laquelle tournent les portes. #78 introduit le service
+   `browser`, le serveur de Playwright et `connect`, l'empreinte d'index et
+   de plateforme, et l'attribut `address` d'un connecteur (#8). #149 ajoute le
+   cache de montage de BuildKit et `actions/cache`.
+4. **[#128](journal/128-porte-accessibilite-axe-tableaux.md) puis
+   [#129](journal/129-porte-xss-trois-ecrans.md), ensemble.** Les deux
+   premières portes à navigateur, connectées au service `browser` (#78) et
+   parcourant les écrans comme l'oracle (#35). #128 introduit axe-core,
+   l'arbre d'accessibilité, `role="presentation"` et WCAG. #129 introduit le
+   XSS, `addInitScript`, `exposeBinding`, `innerText` et `networkidle`.
+5. **[#156](journal/156-exclure-claude-contexte-pile.md) (hors étape).** Elle
+   raconte un incident de #129 et reprend l'empreinte du contexte de
+   construction (#102) avec `.dockerignore`.
+6. **[#130](journal/130-porte-valeur-temoin.md), puis
+   [#153](journal/153-valeur-temoin-corps-non-lus.md) et
+   [#158](journal/158-corps-absent-type-sans-interet.md).** #130 introduit le
+   HAR vu par une porte, `recordHar`, base64 et la valeur témoin, et reprend
+   la référence d'archivage (#7, #33). #153 et #158 corrigent la porte sur un
+   corps non lu : `bodySize`, `Content-Type` et le type de média, avec le non
+   évaluable de #124.
+7. **[#134](journal/134-lighthouse-resultat-releve.md), puis
+   [#160](journal/160-isoler-serveur-playwright-jeton.md),
+   [#168](journal/168-navigateur-banc-injoignable.md) et
+   [#169](journal/169-page-ne-joint-pas-run-server.md), ensemble.** Elles
+   protègent le navigateur qui juge. #134 introduit Lighthouse, CDP et sa
+   passerelle à jeton. #160 étend le jeton au serveur de Playwright (#78) et
+   introduit `connectOptions`, la surcharge d'une fixture et l'interpolation
+   de Compose. #168 introduit la règle 7 et la fixture de worker. #169
+   introduit la boucle locale d'un conteneur, `--remote-debugging-pipe` et
+   `fetch` en mode `no-cors`, et reprend la socket Unix (#66).
+8. **[#163](journal/163-mesures-paralleles-vitest-verrou.md) (hors
+   étape).** Elle reprend le verrou du banc (#69, #94) et `globalSetup` (#67),
+   et introduit la matrice d'un job.
+9. **[#131](journal/131-porte-role-par-rejeu.md), puis
+   [#132](journal/132-porte-authentification-sans-identifiants.md),
+   [#172](journal/172-numero-recopie-url-pas-fuite.md) (hors étape) et
+   [#166](journal/166-porte-role-regle-differentielle.md).** Les portes par
+   rejeu. #131 introduit le rejeu dans une autre session, le jeton anti-CSRF
+   et le clic d'essai, et reprend les rôles du legacy (#6). #132 reprend
+   l'authentification `BASIC` (#2) et `httpCredentials` (#32), et pose la
+   règle différentielle. #172 ajoute l'en-tête `Location`, l'encodage
+   pourcent et les références de caractères. #166 applique la règle de #132 à
+   la porte de rôle.
+10. **[#133](journal/133-comparaison-har-resultat-releve.md).** Elle lit les
+    mêmes HAR que #130 et introduit le corps de requête, WebSocket et NFC.
+11. **[#174](journal/174-alleger-processus-fiche-attente-ci.md) (hors
+    étape).** Elle change la façon de travailler sur les tickets suivants.
+    Elle reprend les mots-clés de fermeture (#54) et introduit
+    `gh pr checks --watch`, les signaux dans un programme Go et `alarm` en
+    Perl.
+12. **[#135](journal/135-poids-bundle-resultat-releve.md) puis
+    [#136](journal/136-porte-tsc-noemit.md), ensemble.** Livrées dans la même
+    PR. #135 reprend le HAR (#130) et introduit les types de média
+    JavaScript. #136 introduit TypeScript 7, le mode build, `.tsbuildinfo` et
+    le gabarit Vite, et reprend `npm ci` (#23).
+13. **[#137](journal/137-audit-dependances-osv-scanner.md), puis
+    [#138](journal/138-analyse-statique-eslint.md) et
+    [#180](journal/180-extensions-sans-casse-scripts-node.md).** Les outils
+    d'analyse figés de l'ADR 0009, sur le modèle de #136. #137 introduit OSV,
+    le mode hors ligne d'osv-scanner et la note CVSS. #138 introduit la
+    configuration « flat » d'ESLint, `noInlineConfig` et les plugins de
+    sécurité. #180 ajoute le champ `files`, `path.extname`, le shebang et le
+    chargement des modules par Node.
+14. **[#179](journal/179-pile-reconstruite-plateforme-construction.md) (hors
+    étape).** Elle reprend la pile partagée entre worktrees (#92, #102) et
+    les groupes de processus (#94), et introduit la plateforme d'une image et
+    les dépendances optionnelles par plateforme.
+15. **[#184](journal/184-mesures-sur-gates-fiche-166.md), puis
+    [#187](journal/187-mesures-sur-donnees-des-portes.md) et
+    [#189](journal/189-mesures-sur-code-oracle.md), ensemble (hors
+    étape).** Elles reprennent la portée des jobs lourds (#76) et la matrice
+    des mesures (#163). Elles introduisent la fermeture des imports, la
+    donnée lue à l'exécution et la preuve sans commit cité.
+16. **[#100](journal/100-etalonner-demarrage-sous-charge.md), en dernier
+    (hors étape).** Elle reprend l'étalonnage et cgroup v2 (#72, #115) et les
+    portes, sous la charge desquelles elle relève le démarrage. Elle
+    introduit `memory.peak`, les limites de Docker et
+    `docker inspect --format`.
+
 ## Rétros
 
 - **Étape 1 · Application legacy de test** : pas de rétro écrite.
@@ -238,3 +386,4 @@ les lire après l'étape 2.
   [#52](https://github.com/karAmmi12/migrabench/issues/52).
 - **Étape 3 · Contrat de candidat et runner** :
   [`retros/etape-3.md`](retros/etape-3.md).
+- **Étape 4 · Portes** : [`retros/etape-4.md`](retros/etape-4.md).
