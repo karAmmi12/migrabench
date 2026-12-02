@@ -20,8 +20,10 @@ export { ScoreError, type ScenarioStatus, type ScoreInput, type ScoreMeasure };
 // Version du format du profil, une chaîne : la racine du profil ne porte
 // aucun nombre. `run-profile/2` : les états des pièges (#198).
 // `run-profile/3` : les relevés déterministes, une ligne par compteur HAR et
-// par gravité d'axe avec ses couples (#199).
-export const PROFILE_FORMAT = "run-profile/3";
+// par gravité d'axe avec ses couples (#199). `run-profile/4` : les cinq
+// références d'une campagne, `reference-unstable` et les couples d'axe
+// instables (#200).
+export const PROFILE_FORMAT = "run-profile/4";
 
 // Candidat qui présente le legacy (fixtures/reference-candidate).
 export const REFERENCE_CANDIDATE = "fixtures/reference-candidate";
@@ -34,11 +36,13 @@ export type RunCategory = "complete" | "contract" | "build-or-start" | "stack-do
 // - `better`, `equal`, `worse` : résultat jugé comparé (ADR 0011) ;
 // - `reference-not-evaluable` : le legacy n'a pas conclu sur ce résultat
 //   (#197, point 3), sans effet sur l'état ;
+// - `reference-unstable` : les références de la campagne divergent sur ce
+//   résultat ou ce scénario (#200, point C3), sans effet sur l'état ;
 // - `mixed` : une gravité d'axe qui corrige des couples du legacy et en
 //   introduit d'autres (#199) ;
 // - `to-interpret` : compteur HAR affiché sans effet sur l'état (#199) ;
 // - `no-reference`, `pending-threshold`, `witness` : selon la table.
-export type LineComparison = "better" | "equal" | "worse" | "mixed" | "reference-not-evaluable" | "to-interpret" | "no-reference" | "pending-threshold" | "witness";
+export type LineComparison = "better" | "equal" | "worse" | "mixed" | "reference-not-evaluable" | "reference-unstable" | "to-interpret" | "no-reference" | "pending-threshold" | "witness";
 
 // État d'un critère : `no-reference` si aucun de ses résultats n'est comparé.
 export type CriterionState = "better" | "equal" | "worse" | "mixed" | "no-reference";
@@ -53,6 +57,8 @@ export interface GateLine {
   outcome: GateResult["outcome"];
   // Issue du legacy, pour un résultat comparé ou témoin.
   referenceOutcome?: GateResult["outcome"];
+  // Issues des références, quand elles divergent (#200, point C3).
+  referenceOutcomes?: GateResult["outcome"][];
   // Valeur propre du candidat, recopiée de son résultat.
   values: Record<string, number>;
   // Freinage CPU du candidat, joint au résultat Lighthouse (ADR 0011).
@@ -63,7 +69,9 @@ export interface ScenarioLine {
   scenario: string;
   comparison: LineComparison;
   outcome: ScenarioStatus;
-  referenceOutcome: ScenarioStatus;
+  // Absent quand les références divergent : `referenceOutcomes` (#200, C3).
+  referenceOutcome?: ScenarioStatus;
+  referenceOutcomes?: ScenarioStatus[];
 }
 
 export type ProfileLine = GateLine | HarLine | AxeLine | ScenarioLine;
@@ -73,6 +81,7 @@ export interface CriterionProfile {
   better: ResultRef[];
   worse: ResultRef[];
   referenceNotEvaluable: ResultRef[];
+  referenceUnstable: ResultRef[];
   results: ProfileLine[];
 }
 
@@ -114,7 +123,8 @@ export interface ReferenceComparison {
 export interface RunProfile {
   format: typeof PROFILE_FORMAT;
   run: { measureId: string; candidate: string; counted: boolean; benchCommit: string };
-  reference: { measureId: string; counted: boolean };
+  // Les références de la campagne (cinq pour une campagne, #200).
+  reference: { measureIds: string[]; counted: boolean };
   category: RunCategory;
   // Issue de la phase qui a décidé du verdict de la mesure.
   reason: string;
@@ -128,28 +138,41 @@ export interface RunProfile {
   traps?: TrapLine[];
 }
 
-// Profil d'un run, comparé à une mesure du candidat de référence de la même
+// Une référence, ou les références d'une campagne (#200).
+export type References = ScoreInput | readonly ScoreInput[];
+
+function referenceList(references: References): readonly ScoreInput[] {
+  const list = "measure" in references ? [references] : references;
+  if (list.length === 0) throw new ScoreError("A profile needs at least one reference measure");
+  return list;
+}
+
+// Profil d'un run, comparé aux mesures du candidat de référence de la même
 // campagne. Refuse en erreur une mesure invalide, une référence d'une autre
-// campagne et toute mesure terminée qu'il ne peut pas lire entière.
-export function runProfile(run: ScoreInput, reference: ScoreInput, table: CriteriaTable = CRITERIA_TABLE, traps: TrapsFile = TRAPS): RunProfile {
+// campagne et toute mesure terminée qu'il ne peut pas lire entière. Chaque
+// référence est contrôlée (#200, point A3).
+export function runProfile(run: ScoreInput, references: References, table: CriteriaTable = CRITERIA_TABLE, traps: TrapsFile = TRAPS): RunProfile {
   // La catégorie d'abord : une mesure invalide est refusée pour ce qu'elle
   // est, avant tout contrôle de la paire (revue de spec de #197).
   const category = runCategory(run.measure, table);
-  checkReference(reference, table);
-  checkSameCampaign(run.measure, reference.measure);
-  checkPlanted(reference, traps, table);
+  const list = referenceList(references);
+  for (const reference of list) {
+    checkReference(reference, table);
+    checkSameCampaign(run.measure, reference.measure);
+    checkPlanted(reference, traps, table);
+  }
   const { measure } = run;
   const head: RunProfile = {
     format: PROFILE_FORMAT,
     run: { measureId: measure.measureId, candidate: measure.candidate.path, counted: measure.counted, benchCommit: benchCommit(measure) },
-    reference: { measureId: reference.measure.measureId, counted: reference.measure.counted },
+    reference: { measureIds: list.map(({ measure: entry }) => entry.measureId), counted: list.every(({ measure: entry }) => entry.counted) },
     category,
     reason: measure.verdict.reason,
     memoryLimit: memoryLimit(measure),
     ...(measure.oracle.summary === undefined ? {} : { oracleSummary: measure.oracle.summary }),
   };
   if (category !== "complete") return head;
-  const { criteria, introducedDefects } = compareToReference(run, reference, table);
+  const { criteria, introducedDefects } = compareToReference(run, list, table);
   return { ...head, banner: blockingBanner(measure), criteria, introducedDefects, traps: trapStates(run, traps, table) };
 }
 
@@ -178,10 +201,14 @@ export function runCategory(measure: ScoreMeasure, table: CriteriaTable = CRITER
 
 // Comparaison au legacy de chaque résultat et de chaque scénario, rangés par
 // critère, et défauts introduits. Ne regarde ni la catégorie du run ni le
-// relais : le legacy peut s'y comparer à lui-même (témoin de #197).
-export function compareToReference(run: ScoreInput, reference: ScoreInput, table: CriteriaTable = CRITERIA_TABLE): ReferenceComparison {
+// relais : le legacy peut s'y comparer à lui-même (témoin de #197). Avec
+// plusieurs références, un résultat ou un scénario sur lequel elles
+// divergent est `reference-unstable` (#200, point C3).
+export function compareToReference(run: ScoreInput, references: References, table: CriteriaTable = CRITERIA_TABLE): ReferenceComparison {
+  const list = referenceList(references);
   const candidateResults = gateResults(run.measure, table);
-  const referenceResults = gateResults(reference.measure, table);
+  const referenceResults = list.map(({ measure }) => gateResults(measure, table));
+  const referenceMeasures = list.map(({ measure }) => measure);
   const lines = new Map<Criterion, ProfileLine[]>(CRITERIA.map((criterion) => [criterion, []]));
   const introducedDefects: IntroducedDefect[] = [];
 
@@ -190,18 +217,24 @@ export function compareToReference(run: ScoreInput, reference: ScoreInput, table
       if (entry.criterion === "run") continue;
       const key = resultKey(gate, name);
       const candidate = candidateResults.get(key) as GateResult;
-      const legacy = referenceResults.get(key) as GateResult;
+      const legacies = referenceResults.map((results) => results.get(key) as GateResult);
+      const legacy = legacies[0] as GateResult;
       if (entry.comparison === "har-counters") {
-        const har = harComparison(candidate, legacy, run.measure, reference.measure);
+        const har = harComparison(candidate, legacies, run.measure, referenceMeasures);
         lines.get(entry.criterion)?.push(...har.lines);
         introducedDefects.push(...har.defects);
         continue;
       }
       if (entry.comparison === "axe-couples") {
         // La table et gateResults garantissent deux résultats jugés.
-        const axe = axeComparison(candidate as JudgedResult, legacy as JudgedResult, run.measure, reference.measure);
+        const axe = axeComparison(candidate as JudgedResult, legacies as JudgedResult[], run.measure, referenceMeasures);
         lines.get(entry.criterion)?.push(axe.line);
         introducedDefects.push(...axe.defects);
+        continue;
+      }
+      const outcomes = legacies.map(({ outcome }) => outcome);
+      if (entry.comparison === "compared" && new Set(outcomes.map((outcome) => outcome === "passed")).size > 1) {
+        lines.get(entry.criterion)?.push({ gate, name, comparison: "reference-unstable", outcome: candidate.outcome, referenceOutcomes: outcomes, values: candidate.values });
         continue;
       }
       const line = gateLine(gate, name, entry, candidate, legacy, run.measure.candidateUsage);
@@ -213,12 +246,20 @@ export function compareToReference(run: ScoreInput, reference: ScoreInput, table
   }
 
   const candidateScenarios = scenarioStatuses(run);
-  const referenceScenarios = scenarioStatuses(reference);
-  if (candidateScenarios.size !== referenceScenarios.size || [...candidateScenarios.keys()].some((id) => !referenceScenarios.has(id))) {
-    throw new ScoreError(`The scenarios of ${run.measure.measureId} are not those of ${reference.measure.measureId}`);
-  }
+  const referenceScenarios = list.map((reference) => {
+    const statuses = scenarioStatuses(reference);
+    if (candidateScenarios.size !== statuses.size || [...candidateScenarios.keys()].some((id) => !statuses.has(id))) {
+      throw new ScoreError(`The scenarios of ${run.measure.measureId} are not those of ${reference.measure.measureId}`);
+    }
+    return statuses;
+  });
   for (const [scenario, { status, errors }] of candidateScenarios) {
-    const referenceStatus = (referenceScenarios.get(scenario) as ScenarioResult).status;
+    const referenceStatuses = referenceScenarios.map((statuses) => (statuses.get(scenario) as ScenarioResult).status);
+    if (new Set(referenceStatuses.map((entry) => entry === "passed")).size > 1) {
+      lines.get("fidelity")?.push({ scenario, comparison: "reference-unstable", outcome: status, referenceOutcomes: referenceStatuses });
+      continue;
+    }
+    const referenceStatus = referenceStatuses[0] as ScenarioStatus;
     const comparison = compare(status === "passed", referenceStatus === "passed");
     lines.get("fidelity")?.push({ scenario, comparison, outcome: status, referenceOutcome: referenceStatus });
     if (comparison === "worse") introducedDefects.push({ scenario, outcome: status, referenceOutcome: referenceStatus, errors });
@@ -287,7 +328,7 @@ function criterionProfile(results: ProfileLine[]): CriterionProfile {
   const worse = pick("worse", "mixed");
   const compared = results.some(({ comparison }) => comparison === "better" || comparison === "equal" || comparison === "worse" || comparison === "mixed");
   const state: CriterionState = !compared ? "no-reference" : better.length > 0 && worse.length > 0 ? "mixed" : better.length > 0 ? "better" : worse.length > 0 ? "worse" : "equal";
-  return { state, better, worse, referenceNotEvaluable: pick("reference-not-evaluable"), results };
+  return { state, better, worse, referenceNotEvaluable: pick("reference-not-evaluable"), referenceUnstable: pick("reference-unstable"), results };
 }
 
 // La référence est une mesure terminée du candidat de référence, lisible

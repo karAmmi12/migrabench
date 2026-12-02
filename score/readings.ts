@@ -92,9 +92,11 @@ export interface Couple {
 export interface AxeLine {
   gate: string;
   name: string;
-  comparison: "better" | "equal" | "worse" | "mixed" | "reference-not-evaluable";
+  comparison: "better" | "equal" | "worse" | "mixed" | "reference-not-evaluable" | "reference-unstable";
   outcome: GateResult["outcome"];
   referenceOutcome: GateResult["outcome"];
+  // Issues des références, quand elles divergent (#200, point C3).
+  referenceOutcomes?: GateResult["outcome"][];
   // Valeurs du candidat (violations, violatingNodes, incomplete, par écran) :
   // affichées, sans effet sur l'état.
   values: Record<string, number>;
@@ -102,7 +104,9 @@ export interface AxeLine {
   // violation ni réussite. Une violation qu'axe ne sait plus trancher (contraste
   // sur une image de fond) y passe, et son couple paraît corrigé.
   toInterpret: string[];
-  couples: { fixed: Couple[]; introduced: Couple[]; kept: Couple[] };
+  // `unstable` : couples présents dans certaines références seulement,
+  // écartés de la comparaison (#200, point C4).
+  couples: { fixed: Couple[]; introduced: Couple[]; kept: Couple[]; unstable: Couple[] };
   truncatedFindings?: TruncatedFindings;
 }
 
@@ -122,9 +126,13 @@ interface MeasureRef {
   measureId: string;
 }
 
-// Comparaison HAR du candidat à celle du legacy.
-export function harComparison(candidate: GateResult, legacy: GateResult, run: MeasureRef, reference: MeasureRef): { lines: HarLine[]; defects: ReadingDefect[] } {
-  checkHarReference(legacy, reference);
+// Comparaison HAR du candidat à celle du legacy. Chaque référence de la
+// campagne donne 0 aux compteurs qui jugent (#200, point C2) ; les compteurs
+// « à interpréter » qui varient entre elles sont rangés en bruités par la
+// campagne (score/campaign.ts), sans effet ici.
+export function harComparison(candidate: GateResult, legacies: readonly GateResult[], run: MeasureRef, references: readonly MeasureRef[]): { lines: HarLine[]; defects: ReadingDefect[] } {
+  legacies.forEach((legacy, index) => checkHarReference(legacy, references[index] as MeasureRef));
+  const legacy = legacies[0] as GateResult;
   const { gate, name, outcome } = candidate;
   const base = { gate, name, outcome, referenceOutcome: legacy.outcome };
 
@@ -166,27 +174,40 @@ function checkHarReference(legacy: GateResult, reference: MeasureRef): void {
   }
 }
 
-// Une gravité d'axe du candidat comparée à celle du legacy.
-export function axeComparison(candidate: JudgedResult, legacy: JudgedResult, run: MeasureRef, reference: MeasureRef): { line: AxeLine; defects: ReadingDefect[] } {
+// Une gravité d'axe du candidat comparée à celle du legacy. Avec plusieurs
+// références (#200, point C4), seuls les couples présents dans toutes se
+// comparent ; un couple présent dans certaines seulement est écarté de la
+// comparaison et listé (`unstable`), que le candidat l'ait ou non.
+export function axeComparison(candidate: JudgedResult, legacies: readonly JudgedResult[], run: MeasureRef, references: readonly MeasureRef[]): { line: AxeLine; defects: ReadingDefect[] } {
+  const legacy = legacies[0] as JudgedResult;
   const { gate, name, outcome } = candidate;
   const toInterpret = Object.keys(candidate.values).filter((key) => key === "incomplete" || key.endsWith(".incomplete"));
   const base = { gate, name, outcome, referenceOutcome: legacy.outcome, values: candidate.values, toInterpret };
-  const none = { fixed: [], introduced: [], kept: [] };
+  const none = { fixed: [], introduced: [], kept: [], unstable: [] };
 
-  // Règle de #197, point 3 (point 7) : le legacy n'a pas conclu.
-  if (!concluded(legacy)) return { line: { ...base, comparison: "reference-not-evaluable", couples: none }, defects: [] };
-  if (legacy.findingsKept !== legacy.findingsTotal) throw new ScoreError(`Reference ${reference.measureId} has truncated findings in ${gate} ${name}`);
+  // Règle de #197, point 3 (point 7) : le legacy n'a pas conclu. Conclu dans
+  // certaines références seulement : pas de référence stable (#200, C3).
+  const concludedCount = legacies.filter(concluded).length;
+  if (concludedCount === 0) return { line: { ...base, comparison: "reference-not-evaluable", couples: none }, defects: [] };
+  if (concludedCount < legacies.length) return { line: { ...base, comparison: "reference-unstable", referenceOutcomes: legacies.map((entry) => entry.outcome), couples: none }, defects: [] };
+  legacies.forEach((entry, index) => {
+    if (entry.findingsKept !== entry.findingsTotal) throw new ScoreError(`Reference ${(references[index] as MeasureRef).measureId} has truncated findings in ${gate} ${name}`);
+  });
   // Point 6 : sans les couples d'un écran, aucun couple n'est crédité.
   if (!concluded(candidate)) return { line: { ...base, comparison: "worse", couples: none }, defects: [resultDefect(candidate, legacy)] };
 
-  const legacyCouples = couplesOf(legacy, reference);
+  const has = (list: readonly Couple[], couple: Couple) => list.some((other) => sameCouple(other, couple));
+  const referenceCouples = legacies.map((entry, index) => couplesOf(entry, references[index] as MeasureRef));
+  const seen: Couple[] = [];
+  for (const couples of referenceCouples) for (const couple of couples) if (!has(seen, couple)) seen.push(couple);
+  const legacyCouples = seen.filter((couple) => referenceCouples.every((couples) => has(couples, couple)));
+  const unstable = seen.filter((couple) => !has(legacyCouples, couple));
   const candidateCouples = couplesOf(candidate, run);
   const truncated = candidate.findingsKept !== candidate.findingsTotal;
-  const has = (list: readonly Couple[], couple: Couple) => list.some((other) => sameCouple(other, couple));
   // Point 9 : un couple du legacy peut être dans la partie coupée.
   const fixed = truncated ? [] : legacyCouples.filter((couple) => !has(candidateCouples, couple));
   const kept = legacyCouples.filter((couple) => has(candidateCouples, couple));
-  const introduced = candidateCouples.filter((couple) => !has(legacyCouples, couple));
+  const introduced = candidateCouples.filter((couple) => !has(seen, couple));
   const comparison = fixed.length > 0 && introduced.length > 0 ? "mixed" : fixed.length > 0 ? "better" : introduced.length > 0 ? "worse" : "equal";
   const defects = introduced.map((couple): AxeCoupleDefect => ({
     gate,
@@ -199,7 +220,7 @@ export function axeComparison(candidate: JudgedResult, legacy: JudgedResult, run
       return parsed !== undefined && sameCouple(parsed, couple);
     }),
   }));
-  return { line: { ...base, comparison, couples: { fixed, introduced, kept }, ...truncation(candidate) }, defects };
+  return { line: { ...base, comparison, couples: { fixed, introduced, kept, unstable }, ...truncation(candidate) }, defects };
 }
 
 function concluded(result: JudgedResult): boolean {
