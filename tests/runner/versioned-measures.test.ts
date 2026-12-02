@@ -16,6 +16,7 @@ import { tmpdir } from "node:os";
 import { isAbsolute, join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { FETCH_PULL_HEADS, measureEnvironment } from "../../oracle/repository.ts";
+import { ciRunProblems } from "../../scripts/counted-provenance.ts";
 import { type CheckedResult, checkMeasureResult, checkResult, formatViolation } from "../../oracle/result-check.ts";
 import { cited, sha256 } from "../../shared/digest.ts";
 import { COUNTED_DIR_FROM_ROOT, ROOT } from "../../shared/root.ts";
@@ -34,10 +35,14 @@ function checkMeasureDirectory(dir: string): string[] {
   const oracleFile = join(path, "oracle.json");
   const oracle = existsSync(oracleFile) ? readFileSync(oracleFile) : undefined;
   const oracleDigest = oracle === undefined ? undefined : cited(sha256(oracle));
-  const violations = checkMeasureResult(JSON.parse(readFileSync(measureFile, "utf8")), oracleDigest, environment);
+  const measure = JSON.parse(readFileSync(measureFile, "utf8")) as unknown;
+  const violations = checkMeasureResult(measure, oracleDigest, environment);
   const oracleViolations = oracle === undefined ? [] : checkResult(JSON.parse(oracle.toString("utf8")) as CheckedResult, environment);
   return [
     ...violations.map((violation) => formatViolation(`${dir}/measure.json`, violation)),
+    // #97 : la mesure cite l'exécution de CI qui l'a produite (l'API la vérifie
+    // à l'ajout, scripts/check-counted-provenance.ts).
+    ...ciRunProblems(measure).map((problem) => `${dir}/measure.json: rule ciRun: ${problem}`),
     ...oracleViolations.map((violation) => formatViolation(`${dir}/oracle.json`, violation)),
   ];
 }
@@ -82,6 +87,13 @@ describe("check of a versioned measure, on a real measure and its variants", () 
     const measure = variant(readMeasure(MEASURES.reference), ({ oracle }) => ((oracle as { result: string }).result = cited(sha256(oracleText))));
 
     expect(checkMeasureDirectory(variantDirectory({ "measure.json": JSON.stringify(measure), "oracle.json": oracleText }))).toEqual([expect.stringMatching(/oracle\.json: rule saltImposed:/)]);
+  });
+
+  // #97 : une mesure faite hors CI ne cite aucune exécution.
+  it("fails a measure that cites no CI run", () => {
+    const measure = variant(readMeasure(MEASURES.reference), ({ environment }) => delete (environment as { ciRun?: unknown }).ciRun);
+
+    expect(checkMeasureDirectory(variantDirectory({ "measure.json": JSON.stringify(measure), "oracle.json": ORACLE_TEXT }))).toEqual([expect.stringContaining("rule ciRun:")]);
   });
 
   it("fails a measure directory without measure.json", () => {
