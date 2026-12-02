@@ -29,8 +29,9 @@ import { type GateErrorCause, type GateErrorStage, type GateResult, type GateRes
 export const GATE_GROUPS = ["files", "browser-read", "writes", "relay"] as const;
 export type GateGroup = (typeof GATE_GROUPS)[number];
 
-// Délai global de la phase `gates`, de conception et généreux, étalonné par
-// #100.
+// Délai global de la phase `gates`, de conception et généreux, vérifié par
+// #100 contre la durée relevée en CI sur le candidat de référence
+// (tests/gates/gate-timeouts.test.ts).
 export const GATES_PHASE_TIMEOUT_MS = 30 * 60_000;
 
 export interface Gate<Prepared = unknown> {
