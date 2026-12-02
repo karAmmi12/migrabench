@@ -14,7 +14,8 @@
 // atteint (fichier témoin `reached-<PID du runner>`) puis attend la mort du
 // runner, un signal, ou 3 secondes au plus. Sur l'appel que nomme
 // DOCKER_STUB_HANG, il le signale (`hung-<PID du runner>`) puis reste suspendu
-// 20 secondes au plus. Chaque appel est noté.
+// 20 secondes au plus. Il échoue sur l'appel que nomme DOCKER_STUB_FAIL.
+// Chaque appel est noté.
 //
 // Le verrou du banc est pris dans un XDG_STATE_HOME temporaire (#92).
 import { type ChildProcess, spawn } from "node:child_process";
@@ -60,6 +61,7 @@ beforeAll(async () => {
     `#!/bin/sh
 echo "$*" >> "${CALLS}"
 case "$*" in
+  $DOCKER_STUB_FAIL) echo "docker stub: failed" >&2; exit 97 ;;
   $DOCKER_STUB_BLOCK)
     touch "${STUBS}/reached-$PPID"
     waited=0
@@ -116,6 +118,8 @@ interface Interruption {
   signal: NodeJS.Signals;
   // Appel où le faux `docker` reste suspendu.
   hang?: string;
+  // Appel où le faux `docker` échoue.
+  fail?: string;
   // Second signal, envoyé une fois l'appel suspendu atteint.
   second?: NodeJS.Signals;
 }
@@ -124,7 +128,7 @@ interface Interruption {
 // `docker`, attend qu'il atteigne l'appel bloquant, puis l'interrompt par
 // `signal`. Rend son code de sortie, sa sortie d'erreur, ses nouveaux fichiers,
 // le dossier de ses bruts et les appels à Docker qui ont suivi le signal.
-async function interruptedCalibration({ block, signal, hang = "", second }: Interruption) {
+async function interruptedCalibration({ block, signal, hang = "", fail = "", second }: Interruption) {
   // Chaque étalonnage démarre dans une nouvelle seconde : son identifiant est
   // horodaté à la seconde.
   await new Promise((resolve) => setTimeout(resolve, 1_010 - (Date.now() % 1_000)));
@@ -133,7 +137,7 @@ async function interruptedCalibration({ block, signal, hang = "", second }: Inte
   const { ORACLE_SALT: _oracleSalt, ...inherited } = process.env;
   const child = spawn(process.execPath, ["runner/cli.ts", "calibrate", "--readings", "1", "--under-load-readings", "1"], {
     cwd: ROOT,
-    env: { ...inherited, PATH: `${STUBS}:${process.env.PATH}`, XDG_STATE_HOME: STATE_HOME, DOCKER_STUB_BLOCK: block, DOCKER_STUB_HANG: hang },
+    env: { ...inherited, PATH: `${STUBS}:${process.env.PATH}`, XDG_STATE_HOME: STATE_HOME, DOCKER_STUB_BLOCK: block, DOCKER_STUB_HANG: hang, DOCKER_STUB_FAIL: fail },
     stdio: ["ignore", "pipe", "pipe"],
   });
   started.push(child);
@@ -235,6 +239,18 @@ describe("interrupted calibration", { timeout: 60_000 }, () => {
     expect(interrupted).toMatchObject({ signal: "SIGINT", stage: "start" });
     expect(exitDelays.first).toBeLessThan(7_500);
     expect(callsAfter.some((call) => call.endsWith("kill candidate"))).toBe(true);
+    expectBenchLockReleased();
+  });
+
+  // Le rangement qui échoue (le `docker compose rm` du candidat refusé) est dit, sans ôter le code 3 :
+  // le code 1 est celui d'un plantage que le banc n'a pas su ranger.
+  it("still exits with code 3, saying so, when the cleanup itself fails", async () => {
+    const { status, stderr, interrupted } = await interruptedCalibration({ block: START, signal: "SIGINT", fail: "compose * rm --stop --force candidate" });
+
+    expect(status).toBe(3);
+    expect(stderr).toContain("Cleanup after the interruption failed");
+    expect(stderr).toContain("interrupted: SIGINT during reading 1/1");
+    expect(interrupted).toMatchObject({ signal: "SIGINT", stage: "start" });
     expectBenchLockReleased();
   });
 

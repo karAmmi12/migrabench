@@ -59,7 +59,7 @@ import {
 import { containerUser } from "./container-user.ts";
 import { contractPhase } from "./contract-phase.ts";
 import { measureLimits, SAFETY_CAP } from "./limits.ts";
-import { type Interruption, watchInterruption } from "./interruption.ts";
+import { INTERRUPTED_WORK_GRACE_MS, type Interruption, watchInterruption } from "./interruption.ts";
 import { measureForCalibration } from "./measure.ts";
 import { CALIBRATION_DIR_FROM_ROOT, LOCAL_CALIBRATION_DIR_FROM_ROOT } from "./paths.ts";
 import { cgroupUsage, type ResourceUsage } from "./resource-usage.ts";
@@ -113,10 +113,6 @@ export class CalibrationInterrupted extends Error {
   }
 }
 
-// Les phases interrompues ont 2 secondes pour finir, puis ce qui reste est tué
-// (comme la mesure, runner/measure.ts).
-const INTERRUPTED_WORK_GRACE_MS = 2_000;
-
 export async function calibrateCandidate(options: CalibrateOptions): Promise<{ resultFile: string }> {
   // Dès le verrou du banc pris, SIGINT et SIGTERM interrompent l'étalonnage au
   // lieu d'arrêter le processus.
@@ -150,8 +146,15 @@ async function interruptibleCalibration(options: CalibrateOptions, interruption:
   const signal = interruption.signal();
   if (signal === undefined) throw new Error("The calibration ended without a result");
   commands.interrupt(signal);
+  // Un relevé sous charge est une mesure entière, qui range sa propre mesure
+  // interrompue dans sa propre portée de commandes (runner/measure.ts) : le
+  // signal relayé ici ne l'atteint pas. Il est attendu jusqu'à l'échéance, au
+  // lieu des 2 secondes : sortir avant lui laisserait une mesure sans
+  // measure.json.
   let grace: NodeJS.Timeout | undefined;
-  await Promise.race([settled, interruption.cutShort, new Promise((resolve) => (grace = setTimeout(resolve, INTERRUPTED_WORK_GRACE_MS)))]);
+  const waits: Promise<unknown>[] = [settled, interruption.cutShort];
+  if (progress.stage !== "under-load") waits.push(new Promise((resolve) => (grace = setTimeout(resolve, INTERRUPTED_WORK_GRACE_MS))));
+  await Promise.race(waits);
   clearTimeout(grace);
   // Ce qui tourne encore est arrêté.
   commands.kill();
@@ -169,15 +172,22 @@ async function interruptibleCalibration(options: CalibrateOptions, interruption:
   // Rangement : les conteneurs de la construction et le service `candidate`,
   // abrégé au second signal ou à l'échéance ; ce qui reste est alors supprimé
   // sans attendre les sorties du candidat.
+  // Une erreur de rangement est dite sur la sortie d'erreur et n'ôte pas le
+  // code 3 : le plantage (code 1) est réservé à ce que le banc n'a pas su ranger.
+  const reported = (error: unknown) => console.error(`Cleanup after the interruption failed: ${(error as Error).message}`);
   const removing = interruptibleCommands(async () => {
     if (cleanup.buildId !== undefined) await removeBuildContainers(cleanup.buildId);
     if (cleanup.service !== undefined) await stopCandidate(cleanup.service, { immediately: true });
   });
-  const done = await Promise.race([removing.result.then(() => undefined), interruption.cutShort]);
+  const done = await Promise.race([removing.result.then(() => undefined, reported), interruption.cutShort]);
   if (typeof done === "string") {
     removing.kill();
-    if (cleanup.buildId !== undefined) await removeBuildContainers(cleanup.buildId);
-    if (cleanup.service !== undefined) await removeCandidate(cleanup.service);
+    try {
+      if (cleanup.buildId !== undefined) await removeBuildContainers(cleanup.buildId);
+      if (cleanup.service !== undefined) await removeCandidate(cleanup.service);
+    } catch (error) {
+      reported(error);
+    }
   }
   throw new CalibrationInterrupted(signal, interruptedAt(progress));
 }
