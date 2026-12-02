@@ -56,7 +56,12 @@ job `measures`). Les e-mails de `head_commit` sont remplacés comme ci-dessus.
 - `counted-artifacts-run45624689673-before-expiry.json` : la liste des artefacts
   de l'exécution 45624689673 relevée le 2026-12-02 à 11:06:58 UTC, avant l'expiration de l'artefact
   (`expires_at` 13:43:05 UTC, 7 jours après sa création, `retention-days: 7`) ;
-  `expired` y vaut `false`.
+  `expired` y vaut `false` ;
+- `counted-artifacts-run45624689673-after-expiry.json` : la même route, relevée le
+  2026-12-02 à 13:50:45 UTC, après l'expiration : l'artefact a disparu de la
+  liste (`total_count` 0, `artifacts` vide), il n'est pas listé avec `expired: true`.
+  La route de l'artefact seul (`…/artifacts/15028129243`) répond alors
+  `gh: Not Found (HTTP 404)`. Le contrôle de #97 n'en dépend pas (pas d'empreinte d'artefact).
 
 ```sh
 redact='walk(if type == "object" and has("email") then .email = "author@example.invalid" else . end)'
@@ -71,6 +76,7 @@ gh api "repos/karAmmi12/migrabench/actions/runs/46787032823/attempts/1/jobs?per_
 
 gh api "repos/karAmmi12/migrabench/actions/runs/45624689673/artifacts" \
   | jq "$redact" > counted-artifacts-run45624689673-before-expiry.json
+# la même commande, après 13:45 UTC, pour le relevé after-expiry
 ```
 
 Réponses d'erreur de `gh api`, relevées le même jour : une exécution

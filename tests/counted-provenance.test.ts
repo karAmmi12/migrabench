@@ -198,3 +198,20 @@ describe("what gh api says when it fails", () => {
     expect(isNotFound("error connecting to api.github.com")).toBe(false);
   });
 });
+
+describe("the artifact of a counted run, before and after it expires", () => {
+  // Relevés de la vraie route des artefacts de l'exécution 45624689673
+  // (tests/fixtures/github-api/README.md) : la provenance n'en dépend pas.
+  const before = readJsonFixture<Json>("github-api/counted-artifacts-run45624689673-before-expiry.json");
+  const after = readJsonFixture<Json>("github-api/counted-artifacts-run45624689673-after-expiry.json");
+
+  it("lists the artifact, not expired, before its expires_at", () => {
+    expect(before.artifacts).toHaveLength(1);
+    expect(before.artifacts[0].expired).toBe(false);
+  });
+
+  it("no longer lists it once expired, and the measure still names its run", () => {
+    expect(after).toEqual({ total_count: 0, artifacts: [] });
+    expect(ciRunProblems(measureOf(FAILED.dir))).toEqual([]);
+  });
+});
