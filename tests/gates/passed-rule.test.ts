@@ -1,13 +1,15 @@
 // Seule règle de réussite (ADR 0008, « Conséquences ») : aucun module hors de
 // gates/result.ts ne compare une issue à `"passed"`. Il passe par
 // `gateResultPassed`, qui refuse un résultat relevé.
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 import { ROOT } from "../../shared/root.ts";
 
-// Dossiers des sources du banc, sans les tests.
-const SOURCE_DIRS = ["gates", "runner", "oracle", "scripts", "shared"];
+// Dossiers des sources du banc, sans les tests. `score/` et `report/` depuis
+// l'étape 5 (#197) : `report/` n'existe qu'à partir de son ticket (#203), et
+// n'est lu que s'il existe.
+const SOURCE_DIRS = ["gates", "runner", "oracle", "scripts", "shared", "score", "report"];
 const RULE_MODULE = "gates/result.ts";
 
 // `outcome` comparé à `"passed"`, dans un sens ou dans l'autre, avec `==`,
@@ -20,6 +22,7 @@ export function passedComparisons(source: string): string[] {
 }
 
 function sourceFiles(dir: string): string[] {
+  if (!existsSync(join(ROOT, dir))) return [];
   return readdirSync(join(ROOT, dir), { withFileTypes: true, recursive: true })
     .filter((entry) => entry.isFile() && entry.name.endsWith(".ts"))
     .map((entry) => relative(ROOT, join(entry.parentPath, entry.name)));
@@ -45,6 +48,7 @@ describe("passed comparisons", () => {
     const files = SOURCE_DIRS.flatMap(sourceFiles).filter((file) => file !== RULE_MODULE);
     // Le contrôle a bien examiné des sources, dont le module des portes.
     expect(files).toContain("gates/registry.ts");
+    expect(files).toContain("score/profile.ts");
     const found = files.flatMap((file) => passedComparisons(readFileSync(join(ROOT, file), "utf8")).map((line) => `${file}:${line}`));
     expect(found).toEqual([]);
   });
