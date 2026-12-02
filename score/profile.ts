@@ -93,9 +93,8 @@ export interface Banner {
 
 // Défaut introduit : résultat jugé que le legacy réussit et que le candidat
 // échoue, avec ses constats ; compteur HAR qui juge au-dessus du legacy ;
-// couple axe nouveau (#199).
+// couple axe nouveau (#199). Un résultat entier est un `ResultDefect`.
 export type IntroducedDefect =
-  | { gate: string; name: string; outcome: GateResult["outcome"]; referenceOutcome: GateResult["outcome"]; findings: unknown[]; error?: GateResult["error"] }
   | ReadingDefect
   | { scenario: string; outcome: ScenarioStatus; referenceOutcome: ScenarioStatus; errors: string[] };
 

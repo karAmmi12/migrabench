@@ -86,6 +86,15 @@ describe("HAR comparison", () => {
     expect(defect.findings.every(({ kind }) => kind === "extra-dataset")).toBe(true);
   });
 
+  // Revue de normes de #199 (variante) : la troncature des constats se voit
+  // dans le défaut introduit.
+  it("shows the truncation of the findings in a counter defect", () => {
+    const run = changing(input(READING_MEASURES.harBlob), har, (result) => void Object.assign(result, { findingsTotal: 60 }));
+    const defect = compareToReference(run, reference()).introducedDefects.find((entry) => "counter" in entry);
+
+    expect(defect).toMatchObject({ counter: "unreadBodies", truncatedFindings: { kept: 41, total: 60 } });
+  });
+
   // Témoin de l'issue (variante) : un jeton anti-CSRF gonfle `extraOnWrites`
   // et `extra`, sans valeur du jeu de données.
   it("leaves the state unchanged for an anti-CSRF token that inflates extraOnWrites", () => {
@@ -111,14 +120,15 @@ describe("HAR comparison", () => {
 
   // Point 1 (variante) : jamais de 0 supposé.
   it.each(["not-evaluable", "errored"] as const)("makes a %s comparison worse on both judging counters, and an introduced defect", (outcome) => {
+    // Forme d'`errored()` (gates/result.ts) : une erreur porte son étape et sa cause.
+    const error = { stage: "on-candidate", cause: "exception", message: "HAR unreadable" } as const;
     const run = changing(reference(), har, (result) => {
-      (result as { outcome: string }).outcome = outcome;
-      result.values = {};
+      Object.assign(result, { outcome, examined: 0, values: {}, findings: [], findingsKept: 0, findingsTotal: 0, ...(outcome === "errored" ? { error } : {}) });
     });
     const comparison = compareToReference(run, reference());
 
     for (const counter of HAR_JUDGING) expect(harLine(comparison, counter)).toMatchObject({ comparison: "worse", values: {} });
-    expect(comparison.introducedDefects).toEqual([expect.objectContaining({ gate: "har-comparison", name: "business-values", outcome, referenceOutcome: "measured" })]);
+    expect(comparison.introducedDefects).toEqual([{ gate: "har-comparison", name: "business-values", outcome, referenceOutcome: "measured", findings: [], ...(outcome === "errored" ? { error } : {}) }]);
   });
 
   // Point 2 (variantes) : le legacy vaut 0 par construction.
@@ -183,6 +193,13 @@ describe("axe couples", () => {
     expect(comparison.introducedDefects).toEqual([
       { gate: "accessibility", name: "axe/serious", couple: { rule: "color-contrast", screen: "sheet" }, outcome: "failed", referenceOutcome: "failed", findings: [finding("sheet", "color-contrast")] },
     ]);
+  });
+
+  // Point 10 : vraie mesure du legacy.
+  it("marks the incomplete nodes to interpret", () => {
+    const line = axeLine(compareToReference(reference(), reference()), "serious");
+
+    expect(line["toInterpret"]).toEqual(["incomplete", "search.incomplete", "sheet.incomplete", "submission.incomplete"]);
   });
 
   it("shows violatingNodes without effect on the state", () => {

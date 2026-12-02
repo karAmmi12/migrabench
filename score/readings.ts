@@ -34,7 +34,12 @@ export const HAR_JUDGING = ["unreadBodies", "extraDatasetOnWrites"] as const;
 export const HAR_TO_INTERPRET = ["missing", "extra", "extraDataset", "missingOnWrites", "extraOnWrites", "missingOnPassed", "extraOnPassed", "foreignOrigins"] as const;
 export type HarCounter = (typeof HAR_JUDGING)[number] | (typeof HAR_TO_INTERPRET)[number];
 
-// Sorte des constats qui justifient un compteur qui juge.
+// Sorte des constats qui justifient un compteur qui juge. Limite : la porte
+// range sous `on: "all"` une valeur du jeu de données envoyée à la fois en
+// lecture et en écriture, sans dire qu'elle l'a été en écriture ; les constats
+// cités pour `extraDatasetOnWrites` sont donc tous ceux du jeu de données,
+// lectures comprises (revue de spec de #199). Le compteur, lui, ne compte que
+// les écritures.
 const HAR_FINDING_KIND: Record<(typeof HAR_JUDGING)[number], string> = {
   unreadBodies: "unread-body",
   extraDatasetOnWrites: "extra-dataset",
@@ -93,6 +98,10 @@ export interface AxeLine {
   // Valeurs du candidat (violations, violatingNodes, incomplete, par écran) :
   // affichées, sans effet sur l'état.
   values: Record<string, number>;
+  // Valeurs « à interpréter » (point 10) : les nœuds `incomplete`, ni
+  // violation ni réussite. Une violation qu'axe ne sait plus trancher (contraste
+  // sur une image de fond) y passe, et son couple paraît corrigé.
+  toInterpret: string[];
   couples: { fixed: Couple[]; introduced: Couple[]; kept: Couple[] };
   truncatedFindings?: TruncatedFindings;
 }
@@ -108,12 +117,13 @@ export interface AxeCoupleDefect {
 
 export type ReadingDefect = HarCounterDefect | AxeCoupleDefect | ResultDefect;
 
-interface Measured {
+// Une mesure, désignée dans les messages du score.
+interface MeasureRef {
   measureId: string;
 }
 
 // Comparaison HAR du candidat à celle du legacy.
-export function harComparison(candidate: GateResult, legacy: GateResult, run: Measured, reference: Measured): { lines: HarLine[]; defects: ReadingDefect[] } {
+export function harComparison(candidate: GateResult, legacy: GateResult, run: MeasureRef, reference: MeasureRef): { lines: HarLine[]; defects: ReadingDefect[] } {
   checkHarReference(legacy, reference);
   const { gate, name, outcome } = candidate;
   const base = { gate, name, outcome, referenceOutcome: legacy.outcome };
@@ -148,7 +158,7 @@ export function harComparison(candidate: GateResult, legacy: GateResult, run: Me
 
 // Le legacy donne 0 aux compteurs qui jugent (point 2) : sinon « pire que le
 // legacy » n'a plus de sens, et le score refuse la référence.
-function checkHarReference(legacy: GateResult, reference: Measured): void {
+function checkHarReference(legacy: GateResult, reference: MeasureRef): void {
   if (legacy.outcome !== "measured") throw new ScoreError(`Reference ${reference.measureId}: its HAR comparison is ${legacy.outcome}, where the legacy is measured`);
   for (const counter of HAR_JUDGING) {
     const count = legacy.values[counter];
@@ -157,9 +167,10 @@ function checkHarReference(legacy: GateResult, reference: Measured): void {
 }
 
 // Une gravité d'axe du candidat comparée à celle du legacy.
-export function axeComparison(candidate: JudgedResult, legacy: JudgedResult, run: Measured, reference: Measured): { line: AxeLine; defects: ReadingDefect[] } {
+export function axeComparison(candidate: JudgedResult, legacy: JudgedResult, run: MeasureRef, reference: MeasureRef): { line: AxeLine; defects: ReadingDefect[] } {
   const { gate, name, outcome } = candidate;
-  const base = { gate, name, outcome, referenceOutcome: legacy.outcome, values: candidate.values };
+  const toInterpret = Object.keys(candidate.values).filter((key) => key === "incomplete" || key.endsWith(".incomplete"));
+  const base = { gate, name, outcome, referenceOutcome: legacy.outcome, values: candidate.values, toInterpret };
   const none = { fixed: [], introduced: [], kept: [] };
 
   // Règle de #197, point 3 (point 7) : le legacy n'a pas conclu.
@@ -196,7 +207,7 @@ function concluded(result: JudgedResult): boolean {
 }
 
 // Couples des constats d'une gravité, sans doublon, dans leur ordre.
-function couplesOf(result: JudgedResult, measure: Measured): Couple[] {
+function couplesOf(result: JudgedResult, measure: MeasureRef): Couple[] {
   const couples: Couple[] = [];
   for (const finding of result.findings) {
     const couple = coupleOf(finding);
