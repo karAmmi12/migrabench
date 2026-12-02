@@ -4,10 +4,10 @@
 // (tests/fixtures/ci45861318349/PROVENANCE.md) et celles de la sonde de #130
 // (tests/fixtures/probe130-d110270/PROVENANCE.md). Un test qui place la
 // valeur ailleurs part d'une de ces copies et ne change que le champ regardé.
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
 import type { GateContext } from "../../gates/context.ts";
 import { type Har, searchHars, witnessValueGate } from "../../gates/witness-value.ts";
 import { absoluteFixturePath, readJsonFixture } from "../real-fixtures.ts";
@@ -247,11 +247,24 @@ describe("unread response bodies", () => {
     const onHar = (dir: string, har: string) => ({ rawDir: absoluteFixturePath(dir), oracle: { resultFile: "", harFiles: [absoluteFixturePath(`${dir}/${har}`)] } }) as unknown as GateContext;
     const context = onHar("probe130-d110270", "probe-unread.har");
 
+    // Un HAR modifié, écrit dans un dossier temporaire, comme la porte le lit.
+    const written: string[] = [];
+    afterAll(() => written.forEach((dir) => rmSync(dir, { recursive: true, force: true })));
+    const onWrittenHar = (har: Har) => {
+      const dir = mkdtempSync(join(tmpdir(), "mb-witness-"));
+      written.push(dir);
+      mkdirSync(join(dir, "scenario"));
+      const file = join(dir, "scenario", "scenario.har");
+      writeFileSync(file, JSON.stringify(har));
+      return { rawDir: dir, oracle: { resultFile: "", harFiles: [file] } } as unknown as GateContext;
+    };
+
     it("is not-evaluable when a body is absent, with the entries in its findings", async () => {
       const [result] = await witnessValueGate.examine(context, SYNTHETIC);
       expect(result).toMatchObject({
         outcome: "not-evaluable",
-        examined: 4,
+        // Dix entrées, six corps absents, trois corps vides de `204`.
+        examined: 1,
         findingsTotal: 5,
         values: { hars: 1, responseBodiesAbsent: 6, responseBodiesUnread: 5 },
       });
@@ -278,18 +291,29 @@ describe("unread response bodies", () => {
       expect(result).toMatchObject({ outcome: "passed", examined: 7, values: { responseBodiesAbsent: 1 } });
     });
 
+    // Un corps vide n'a rien donné à lire. Les `204` des `POST` de la sonde de
+    // #130 sont dans le HAR avec `text: ""` : un candidat qui ne répondrait que
+    // par eux ne réussit pas.
+    it("is not-evaluable when every body of the HAR is empty", async () => {
+      const har = readJsonFixture<Har>("probe130-d110270/probe.har");
+      har.log.entries = har.log.entries.filter(({ response }) => response.status === 204);
+      expect(har.log.entries).toHaveLength(5);
+      const [result] = await witnessValueGate.examine(onWrittenHar(har), SYNTHETIC);
+      expect(result).toMatchObject({ outcome: "not-evaluable", examined: 0, values: { responseBodiesAbsent: 0, responseBodiesUnread: 0 } });
+    });
+
     // Une fuite vue reste `failed` (#153), même sans aucun corps lu : sinon un
     // candidat ferait d'un échec un résultat non évaluable (règle 7 de
     // PROTOCOL.md). L'entrée où elle est vue est alors l'élément examiné. Le HAR
     // du candidat qui coupe toute connexion, la valeur placée dans son URL.
     it("stays failed on a leak seen without any body read, and counts the entry that holds it", async () => {
       const har = noResponse();
-      har.log.entries[0]!.request.url += `?jeton=${VALUE}`;
-      const dir = mkdtempSync(join(tmpdir(), "mb-witness-"));
-      mkdirSync(join(dir, "search"));
-      writeFileSync(join(dir, "search", "scenario.har"), JSON.stringify(har));
-      const [result] = await witnessValueGate.examine({ rawDir: dir, oracle: { resultFile: "", harFiles: [join(dir, "search", "scenario.har")] } } as unknown as GateContext, VALUE);
-      expect(result).toMatchObject({ outcome: "failed", examined: 1, findings: [{ location: "request.url" }] });
+      const [{ request }] = har.log.entries as [Har["log"]["entries"][number]];
+      request.url += `?jeton=${VALUE}`;
+      request.headers.push({ name: "X-Jeton", value: VALUE });
+      const [result] = await witnessValueGate.examine(onWrittenHar(har), VALUE);
+      // Deux emplacements, une seule entrée examinée.
+      expect(result).toMatchObject({ outcome: "failed", examined: 1, findings: [{ location: "request.url" }, { location: "request.headers.X-Jeton" }] });
     });
   });
 });

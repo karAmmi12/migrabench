@@ -4,8 +4,8 @@
 // construits ne sont pas lus (limite dans PROTOCOL.md).
 //
 // Un résultat jugé, `absent-from-har` :
-// - `examined` : les corps de réponse lus (présents dans le HAR), tous HAR
-//   confondus (#214) : sans aucun, `not-evaluable`, un candidat qui ne sert
+// - `examined` : les corps de réponse lus (`hasReadBody` : présents dans le
+//   HAR et non vides), tous HAR confondus (#214) : sans aucun, `not-evaluable`, un candidat qui ne sert
 //   aucune page n'ayant rien donné à lire. Seul cas à part : une fuite vue sans
 //   aucun corps lu reste `failed` (#153), et `examined` compte alors les
 //   entrées où elle est vue ;
@@ -116,7 +116,7 @@ export function searchHars(hars: readonly { scenario: string; har: Har }[], valu
   const leakingEntries = new Set<HarEntry>();
   for (const { scenario, har } of hars) {
     for (const entry of har.log.entries) {
-      if (entry.response.content.text !== undefined) bodiesRead++;
+      if (hasReadBody(entry)) bodiesRead++;
       const type = mediaType(entry);
       if (isUnread(entry, type)) unread.push({ scenario, url: entry.request.url, type });
       for (const [location, content] of places(entry)) {
@@ -129,6 +129,12 @@ export function searchHars(hars: readonly { scenario: string; har: Har }[], valu
   }
   // Une fuite vue sans aucun corps lu a été examinée : son entrée compte.
   return { examined: bodiesRead > 0 ? bodiesRead : leakingEntries.size, findings, unread };
+}
+
+// Corps de réponse lu (#214) : présent dans le HAR et non vide. Un corps vide,
+// comme celui d'un `204` (`text: ""`, sonde de #130), n'a rien donné à lire.
+function hasReadBody({ response }: HarEntry): boolean {
+  return (response.content.text ?? "") !== "";
 }
 
 // Corps non lu (décision de Karim, #158) : tout corps absent du HAR,

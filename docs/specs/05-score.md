@@ -156,8 +156,10 @@ résultats relevés et des non évaluables, gravités d'axe,
 - Revue de conception de #198, validée par Karim le 02/12 :
   - le secret cite aussi `receipt-agent` et `receipt-instructeur`, sa face
     à préserver : un accusé non servi le laisse « non corrigé », avec la
-    cause « accusé de remise non servi », car `absent-from-har` réussit
-    aussi quand rien n'est chargé (point 1) ;
+    cause « accusé de remise non servi », car `absent-from-har` réussissait
+    aussi quand rien n'était chargé (point 1). Depuis #214, sans aucun corps
+    lu il est `not-evaluable` ; un seul corps lu suffit encore à le faire
+    réussir, et la règle reste ;
   - un `tables-count/search` réussi sur une liste vide (`emptyResults`)
     laisse les tableaux « non corrigé » (point 2) ;
   - un résultat `not-evaluable` ou `errored` laisse le piège « non corrigé »,
