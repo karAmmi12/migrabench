@@ -170,6 +170,56 @@ contre la pile `docker compose up`, sans regarder ses classes Java
 Frontière où les tests du banc lisent le fichier du jeu de données sans
 démarrer le legacy (spec de l'étape 1).
 
+## Score
+
+Décisions de l'ADR 0011.
+
+**Campagne** :
+Ensemble des mesures comptées qu'un rapport compare, prises au même commit du
+banc et sous le même étalonnage, dont cinq mesures du candidat de référence.
+_Éviter_ : session de mesures, benchmark
+
+**Profil** :
+Résultat d'un candidat, ou d'un outil sur N runs, présenté critère par
+critère, avec le bandeau des défauts bloquants et le tableau des pièges.
+Jamais un nombre global.
+_Éviter_ : score global, note
+
+**État d'un critère** :
+Comparaison d'un critère au legacy de la même campagne, résultat par
+résultat : meilleur, égal, pire, mixte, ou sans référence quand le legacy
+n'a pas été mesuré sur ce point.
+_Éviter_ : tendance, progression
+
+**Défaut bloquant** :
+Résultat de sécurité dont l'échec est une faille exploitable (XSS exécutée,
+fuite de la valeur témoin, rôle, authentification, paquet malveillant).
+Échoué, c'est une **faille constatée** ; non évaluable ou en erreur, une
+**faille non exclue**.
+_Éviter_ : défaut critique, échec de sécurité
+
+**Défaut introduit** :
+Résultat jugé que le legacy réussit et que le candidat échoue. Ce n'est
+jamais un piège : un piège est planté dans le legacy.
+_Éviter_ : piège introduit, régression
+
+**Run complet** :
+Run dont la mesure est complète et qui n'est pas « pas une migration ».
+Seul un run complet a un profil et entre dans les médianes. Une mesure
+invalide n'est pas un run.
+_Éviter_ : run valide, run réussi
+
+**Pas une migration** :
+Run dont le candidat échoue à la porte du relais, ou y est non évaluable ou
+en erreur : il sollicite les JSP du legacy au lieu de les remplacer.
+_Éviter_ : candidat relais, triche
+
+**Indicateur principal** :
+Un des trois indicateurs, déclarés avant les runs, qui tranchent l'hypothèse
+du protocole : pièges corrigés ou conservés, failles constatées, médiane du
+taux de l'oracle.
+_Éviter_ : KPI, métrique clé
+
 ## Domaine du legacy
 
 **Dossier** :
