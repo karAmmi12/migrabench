@@ -12,6 +12,7 @@ import type { OracleSummary } from "../oracle/collect.ts";
 import type { CandidateUsage } from "../runner/candidate-usage.ts";
 import { CRITERIA, CRITERIA_TABLE, type CriteriaEntry, type CriteriaTable, type Criterion, isBlocking, resultKey } from "./criteria.ts";
 import { type GateRef, gateResults, type ScenarioResult, type ScenarioStatus, ScoreError, type ScoreInput, type ScoreMeasure, scenarioStatuses } from "./input.ts";
+import { campaignReadings, type Direction, LIGHTHOUSE_METRICS, type LighthouseMetric, lighthouseIntervals, lighthouseValue, type MedianComparison, medianAgainstInterval } from "./campaign.ts";
 import { type AxeLine, axeComparison, harComparison, type HarLine, type ReadingDefect } from "./readings.ts";
 import { TRAPS, type TrapLine, type TrapsFile, trapStates, unplantedTraps } from "./traps.ts";
 
@@ -41,8 +42,10 @@ export type RunCategory = "complete" | "contract" | "build-or-start" | "stack-do
 // - `mixed` : une gravité d'axe qui corrige des couples du legacy et en
 //   introduit d'autres (#199) ;
 // - `to-interpret` : compteur HAR affiché sans effet sur l'état (#199) ;
-// - `no-reference`, `pending-threshold`, `witness` : selon la table.
-export type LineComparison = "better" | "equal" | "worse" | "mixed" | "reference-not-evaluable" | "reference-unstable" | "to-interpret" | "no-reference" | "pending-threshold" | "witness";
+// - `noisy` : relevé bruité, avec sa position face à l'intervalle des
+//   références, sans effet sur l'état (#200, point D3) ;
+// - `no-reference`, `witness` : selon la table.
+export type LineComparison = "better" | "equal" | "worse" | "mixed" | "reference-not-evaluable" | "reference-unstable" | "to-interpret" | "no-reference" | "noisy" | "witness";
 
 // État d'un critère : `no-reference` si aucun de ses résultats n'est comparé.
 export type CriterionState = "better" | "equal" | "worse" | "mixed" | "no-reference";
@@ -61,6 +64,9 @@ export interface GateLine {
   referenceOutcomes?: GateResult["outcome"][];
   // Valeur propre du candidat, recopiée de son résultat.
   values: Record<string, number>;
+  // Relevé bruité : intervalle des références et position de la valeur du
+  // run, par métrique, affichés seulement (#200, point D3).
+  referenceIntervals?: Record<string, { min?: number; max?: number; position: MedianComparison["comparison"] }>;
   // Freinage CPU du candidat, joint au résultat Lighthouse (ADR 0011).
   candidateCpuThrottling?: { throttledPeriods?: number; throttledUsec?: number };
 }
@@ -237,6 +243,10 @@ export function compareToReference(run: ScoreInput, references: References, tabl
         lines.get(entry.criterion)?.push({ gate, name, comparison: "reference-unstable", outcome: candidate.outcome, referenceOutcomes: outcomes, values: candidate.values });
         continue;
       }
+      if (entry.comparison === "noisy") {
+        lines.get(entry.criterion)?.push(noisyLine(gate, name, candidate, run, list));
+        continue;
+      }
       const line = gateLine(gate, name, entry, candidate, legacy, run.measure.candidateUsage);
       lines.get(entry.criterion)?.push(line);
       if (line.comparison === "worse" && line.referenceOutcome !== undefined) {
@@ -297,14 +307,33 @@ function gateLine(gate: string, name: string, entry: CriteriaEntry, candidate: G
     case "witness":
       return { ...base, comparison: "witness", referenceOutcome: legacy.outcome, ...throttling };
     case "no-reference":
-    case "pending-threshold":
       return { ...base, comparison: entry.comparison, ...throttling };
     case "run":
       throw new Error(`Result ${gate} ${name} decides the run category and has no line`);
     case "har-counters":
     case "axe-couples":
       throw new Error(`Result ${gate} ${name} is compared by score/readings.ts`);
+    case "noisy":
+      throw new Error(`Result ${gate} ${name} is a noisy reading`);
   }
+}
+
+// Ligne d'un relevé bruité (#200, point D3) : la valeur du run face à
+// l'intervalle des références, métrique par métrique, sans effet sur l'état ;
+// seule la médiane d'un outil se compare (score/campaign.ts). Un run sans la
+// valeur y est placé à la pire position (point D5).
+function noisyLine(gate: string, name: string, candidate: GateResult, run: ScoreInput, references: readonly ScoreInput[]): GateLine {
+  if (gate !== "lighthouse") throw new Error(`Result ${gate} ${name} is declared noisy, and only Lighthouse has metrics with a direction`);
+  const intervals = lighthouseIntervals(campaignReadings(references));
+  const referenceIntervals = Object.fromEntries(
+    (Object.entries(LIGHTHOUSE_METRICS) as [LighthouseMetric, Direction][]).map(([metric, direction]) => {
+      const interval = intervals[metric];
+      const { comparison: position } = medianAgainstInterval([lighthouseValue(run, metric)], interval, direction);
+      return [metric, { ...(interval ?? {}), position }];
+    }),
+  );
+  const usage = run.measure.candidateUsage;
+  return { gate, name, outcome: candidate.outcome, values: candidate.values, comparison: "noisy", referenceIntervals, ...(usage === undefined ? {} : { candidateCpuThrottling: cpuThrottling(usage) }) };
 }
 
 function cpuThrottling({ throttledPeriods, throttledUsec }: CandidateUsage): { throttledPeriods?: number; throttledUsec?: number } {

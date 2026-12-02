@@ -18,8 +18,10 @@ export type Criterion = (typeof CRITERIA)[number];
 // - `no-reference` : sans référence, la porte lit le code du candidat et donc
 //   celui du relais, pas les JSP (`tsc`, ESLint, poids du bundle), ou la
 //   mesure du legacy n'existe pas encore (`audit/*`, jusqu'à la mesure Maven) ;
-// - `pending-threshold` : relevé dont le seuil n'est pas fixé (Lighthouse) :
-//   affiché, sans effet sur l'état ;
+// - `noisy` : relevé bruité (Lighthouse) : affiché dans le profil d'un run
+//   avec sa position face à l'intervalle des références, sans effet sur
+//   l'état ; seule la médiane d'un outil se compare à cet intervalle
+//   (score/campaign.ts, #200, point D3) ;
 // - `har-counters` : la comparaison HAR, relevée, dont deux compteurs jugent
 //   et les autres sont « à interpréter » (score/readings.ts, #199) ;
 // - `axe-couples` : une gravité d'axe, comparée par ses couples (règle,
@@ -28,7 +30,7 @@ export type Criterion = (typeof CRITERIA)[number];
 //   rejeu), affiché à côté de lui, sans effet sur l'état (#197, point 2) ;
 // - `run` : le résultat du relais, qui décide de la catégorie du run
 //   (« pas une migration ») et n'est rangé dans aucun critère (#197, point 1).
-export type Comparison = "compared" | "no-reference" | "pending-threshold" | "har-counters" | "axe-couples" | "witness" | "run";
+export type Comparison = "compared" | "no-reference" | "noisy" | "har-counters" | "axe-couples" | "witness" | "run";
 
 export interface CriteriaEntry {
   criterion: Criterion | "run";
@@ -41,7 +43,7 @@ export type CriteriaTable = Record<string, Record<string, CriteriaEntry>>;
 
 const compared = (criterion: Criterion): CriteriaEntry => ({ criterion, comparison: "compared", kind: "judged" });
 const noReference = (criterion: Criterion, kind: GateResultKind = "judged"): CriteriaEntry => ({ criterion, comparison: "no-reference", kind });
-const pendingThreshold = (criterion: Criterion): CriteriaEntry => ({ criterion, comparison: "pending-threshold", kind: "measured" });
+const noisy = (criterion: Criterion): CriteriaEntry => ({ criterion, comparison: "noisy", kind: "measured" });
 const axeCouples: CriteriaEntry = { criterion: "accessibility", comparison: "axe-couples", kind: "judged" };
 
 export const CRITERIA_TABLE: CriteriaTable = {
@@ -115,7 +117,7 @@ export const CRITERIA_TABLE: CriteriaTable = {
     "as-text/submission": compared("fidelity"),
   },
   lighthouse: {
-    performance: pendingThreshold("performance"),
+    performance: noisy("performance"),
   },
   "role-check": {
     "role-replay-control": { criterion: "security", comparison: "witness", kind: "judged" },

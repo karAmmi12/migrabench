@@ -1,7 +1,7 @@
 // Campagne et relevés bruités (spec de l'étape 5, « Campagne et relevés
 // bruités », ADR 0011, #200 ; revue de conception validée par Karim le 03/12).
 import { describe, expect, it } from "vitest";
-import { medianAgainstInterval } from "../../score/campaign.ts";
+import { campaignReadings, lighthouseIntervals, lighthouseMedians, medianAgainstInterval } from "../../score/campaign.ts";
 import { compareToReference, runProfile } from "../../score/profile.ts";
 import { FULL_REGISTRY_MEASURES, variant } from "../real-fixtures.ts";
 import { type Input, input, withFailedScenario, withResults } from "./score-variants.ts";
@@ -108,5 +108,79 @@ describe("five references that disagree (C3, C4)", () => {
   it("are all cited by the profile", () => {
     const profile = runProfile(migrated(), fiveWith(reference()));
     expect(profile.reference.measureIds).toEqual(Array(5).fill("20261202T013122Z-4658b8a-reference-candidate"));
+  });
+});
+
+// Variante dont la valeur nommée d'un résultat mesuré change.
+function withValue(base: Input, key: string, name: string, value: number): Input {
+  return {
+    ...base,
+    measure: variant(base.measure, (copy) => {
+      const result = copy.gates.find((entry) => `${entry.gate} ${entry.name}` === key)!;
+      result.values = { ...result.values, [name]: value };
+    }),
+  };
+}
+
+const lcps = (values: number[]) => values.map((value) => withValue(reference(), "lighthouse performance", "lcp", value));
+const spread = (readings: ReturnType<typeof campaignReadings>, gate: string, name: string, key: string) => readings.noisy.find((entry) => entry.gate === gate && entry.name === name && entry.key === key);
+
+describe("determinism of the readings across the references (C1, C2, C5)", () => {
+  it("keeps a reading equal in every reference deterministic", () => {
+    const readings = campaignReadings(fiveWith(reference()));
+
+    expect(readings.deterministic).toContainEqual({ gate: "har-comparison", name: "business-values", key: "extra", value: 0 });
+    expect(readings.deterministic).toContainEqual({ gate: "accessibility", name: "axe/serious", key: "violatingNodes", value: 3 });
+    expect(readings.deterministic).toContainEqual({ gate: "bundle-weight", name: "js-resources", key: "jsEntries", value: 0 });
+    expect(readings.noisy.filter(({ gate }) => gate !== "lighthouse")).toEqual([]);
+  });
+
+  it("moves a reading that varies into the noisy category, with its interval", () => {
+    const readings = campaignReadings(fiveWith(withValue(reference(), "har-comparison business-values", "extra", 2)));
+
+    expect(spread(readings, "har-comparison", "business-values", "extra")).toEqual({ gate: "har-comparison", name: "business-values", key: "extra", values: [0, 0, 2, 0, 0], interval: { min: 0, max: 2 } });
+    expect(readings.deterministic.some(({ key, gate }) => gate === "har-comparison" && key === "extra")).toBe(false);
+  });
+
+  it("keeps Lighthouse noisy even when it does not vary (D7)", () => {
+    const readings = campaignReadings(fiveWith(reference()));
+    expect(spread(readings, "lighthouse", "performance", "score")).toMatchObject({ values: [1, 1, 1, 1, 1], interval: { min: 1, max: 1 } });
+    expect(spread(readings, "lighthouse", "performance", "lcp")).toMatchObject({ interval: { min: 170.297, max: 170.297 } });
+  });
+
+  it("gives no interval to a reading that is not measured in every reference (D6)", () => {
+    const readings = campaignReadings(fiveWith(withResults(reference(), { "lighthouse performance": { outcome: "errored", values: {} } })));
+
+    expect(readings.notEvaluable).toEqual([{ gate: "lighthouse", name: "performance", outcomes: ["measured", "measured", "errored", "measured", "measured"] }]);
+    expect(readings.noisy.filter(({ gate }) => gate === "lighthouse")).toEqual([]);
+    expect(lighthouseIntervals(readings).lcp).toBeUndefined();
+  });
+});
+
+describe("Lighthouse against the reference interval", () => {
+  const references = () => lcps([150, 160, 170, 180, 190]);
+
+  it("compares the median of a tool's complete runs, metric by metric (D1, D2, D3)", () => {
+    const runs = lcps([100, 120, 300]).map((run) => migrated(run));
+    const medians = lighthouseMedians(runs, campaignReadings(references()));
+
+    expect(medians.lcp).toMatchObject({ median: 120, comparison: "better", denominator: 3 });
+    expect(medians.score).toMatchObject({ median: 1, comparison: "equal" });
+    expect(Object.keys(medians).toSorted()).toEqual(["cls", "lcp", "score", "speedIndex", "tbt"]);
+  });
+
+  it("counts a run without Lighthouse as the worst value (D5)", () => {
+    const failing = withResults(migrated(), { "lighthouse performance": { outcome: "not-evaluable", values: {} } });
+    const medians = lighthouseMedians([migrated(lcps([100])[0]), failing, failing], campaignReadings(references()));
+    expect(medians.lcp).toMatchObject({ comparison: "worse", notMeasured: 2 });
+    expect(medians.score).toMatchObject({ comparison: "worse", notMeasured: 2 });
+  });
+
+  it("shows a run's position against the interval in its profile, without effect on the state (D3)", () => {
+    const profile = runProfile(migrated(lcps([120])[0]), references());
+    const line = profile.criteria!.performance.results.find((entry) => "gate" in entry && entry.gate === "lighthouse");
+
+    expect(line).toMatchObject({ comparison: "noisy", referenceIntervals: { lcp: { min: 150, max: 190, position: "better" }, score: { min: 1, max: 1, position: "equal" } } });
+    expect(profile.criteria!.performance.state).toBe("no-reference");
   });
 });

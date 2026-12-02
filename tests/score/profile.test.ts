@@ -170,7 +170,7 @@ describe("a complete run", () => {
   it("joins the CPU throttling of the candidate to the Lighthouse result", () => {
     const lighthouse = profile.criteria?.performance.results.find((line) => "gate" in line && line.gate === "lighthouse");
 
-    expect(lighthouse).toMatchObject({ comparison: "pending-threshold", candidateCpuThrottling: { throttledPeriods: 0, throttledUsec: 0 } });
+    expect(lighthouse).toMatchObject({ comparison: "noisy", candidateCpuThrottling: { throttledPeriods: 0, throttledUsec: 0 } });
   });
 });
 
@@ -384,9 +384,10 @@ describe("traps in the profile", () => {
 describe("no global number", () => {
   // Chemins où un nombre peut figurer : les valeurs et constats recopiés d'un
   // résultat, le résumé de l'oracle, la mention de la limite de mémoire et le
-  // freinage CPU, et les comptes d'une liste de constats tronquée (#199).
-  // Aucun au niveau d'un critère ni à la racine.
-  const ALLOWED = new Set(["values", "findings", "truncatedFindings", "oracleSummary", "memoryLimit", "candidateCpuThrottling"]);
+  // freinage CPU, les comptes d'une liste de constats tronquée (#199), et
+  // l'intervalle des références d'un relevé bruité, recopié de leurs valeurs
+  // (#200). Aucun au niveau d'un critère ni à la racine.
+  const ALLOWED = new Set(["values", "findings", "truncatedFindings", "oracleSummary", "memoryLimit", "candidateCpuThrottling", "referenceIntervals"]);
 
   function numbersOutside(value: unknown, path: string[] = []): string[] {
     if (typeof value === "number") return path.some((key) => ALLOWED.has(key)) ? [] : [path.join(".")];
