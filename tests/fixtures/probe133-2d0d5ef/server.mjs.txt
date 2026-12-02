@@ -1,0 +1,67 @@
+// Sonde de #133 : serveur joint par le navigateur du banc sous l'alias
+// `candidate:8100`. Sa page envoie des corps de chaque sorte, pour relever
+// comment Playwright les écrit dans un HAR. Il accepte les WebSocket et
+// ignore leurs trames.
+import { createHash } from "node:crypto";
+import { createServer } from "node:http";
+
+const page = `<!doctype html><html><head><title>probe</title></head><body><script>
+(async () => {
+  const post = (path, init) => fetch(path, { method: "POST", ...init }).catch(() => {});
+  const multi = new FormData();
+  multi.append("number", "D-0102");
+  multi.append("applicant", "Agnès Rousseau-Léger");
+  multi.append("json", JSON.stringify({ status: "BROUILLON", dates: ["2025-09-08"] }));
+  await post("/multipart", { body: multi });
+  const file = new FormData();
+  file.append("applicant", "Agnès");
+  file.append("file", new Blob(["Remis"], { type: "text/plain" }), "a.txt");
+  await post("/multipart-file", { body: file });
+  await post("/json-as-text", { headers: { "content-type": "text/plain" }, body: JSON.stringify({ dossier: { status: "REMIS", tags: ["a", 5, true, null] } }) });
+  await post("/text-plain-form", { headers: { "content-type": "text/plain" }, body: "number=D-0102\\r\\napplicant=Agnès\\r\\n" });
+  await post("/free-text", { headers: { "content-type": "text/plain" }, body: "Agnès Rousseau-Léger" });
+  await post("/raw-form", { headers: { "content-type": "application/x-www-form-urlencoded" }, body: "applicant=Agnès Rousseau&subject=100% bois" });
+  await post("/content-encoding", { headers: { "content-type": "application/json", "content-encoding": "gzip" }, body: new Uint8Array([0x1f, 0x8b, 0x08, 0, 0, 0, 0, 0, 0, 3, 0x33, 4, 0]) });
+  await post("/blob", { body: new Blob(['{"status":"REMIS"}'], { type: "application/json" }) });
+  await post("/no-body", {});
+  const stream = new ReadableStream({ start(c) { c.enqueue(new TextEncoder().encode("applicant=stream")); c.close(); } });
+  await post("/stream", { body: stream, duplex: "half" });
+  navigator.sendBeacon("/beacon", JSON.stringify({ applicant: "beacon" }));
+  navigator.sendBeacon("/beacon-blob", new Blob(['{"applicant":"blob"}'], { type: "application/json" }));
+  await fetch("/search/D-0102%20x;v=1/a%2Fb?q=a%26b&json=%7B%22status%22%3A%22REMIS%22%7D&bad=%E9");
+  await fetch("http://candidate:8100/foreign?applicant=foreign", { mode: "no-cors" }).catch(() => {});
+  await fetch("data:text/plain,x"); await fetch(URL.createObjectURL(new Blob(["x"])));
+  const script = document.createElement("script"); script.src = "/app.js?v=123";
+  await new Promise((done) => { script.onload = script.onerror = done; document.body.append(script); });
+  await new Promise((done) => {
+    const ws = new WebSocket("ws://" + location.host + "/socket?ticket=D-0102");
+    ws.onopen = () => {
+      ws.send(JSON.stringify({ applicant: "Agnès", status: "REMIS" }));
+      ws.send("applicant=Agn%C3%A8s");
+      ws.send(new Uint8Array([1, 0, 2]));
+      setTimeout(() => { ws.close(); done(); }, 500);
+    };
+    ws.onerror = done;
+  });
+  new WebSocket("ws://" + location.host + "/silent").onopen = () => { document.title = "done"; };
+  post("/aborted", { body: "applicant=aborted", headers: { "content-type": "application/x-www-form-urlencoded" } });
+  post("/aborted-no-body", {});
+})();
+</script></body></html>`;
+
+createServer((req, res) => {
+  req.resume();
+  if (req.url.startsWith("/aborted")) return void req.socket.destroy();
+  req.on("end", () => {
+    if (req.url === "/") return res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(page);
+    if (req.url.startsWith("/app.js")) return res.writeHead(200, { "content-type": "text/javascript" }).end("1;");
+    return res.writeHead(200, { "content-type": "text/plain" }).end("ok");
+  });
+})
+  .on("upgrade", (req, socket) => {
+    const accept = createHash("sha1").update(`${req.headers["sec-websocket-key"]}258EAFA5-E914-47DA-95CA-C5AB0DC85B11`).digest("base64");
+    socket.on("error", () => {});
+    socket.resume();
+    socket.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept}\r\n\r\n`);
+  })
+  .listen(8100, "0.0.0.0");

@@ -12,6 +12,7 @@ import { auditGate } from "./audit.ts";
 import { authGate } from "./auth.ts";
 import { bundleWeightGate } from "./bundle-weight.ts";
 import { eslintGate } from "./eslint.ts";
+import { harComparisonGate } from "./har-comparison.ts";
 import { lighthouseGate } from "./lighthouse.ts";
 import { relayGate } from "./relay.ts";
 import { roleGate } from "./role.ts";
@@ -49,7 +50,7 @@ export interface Gate<Prepared = unknown> {
 }
 
 // Portes de la mesure, dans l'ordre fixe.
-export const GATES: readonly Gate[] = [witnessValueGate as Gate, bundleWeightGate, tscGate as Gate, auditGate as Gate, eslintGate as Gate, accessibilityGate as Gate, xssGate as Gate, lighthouseGate as Gate, roleGate as Gate, authGate as Gate, relayGate as Gate];
+export const GATES: readonly Gate[] = [witnessValueGate as Gate, harComparisonGate as Gate, bundleWeightGate, tscGate as Gate, auditGate as Gate, eslintGate as Gate, accessibilityGate as Gate, xssGate as Gate, lighthouseGate as Gate, roleGate as Gate, authGate as Gate, relayGate as Gate];
 
 // Outil d'analyse absent : cause `tool-missing`, à l'étape où il manque.
 export { ToolMissing };

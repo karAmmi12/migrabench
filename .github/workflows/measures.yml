@@ -91,6 +91,8 @@ jobs:
   # - role : porte de rôle (14 min 30 s) ;
   # - auth : porte d'authentification (#132), délai de conception, à
   #   resserrer d'après sa première durée relevée.
+  # - har : comparaison HAR (#133), délai de conception, à resserrer d'après sa
+  #   première durée relevée.
   # Chaque étape de mesure ne tourne que dans son groupe.
   measure-group:
     needs: changes
@@ -112,6 +114,8 @@ jobs:
           - group: role
             timeout: 30
           - group: auth
+            timeout: 30
+          - group: har
             timeout: 30
     env:
       # Mesure comptée seulement sur main, lancée à la main.
@@ -322,6 +326,29 @@ jobs:
       - name: Porte d'authentification, candidat conforme qui redirige vers la connexion
         if: ${{ !cancelled() && matrix.group == 'auth' }}
         run: exec node scripts/run-measure-case.ts auth-login-redirect
+
+      # Comparaison HAR (#133) : le legacy, par le candidat de référence, n'a
+      # aucun écart. Ces relais envoient en plus le statut et la date de dépôt
+      # du dossier affiché par la fiche.
+      - name: Comparaison HAR, le dossier entier à l'enregistrement
+        if: ${{ !cancelled() && matrix.group == 'har' }}
+        run: exec node scripts/run-measure-case.ts har-full-dossier
+
+      - name: Comparaison HAR, un corps en Blob
+        if: ${{ !cancelled() && matrix.group == 'har' }}
+        run: exec node scripts/run-measure-case.ts har-blob
+
+      - name: Comparaison HAR, une autre origine du candidat
+        if: ${{ !cancelled() && matrix.group == 'har' }}
+        run: exec node scripts/run-measure-case.ts har-foreign-origin
+
+      - name: Comparaison HAR, une trame WebSocket
+        if: ${{ !cancelled() && matrix.group == 'har' }}
+        run: exec node scripts/run-measure-case.ts har-websocket
+
+      - name: Comparaison HAR, le candidat d'essai
+        if: ${{ !cancelled() && matrix.group == 'har' }}
+        run: exec node scripts/run-measure-case.ts har-trial-candidate
 
       # La composition ajoutée par COMPOSE_FILE ne vaut que pour cette mesure :
       # la suivante recrée un legacy sain.

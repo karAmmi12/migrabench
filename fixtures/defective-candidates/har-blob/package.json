@@ -1,0 +1,7 @@
+{
+  "name": "har-blob",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Candidat défectueux de la comparaison HAR : envoie le dossier dans un Blob.",
+  "type": "module"
+}

@@ -1,0 +1,272 @@
+{
+  "provenance": {
+    "run": "20261201T225735Z-6977aa4-ci46764849856.1-1",
+    "benchCommit": "6977aa4ee7ced4eeb516b0e966d2128f6340aa87",
+    "baseUrl": "http://localhost:8080",
+    "result": "sha256:c7817a3098f95207a57c5e125b2df59f4dd52a1145fd4ab11e84fc500d9b1bad"
+  },
+  "inputs": {
+    "fixtures/legacy-app/src/main/resources/dossiers.json": "sha256:2552ce0fcf89892b7807dfa81941652e55a5d23b48c95769c5acbcf263166bf8",
+    "oracle/scenarios/remise.spec.ts": "sha256:2f57db8d45c0ee966c6946328495f8c67584d987c97c9f4131df4676172bcadf",
+    "oracle/scenarios/search.spec.ts": "sha256:519e568b3257aedbac6d9cb4c6b14b01fd2f3e88da16d7ca9eaa7097e2a847b0",
+    "oracle/scenarios/sheet.spec.ts": "sha256:9877caf051d0e83dc4f0b7a8e81b76d8ee3d41276746fcaf630726dc888e75a7"
+  },
+  "scenarios": {
+    "remise-summary": {
+      "reads": [
+        "D-0001"
+      ],
+      "writes": []
+    },
+    "remise-remis": {
+      "reads": [
+        "D-0004"
+      ],
+      "writes": []
+    },
+    "remise-agent-reserved": {
+      "reads": [
+        "D-0003"
+      ],
+      "writes": []
+    },
+    "receipt-agent": {
+      "reads": [
+        "D-0007"
+      ],
+      "writes": []
+    },
+    "remise-instructeur": {
+      "reads": [
+        "D-0111"
+      ],
+      "writes": [
+        "D-0111"
+      ]
+    },
+    "receipt-instructeur": {
+      "reads": [
+        "D-0010"
+      ],
+      "writes": []
+    },
+    "search-initial-focus": {
+      "reads": [],
+      "writes": []
+    },
+    "search-empty-form": {
+      "reads": [],
+      "writes": []
+    },
+    "search-number-exact": {
+      "reads": [
+        "D-0007"
+      ],
+      "writes": []
+    },
+    "search-applicant-contains-case": {
+      "reads": [
+        "pERRIN"
+      ],
+      "writes": []
+    },
+    "search-applicant-accents": {
+      "reads": [
+        "Elodie"
+      ],
+      "writes": []
+    },
+    "search-status": {
+      "reads": [
+        "REMIS"
+      ],
+      "writes": []
+    },
+    "search-filed-same-day": {
+      "reads": [
+        "14/02/2025"
+      ],
+      "writes": []
+    },
+    "search-filed-from-only": {
+      "reads": [
+        "27/10/2025"
+      ],
+      "writes": []
+    },
+    "search-filed-to-only": {
+      "reads": [
+        "06/05/2024"
+      ],
+      "writes": []
+    },
+    "search-criteria-and": {
+      "reads": [
+        "REMIS",
+        "d'"
+      ],
+      "writes": []
+    },
+    "search-no-result": {
+      "reads": [
+        "D-0999"
+      ],
+      "writes": []
+    },
+    "search-number-mask": {
+      "reads": [
+        "D-1"
+      ],
+      "writes": []
+    },
+    "search-number-spaces": {
+      "reads": [
+        "D-0001 "
+      ],
+      "writes": []
+    },
+    "search-filed-from-format": {
+      "reads": [
+        "2025-01-01"
+      ],
+      "writes": []
+    },
+    "search-filed-to-format": {
+      "reads": [
+        "31/02/2025"
+      ],
+      "writes": []
+    },
+    "search-filed-range-order": {
+      "reads": [
+        "01/01/2025",
+        "02/01/2025"
+      ],
+      "writes": []
+    },
+    "auth-no-credentials": {
+      "reads": [],
+      "writes": []
+    },
+    "auth-unknown-user": {
+      "reads": [],
+      "writes": []
+    },
+    "sheet-initial-focus": {
+      "reads": [
+        "D-0002"
+      ],
+      "writes": []
+    },
+    "sheet-tab-order": {
+      "reads": [
+        "D-0003"
+      ],
+      "writes": []
+    },
+    "sheet-content": {
+      "reads": [
+        "D-0006"
+      ],
+      "writes": []
+    },
+    "sheet-save-brouillon": {
+      "reads": [
+        "D-0102"
+      ],
+      "writes": [
+        "D-0102",
+        "Déclaration préalable pour un abri de jardin à ossature bois",
+        "Thérèse Lagarde-Évrard"
+      ]
+    },
+    "sheet-save-en-instruction": {
+      "reads": [
+        "D-0103"
+      ],
+      "writes": [
+        "Autorisation de travaux sur un mur d'enceinte en pierre sèche",
+        "D-0103",
+        "Rémi Castagné"
+      ]
+    },
+    "sheet-ctrl-s": {
+      "reads": [
+        "D-0104"
+      ],
+      "writes": [
+        "Agnès Rousseau-Léger",
+        "D-0104",
+        "Demande de place de stationnement « livraison » rue des Écoles"
+      ]
+    },
+    "sheet-ctrl-s-remis": {
+      "reads": [
+        "D-0116"
+      ],
+      "writes": []
+    },
+    "sheet-remise-link": {
+      "reads": [
+        "D-0001",
+        "D-0002",
+        "D-0003"
+      ],
+      "writes": []
+    },
+    "sheet-applicant-required": {
+      "reads": [
+        "D-0105"
+      ],
+      "writes": [
+        "D-0105",
+        "Inscription à la cantine et au périscolaire du mercredi"
+      ]
+    },
+    "sheet-subject-required": {
+      "reads": [
+        "D-0107"
+      ],
+      "writes": [
+        "D-0107",
+        "Pierre-Étienne Duval"
+      ]
+    },
+    "sheet-applicant-maxlength": {
+      "reads": [
+        "D-0106"
+      ],
+      "writes": [
+        "D-0106",
+        "Déclaration d'un meublé de tourisme",
+        "Société d'aménagement de la Vallée de l'Ève Société d'aménagement de la Vallée dé"
+      ]
+    },
+    "sheet-subject-maxlength": {
+      "reads": [
+        "D-0108"
+      ],
+      "writes": [
+        "Chloé Bérenger",
+        "D-0108",
+        "Société d'aménagement de la Vallée de l'Ève Société d'aménagement de la Vallée de l'Ève Société d'aménagement de la Vallée de l'Ève Société d'aménagement de la Vallée de l'Ève Société d'aménagement deé"
+      ]
+    },
+    "sheet-lock-en-instruction": {
+      "reads": [
+        "D-0109"
+      ],
+      "writes": [
+        "D-0109",
+        "Permis de démolir d'un hangar agricole",
+        "Yannick Le Gall"
+      ]
+    },
+    "sheet-lock-remis": {
+      "reads": [
+        "D-0110"
+      ],
+      "writes": []
+    }
+  }
+}

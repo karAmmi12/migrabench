@@ -10,9 +10,9 @@ import { ACCESSIBILITY_MEASURES, GATE_MEASURES, MEASURES, readJsonFixture, readM
 // mesures copiées d'avant ces portes.
 // Toutes ces mesures sont d'avant les portes de rôle (#131),
 // d'authentification (#132), du poids du bundle (#135), tsc (#136),
-// d'audit (#137) et d'analyse statique (#138) : ni leurs résultats, ni les
+// d'audit (#137), d'analyse statique (#138) et de la comparaison HAR (#133) : ni leurs résultats, ni les
 // témoins des redémarrages du legacy.
-const LATER_GATES = ["role-check", "auth-check", "bundle-weight", "tsc", "audit", "eslint"];
+const LATER_GATES = ["role-check", "auth-check", "bundle-weight", "tsc", "audit", "eslint", "har-comparison"];
 function withoutGates(expected: MeasureCase, ...gates: string[]): MeasureCase {
   const { startWitnesses: _startWitnesses, ...rest } = expected;
   return { ...rest, gates: (expected.gates ?? []).filter(({ gate }) => !gates.includes(gate) && !LATER_GATES.includes(gate)) };
@@ -61,6 +61,8 @@ function summary(passed: number, failed: number, unreached: number) {
 
 // La mesure de diagnostic correspondante : même mesure, pas prévue pour compter.
 const COMPLETE: Record<string, unknown> = { ...referenceMeasure, counted: false, environment: { ...(referenceMeasure.environment as object), worktree: "dirty" } };
+
+const observedMeasure = (measure: { results: string }) => ({ exitCode: 0, record: readMeasure(measure), oracle: readJsonFixture<object>(`${measure.results}/oracle.json`) });
 
 // oracle.json de la mesure, son sel (config.metadata.saltImposed) remplacé.
 function oracleJson(saltImposed: unknown) {
@@ -254,7 +256,6 @@ describe("caseProblems, relay gate (#124)", () => {
 // Mesures de l'exécution 45861318349 (PR #147), les premières avec la porte
 // d'accessibilité : copies sans modification (tests/fixtures/ci45861318349/).
 describe("caseProblems, accessibility gate (#128)", () => {
-  const observedMeasure = (measure: { results: string }) => ({ exitCode: 0, record: readMeasure(measure), oracle: readJsonFixture<object>(`${measure.results}/oracle.json`) });
 
   it.each([
     ["reference", ACCESSIBILITY_MEASURES.reference],
@@ -268,5 +269,28 @@ describe("caseProblems, accessibility gate (#128)", () => {
     const problems = caseProblems(beforeWitnessValue(MEASURE_CASES.reference), observedMeasure(ACCESSIBILITY_MEASURES.relayUntouched));
     expect(problems).toContain("gate accessibility/tables-count/search is not-evaluable, expected failed");
     expect(problems).toContain("gate accessibility/axe/critical is not-evaluable, expected failed");
+  });
+});
+
+// Nombres relevés d'un résultat (#133), sur une vraie mesure : les `values` d'`axe/critical` du candidat de
+// référence (tests/fixtures/ci45861318349/).
+describe("caseProblems, expected values of a gate result (#133)", () => {
+  const measure = observedMeasure(ACCESSIBILITY_MEASURES.reference);
+  const real = readMeasure(ACCESSIBILITY_MEASURES.reference).gates.find(({ name }) => name === "axe/critical");
+  if (real === undefined) throw new Error("the measure has no axe/critical result");
+  const problemsWith = (values: Record<string, number | "at-least-one">) =>
+    caseProblems({ ...beforeWitnessValue(MEASURE_CASES.reference), gates: [{ gate: real.gate, name: real.name, outcome: real.outcome, values }] }, measure);
+
+  it("has nothing to report for the recorded values", () => {
+    expect(real.values.violations).toBeGreaterThan(0);
+    expect(problemsWith({ ...real.values, violations: "at-least-one" })).toEqual([]);
+  });
+
+  it("names another number, a count of 0 and a missing key", () => {
+    expect(problemsWith({ violations: -1, incomplete: "at-least-one", absent: 0 })).toEqual([
+      `gate accessibility/axe/critical: values.violations is ${real.values.violations}, expected -1`,
+      ...(real.values.incomplete === 0 ? ["gate accessibility/axe/critical: values.incomplete is 0, expected at least 1"] : []),
+      "gate accessibility/axe/critical: values.absent is undefined, expected 0",
+    ]);
   });
 });
