@@ -149,6 +149,18 @@ export const FULL_REGISTRY_MEASURES = {
   relayUntouched: { results: `${FULL_REGISTRY_RUN}/20261202T013806Z-4658b8a-conforming-candidates-relay-untouched` },
 };
 
+// Mesures locales de #133, commit a841fed, arbre propre, même étalonnage
+// (tests/fixtures/local-a841fed/PROVENANCE.md) : le legacy, deux candidats
+// défectueux de la comparaison HAR et le candidat d'essai. Les relevés
+// déterministes du score les comparent entre elles (#199).
+const HAR_RUN = "local-a841fed/results/diagnostic";
+export const READING_MEASURES = {
+  reference: { results: `${HAR_RUN}/20261201T232952Z-a841fed-reference-candidate` },
+  harFullDossier: { results: `${HAR_RUN}/20261201T233150Z-a841fed-defective-candidates-har-full-dossier` },
+  harBlob: { results: `${HAR_RUN}/20261201T233349Z-a841fed-defective-candidates-har-blob` },
+  trial: { results: `${HAR_RUN}/20261201T233956Z-a841fed-trial-candidates-claude-code-20261126-candidate` },
+};
+
 // Exécution 45861318349, job des mesures de la PR #147, commit 0d2eb7a : les
 // premières mesures avec la porte d'accessibilité (#128).
 const ACCESSIBILITY_RUN = "ci45861318349/results/diagnostic";
