@@ -814,8 +814,9 @@ le candidat tourne ensuite (voir les règles des issues).
   mémoire et de CPU de tous les conteneurs `candidate` de la mesure
   (`candidateUsage`), la moyenne de CPU pour information, la durée de
   l'oracle et des portes, et l'issue de chaque résultat de porte. Le
-  plafond de sécurité borne le pic de CPU relevé (2 CPU, autant que le
-  runner de CI) : un pic plus haut ne se verrait pas, et le plancher de la
+  plafond de sécurité borne le pic de CPU relevé à 2 CPU, alors que le
+  runner de CI en a 4 (étalonnage de l'exécution 46791679665, pic relevé
+  0,30) : un pic au-delà de 2 ne se verrait pas, et le plancher de la
   construction couvre ce cas. Un relevé dont une phase ne finit pas `ok`, dont un
   pic est illisible ou dont le candidat a été tué par sa limite arrête
   l'étalonnage.
