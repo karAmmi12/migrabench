@@ -140,6 +140,10 @@ describe("shouldRun", () => {
     expect((await shouldRun("measures", pr("runner/cli.ts", file), history())).run).toBe(true);
   });
 
+  it("skips measures for a fixture that no gate reads, such as the trial kit", async () => {
+    expect((await shouldRun("measures", pr("runner/cli.ts", "fixtures/trial-kit/brief.md"), history())).run).toBe(false);
+  });
+
   it("skips measures when none of its paths changed since it succeeded on the pull request", async () => {
     const runs = [{ sha: "a1", at: "2026-11-23T10:00:00Z", jobs: { changes: "success", measures: "success" } }];
 
@@ -302,7 +306,7 @@ function filesImportedByGates(): string[] {
 function dataFilesRead(): string[] {
   const sources = [
     ...readdirSync(join(ROOT, "gates"), { recursive: true }).map((file) => `gates/${String(file)}`),
-    ...readdirSync(join(ROOT, "oracle")).map((file) => `oracle/${file}`),
+    ...readdirSync(join(ROOT, "oracle"), { recursive: true }).map((file) => `oracle/${String(file)}`),
     ...filesImportedByGates(),
   ].filter((file) => file.endsWith(".ts") && !file.endsWith(".test.ts"));
   const found = new Set<string>();
