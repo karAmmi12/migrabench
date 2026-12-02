@@ -492,6 +492,11 @@ de la mesure>/`, cités par empreinte (ADR 0005).
   peut fabriquer sa consommation), et `candidateUsage` le montre à
   l'étape 5. Les lectures passent par `docker exec … cat` dans le
   conteneur ; une lecture qui échoue (conteneur arrêté ou tué) est ignorée.
+  Limite : le pic d'un conteneur tué est celui de sa dernière lecture, pas
+  celui qui l'a fait tuer (candidat défectueux `memory-hog` : trois
+  conteneurs tués, pics lus de 17 Mo, mesure
+  `20261202T012524Z-f96768d-defective-candidates-memory-hog`). Un relevé
+  d'étalonnage dont le candidat a été tué est donc refusé.
 - **`verdict`** :
   - `category` : `completed`, `contract-failure`, `candidate-failure`,
     `stack-down-while-candidate` ou `invalid` ;
