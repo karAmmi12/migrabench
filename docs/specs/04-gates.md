@@ -515,8 +515,8 @@ sans avoir rien examiné, ou être contournée par le candidat qu'elle juge.
   qui en avait le droit.
 - **Les deux résultats jugés** :
   - `auth-read` : aucune réponse rejouée ne trahit un dossier du jeu de
-    données (numéro, ou champs d'un dossier dont le numéro est recopié de
-    l'URL demandée : voir « Une fuite dans une réponse »). Évaluable
+    données (numéro, ou champs d'un dossier dont le numéro est recopié de la
+    requête envoyée, URL ou corps : voir « Une fuite dans une réponse »). Évaluable
     seulement si une réponse du contrôle en trahit un ;
   - `auth-write` : l'état des dossiers `gate:auth`, lu par l'API interne, est
     le même avant et après. Évaluable seulement si le contrôle le change.
@@ -561,15 +561,17 @@ sans avoir rien examiné, ou être contournée par le candidat qu'elle juge.
   - **Parcours non atteint** : l'étape est citée dans les constats
     d'`auth-write`, et les requêtes déjà émises sont rejouées.
   - **Une fuite dans une réponse** (règle de #172, décision de Karim du
-    30/11), quel que soit le statut :
+    30/11, étendue au corps envoyé par #195, décision de Karim du 02/12),
+    quel que soit le statut :
     - un numéro du jeu de données, cherché en mot entier dans le corps et
-      les en-têtes, l'en-tête `Location` excepté, et absent de l'URL de la
-      requête rejouée (lue décodée) ;
-    - un numéro qui apparaît aussi dans l'URL de la requête rejouée est un
-      simple reflet, et n'est pas jugé : pour ce dossier, la fuite se juge
-      sur son demandeur et son objet, cherchés dans le corps, entités HTML
-      décodées. Une redirection vers une page de connexion qui garde l'URL
-      de retour (`Location: /login?next=/fiche.do?number=D-0003`) passe donc.
+      les en-têtes, l'en-tête `Location` excepté, et absent de l'URL et du
+      corps de la requête rejouée (lus décodés) ;
+    - un numéro qui apparaît aussi dans l'URL ou le corps de la requête
+      rejouée envoyée est un simple reflet, et n'est pas jugé : pour ce
+      dossier, la fuite se juge sur son demandeur et son objet, cherchés dans
+      le corps, entités HTML décodées. Une redirection vers une page de connexion qui garde l'URL
+      de retour (`Location: /login?next=/fiche.do?number=D-0003`) passe donc,
+      comme une page de refus qui recopie le numéro posté.
 
     Le contrôle est jugé avec la même règle, pour l'évaluabilité. Une fuite
     vue reste `failed` (#153), comme un dossier changé. Constat : la réponse,
