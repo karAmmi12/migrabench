@@ -51,6 +51,7 @@ import {
   copyCandidate,
   removeCandidate,
   RUNTIME_IMAGE,
+  runtimePlatform,
   startCandidate,
   stopCandidate,
   waitUntilReady,
@@ -213,6 +214,7 @@ async function calibrate({ lockTakenAt, readings = CALIBRATION_READINGS, underLo
   const { contract: version, build: buildCommand, start: startCommand } = contract.candidate;
   if (version === undefined || startCommand === undefined) throw new Error("A valid contract declares its version and start");
   const runtimeImage = await buildRuntimeImage();
+  const buildPlatform = await runtimePlatform();
   const user = containerUser(process.getuid?.(), process.getgid?.());
   // Sans autre délai que le plafond de sécurité.
   const { limits, record: limitsRecord } = measureLimits({ safetyCap: SAFETY_CAP });
@@ -332,6 +334,7 @@ async function calibrate({ lockTakenAt, readings = CALIBRATION_READINGS, underLo
       artifacts,
       ...(ciRun === undefined ? {} : { ciRun }),
       runtimeImage,
+      buildPlatform,
       containerUser: user,
       port: CANDIDATE_PORT,
       limits: limitsRecord,
