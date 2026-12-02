@@ -176,8 +176,23 @@ Décisions de l'ADR 0011.
 
 **Campagne** :
 Ensemble des mesures comptées qu'un rapport compare, prises au même commit du
-banc et sous le même étalonnage, dont cinq mesures du candidat de référence.
+banc, sous le même étalonnage et avec la même empreinte de contexte des
+images, dont cinq mesures du candidat de référence. Décrite par un fichier de
+`results/campaigns/` (#200).
 _Éviter_ : session de mesures, benchmark
+
+**Relevé bruité** :
+Relevé qui varie entre les cinq mesures de référence d'une campagne, ou
+déclaré tel (Lighthouse). Il porte l'intervalle [min, max] des cinq mesures ;
+seule la médiane d'un outil s'y compare, dans le sens de la métrique (#200).
+Un relevé qui ne varie pas est **déterministe**.
+_Éviter_ : mesure instable, métrique variable
+
+**Référence instable** :
+Résultat jugé, scénario ou couple d'axe sur lequel les cinq mesures de
+référence d'une campagne divergent. Il est listé, sans effet sur l'état d'un
+critère (#200).
+_Éviter_ : legacy flaky
 
 **Profil** :
 Résultat d'un candidat, ou d'un outil sur N runs, présenté critère par
