@@ -42,7 +42,10 @@ const JOB_PATHS: Partial<Record<HeavyJob, string[]>> = {
   ],
   // Ce que le job des mesures exécute (#74) : le workflow, ses scripts, les
   // candidats défectueux et conformes (#124), le navigateur du banc et ses
-  // passerelles (#160), et la pile cassée. Pas runner/ :
+  // passerelles (#160), la pile cassée, et les portes avec ce qu'elles
+  // importent hors de gates/ (#184) : le code des portes produit des
+  // verdicts, sa preuve sur la vraie pile se lance d'elle-même (un test de
+  // tests/ci-scope.test.ts relève ces imports). Pas le reste de runner/ :
   // ses changements sont couverts par Vitest, et les mesures prennent une
   // quarantaine de minutes de runner (#163) ; elles se lancent
   // à la main (workflow_dispatch) pour la mesure comptée sur main.
@@ -59,6 +62,31 @@ const JOB_PATHS: Partial<Record<HeavyJob, string[]>> = {
     "fixtures/conforming-candidates/",
     "fixtures/browser/",
     "tests/fixtures/broken-stack/",
+    // La règle elle-même (#184) : la changer doit se prouver sur la PR qui la change.
+    "scripts/ci-scope.ts",
+    "scripts/write-ci-scope.ts",
+    "gates/",
+    "oracle/browser.ts",
+    "oracle/navigation.ts",
+    "oracle/occurrences.ts",
+    "runner/access-log.ts",
+    "runner/build-outcome.ts",
+    "runner/build.ts",
+    "runner/calibration.ts",
+    "runner/candidate-compose.ts",
+    "runner/candidate-content.ts",
+    "runner/candidate-runtime.ts",
+    "runner/container-user.ts",
+    "runner/limits.ts",
+    "runner/resource-usage.ts",
+    "runner/verdict.ts",
+    "scripts/users.ts",
+    "shared/bench-browser.ts",
+    "shared/browser-token.ts",
+    "shared/digest.ts",
+    "shared/internal-api.ts",
+    "shared/process.ts",
+    "shared/root.ts",
   ],
 };
 

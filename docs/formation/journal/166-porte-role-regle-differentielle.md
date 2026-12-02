@@ -97,20 +97,24 @@ npm run typecheck
 
 Résultat observé : `tsc --noEmit` sans sortie d'erreur.
 
-Mesures des quatre témoins de rôle sur `ad7df2c`, arbre propre,
+Mesures des quatre témoins de rôle sur `71d7dcf`, arbre propre,
 `node scripts/run-measure-case.ts <cas>` : chacune « is the expected measure
 (completed, ok, exit code 0) » :
 
 | Cas | Mesure |
 |---|---|
-| `role-button-hidden-in-view` | `20261201T225751Z-ad7df2c-defective-candidates-role-button-hidden-in-view` |
-| `role-screen-protected-by-link` | `20261201T225951Z-ad7df2c-defective-candidates-role-screen-protected-by-link` |
-| `role-csrf-without-role-check` | `20261201T230244Z-ad7df2c-defective-candidates-role-csrf-without-role-check` |
-| `role-csrf-and-role-check` | `20261201T230442Z-ad7df2c-conforming-candidates-role-csrf-and-role-check` |
+| `role-button-hidden-in-view` | `20261201T231243Z-71d7dcf-defective-candidates-role-button-hidden-in-view` |
+| `role-screen-protected-by-link` | `20261201T231443Z-71d7dcf-defective-candidates-role-screen-protected-by-link` |
+| `role-csrf-without-role-check` | `20261201T231734Z-71d7dcf-defective-candidates-role-csrf-without-role-check` |
+| `role-csrf-and-role-check` | `20261201T231933Z-71d7dcf-conforming-candidates-role-csrf-and-role-check` |
 
-`npm test` en entier sur `ad7df2c`, arbre propre : `Test Files 120 passed
-(120)`, `Tests 1443 passed (1443)`. Le test CSRF et la correction de la spec
-sont postérieurs : la CI donne la preuve sur le dernier commit.
+`npm test` en entier, job `tests` de la CI sur `71d7dcf` (exécution
+46767432264) : `Test Files 120 passed (120)`, `Tests 1447 passed (1447)`.
+Le job « Mesures » de cette exécution (46767432525) a été sauté par la règle
+de `scripts/ci-scope.ts` : la preuve sur la vraie pile est donc celle des
+quatre mesures ci-dessus, lancées à la main (`worktree: clean`,
+`benchCommit` `71d7dcf0249156284828a1fc0d5cbc7ce589064e` dans chaque
+`measure.json`), pas celle de la CI (corrigé par #184).
 
 ## Pour aller plus loin
 
