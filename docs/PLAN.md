@@ -200,8 +200,8 @@ prévue pour compter que sur demande explicite (`--counted`), depuis un
 commit de `main`.
 
 - **`--counted`** : refusé avant toute action si l'arbre de travail est
-  modifié, si le sel est imposé ou si `HEAD` n'est pas atteignable depuis
-  `origin/main`. Le runner fait lui-même le `git fetch`, et le message de
+  modifié, si le sel est imposé, si `HEAD` n'est pas atteignable depuis
+  `origin/main` ou hors CI (#97). Le runner fait lui-même le `git fetch`, et le message de
   refus nomme toutes les conditions manquantes. Le résultat enregistre le
   commit de `origin/main` utilisé pour la vérification.
 - **Résultat** : un dossier par mesure, `measure.json` et `oracle.json` au

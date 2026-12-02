@@ -52,7 +52,8 @@ function fakeDocker(): { dir: string; log: string } {
 function measure(copy: string, args: readonly string[], env: Record<string, string> = {}) {
   const docker = fakeDocker();
   const state = mkdtempSync(join(tmpdir(), "mb-state-"));
-  const { ORACLE_SALT: _salt, ...inherited } = process.env;
+  // Hors CI par défaut, quel que soit l'environnement du test : #97.
+  const { ORACLE_SALT: _salt, GITHUB_ACTIONS: _ci, ...inherited } = process.env;
   const { status, stderr } = spawnSync(process.execPath, ["runner/cli.ts", "measure", "--counted", "--candidate", "fixtures/reference-candidate", ...args], {
     cwd: copy,
     env: { ...inherited, PATH: `${docker.dir}:${process.env.PATH}`, XDG_STATE_HOME: state, ...env },
@@ -91,6 +92,7 @@ describe("migrabench measure --counted", { timeout: 60_000 }, () => {
       "the salt is imposed (ORACLE_SALT)",
       "a timeout cap is imposed (--timeout-cap-ms)",
       "no calibration result is versioned in results/calibration/",
+      "the run is not a CI run (GITHUB_ACTIONS is not true)",
     ]) {
       expect(result.stderr).toContain(`  - ${condition}`);
     }
@@ -103,7 +105,7 @@ describe("migrabench measure --counted", { timeout: 60_000 }, () => {
     const copy = publishedCopy();
     const versioned = entries(copy, "results/counted");
 
-    const result = measure(copy, []);
+    const result = measure(copy, [], { GITHUB_ACTIONS: "true", GITHUB_RUN_ID: "45630451023" });
 
     // Le faux `docker` arrête la mesure à la construction de l'image d'exécution.
     expect(result.stderr).not.toContain("refused-counted");

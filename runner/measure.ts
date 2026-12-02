@@ -128,6 +128,7 @@ export async function measureCandidate({ candidate, counted = false, salt, timeo
       saltImposed: salt !== undefined,
       timeoutCapImposed: timeoutCapMs !== undefined,
       calibrationVersioned: calibration !== undefined,
+      inCi: process.env.GITHUB_ACTIONS === "true",
     });
     if (!preconditions.ok) return refused(preconditions.message, "refused-counted");
     countedRecord = { originMain: preconditions.originMain };

@@ -70,7 +70,7 @@ candidat de référence obtient 100 % dans une mesure comptée.
 8. En tant qu'opérateur, je veux lancer une mesure avec `migrabench measure --candidate <dossier>`, pour obtenir un résultat sans étape manuelle.
 9. En tant qu'opérateur, je veux qu'une mesure soit un diagnostic par défaut, pour mettre au point le banc sans produire de mesure qui compte.
 10. En tant qu'opérateur, je veux prévoir une mesure pour compter avec `--counted`, pour que ce choix soit explicite et visible dans le résultat.
-11. En tant qu'opérateur, je veux que `--counted` soit refusé avant toute action si l'arbre de travail est modifié, si le sel ou le plafond des délais est imposé ou si `HEAD` n'est pas atteignable depuis `origin/main`, pour qu'aucune mesure qui compte ne parte d'un état non publié.
+11. En tant qu'opérateur, je veux que `--counted` soit refusé avant toute action si l'arbre de travail est modifié, si le sel ou le plafond des délais est imposé, si `HEAD` n'est pas atteignable depuis `origin/main` ou si l'exécution n'est pas une exécution de CI (écart de #97, voir « Provenance des mesures comptées »), pour qu'aucune mesure qui compte ne parte d'un état non publié ni d'une provenance invérifiable.
 12. En tant qu'opérateur, je veux que le refus de `--counted` nomme toutes les conditions manquantes d'un coup, pour tout corriger en une fois.
 13. En tant qu'opérateur, je veux que le runner fasse lui-même le `git fetch` avant de vérifier `origin/main`, pour ne pas dépendre d'une copie locale périmée.
 14. En tant qu'opérateur, je veux imposer le sel en diagnostic seulement, pour rejouer une exécution passée sans jamais affaiblir une mesure qui compte.
@@ -820,6 +820,26 @@ le candidat tourne ensuite (voir les règles des issues).
   construction couvre ce cas. Un relevé dont une phase ne finit pas `ok`, dont un
   pic est illisible ou dont le candidat a été tué par sa limite arrête
   l'étalonnage.
+- **Provenance des mesures comptées : écart à la spec** (décision de Karim
+  du 02/12, #97). La spec prévoyait `--counted` depuis un commit de `main`,
+  sans dire où. Il est désormais refusé hors CI (`refused-counted`, condition
+  « the run is not a CI run (GITHUB_ACTIONS is not true) », nommée avec les
+  autres). Raison : la provenance d'une mesure comptée (l'exécution de CI qui
+  l'a produite, `environment.ciRun`) n'est vérifiable par l'API GitHub que pour
+  une exécution de CI. Les mesures de diagnostic locales restent possibles.
+  Deux contrôles :
+  - à chaque test, une mesure versionnée sous `results/counted/` cite une
+    exécution (`ciRun.runId` numérique, `attempt` d'au moins 1) ;
+  - une seule fois, quand une PR ajoute ou modifie un dossier sous
+    `results/counted/` (workflow « Provenance des mesures comptées »), l'API
+    confirme que l'exécution existe dans ce dépôt, qu'elle est celle de
+    `measures.yml` lancée à la main sur `main`, qu'elle porte sur le commit du
+    banc de la mesure, qu'elle a tourné pendant que la mesure s'écrivait, et
+    que son job `measures` a réussi. API injoignable ou dépôt inconnu : le
+    contrôle échoue, il ne valide jamais sans vérification. Ni empreinte
+    d'artefact (l'artefact contient `measure.json`, et expire en 7 jours), ni
+    nouvelle interrogation après l'ajout : une mesure comptée ne se retire
+    jamais, même quand son exécution a disparu.
 - **Limites du démarrage : écart à la formule ci-dessus** (décision de
   Karim du 02/12, #100). Limite du démarrage = max(pic sous charge ×
   multiple, limite de la construction), pour la mémoire comme pour le CPU,

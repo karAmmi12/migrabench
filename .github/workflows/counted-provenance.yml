@@ -1,0 +1,45 @@
+# Provenance des mesures comptées (#97). Une PR qui ajoute ou modifie un dossier
+# de results/counted/ : l'API GitHub confirme que l'exécution de CI citée par
+# chaque measure.json existe, dans ce dépôt, sur le commit du banc de la mesure,
+# et que son job `measures` a réussi (scripts/counted-provenance.ts). Une seule
+# interrogation, à l'ajout : les artefacts expirent (7 jours) et les exécutions
+# aussi, une mesure comptée versionnée ne se retire jamais. API injoignable : le
+# contrôle échoue, jamais de mesure validée sans vérification. Une PR qui ne
+# touche aucune mesure comptée ne fait aucune requête.
+name: Provenance des mesures comptées
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  counted-provenance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    # actions: read : lire l'exécution et ses jobs.
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      # Historique complet : diff depuis la base commune de la PR.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Chaque mesure comptée ajoutée cite une exécution de CI réussie
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/check-counted-provenance.ts

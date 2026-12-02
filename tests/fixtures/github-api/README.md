@@ -39,3 +39,47 @@ La réponse ne porte aucun e-mail : elle est telle que l'API l'a rendue.
 gh api "repos/karAmmi12/migrabench/actions/runs/46015618324/attempts/1/jobs" \
   > measures-jobs-run46015618324.json
 ```
+
+Workflow « Mesures », enregistré le 2026-12-02 pour `scripts/counted-provenance.ts`
+(#97), avec les trois exécutions des mesures comptées versionnées sous
+`results/counted/` (toutes `workflow_dispatch` sur `main`, avant #163 : un seul
+job `measures`). Les e-mails de `head_commit` sont remplacés comme ci-dessus.
+
+- `counted-run-<id>.json` : `actions/runs/<id>/attempts/1` des exécutions
+  45624562190 et 45624689673 (commit `52303ae`, job `measures` en échec, bien
+  que leur mesure soit valide) et 45630451023 (commit `889e111`, job `measures`
+  réussi) ;
+- `counted-jobs-run<id>.json` : `actions/runs/<id>/attempts/1/jobs` des mêmes ;
+- `measures-groups-jobs-run46787032823.json` : les jobs d'une exécution du
+  workflow actuel (PR #190, un job par groupe plus le job `measures` qui les
+  rassemble, #163) : la forme que prendra la prochaine mesure comptée ;
+- `counted-artifacts-run45624689673-before-expiry.json` : la liste des artefacts
+  de l'exécution 45624689673 relevée le 2026-12-02 à 11:06:58 UTC, avant l'expiration de l'artefact
+  (`expires_at` 13:43:05 UTC, 7 jours après sa création, `retention-days: 7`) ;
+  `expired` y vaut `false` ;
+- `counted-artifacts-run45624689673-after-expiry.json` : la même route, relevée le
+  2026-12-02 à 13:50:45 UTC, après l'expiration : l'artefact a disparu de la
+  liste (`total_count` 0, `artifacts` vide), il n'est pas listé avec `expired: true`.
+  La route de l'artefact seul (`…/artifacts/15028129243`) répond alors
+  `gh: Not Found (HTTP 404)`. Le contrôle de #97 n'en dépend pas (pas d'empreinte d'artefact).
+
+```sh
+redact='walk(if type == "object" and has("email") then .email = "author@example.invalid" else . end)'
+
+for id in 45624562190 45624689673 45630451023; do
+  gh api "repos/karAmmi12/migrabench/actions/runs/$id/attempts/1" | jq "$redact" > "counted-run-$id.json"
+  gh api "repos/karAmmi12/migrabench/actions/runs/$id/attempts/1/jobs?per_page=100" | jq "$redact" > "counted-jobs-run$id.json"
+done
+
+gh api "repos/karAmmi12/migrabench/actions/runs/46787032823/attempts/1/jobs?per_page=100" \
+  | jq "$redact" > measures-groups-jobs-run46787032823.json
+
+gh api "repos/karAmmi12/migrabench/actions/runs/45624689673/artifacts" \
+  | jq "$redact" > counted-artifacts-run45624689673-before-expiry.json
+# la même commande, après 13:45 UTC, pour le relevé after-expiry
+```
+
+Réponses d'erreur de `gh api`, relevées le même jour : une exécution
+inexistante (`…/runs/1/attempts/1`) sort avec le code 1 et
+`gh: Not Found (HTTP 404)` ; un jeton invalide (`GH_TOKEN=invalid`) sort avec
+`gh: Bad credentials (HTTP 401)`.

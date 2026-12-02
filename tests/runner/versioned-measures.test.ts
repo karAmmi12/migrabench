@@ -11,11 +11,12 @@
 // dossier sans measure.json (mesure plantée ou interrompue), qui doivent
 // échouer. Tant que results/counted/ est vide, le test le dit (test sauté,
 // nommé) au lieu de passer en silence.
-import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { isAbsolute, join } from "node:path";
+import { basename, isAbsolute, join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { FETCH_PULL_HEADS, measureEnvironment } from "../../oracle/repository.ts";
+import { ciRunProblems, measureIdProblems } from "../../scripts/counted-provenance.ts";
 import { type CheckedResult, checkMeasureResult, checkResult, formatViolation } from "../../oracle/result-check.ts";
 import { cited, sha256 } from "../../shared/digest.ts";
 import { COUNTED_DIR_FROM_ROOT, ROOT } from "../../shared/root.ts";
@@ -34,10 +35,15 @@ function checkMeasureDirectory(dir: string): string[] {
   const oracleFile = join(path, "oracle.json");
   const oracle = existsSync(oracleFile) ? readFileSync(oracleFile) : undefined;
   const oracleDigest = oracle === undefined ? undefined : cited(sha256(oracle));
-  const violations = checkMeasureResult(JSON.parse(readFileSync(measureFile, "utf8")), oracleDigest, environment);
+  const measure = JSON.parse(readFileSync(measureFile, "utf8")) as unknown;
+  const violations = checkMeasureResult(measure, oracleDigest, environment);
   const oracleViolations = oracle === undefined ? [] : checkResult(JSON.parse(oracle.toString("utf8")) as CheckedResult, environment);
   return [
     ...violations.map((violation) => formatViolation(`${dir}/measure.json`, violation)),
+    // #97 : la mesure cite l'exécution de CI qui l'a produite (l'API la vérifie
+    // à l'ajout, scripts/check-counted-provenance.ts).
+    ...ciRunProblems(measure).map((problem) => `${dir}/measure.json: rule ciRun: ${problem}`),
+    ...measureIdProblems(measure, basename(dir)).map((problem) => `${dir}/measure.json: rule measureId: ${problem}`),
     ...oracleViolations.map((violation) => formatViolation(`${dir}/oracle.json`, violation)),
   ];
 }
@@ -54,9 +60,11 @@ const REFERENCE_DIR = fixturePath(MEASURES.reference.results);
 // Texte de son oracle.json, dont measure.json cite l'empreinte.
 const ORACLE_TEXT = readFixture(`${MEASURES.reference.results}/oracle.json`);
 
-// Dossier temporaire d'une variante : `files` y est écrit tel quel.
+// Dossier temporaire d'une variante : `files` y est écrit tel quel. Il porte
+// le nom de la mesure copiée (son measureId), comme un dossier du banc (#97).
 function variantDirectory(files: Record<string, string>): string {
-  const dir = mkdtempSync(join(tmpdir(), "mb-counted-measure-"));
+  const dir = join(mkdtempSync(join(tmpdir(), "mb-counted-measure-")), basename(MEASURES.reference.results));
+  mkdirSync(dir);
   for (const [name, content] of Object.entries(files)) writeFileSync(join(dir, name), content);
   return dir;
 }
@@ -82,6 +90,22 @@ describe("check of a versioned measure, on a real measure and its variants", () 
     const measure = variant(readMeasure(MEASURES.reference), ({ oracle }) => ((oracle as { result: string }).result = cited(sha256(oracleText))));
 
     expect(checkMeasureDirectory(variantDirectory({ "measure.json": JSON.stringify(measure), "oracle.json": oracleText }))).toEqual([expect.stringMatching(/oracle\.json: rule saltImposed:/)]);
+  });
+
+  // #97 : une mesure faite hors CI ne cite aucune exécution.
+  it("fails a measure that cites no CI run", () => {
+    const measure = variant(readMeasure(MEASURES.reference), ({ environment }) => delete (environment as { ciRun?: unknown }).ciRun);
+
+    expect(checkMeasureDirectory(variantDirectory({ "measure.json": JSON.stringify(measure), "oracle.json": ORACLE_TEXT }))).toEqual([expect.stringContaining("rule ciRun:")]);
+  });
+
+  it("fails a measure copied into a directory that is not its own", () => {
+    const dir = variantDirectory({ "measure.json": JSON.stringify(readMeasure(MEASURES.reference)), "oracle.json": ORACLE_TEXT });
+    const other = join(dir, "..", "20261125T999999Z-0000000-other");
+    mkdirSync(other);
+    for (const name of ["measure.json", "oracle.json"]) writeFileSync(join(other, name), readFileSync(join(dir, name)));
+
+    expect(checkMeasureDirectory(other)).toEqual([expect.stringContaining("rule measureId:")]);
   });
 
   it("fails a measure directory without measure.json", () => {
