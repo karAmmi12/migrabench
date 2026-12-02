@@ -9,8 +9,9 @@
 // SIGINT ou SIGTERM pendant la mesure l'interrompt : mesure invalide,
 // `interrupted`, code 3 (#71).
 //
-// `migrabench calibrate [--readings <n>]` : commande mince sur calibrateCandidate
-// (runner/calibrate.ts). Imprime le fichier du résultat d'étalonnage.
+// `migrabench calibrate [--readings <n>] [--under-load-readings <n>]` :
+// commande mince sur calibrateCandidate (runner/calibrate.ts). Imprime le
+// fichier du résultat d'étalonnage.
 import { relative } from "node:path";
 import { parseArgs } from "node:util";
 import { acquireBenchLockOrExit } from "../shared/bench-lock.ts";
@@ -19,7 +20,7 @@ import { measureCandidate } from "./measure.ts";
 
 const USAGE = [
   "Usage: migrabench measure --candidate <directory> [--counted] [--timeout-cap-ms <milliseconds>]",
-  "       migrabench calibrate [--readings <count>]",
+  "       migrabench calibrate [--readings <count>] [--under-load-readings <count>]",
 ].join("\n");
 
 function refuse(message: string): never {
@@ -30,7 +31,7 @@ function refuse(message: string): never {
 
 let parsed;
 try {
-  parsed = parseArgs({ allowPositionals: true, options: { candidate: { type: "string" }, counted: { type: "boolean" }, "timeout-cap-ms": { type: "string" }, readings: { type: "string" } } });
+  parsed = parseArgs({ allowPositionals: true, options: { candidate: { type: "string" }, counted: { type: "boolean" }, "timeout-cap-ms": { type: "string" }, readings: { type: "string" }, "under-load-readings": { type: "string" } } });
 } catch (error) {
   refuse((error as Error).message);
 }
@@ -41,11 +42,17 @@ if (positionals.length === 1 && positionals[0] === "calibrate") {
     refuse("calibrate takes no --candidate, --counted nor --timeout-cap-ms");
   }
   if (values.readings !== undefined && !/^[1-9]\d*$/.test(values.readings)) refuse("--readings must be a positive whole number");
+  const underLoad = values["under-load-readings"];
+  if (underLoad !== undefined && !/^[1-9]\d*$/.test(underLoad)) refuse("--under-load-readings must be a positive whole number");
   // L'étalonnage recrée la pile : il tient le verrou du banc, comme une mesure.
   const lock = acquireBenchLockOrExit({ tool: "calibrate" });
   let resultFile: string;
   try {
-    ({ resultFile } = await calibrateCandidate(values.readings === undefined ? {} : { readings: Number(values.readings) }));
+    ({ resultFile } = await calibrateCandidate({
+      lockTakenAt: lock.holder.takenAt,
+      ...(values.readings === undefined ? {} : { readings: Number(values.readings) }),
+      ...(underLoad === undefined ? {} : { underLoadReadings: Number(underLoad) }),
+    }));
   } finally {
     lock.release();
   }
@@ -55,7 +62,7 @@ if (positionals.length === 1 && positionals[0] === "calibrate") {
   process.exit(0);
 }
 
-if (positionals.length !== 1 || positionals[0] !== "measure" || values.candidate === undefined || values.readings !== undefined) {
+if (positionals.length !== 1 || positionals[0] !== "measure" || values.candidate === undefined || values.readings !== undefined || values["under-load-readings"] !== undefined) {
   refuse("expected the measure command and --candidate, or the calibrate command");
 }
 

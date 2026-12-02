@@ -149,6 +149,26 @@ export async function measureCandidate({ candidate, counted = false, salt, timeo
   }
 }
 
+// Relevé sous charge de l'étalonnage (#100) : une mesure de diagnostic du
+// candidat d'étalonnage, oracle et portes, sous le plafond de sécurité et
+// jamais sous un étalonnage déjà versionné, pour que rien ne borne le pic
+// relevé. `migrabench calibrate` tient déjà le verrou du banc : sa prise est
+// citée dans `environment.lock`.
+export async function measureForCalibration({ candidate, lockTakenAt }: { candidate: string; lockTakenAt: string }): Promise<Extract<MeasureResult, { written: true }>> {
+  const { limits, record: limitsRecord } = measureLimits({ safetyCap: SAFETY_CAP });
+  const startedAt = new Date();
+  const benchCommit = await stdoutOf("git", ["rev-parse", "HEAD"]);
+  const id = measureIdOf(startedAt, benchCommit, candidate);
+  const interruption = watchInterruption();
+  try {
+    const result = await measure({ candidate, candidateDir: join(ROOT, candidate), salt: undefined, limits, limitsRecord, startedAt, benchCommit, id, lockRecord: lockRecord(lockTakenAt, undefined), counted: undefined, interruption });
+    if (!result.written) throw new Error(`The calibration measure was not written: ${result.message}`);
+    return result;
+  } finally {
+    interruption.dispose();
+  }
+}
+
 // `environment.lock` : prise du verrou du banc, et reprise d'un verrou du banc
 // orphelin s'il y en a eu une.
 function lockRecord(takenAt: string, takenOver: TakenOver | undefined) {
