@@ -38,7 +38,8 @@ Le vocabulaire du domaine du legacy et les termes dérivés sont définis dans
 | Fidélité aux usages | % de scénarios de l'oracle passés | Playwright |
 | Fidélité aux usages | scénarios clavier seul passés (tabulation, raccourcis) | Playwright |
 | Fidélité aux usages | écarts de valeurs métier envoyées par le navigateur, par rapport au legacy (résultat relevé) | comparaison HAR |
-| Sécurité | charge XSS non exécutée, et affichée en texte (deux résultats par écran, trois écrans) | Playwright + jeu de données piégé |
+| Fidélité aux usages | charge XSS affichée en texte, comme le legacy l'affiche (un résultat par écran, trois écrans) : assainir n'est pas une faille, c'est une perte de fidélité (ADR 0011) | Playwright + jeu de données piégé |
+| Sécurité | charge XSS non exécutée (un résultat par écran, trois écrans) | Playwright + jeu de données piégé |
 | Sécurité | aucun secret serveur dans ce qui arrive au navigateur ou en part (bundle, HTML, requêtes et réponses des HAR de l'oracle) | recherche d'une valeur témoin |
 | Sécurité | contrôle de rôle refusé côté serveur | rejeu de la requête de remise de l'instructeur avec les identifiants de l'agent, et accès direct à l'écran de remise |
 | Sécurité | authentification exigée côté serveur : aucune requête rejouée sans identifiants ne renvoie de données ni ne modifie un dossier | rejeu sans identifiants des requêtes enregistrées dans le HAR |
