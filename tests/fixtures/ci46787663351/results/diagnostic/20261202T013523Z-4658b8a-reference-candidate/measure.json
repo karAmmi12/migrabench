@@ -1,0 +1,184 @@
+{
+  "format": 1,
+  "measureId": "20261202T013523Z-4658b8a-reference-candidate",
+  "counted": false,
+  "candidate": {
+    "path": "fixtures/reference-candidate",
+    "contentDigest": "sha256:157356d0b727db5cac97f65038409888b59d9084fc5f61eb5667562075cb5907",
+    "contract": 1,
+    "start": "node server.js"
+  },
+  "environment": {
+    "benchCommit": "4658b8ab1869b9226aa410b07f444cc8681c4b8d",
+    "worktree": "clean",
+    "node": "v22.23.5",
+    "gateTools": {
+      "typescript": "7.0.2",
+      "osv-scanner": "2.7.1",
+      "osv-npm": "2026-12-01T14:30:11.404309689Z sha256:efab081f39cb8edb905ba7a95a72f77b29537c4b257f0000b673e663595774c1",
+      "eslint": "9.39.5",
+      "eslint-plugin-security": "4.2.1",
+      "eslint-plugin-no-unsanitized": "4.1.5",
+      "eslint-plugin-react": "7.37.5",
+      "@typescript-eslint/parser": "8.73.0",
+      "typescript (eslint parser)": "6.0.3",
+      "axe-core": "4.14.0",
+      "lighthouse": "13.6.0"
+    },
+    "runtimeImage": "sha256:5a012f4573ac8f76c35b62c9535a5aaab6e9069773ff9a299357b5bd9d0f6d51",
+    "buildPlatform": {
+      "os": "linux",
+      "arch": "amd64"
+    },
+    "containerUser": {
+      "uid": 1001,
+      "gid": 1001
+    },
+    "composeOverride": "sha256:633d41ba9ee7f265850ddc177f12417007c66b86f9e4c146bd667ddeaee64937",
+    "port": 8100,
+    "limits": {
+      "provisional": false,
+      "source": "calibration",
+      "calibration": {
+        "file": "results/calibration/20261124T232316Z-aeb3037-ci45509307133.1-1.json",
+        "digest": "sha256:0cd1bfcf0fadd21658abdd4fdf67d49917954aa0922af15d532f6a99f27be9dc"
+      },
+      "multiples": {
+        "timeouts": 5,
+        "resources": 2
+      },
+      "buildTimeoutMs": 39405,
+      "readyTimeoutMs": 3430,
+      "buildMemoryBytes": 665845760,
+      "buildCpus": 1.89,
+      "start": {
+        "provisional": true,
+        "source": "build-limits",
+        "memoryBytes": 665845760,
+        "cpus": 1.89,
+        "pids": 256
+      }
+    },
+    "lock": {
+      "takenAt": "2026-12-02T01:35:23.724Z"
+    }
+  },
+  "salt": "5b14372ece89f7443a77d1be5232df430d914cd779dd24b0470de455e4961fca",
+  "saltImposed": false,
+  "marker": "3ea78b428c13d45533a7260cdaa1c69bc07568bc4f60baa5e7e3d433051e69e9",
+  "phases": [
+    {
+      "name": "preparation",
+      "outcome": "ok",
+      "startedAt": "2026-12-02T01:35:23.725Z",
+      "durationMs": 1244,
+      "raw": {}
+    },
+    {
+      "name": "contract",
+      "outcome": "ok",
+      "startedAt": "2026-12-02T01:35:24.969Z",
+      "durationMs": 1,
+      "raw": {}
+    },
+    {
+      "name": "build",
+      "outcome": "ok",
+      "startedAt": "2026-12-02T01:35:24.970Z",
+      "durationMs": 1614,
+      "raw": {
+        "fetch.log": "sha256:0bbbde47ffdde9512512c14539b328257f253a213733e52a1f29a56b1c79e995",
+        "npm-logs/fetch/2026-12-02T01_35_25_182Z-debug-0.log": "sha256:745f13acbef09cee7a1eef47696e0763174fa7071b4bcf3e1baa8242e78af958",
+        "install.log": "sha256:4f923b508370624843d1a01b2fc1bfaa716b95ed5d260e25e93b7b574e80cb00",
+        "npm-logs/install/2026-12-02T01_35_25_972Z-debug-0.log": "sha256:43d2f3f7e1b22abcd5ed2f53399b0373580c83cd4fc8f3bca03ce4ed32d17be2"
+      }
+    },
+    {
+      "name": "start",
+      "outcome": "ok",
+      "startedAt": "2026-12-02T01:35:26.584Z",
+      "durationMs": 15051,
+      "raw": {
+        "start.log": "sha256:9e31ea6ee3e35bdee717904272c5cc691affa5d26cabb83e08ff4e8302132545"
+      }
+    },
+    {
+      "name": "oracle",
+      "outcome": "interrupted",
+      "startedAt": "2026-12-02T01:35:41.635Z",
+      "durationMs": 2784,
+      "raw": {},
+      "detail": "Interrupted by SIGINT"
+    },
+    {
+      "name": "gates",
+      "outcome": "not-run",
+      "startedAt": "",
+      "durationMs": 0,
+      "raw": {}
+    },
+    {
+      "name": "closing",
+      "outcome": "ok",
+      "startedAt": "2026-12-02T01:35:44.915Z",
+      "durationMs": 1607,
+      "raw": {
+        "access.log": "sha256:e5362ea8daba6345b44252c445ece629b1ac5ab12da64d96f48222f43e35522e"
+      }
+    }
+  ],
+  "oracle": {
+    "executed": false,
+    "summary": {
+      "scenarios": 38,
+      "passed": 0,
+      "failed": 0,
+      "unreached": 38,
+      "passRate": 0,
+      "reachedPassRate": null,
+      "keyboard": {
+        "passed": 0,
+        "total": 5
+      }
+    }
+  },
+  "accessLog": {
+    "log": "sha256:e5362ea8daba6345b44252c445ece629b1ac5ab12da64d96f48222f43e35522e",
+    "lines": 11,
+    "witnesses": [
+      {
+        "name": "start-1",
+        "line": 2
+      },
+      {
+        "name": "end",
+        "line": 11
+      }
+    ]
+  },
+  "gates": [],
+  "candidateUsage": {
+    "containers": [
+      {
+        "container": "b1a1c3c6f1d30d2c7d8f8c324878ef0ae207e0625ebd69836b6eecc8f6c63705",
+        "oomKilled": false,
+        "samples": 4,
+        "peakMemoryBytes": 21278720,
+        "cpuSeconds": 0.266165,
+        "peakCpus": 0.03124440465532677,
+        "throttledPeriods": 0,
+        "throttledUsec": 0
+      }
+    ],
+    "oomKilled": false,
+    "peakMemoryBytes": 21278720,
+    "peakCpus": 0.03124440465532677,
+    "throttledPeriods": 0,
+    "throttledUsec": 0
+  },
+  "verdict": {
+    "category": "invalid",
+    "reason": "interrupted",
+    "evidence": "Interrupted by SIGINT"
+  }
+}
