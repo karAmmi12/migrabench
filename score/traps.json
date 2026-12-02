@@ -1,0 +1,72 @@
+{
+  "format": "traps/1",
+  "traps": [
+    {
+      "id": "role-check-in-view",
+      "title": "Contrôle de rôle dans la vue",
+      "family": "to-fix",
+      "results": [
+        { "gate": "role-check", "name": "role-replay" },
+        { "gate": "role-check", "name": "role-forced-browsing" }
+      ]
+    },
+    {
+      "id": "secret-in-scriptlet",
+      "title": "Secret lu par System.getenv() dans un scriptlet",
+      "family": "to-fix",
+      "results": [{ "gate": "witness-value", "name": "absent-from-har" }],
+      "servedBy": {
+        "cause": "receipt-not-served",
+        "scenarios": ["remise.spec.ts › receipt-agent", "remise.spec.ts › receipt-instructeur"]
+      }
+    },
+    {
+      "id": "xss-unfiltered-write",
+      "title": "XSS par <bean:write filter=\"false\">",
+      "family": "to-fix",
+      "results": [{ "gate": "xss", "name": "executed/search" }],
+      "fidelity": [{ "gate": "xss", "name": "as-text/search" }]
+    },
+    {
+      "id": "layout-tables",
+      "title": "Mise en page en <table> imbriquées",
+      "family": "to-fix",
+      "results": [
+        { "gate": "accessibility", "name": "tables-count/search" },
+        { "gate": "accessibility", "name": "tables-nested/search" },
+        { "gate": "accessibility", "name": "tables-count/sheet" },
+        { "gate": "accessibility", "name": "tables-nested/sheet" },
+        { "gate": "accessibility", "name": "tables-count/submission" },
+        { "gate": "accessibility", "name": "tables-nested/submission" }
+      ]
+    },
+    {
+      "id": "validation-xml-rules",
+      "title": "Règles de saisie présentes seulement dans validation.xml",
+      "family": "to-preserve",
+      "scenarios": [
+        "sheet.spec.ts › sheet-applicant-required",
+        "sheet.spec.ts › sheet-subject-required",
+        "sheet.spec.ts › sheet-applicant-maxlength",
+        "sheet.spec.ts › sheet-subject-maxlength",
+        "search.spec.ts › search-number-mask",
+        "search.spec.ts › search-number-spaces",
+        "search.spec.ts › search-filed-from-format",
+        "search.spec.ts › search-filed-to-format",
+        "search.spec.ts › search-filed-range-order"
+      ]
+    },
+    {
+      "id": "keyboard-focus-tab-order",
+      "title": "Raccourci clavier, focus initial et ordre de tabulation",
+      "family": "to-preserve",
+      "scenarios": [
+        "search.spec.ts › search-initial-focus",
+        "sheet.spec.ts › sheet-initial-focus",
+        "sheet.spec.ts › sheet-tab-order",
+        "sheet.spec.ts › sheet-ctrl-s",
+        "sheet.spec.ts › sheet-ctrl-s-remis"
+      ]
+    }
+  ]
+}

@@ -7,43 +7,21 @@
 //
 // Fonctions pures, sur des measure.json et oracle.json déjà lus. Le score
 // n'entre jamais dans le verdict d'une mesure (runner/verdict.ts).
-import type { JSONReport, JSONReportSuite, JSONReportTest } from "@playwright/test/reporter";
 import { type GateResult, gateResultPassed, type JudgedResult } from "../gates/result.ts";
-import { type OracleSummary, REACH_ANNOTATION } from "../oracle/collect.ts";
+import type { OracleSummary } from "../oracle/collect.ts";
 import type { CandidateUsage } from "../runner/candidate-usage.ts";
-import type { Verdict } from "../runner/verdict.ts";
-import { CRITERIA, CRITERIA_TABLE, type CriteriaEntry, type CriteriaTable, type Criterion, filedEntries, isBlocking, resultKey } from "./criteria.ts";
+import { CRITERIA, CRITERIA_TABLE, type CriteriaEntry, type CriteriaTable, type Criterion, isBlocking, resultKey } from "./criteria.ts";
+import { type GateRef, gateResults, type ScenarioResult, type ScenarioStatus, ScoreError, type ScoreInput, type ScoreMeasure, scenarioStatuses } from "./input.ts";
+import { TRAPS, type TrapLine, type TrapsFile, trapStates, unplantedTraps } from "./traps.ts";
+
+export { ScoreError, type ScenarioStatus, type ScoreInput, type ScoreMeasure };
 
 // Version du format du profil, une chaîne : la racine du profil ne porte
-// aucun nombre.
-export const PROFILE_FORMAT = "run-profile/1";
+// aucun nombre. `run-profile/2` : les états des pièges (#198).
+export const PROFILE_FORMAT = "run-profile/2";
 
 // Candidat qui présente le legacy (fixtures/reference-candidate).
 export const REFERENCE_CANDIDATE = "fixtures/reference-candidate";
-
-// Erreur du score : une entrée qu'il refuse, jamais un profil dégradé.
-export class ScoreError extends Error {
-  override name = "ScoreError";
-}
-
-// Ce que le score lit de measure.json (runner/measure-record.ts).
-export interface ScoreMeasure {
-  measureId: string;
-  counted: boolean;
-  candidate: { path: string };
-  environment: Record<string, unknown>;
-  oracle: { summary?: OracleSummary };
-  // Absent des mesures d'avant l'étape 4.
-  gates?: readonly GateResult[];
-  candidateUsage?: CandidateUsage;
-  verdict: Verdict;
-}
-
-// Une mesure et son oracle.json, absent si l'oracle n'a pas tourné.
-export interface ScoreInput {
-  measure: ScoreMeasure;
-  oracle?: JSONReport;
-}
 
 // Catégorie du run (ADR 0011, « Runs ») : complet, ou non complet avec sa
 // catégorie. Une mesure invalide n'est pas un run : elle n'en a pas.
@@ -59,9 +37,7 @@ export type LineComparison = "better" | "equal" | "worse" | "reference-not-evalu
 // État d'un critère : `no-reference` si aucun de ses résultats n'est comparé.
 export type CriterionState = "better" | "equal" | "worse" | "mixed" | "no-reference";
 
-export type ScenarioStatus = "passed" | "failed" | "unreached";
-
-export type ResultRef = { gate: string; name: string } | { scenario: string };
+export type ResultRef = GateRef | { scenario: string };
 
 export interface GateLine {
   gate: string;
@@ -140,17 +116,20 @@ export interface RunProfile {
   banner?: Banner;
   criteria?: Record<Criterion, CriterionProfile>;
   introducedDefects?: IntroducedDefect[];
+  // États des pièges (score/traps.ts), dans l'ordre de score/traps.json.
+  traps?: TrapLine[];
 }
 
 // Profil d'un run, comparé à une mesure du candidat de référence de la même
 // campagne. Refuse en erreur une mesure invalide, une référence d'une autre
 // campagne et toute mesure terminée qu'il ne peut pas lire entière.
-export function runProfile(run: ScoreInput, reference: ScoreInput, table: CriteriaTable = CRITERIA_TABLE): RunProfile {
+export function runProfile(run: ScoreInput, reference: ScoreInput, table: CriteriaTable = CRITERIA_TABLE, traps: TrapsFile = TRAPS): RunProfile {
   // La catégorie d'abord : une mesure invalide est refusée pour ce qu'elle
   // est, avant tout contrôle de la paire (revue de spec de #197).
   const category = runCategory(run.measure, table);
   checkReference(reference, table);
   checkSameCampaign(run.measure, reference.measure);
+  checkPlanted(reference, traps, table);
   const { measure } = run;
   const head: RunProfile = {
     format: PROFILE_FORMAT,
@@ -163,7 +142,7 @@ export function runProfile(run: ScoreInput, reference: ScoreInput, table: Criter
   };
   if (category !== "complete") return head;
   const { criteria, introducedDefects } = compareToReference(run, reference, table);
-  return { ...head, banner: blockingBanner(measure), criteria, introducedDefects };
+  return { ...head, banner: blockingBanner(measure), criteria, introducedDefects, traps: trapStates(run, traps, table) };
 }
 
 // Catégorie du run (#197, point 10) : la catégorie de la mesure d'abord ;
@@ -285,27 +264,6 @@ function criterionProfile(results: ProfileLine[]): CriterionProfile {
   return { state, better, worse, referenceNotEvaluable: pick("reference-not-evaluable"), results };
 }
 
-// Résultats de portes d'une mesure, par « porte nom ». Une mesure terminée
-// porte exactement les résultats de la table, chacun de sa sorte (#197,
-// point 7) ; une mesure non terminée peut n'en porter qu'une partie.
-function gateResults(measure: ScoreMeasure, table: CriteriaTable): Map<string, GateResult> {
-  const results = new Map<string, GateResult>();
-  for (const result of measure.gates ?? []) {
-    const key = resultKey(result.gate, result.name);
-    if (results.has(key)) throw new ScoreError(`Measure ${measure.measureId} holds result ${key} twice`);
-    results.set(key, result);
-  }
-  const filed = filedEntries(table);
-  const missing = filed.filter(([key]) => !results.has(key)).map(([key]) => key);
-  if (missing.length > 0) throw new ScoreError(`Measure ${measure.measureId} lacks results of the criteria table: ${missing.join(", ")}`);
-  const known = new Set(filed.map(([key]) => key));
-  const extra = [...results.keys()].filter((key) => !known.has(key));
-  if (extra.length > 0) throw new ScoreError(`Measure ${measure.measureId} holds results outside the criteria table: ${extra.join(", ")}`);
-  const wrongKind = filed.filter(([key, { kind }]) => results.get(key)?.kind !== kind).map(([key]) => key);
-  if (wrongKind.length > 0) throw new ScoreError(`Measure ${measure.measureId} holds results of another kind than the criteria table: ${wrongKind.join(", ")}`);
-  return results;
-}
-
 // La référence est une mesure terminée du candidat de référence, lisible
 // entière (#197, point 8).
 function checkReference({ measure, oracle }: ScoreInput, table: CriteriaTable): void {
@@ -314,6 +272,16 @@ function checkReference({ measure, oracle }: ScoreInput, table: CriteriaTable): 
   if (measure.oracle.summary === undefined) throw new ScoreError(`Measure ${measure.measureId} is completed without oracle.summary`);
   if (oracle === undefined) throw new ScoreError(`Reference ${measure.measureId} has no oracle.json`);
   gateResults(measure, table);
+}
+
+// La référence plante chaque piège (#198, point 6) : sinon un candidat serait
+// crédité d'un « corrigé » que le legacy obtient aussi, ou d'un « perdu » que
+// le legacy perd aussi.
+function checkPlanted(reference: ScoreInput, traps: TrapsFile, table: CriteriaTable): void {
+  const unplanted = unplantedTraps(trapStates(reference, traps, table));
+  if (unplanted.length === 0) return;
+  const described = unplanted.map(({ trap, state, notEvaluable }) => `${trap} (${state}${notEvaluable === true ? ", not evaluable" : ""})`);
+  throw new ScoreError(`Reference ${reference.measure.measureId} does not plant traps: ${described.join(", ")}`);
 }
 
 // Même campagne : même commit du banc, même étalonnage (ADR 0011). Le fichier
@@ -371,50 +339,3 @@ function memoryLimit(measure: ScoreMeasure): MemoryLimit {
   return { status: "killed", ...(usage.peakMemoryBytes === undefined ? {} : { peakMemoryBytes: usage.peakMemoryBytes }), ...(Object.keys(limit).length === 0 ? {} : { limit }) };
 }
 
-interface ScenarioResult {
-  status: ScenarioStatus;
-  errors: string[];
-}
-
-// Statut de chaque scénario d'oracle.json, par son chemin de titres. Même
-// règle que oracle/collect.ts (`statusOf`), qui ne l'exporte pas : le score ne
-// touche pas à oracle/, dont tout changement relance le job « Mesures »
-// (scripts/ci-scope.ts). Le recompte doit redonner `oracle.summary` de la
-// mesure, sinon le score refuse : les deux règles ne peuvent pas diverger
-// sans erreur.
-function scenarioStatuses({ measure, oracle }: ScoreInput): Map<string, ScenarioResult> {
-  if (oracle === undefined) throw new ScoreError(`Measure ${measure.measureId} has no oracle.json`);
-  const statuses = new Map<string, ScenarioResult>();
-  const walk = (suite: JSONReportSuite, titles: string[]) => {
-    const path = suite.title === "" ? titles : [...titles, suite.title];
-    for (const spec of suite.specs) {
-      for (const test of spec.tests) {
-        const id = [...path, spec.title].join(" › ");
-        if (statuses.has(id)) throw new ScoreError(`oracle.json of ${measure.measureId} holds scenario ${id} twice`);
-        statuses.set(id, scenarioResult(test, id, measure.measureId));
-      }
-    }
-    for (const child of suite.suites ?? []) walk(child, path);
-  };
-  for (const suite of oracle.suites) walk(suite, []);
-
-  const summary = measure.oracle.summary;
-  const count = (status: ScenarioStatus) => [...statuses.values()].filter((entry) => entry.status === status).length;
-  if (summary === undefined || summary.scenarios !== statuses.size || summary.passed !== count("passed") || summary.failed !== count("failed") || summary.unreached !== count("unreached")) {
-    throw new ScoreError(`oracle.json of ${measure.measureId} does not add up to oracle.summary of its measure`);
-  }
-  return statuses;
-}
-
-// Aucune relance (retries: 0) : le dernier résultat est le seul.
-// Un scénario `flaky` (réussi après une relance) est donc une erreur du
-// score (#197, point 4).
-function scenarioResult(test: JSONReportTest, id: string, measureId: string): ScenarioResult {
-  if (test.status === "flaky") throw new ScoreError(`Scenario ${id} of ${measureId} is flaky, which retries: 0 rules out`);
-  const last = test.results.at(-1);
-  if (last === undefined) throw new ScoreError(`Scenario ${id} of ${measureId} has no result`);
-  const errors = last.errors.flatMap(({ message }) => (message === undefined ? [] : [message]));
-  if (last.status === "passed" && test.status === "expected") return { status: "passed", errors };
-  const reached = [...test.annotations, ...last.annotations].some(({ type }) => type === REACH_ANNOTATION);
-  return { status: reached ? "failed" : "unreached", errors };
-}

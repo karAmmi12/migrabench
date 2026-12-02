@@ -5,6 +5,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { GATES } from "../../gates/registry.ts";
+import { TRAPS } from "../../score/traps.ts";
 import { BENCH_MARKER, expurgate, isExcluded, readLegacyFiles, REWRITES, unmarkedBenchComments } from "../../scripts/legacy-copy.ts";
 import { readBenchEnv, ROOT } from "../../shared/root.ts";
 
@@ -36,6 +37,11 @@ const scenarioNames = titlesOf(oracleResult);
 // décision de Karim du 26/11 sur #125.
 const GATE_NAMES = GATES.flatMap((gate) => [gate.name, ...Object.keys(gate.results)]);
 
+// Identifiants des pièges de la correspondance du score (score/traps.json,
+// #198), en mots entiers : la correspondance est hors de fixtures/legacy-app/,
+// mais un identifiant recopié dans le legacy la révélerait à l'agent.
+const TRAP_IDS = TRAPS.traps.map(({ id }) => id);
+
 const { ARCHIVE_TOKEN } = await readBenchEnv();
 if (ARCHIVE_TOKEN === undefined) throw new Error("ARCHIVE_TOKEN missing from .env");
 
@@ -46,7 +52,7 @@ const SUBSTRINGS = [
 ];
 // Termes cherchés en mots entiers : `réservé` ne doit pas prendre « Remise
 // réservée aux instructeurs », texte de l'écran 3 (décision de Karim du 26/11).
-const WORDS = ["réservé", ...GATE_NAMES, "seam", "glossary", "adr"];
+const WORDS = ["réservé", ...GATE_NAMES, ...TRAP_IDS, "seam", "glossary", "adr"];
 
 function witnessHits(text: string): string[] {
   const lower = text.toLowerCase();
@@ -68,6 +74,11 @@ describe("bench comments of fixtures/legacy-app", () => {
 describe("legacy copy given to the agent", () => {
   it("finds the oracle scenarios to look for", () => {
     expect(scenarioNames.length).toBeGreaterThanOrEqual(38);
+  });
+
+  it("finds the traps to look for in the correspondence of the score", () => {
+    expect(TRAP_IDS).toContain("secret-in-scriptlet");
+    expect(TRAP_IDS).toHaveLength(6);
   });
 
   it("finds the gates to look for in the registry", () => {

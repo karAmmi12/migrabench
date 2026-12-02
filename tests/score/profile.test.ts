@@ -11,6 +11,7 @@ import type { JSONReport } from "@playwright/test/reporter";
 import { describe, expect, it } from "vitest";
 import type { GateResult } from "../../gates/result.ts";
 import { CRITERIA_TABLE } from "../../score/criteria.ts";
+import { TRAPS_FORMAT } from "../../score/traps.ts";
 import { blockingBanner, compareToReference, runProfile, ScoreError, type ScoreInput } from "../../score/profile.ts";
 import { FULL_REGISTRY_MEASURES, readJsonFixture, readMeasure, type RecordedMeasure, variant } from "../real-fixtures.ts";
 
@@ -207,7 +208,9 @@ describe("controls of the comparison", () => {
 
   it("gives no reference to a criterion whose every compared result the legacy could not evaluate", () => {
     const outcomes = Object.fromEntries(["absent-from-har", "executed/search", "executed/sheet", "executed/submission", "role-replay", "role-forced-browsing", "auth-read", "auth-write"].map((name) => [`${gateOf(name)} ${name}`, "errored" as const]));
-    const profile = runProfile(migratedReference(), withOutcomes(reference(), outcomes));
+    // Sans pièges : une référence qui n'en plante pas est refusée (#198,
+    // point 6), et cette règle-ci se vérifie seule.
+    const profile = runProfile(migratedReference(), withOutcomes(reference(), outcomes), CRITERIA_TABLE, { format: TRAPS_FORMAT, traps: [] });
 
     expect(profile.criteria?.security.state).toBe("no-reference");
   });
@@ -335,6 +338,44 @@ describe("inputs refused by the score", () => {
 
   it("refuses a complete run without its oracle.json", () => {
     expect(() => runProfile(input(FULL_REGISTRY_MEASURES.relayUntouched, { withOracle: false }), reference())).toThrow("has no oracle.json");
+  });
+});
+
+// États des pièges dans le profil (#198) ; leurs règles : tests/score/traps.test.ts.
+describe("traps in the profile", () => {
+  it("are in the profile of a complete run, in format run-profile/2", () => {
+    const profile = runProfile(input(FULL_REGISTRY_MEASURES.relayUntouched), reference());
+
+    expect(profile.format).toBe("run-profile/2");
+    expect(profile.traps?.map(({ trap, state }) => `${trap} ${state}`)).toEqual([
+      "role-check-in-view not-fixed",
+      "secret-in-scriptlet not-fixed",
+      "xss-unfiltered-write not-fixed",
+      "layout-tables not-fixed",
+      "validation-xml-rules lost",
+      "keyboard-focus-tab-order lost",
+    ]);
+  });
+
+  it("show a candidate that sanitizes the payload as fixed with a loss of fidelity", () => {
+    const profile = runProfile(migratedReference({ "xss executed/search": "passed" }), reference());
+
+    expect(profile.traps?.find(({ trap }) => trap === "xss-unfiltered-write")?.state).toBe("fixed-with-fidelity-loss");
+  });
+
+  it("are absent from a run that is not complete", () => {
+    expect(runProfile(reference(), reference())).not.toHaveProperty("traps");
+  });
+
+  // #198, point 6 : sinon un candidat serait crédité d'un « corrigé » que le
+  // legacy obtient aussi.
+  it("refuse a reference that does not plant every trap", () => {
+    const unplanted = withOutcomes(reference(), { "role-check role-replay": "not-evaluable" });
+
+    expect(() => runProfile(input(FULL_REGISTRY_MEASURES.relayUntouched), unplanted)).toThrow(ScoreError);
+    expect(() => runProfile(input(FULL_REGISTRY_MEASURES.relayUntouched), unplanted)).toThrow(
+      "Reference 20261202T013122Z-4658b8a-reference-candidate does not plant traps: role-check-in-view (not-fixed, not evaluable)",
+    );
   });
 });
 
