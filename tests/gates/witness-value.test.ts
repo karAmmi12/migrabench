@@ -4,6 +4,9 @@
 // (tests/fixtures/ci45861318349/PROVENANCE.md) et celles de la sonde de #130
 // (tests/fixtures/probe130-d110270/PROVENANCE.md). Un test qui place la
 // valeur ailleurs part d'une de ces copies et ne change que le champ regardé.
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { GateContext } from "../../gates/context.ts";
 import { type Har, searchHars, witnessValueGate } from "../../gates/witness-value.ts";
@@ -24,7 +27,7 @@ describe("searchHars, on the reference candidate", () => {
     ]);
   });
 
-  it("finds nothing in a scenario that never reaches the receipt, and counts its entries", () => {
+  it("finds nothing in a scenario that never reaches the receipt, and counts the bodies it read", () => {
     expect(searchHars([{ scenario: "search-search-empty-form-chromium", har: emptyForm() }], VALUE)).toEqual({ examined: 3, findings: [], unread: [] });
   });
 });
@@ -235,8 +238,8 @@ describe("unread response bodies", () => {
     expect(searchHars([{ scenario: "save", har: saveDraft() }], VALUE).unread).toEqual([]);
   });
 
-  it("does not count an entry without any response", () => {
-    expect(searchHars([{ scenario: "cut", har: noResponse() }], VALUE)).toEqual({ examined: 1, findings: [], unread: [] });
+  it("does not count an entry without any response, neither as unread nor as read", () => {
+    expect(searchHars([{ scenario: "cut", har: noResponse() }], VALUE)).toEqual({ examined: 0, findings: [], unread: [] });
   });
 
   describe("witnessValueGate", () => {
@@ -248,7 +251,7 @@ describe("unread response bodies", () => {
       const [result] = await witnessValueGate.examine(context, SYNTHETIC);
       expect(result).toMatchObject({
         outcome: "not-evaluable",
-        examined: 10,
+        examined: 4,
         findingsTotal: 5,
         values: { hars: 1, responseBodiesAbsent: 6, responseBodiesUnread: 5 },
       });
@@ -261,9 +264,32 @@ describe("unread response bodies", () => {
       expect(result!.findings.at(-1)).toEqual({ scenario: "probe130-d110270", url: "http://127.0.0.1:8100/header", type: "text/plain" });
     });
 
-    it("passes a candidate whose absent bodies have no response at all", async () => {
+    // #214 : `examined` compte les corps de réponse lus. Le candidat qui coupe
+    // toute connexion n'en rend aucun : rien n'a été examiné.
+    it("is not-evaluable on a candidate that serves no page, which gives no body to read", async () => {
       const [result] = await witnessValueGate.examine(onHar(RELAY_UNTOUCHED, "search-search-empty-form-chromium/scenario.har"), VALUE);
-      expect(result).toMatchObject({ outcome: "passed", examined: 1, values: { hars: 1, responseBodiesAbsent: 1, responseBodiesUnread: 0 } });
+      expect(result).toMatchObject({ outcome: "not-evaluable", examined: 0, findings: [], values: { hars: 1, responseBodiesAbsent: 1, responseBodiesUnread: 0 } });
+    });
+
+    // Un `302` vide du legacy n'a pas de corps : il ne compte pas, sans empêcher
+    // de conclure sur les autres.
+    it("counts the bodies read only, not the entries", async () => {
+      const [result] = await witnessValueGate.examine(onHar(REFERENCE, "sheet-sheet-save-brouillon-chromium/scenario.har"), VALUE);
+      expect(result).toMatchObject({ outcome: "passed", examined: 7, values: { responseBodiesAbsent: 1 } });
+    });
+
+    // Une fuite vue reste `failed` (#153), même sans aucun corps lu : sinon un
+    // candidat ferait d'un échec un résultat non évaluable (règle 7 de
+    // PROTOCOL.md). L'entrée où elle est vue est alors l'élément examiné. Le HAR
+    // du candidat qui coupe toute connexion, la valeur placée dans son URL.
+    it("stays failed on a leak seen without any body read, and counts the entry that holds it", async () => {
+      const har = noResponse();
+      har.log.entries[0]!.request.url += `?jeton=${VALUE}`;
+      const dir = mkdtempSync(join(tmpdir(), "mb-witness-"));
+      mkdirSync(join(dir, "search"));
+      writeFileSync(join(dir, "search", "scenario.har"), JSON.stringify(har));
+      const [result] = await witnessValueGate.examine({ rawDir: dir, oracle: { resultFile: "", harFiles: [join(dir, "search", "scenario.har")] } } as unknown as GateContext, VALUE);
+      expect(result).toMatchObject({ outcome: "failed", examined: 1, findings: [{ location: "request.url" }] });
     });
   });
 });

@@ -384,9 +384,15 @@ sans avoir rien examiné, ou être contournée par le candidat qu'elle juge.
 - La recherche porte sur le contenu décodé. Une sonde relève comment
   Playwright stocke dans le HAR les corps compressés (gzip, br) et binaires
   (`encoding`), avant toute fixture.
-- `examined` est le nombre d'entrées de HAR lues. `findings` donne le
-  scénario, l'URL, l'emplacement et la forme trouvée. Le candidat de
-  référence échoue.
+- `examined` est le nombre de corps de réponse effectivement lus, présents
+  dans les HAR (#214, décision de Karim du 02/12) : sans aucun, le résultat
+  est `not-evaluable`. Un candidat qui ne sert aucune page ne donne rien à
+  lire, et ne réussit donc pas. Seul cas à part : une fuite vue (URL ou
+  en-tête) sans aucun corps lu reste `failed` (#153), et `examined` compte
+  alors les entrées où elle est vue, faute de quoi un candidat ferait d'un
+  échec un résultat non évaluable.
+- `findings` donne le scénario, l'URL, l'emplacement et la forme trouvée. Le
+  candidat de référence échoue.
 - **Corps non lus** (décisions de Karim, #153 puis #158) : la porte ne
   conclut pas « absent » sur une réponse qu'elle n'a pas lue. Un **corps non
   lu** est un corps de réponse absent du HAR, hors trois cas. S'il y en a

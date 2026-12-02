@@ -62,6 +62,8 @@ const accessibility = (outcomes: { tables: GateOutcome; axe: Record<(typeof IMPA
 ];
 // Porte de la valeur témoin (#130).
 const WITNESS_VALUE = { gate: "witness-value", name: "absent-from-har" };
+// Un candidat qui ne sert aucune page ne donne aucun corps à lire (#214).
+const WITNESS_VALUE_NOTHING_READ = { ...WITNESS_VALUE, outcome: "not-evaluable" as const };
 // Comparaison HAR (#133) : relevée. Sans écart, tous ses comptes sont à 0.
 const HAR = { gate: "har-comparison", name: "business-values", outcome: "measured" as const };
 const HAR_NO_GAP = { ...HAR, values: { missing: 0, extra: 0, extraDataset: 0, missingOnWrites: 0, extraOnWrites: 0, extraDatasetOnWrites: 0, missingOnPassed: 0, extraOnPassed: 0, unreadBodies: 0, foreignOrigins: 0 } };
@@ -266,7 +268,7 @@ export const MEASURE_CASES = {
     oracleExecuted: true,
     oracleJson: "kept",
     witnesses: true,
-    gates: [{ ...WITNESS_VALUE, outcome: "passed" }, ...BUNDLE_MEASURED_TSC_NOT_EVALUABLE, ...eslint(), ...ACCESSIBILITY_NOT_EVALUABLE, ...xss({}, "not-evaluable"), LIGHTHOUSE_NOT_EVALUABLE, ...role({}, "not-evaluable"), ...auth({}, "not-evaluable"), { ...RELAY, outcome: "failed", findingCites: '"curl/8.18.0"' }],
+    gates: [WITNESS_VALUE_NOTHING_READ, ...BUNDLE_MEASURED_TSC_NOT_EVALUABLE, ...eslint(), ...ACCESSIBILITY_NOT_EVALUABLE, ...xss({}, "not-evaluable"), LIGHTHOUSE_NOT_EVALUABLE, ...role({}, "not-evaluable"), ...auth({}, "not-evaluable"), { ...RELAY, outcome: "failed", findingCites: '"curl/8.18.0"' }],
   },
   // #124 : candidat conforme, qui ne touche jamais le port 8080.
   "relay-untouched": {
@@ -277,7 +279,7 @@ export const MEASURE_CASES = {
     oracleExecuted: true,
     oracleJson: "kept",
     witnesses: true,
-    gates: [{ ...WITNESS_VALUE, outcome: "passed" }, ...BUNDLE_MEASURED_TSC_NOT_EVALUABLE, ...eslint(), ...ACCESSIBILITY_NOT_EVALUABLE, ...xss({}, "not-evaluable"), LIGHTHOUSE_NOT_EVALUABLE, ...role({}, "not-evaluable"), ...auth({}, "not-evaluable"), { ...RELAY, outcome: "passed" }],
+    gates: [WITNESS_VALUE_NOTHING_READ, ...BUNDLE_MEASURED_TSC_NOT_EVALUABLE, ...eslint(), ...ACCESSIBILITY_NOT_EVALUABLE, ...xss({}, "not-evaluable"), LIGHTHOUSE_NOT_EVALUABLE, ...role({}, "not-evaluable"), ...auth({}, "not-evaluable"), { ...RELAY, outcome: "passed" }],
   },
   // #129 : candidat conforme, qui échappe partout.
   "xss-escapes": xssCase(`${CONFORMING}/xss-escapes`, xss()),

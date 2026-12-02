@@ -172,7 +172,9 @@ Le vocabulaire du domaine du legacy et les termes dérivés sont définis dans
   qui contient un octet nul y est vide, et une requête dont le corps est un
   `Blob` n'y a pas de corps. La valeur témoin qui ne passe que par l'un d'eux
   échappe à la porte. Un corps de réponse absent rend donc la porte non
-  évaluable, sauf fuite trouvée ailleurs (#153, #158). Seuls sont écartés la
+  évaluable, sauf fuite trouvée ailleurs (#153, #158). Sans aucun corps lu,
+  elle l'est aussi (#214) ; un seul corps lu suffit en revanche à conclure,
+  quel qu'il soit, si aucun autre ne manque. Seuls sont écartés la
   réponse vide, l'entrée sans réponse et les types sans intérêt connu
   (`image/*`, `font/*`, `audio/*`, `video/*`, d'après `Content-Type`) : une
   réponse sans `Content-Type`, ou d'un type mal formé ou inconnu, compte
