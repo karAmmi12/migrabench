@@ -1,4 +1,5 @@
 import { configDefaults, defineConfig } from "vitest/config";
+import { STACK_TESTS } from "./tests/stack-scope.ts";
 
 // Lance de vrais outils du banc : ils prennent le verrou du banc et écrivent
 // sous results/diagnostic/ et .oracle-artifacts/, que d'autres tests
@@ -26,25 +27,36 @@ const LEGACY_RESTART = "tests/seam-a/access-log.test.ts";
 // groupe, après LEGACY_RESTART ; il ne touche pas à la pile.
 const LEGACY_COPY_BUILD = "tests/legacy-copy/legacy-copy-builds.test.ts";
 
-// Ordre des groupes : default, puis BENCH_TOOLS, FOREIGN_STACK, RUNNER_ERRORS,
+// Ordre des groupes : pure et stack, puis BENCH_TOOLS, FOREIGN_STACK, RUNNER_ERRORS,
 // INTERRUPTED, INTERRUPTED_CALIBRATION, LEGACY_RESTART et LEGACY_COPY_BUILD. Aucun en 0 : avec un seul worker (runner de la CI), Vitest range les fichiers d'un
 // projet en groupOrder 0 dans un groupe séquentiel placé après tous les autres
-// (groupSpecs de Vitest 5), et default passerait en dernier (#67).
+// (groupSpecs de Vitest 5), et pure et stack passeraient en dernier (#67).
+
+// Projets qui touchent la pile : `npm test` prend le verrou du banc et
+// reconstruit la pile pour eux (scripts/test.ts, #209). Leur globalSetup :
+// refus de tout Vitest lancé hors de `npm test` (#163), puis le marqueur du
+// Seam A, tiré une fois par exécution (#67).
+const STACK_SETUP = ["tests/bench-lock-held.setup.ts", "tests/seam-a-marker.setup.ts"];
+const SPECIAL = [BENCH_TOOLS, FOREIGN_STACK, RUNNER_ERRORS, INTERRUPTED, INTERRUPTED_CALIBRATION, LEGACY_RESTART, LEGACY_COPY_BUILD];
+const stack = (name: string, include: string[], groupOrder: number, exclude: string[] = configDefaults.exclude) => ({
+  extends: true as const,
+  test: { name, include, exclude, globalSetup: STACK_SETUP, sequence: { groupOrder } },
+});
 
 export default defineConfig({
   test: {
-    // Dans l'ordre : refus de tout Vitest lancé hors de `npm test` (#163),
-    // puis le marqueur du Seam A, tiré une fois par exécution (#67).
-    globalSetup: ["tests/bench-lock-held.setup.ts", "tests/seam-a-marker.setup.ts"],
     projects: [
-      { extends: true, test: { name: "default", include: ["tests/**/*.test.ts"], exclude: [...configDefaults.exclude, BENCH_TOOLS, FOREIGN_STACK, RUNNER_ERRORS, INTERRUPTED, INTERRUPTED_CALIBRATION, LEGACY_RESTART, LEGACY_COPY_BUILD], sequence: { groupOrder: 1 } } },
-      { extends: true, test: { name: "bench-tools", include: [BENCH_TOOLS], sequence: { groupOrder: 2 } } },
-      { extends: true, test: { name: "foreign-stack", include: [FOREIGN_STACK], sequence: { groupOrder: 3 } } },
-      { extends: true, test: { name: "runner-errors", include: [RUNNER_ERRORS], sequence: { groupOrder: 4 } } },
-      { extends: true, test: { name: "interrupted", include: [INTERRUPTED], sequence: { groupOrder: 5 } } },
-      { extends: true, test: { name: "interrupted-calibration", include: [INTERRUPTED_CALIBRATION], sequence: { groupOrder: 6 } } },
-      { extends: true, test: { name: "legacy-restart", include: [LEGACY_RESTART], sequence: { groupOrder: 7 } } },
-      { extends: true, test: { name: "legacy-copy-build", include: [LEGACY_COPY_BUILD], sequence: { groupOrder: 8 } } },
+      // Sans pile ni verrou du banc (#209) : tout ce qui n'est pas dans
+      // STACK_TESTS ni dans un groupe à ordre propre. Garde : tests/pure-guard.setup.ts.
+      { extends: true, test: { name: "pure", include: ["tests/**/*.test.ts"], exclude: [...configDefaults.exclude, ...STACK_TESTS, ...SPECIAL], setupFiles: ["tests/pure-guard.setup.ts"], sequence: { groupOrder: 1 } } },
+      stack("stack", STACK_TESTS, 1, [...configDefaults.exclude, ...SPECIAL]),
+      stack("bench-tools", [BENCH_TOOLS], 2),
+      stack("foreign-stack", [FOREIGN_STACK], 3),
+      stack("runner-errors", [RUNNER_ERRORS], 4),
+      stack("interrupted", [INTERRUPTED], 5),
+      stack("interrupted-calibration", [INTERRUPTED_CALIBRATION], 6),
+      stack("legacy-restart", [LEGACY_RESTART], 7),
+      stack("legacy-copy-build", [LEGACY_COPY_BUILD], 8),
     ],
   },
 });
