@@ -116,6 +116,34 @@ describe("shouldRun", () => {
     }
   });
 
+  // #187 : les données que les portes et l'oracle lisent à l'exécution
+  // changent des verdicts autant que leur code. Relevées sur le code (chemins
+  // `fixtures/` et `gates/` cités, fichier existant), pas supposées.
+  it("runs measures for every data file that gates, what they import and the oracle read", async () => {
+    const data = dataFilesRead();
+    for (const file of [
+      "fixtures/users.json",
+      "fixtures/legacy-app/src/main/resources/dossiers.json",
+      "fixtures/legacy-app/src/main/java/fr/migrabench/legacy/model/Status.java",
+      "gates/expected-payloads.json",
+    ]) {
+      expect(data, `${file} should be found in the code`).toContain(file);
+    }
+    for (const file of data) {
+      expect((await shouldRun("measures", pr("runner/cli.ts", file), history())).run, file).toBe(true);
+    }
+  });
+
+  it("runs measures when a resource of the legacy application changes", async () => {
+    const file = "fixtures/legacy-app/src/main/resources/fr/migrabench/legacy/ApplicationResources.properties";
+
+    expect((await shouldRun("measures", pr("runner/cli.ts", file), history())).run).toBe(true);
+  });
+
+  it("skips measures for a fixture that no gate reads, such as the trial kit", async () => {
+    expect((await shouldRun("measures", pr("runner/cli.ts", "fixtures/trial-kit/brief.md"), history())).run).toBe(false);
+  });
+
   it("skips measures when none of its paths changed since it succeeded on the pull request", async () => {
     const runs = [{ sha: "a1", at: "2026-11-23T10:00:00Z", jobs: { changes: "success", measures: "success" } }];
 
@@ -270,4 +298,25 @@ function filesImportedByGates(): string[] {
     }
   }
   return [...seen].filter((file) => !file.startsWith("gates/")).sort();
+}
+
+// Fichiers de données cités par les .ts (hors tests) de gates/, ceux qu'ils
+// importent et ceux de oracle/ : tout chemin `fixtures/…` ou `gates/…` qui
+// existe dans le dépôt, hors du code lui-même.
+function dataFilesRead(): string[] {
+  const sources = [
+    ...readdirSync(join(ROOT, "gates"), { recursive: true }).map((file) => `gates/${String(file)}`),
+    ...readdirSync(join(ROOT, "oracle"), { recursive: true }).map((file) => `oracle/${String(file)}`),
+    ...filesImportedByGates(),
+  ].filter((file) => file.endsWith(".ts") && !file.endsWith(".test.ts"));
+  const found = new Set<string>();
+  for (const source of new Set(sources)) {
+    const text = readFileSync(join(ROOT, source), "utf8");
+    // Formes `"fixtures/users.json"`, `../fixtures/users.json` et `join(ROOT, "fixtures", "users.json")`.
+    for (const match of text.matchAll(/(?:fixtures|gates)\/[\w./-]+\.\w+|"fixtures",\s*"([\w./-]+\.\w+)"/g)) {
+      const file = match[1] === undefined ? match[0] : `fixtures/${match[1]}`;
+      if (existsSync(join(ROOT, file)) && !/\.(ts|mjs|js)$/.test(file)) found.add(file);
+    }
+  }
+  return [...found].sort();
 }

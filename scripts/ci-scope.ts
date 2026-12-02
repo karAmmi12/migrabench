@@ -66,6 +66,15 @@ const JOB_PATHS: Partial<Record<HeavyJob, string[]>> = {
     "scripts/ci-scope.ts",
     "scripts/write-ci-scope.ts",
     "gates/",
+    // Les données que les portes et l'oracle lisent à l'exécution (#187) :
+    // l'identité des utilisateurs, et le legacy (jeu de dossiers, statuts,
+    // ressources), que la pile sert. gates/ couvre déjà leurs propres données
+    // (expected-payloads.json, tools/). Un test relève ces fichiers sur le code.
+    "fixtures/users.json",
+    "fixtures/legacy-app/",
+    // Importés par la porte HAR (#133), que le test des imports de gates/ relève.
+    "oracle/archive-reference.ts",
+    "oracle/collect.ts",
     "oracle/browser.ts",
     "oracle/navigation.ts",
     "oracle/occurrences.ts",
