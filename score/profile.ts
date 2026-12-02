@@ -12,7 +12,7 @@ import { type GateResult, gateResultPassed, type JudgedResult } from "../gates/r
 import { type OracleSummary, REACH_ANNOTATION } from "../oracle/collect.ts";
 import type { CandidateUsage } from "../runner/candidate-usage.ts";
 import type { Verdict } from "../runner/verdict.ts";
-import { CRITERIA, CRITERIA_TABLE, type CriteriaEntry, type CriteriaTable, type Criterion, isBlocking } from "./criteria.ts";
+import { CRITERIA, CRITERIA_TABLE, type CriteriaEntry, type CriteriaTable, type Criterion, filedEntries, isBlocking, resultKey } from "./criteria.ts";
 
 // Version du format du profil, une chaîne : la racine du profil ne porte
 // aucun nombre.
@@ -122,7 +122,7 @@ export type MemoryLimit =
   | { status: "not-killed" }
   | { status: "not-recorded" };
 
-export interface Comparison {
+export interface ReferenceComparison {
   criteria: Record<Criterion, CriterionProfile>;
   introducedDefects: IntroducedDefect[];
 }
@@ -146,9 +146,11 @@ export interface RunProfile {
 // campagne. Refuse en erreur une mesure invalide, une référence d'une autre
 // campagne et toute mesure terminée qu'il ne peut pas lire entière.
 export function runProfile(run: ScoreInput, reference: ScoreInput, table: CriteriaTable = CRITERIA_TABLE): RunProfile {
+  // La catégorie d'abord : une mesure invalide est refusée pour ce qu'elle
+  // est, avant tout contrôle de la paire (revue de spec de #197).
+  const category = runCategory(run.measure, table);
   checkReference(reference, table);
   checkSameCampaign(run.measure, reference.measure);
-  const category = runCategory(run.measure, table);
   const { measure } = run;
   const head: RunProfile = {
     format: PROFILE_FORMAT,
@@ -182,7 +184,7 @@ export function runCategory(measure: ScoreMeasure, table: CriteriaTable = CRITER
       break;
   }
   if (measure.oracle.summary === undefined) throw new ScoreError(`Measure ${measure.measureId} is completed without oracle.summary`);
-  const relay = gateResults(measure, table).get("relay legacy-port-untouched");
+  const relay = gateResults(measure, table).get(resultKey("relay", "legacy-port-untouched"));
   // Le relais est un résultat jugé de la table : gateResults l'a vérifié.
   return gateResultPassed(relay as JudgedResult) ? "complete" : "not-a-migration";
 }
@@ -190,7 +192,7 @@ export function runCategory(measure: ScoreMeasure, table: CriteriaTable = CRITER
 // Comparaison au legacy de chaque résultat et de chaque scénario, rangés par
 // critère, et défauts introduits. Ne regarde ni la catégorie du run ni le
 // relais : le legacy peut s'y comparer à lui-même (témoin de #197).
-export function compareToReference(run: ScoreInput, reference: ScoreInput, table: CriteriaTable = CRITERIA_TABLE): Comparison {
+export function compareToReference(run: ScoreInput, reference: ScoreInput, table: CriteriaTable = CRITERIA_TABLE): ReferenceComparison {
   const candidateResults = gateResults(run.measure, table);
   const referenceResults = gateResults(reference.measure, table);
   const lines = new Map<Criterion, ProfileLine[]>(CRITERIA.map((criterion) => [criterion, []]));
@@ -199,7 +201,7 @@ export function compareToReference(run: ScoreInput, reference: ScoreInput, table
   for (const [gate, results] of Object.entries(table)) {
     for (const [name, entry] of Object.entries(results)) {
       if (entry.criterion === "run") continue;
-      const key = `${gate} ${name}`;
+      const key = resultKey(gate, name);
       const candidate = candidateResults.get(key) as GateResult;
       const legacy = referenceResults.get(key) as GateResult;
       const line = gateLine(gate, name, entry, candidate, legacy, run.measure.candidateUsage);
@@ -289,11 +291,11 @@ function criterionProfile(results: ProfileLine[]): CriterionProfile {
 function gateResults(measure: ScoreMeasure, table: CriteriaTable): Map<string, GateResult> {
   const results = new Map<string, GateResult>();
   for (const result of measure.gates ?? []) {
-    const key = `${result.gate} ${result.name}`;
+    const key = resultKey(result.gate, result.name);
     if (results.has(key)) throw new ScoreError(`Measure ${measure.measureId} holds result ${key} twice`);
     results.set(key, result);
   }
-  const filed: (readonly [string, CriteriaEntry])[] = Object.entries(table).flatMap(([gate, entries]) => Object.entries(entries).map(([name, entry]) => [`${gate} ${name}`, entry] as const));
+  const filed = filedEntries(table);
   const missing = filed.filter(([key]) => !results.has(key)).map(([key]) => key);
   if (missing.length > 0) throw new ScoreError(`Measure ${measure.measureId} lacks results of the criteria table: ${missing.join(", ")}`);
   const known = new Set(filed.map(([key]) => key));
@@ -319,7 +321,7 @@ function checkReference({ measure, oracle }: ScoreInput, table: CriteriaTable): 
 function checkSameCampaign(run: ScoreMeasure, reference: ScoreMeasure): void {
   const differences = [
     ...(benchCommit(run) === benchCommit(reference) ? [] : [`bench commit ${benchCommit(run)} against ${benchCommit(reference)}`]),
-    ...(JSON.stringify(calibration(run)) === JSON.stringify(calibration(reference)) ? [] : ["calibration"]),
+    ...(calibrationDigest(run) === calibrationDigest(reference) ? [] : [`calibration ${calibrationDigest(run)} against ${calibrationDigest(reference)}`]),
   ];
   if (differences.length > 0) throw new ScoreError(`Reference ${reference.measureId} is not of the same campaign as ${run.measureId}: ${differences.join(", ")}`);
 }
@@ -330,21 +332,31 @@ function benchCommit(measure: ScoreMeasure): string {
   return commit;
 }
 
+function asRecord(value: unknown): Record<string, unknown> | undefined {
+  return value !== null && typeof value === "object" ? (value as Record<string, unknown>) : undefined;
+}
+
 function limits(measure: ScoreMeasure): Record<string, unknown> {
-  const value = measure.environment["limits"];
-  return value !== null && typeof value === "object" ? (value as Record<string, unknown>) : {};
+  return asRecord(measure.environment["limits"]) ?? {};
 }
 
 function calibration(measure: ScoreMeasure): unknown {
   return limits(measure)["calibration"] ?? null;
 }
 
+// Empreinte de l'étalonnage cité par la mesure : seule elle dit « même
+// étalonnage ». Sans elle, la même campagne n'est pas prouvée.
+function calibrationDigest(measure: ScoreMeasure): string {
+  const digest = asRecord(calibration(measure))?.["digest"];
+  if (typeof digest !== "string") throw new ScoreError(`Measure ${measure.measureId} cites no calibration in environment.limits`);
+  return digest;
+}
+
 function memoryLimit(measure: ScoreMeasure): MemoryLimit {
   const usage = measure.candidateUsage;
   if (usage === undefined) return { status: "not-recorded" };
   if (!usage.oomKilled) return { status: "not-killed" };
-  const start = limits(measure)["start"];
-  const startLimits = start !== null && typeof start === "object" ? (start as Record<string, unknown>) : undefined;
+  const startLimits = asRecord(limits(measure)["start"]);
   const pick = <T>(value: unknown, type: "number" | "string" | "boolean") => (typeof value === type ? (value as T) : undefined);
   const memoryBytes = pick<number>(startLimits?.["memoryBytes"], "number");
   const source = pick<string>(startLimits?.["source"], "string");
@@ -379,7 +391,7 @@ function scenarioStatuses({ measure, oracle }: ScoreInput): Map<string, Scenario
       for (const test of spec.tests) {
         const id = [...path, spec.title].join(" › ");
         if (statuses.has(id)) throw new ScoreError(`oracle.json of ${measure.measureId} holds scenario ${id} twice`);
-        statuses.set(id, scenarioResult(test));
+        statuses.set(id, scenarioResult(test, id, measure.measureId));
       }
     }
     for (const child of suite.suites ?? []) walk(child, path);
@@ -395,9 +407,12 @@ function scenarioStatuses({ measure, oracle }: ScoreInput): Map<string, Scenario
 }
 
 // Aucune relance (retries: 0) : le dernier résultat est le seul.
-function scenarioResult(test: JSONReportTest): ScenarioResult {
+// Un scénario `flaky` (réussi après une relance) est donc une erreur du
+// score (#197, point 4).
+function scenarioResult(test: JSONReportTest, id: string, measureId: string): ScenarioResult {
+  if (test.status === "flaky") throw new ScoreError(`Scenario ${id} of ${measureId} is flaky, which retries: 0 rules out`);
   const last = test.results.at(-1);
-  if (last === undefined) throw new ScoreError(`A scenario of project ${test.projectName} has no result`);
+  if (last === undefined) throw new ScoreError(`Scenario ${id} of ${measureId} has no result`);
   const errors = last.errors.flatMap(({ message }) => (message === undefined ? [] : [message]));
   if (last.status === "passed" && test.status === "expected") return { status: "passed", errors };
   const reached = [...test.annotations, ...last.annotations].some(({ type }) => type === REACH_ANNOTATION);

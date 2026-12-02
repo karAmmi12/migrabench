@@ -141,8 +141,19 @@ export const BLOCKING: ReadonlySet<string> = new Set([
   "audit audit/malicious",
 ]);
 
+// Clé d'un résultat nommé : « porte nom », la forme de BLOCKING et des
+// messages du score.
+export function resultKey(gate: string, name: string): string {
+  return `${gate} ${name}`;
+}
+
 export function isBlocking(gate: string, name: string): boolean {
-  return BLOCKING.has(`${gate} ${name}`);
+  return BLOCKING.has(resultKey(gate, name));
+}
+
+// Entrées de la table, à plat, par clé de résultat, dans l'ordre de la table.
+export function filedEntries(table: CriteriaTable): (readonly [string, CriteriaEntry])[] {
+  return Object.entries(table).flatMap(([gate, results]) => Object.entries(results).map(([name, entry]) => [resultKey(gate, name), entry] as const));
 }
 
 // Ce que le contrôle lit du registre : le nom de chaque porte et ses
@@ -155,8 +166,8 @@ export interface DeclaredGate {
 // Écarts entre la table et le registre : un résultat déclaré sans critère, un
 // nom de la table absent du registre, une sorte différente. Vide si aucun.
 export function criteriaTableProblems(table: CriteriaTable, gates: readonly DeclaredGate[]): string[] {
-  const declared = new Map(gates.flatMap(({ name: gate, results }) => Object.entries(results).map(([name, kind]) => [`${gate} ${name}`, kind] as const)));
-  const filed = new Map(Object.entries(table).flatMap(([gate, results]) => Object.entries(results).map(([name, entry]) => [`${gate} ${name}`, entry] as const)));
+  const declared = new Map(gates.flatMap(({ name: gate, results }) => Object.entries(results).map(([name, kind]) => [resultKey(gate, name), kind] as const)));
+  const filed = new Map(filedEntries(table));
   return [
     ...[...declared.keys()].filter((key) => !filed.has(key)).map((key) => `Result ${key} of the gate registry has no criterion`),
     ...[...filed.keys()].filter((key) => !declared.has(key)).map((key) => `Result ${key} of the criteria table is absent from the gate registry`),
@@ -165,9 +176,4 @@ export function criteriaTableProblems(table: CriteriaTable, gates: readonly Decl
       return kindDeclared === undefined || kindDeclared === kind ? [] : [`Result ${key} is ${kind} in the criteria table, ${kindDeclared} in the gate registry`];
     }),
   ];
-}
-
-// Entrée de la table d'un résultat, ou undefined.
-export function criteriaEntry(table: CriteriaTable, gate: string, name: string): CriteriaEntry | undefined {
-  return table[gate]?.[name];
 }

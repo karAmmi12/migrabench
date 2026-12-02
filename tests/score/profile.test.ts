@@ -10,6 +10,7 @@
 import type { JSONReport } from "@playwright/test/reporter";
 import { describe, expect, it } from "vitest";
 import type { GateResult } from "../../gates/result.ts";
+import { CRITERIA_TABLE } from "../../score/criteria.ts";
 import { blockingBanner, compareToReference, runProfile, ScoreError, type ScoreInput } from "../../score/profile.ts";
 import { FULL_REGISTRY_MEASURES, readJsonFixture, readMeasure, type RecordedMeasure, variant } from "../real-fixtures.ts";
 
@@ -277,6 +278,42 @@ describe("inputs refused by the score", () => {
     expect(() => runProfile(input(FULL_REGISTRY_MEASURES.relayUntouched), otherCalibration)).toThrow("is not of the same campaign");
   });
 
+  // Revue de spec de #197 : seule l'empreinte de l'étalonnage compte, et une
+  // mesure sans étalonnage ne prouve pas la même campagne.
+  it("compares the calibration by its digest only, and refuses a pair without one", () => {
+    const otherFile = {
+      ...reference(),
+      measure: variant(reference().measure, (copy) => void ((copy.environment["limits"] as { calibration: { file: string } }).calibration.file = "results/calibration/elsewhere.json")),
+    };
+    expect(runProfile(input(FULL_REGISTRY_MEASURES.relayUntouched), otherFile).category).toBe("complete");
+
+    const withoutCalibration = (base: Input): Input => ({ ...base, measure: variant(base.measure, (copy) => void delete (copy.environment["limits"] as { calibration?: unknown }).calibration) });
+    expect(() => runProfile(withoutCalibration(input(FULL_REGISTRY_MEASURES.relayUntouched)), withoutCalibration(reference()))).toThrow("cites no calibration");
+  });
+
+  // Revue de spec de #197 : une mesure invalide est refusée pour ce qu'elle
+  // est, avant tout contrôle de campagne.
+  it("refuses an invalid measure as such, even from another commit", () => {
+    const interrupted = input(FULL_REGISTRY_MEASURES.interrupted, { withOracle: false });
+    const elsewhere = { ...interrupted, measure: variant(interrupted.measure, (copy) => void (copy.environment["benchCommit"] = "0d2eb7a")) };
+
+    expect(() => runProfile(elsewhere, reference())).toThrow("is invalid (interrupted): it is not a run");
+  });
+
+  // #197, point 4 : sans relance, un scénario `flaky` ne peut pas exister.
+  it("refuses a flaky scenario as an error of the score", () => {
+    const run = input(FULL_REGISTRY_MEASURES.relayUntouched);
+    const flaky = {
+      ...run,
+      oracle: variant(run.oracle!, (copy) => {
+        const test = copy.suites[0]!.specs[0]?.tests[0] ?? copy.suites[0]!.suites![0]!.specs[0]!.tests[0]!;
+        test.status = "flaky";
+      }),
+    };
+
+    expect(() => runProfile(flaky, reference())).toThrow("is flaky");
+  });
+
   it("refuses a reference that is not the reference candidate", () => {
     expect(() => runProfile(reference(), input(FULL_REGISTRY_MEASURES.relayUntouched))).toThrow("is not a measure of fixtures/reference-candidate");
   });
@@ -331,9 +368,9 @@ describe("no global number", () => {
   });
 });
 
+// Porte d'un résultat, lue dans la table.
 function gateOf(name: string): string {
-  if (name === "absent-from-har") return "witness-value";
-  if (name.startsWith("executed/")) return "xss";
-  if (name.startsWith("role-")) return "role-check";
-  return "auth-check";
+  const gate = Object.entries(CRITERIA_TABLE).find(([, results]) => name in results)?.[0];
+  if (gate === undefined) throw new Error(`No result ${name} in the criteria table`);
+  return gate;
 }
