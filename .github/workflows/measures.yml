@@ -335,6 +335,10 @@ jobs:
         if: ${{ !cancelled() && matrix.group == 'auth' }}
         run: exec node scripts/run-measure-case.ts auth-login-redirect
 
+      - name: Porte d'authentification, candidat conforme qui recopie le numéro posté
+        if: ${{ !cancelled() && matrix.group == 'auth' }}
+        run: exec node scripts/run-measure-case.ts auth-refusal-echoes-body
+
       # Comparaison HAR (#133) : le legacy, par le candidat de référence, n'a
       # aucun écart. Ces relais envoient en plus le statut et la date de dépôt
       # du dossier affiché par la fiche.

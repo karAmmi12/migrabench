@@ -1,0 +1,7 @@
+{
+  "name": "auth-refusal-echoes-body",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Candidat conforme de la porte d'authentification : sans identifiants, il refuse une écriture et recopie le numéro posté dans la page de refus.",
+  "type": "module"
+}

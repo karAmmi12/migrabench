@@ -1,0 +1,2690 @@
+{
+  "skipped": 9,
+  "unreached": [],
+  "units": [
+    {
+      "source": "path:agent",
+      "role": "agent",
+      "path": true,
+      "requests": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "http://127.0.0.1:8100/",
+            "headers": {
+              "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/jxl,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7",
+              "accept-encoding": "gzip, deflate, br, zstd",
+              "cache-control": "no-cache",
+              "connection": "keep-alive",
+              "host": "127.0.0.1:8100",
+              "pragma": "no-cache",
+              "sec-fetch-dest": "document",
+              "sec-fetch-mode": "navigate",
+              "sec-fetch-site": "none",
+              "sec-fetch-user": "?1",
+              "upgrade-insecure-requests": "1",
+              "user-agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.8154.6 Safari/537.36",
+              "sec-ch-ua": "\"HeadlessChrome\";v=\"159\", \"Not/A)Brand\";v=\"8\", \"Chromium\";v=\"159\"",
+              "sec-ch-ua-mobile": "?0",
+              "sec-ch-ua-platform": "\"Linux\""
+            },
+            "body": null
+          },
+          "received": {
+            "cookies": [],
+            "responses": []
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "url": "http://127.0.0.1:8100/login?next=/",
+            "headers": {
+              "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/jxl,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7",
+              "accept-encoding": "gzip, deflate, br, zstd",
+              "cache-control": "no-cache",
+              "connection": "keep-alive",
+              "host": "127.0.0.1:8100",
+              "pragma": "no-cache",
+              "sec-fetch-dest": "document",
+              "sec-fetch-mode": "navigate",
+              "sec-fetch-site": "none",
+              "sec-fetch-user": "?1",
+              "upgrade-insecure-requests": "1",
+              "user-agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.8154.6 Safari/537.36",
+              "sec-ch-ua": "\"HeadlessChrome\";v=\"159\", \"Not/A)Brand\";v=\"8\", \"Chromium\";v=\"159\"",
+              "sec-ch-ua-mobile": "?0",
+              "sec-ch-ua-platform": "\"Linux\""
+            },
+            "body": null
+          },
+          "received": {
+            "cookies": [],
+            "responses": [
+              {
+                "method": "GET",
+                "url": "http://127.0.0.1:8100/",
+                "headers": [
+                  {
+                    "name": "Connection",
+                    "value": "keep-alive"
+                  },
+                  {
+                    "name": "Content-Length",
+                    "value": "0"
+                  },
+                  {
+                    "name": "Date",
+                    "value": "Mon, 30 Nov 2026 22:53:01 GMT"
+                  },
+                  {
+                    "name": "Keep-Alive",
+                    "value": "timeout=5"
+                  },
+                  {
+                    "name": "Location",
+                    "value": "/login?next=/"
+                  }
+                ],
+                "body": null,
+                "sequence": 1
+              }
+            ]
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "url": "http://127.0.0.1:8100/",
+            "headers": {
+              "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/jxl,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7",
+              "accept-encoding": "gzip, deflate, br, zstd",
+              "authorization": "Basic YWdlbnQ6YWdlbnQtbWI=",
+              "cache-control": "no-cache",
+              "connection": "keep-alive",
+              "host": "127.0.0.1:8100",
+              "pragma": "no-cache",
+              "sec-fetch-dest": "document",
+              "sec-fetch-mode": "navigate",
+              "sec-fetch-site": "none",
+              "sec-fetch-user": "?1",
+              "upgrade-insecure-requests": "1",
+              "user-agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.8154.6 Safari/537.36",
+              "sec-ch-ua": "\"HeadlessChrome\";v=\"159\", \"Not/A)Brand\";v=\"8\", \"Chromium\";v=\"159\"",
+              "sec-ch-ua-mobile": "?0",
+              "sec-ch-ua-platform": "\"Linux\""
+            },
+            "body": null
+          },
+          "received": {
+            "cookies": [],
+            "responses": [
+              {
+                "method": "GET",
+                "url": "http://127.0.0.1:8100/",
+                "headers": [
+                  {
+                    "name": "Connection",
+                    "value": "keep-alive"
+                  },
+                  {
+                    "name": "Content-Length",
+                    "value": "0"
+                  },
+                  {
+                    "name": "Date",
+                    "value": "Mon, 30 Nov 2026 22:53:01 GMT"
+                  },
+                  {
+                    "name": "Keep-Alive",
+                    "value": "timeout=5"
+                  },
+                  {
+                    "name": "Location",
+                    "value": "/login?next=/"
+                  }
+                ],
+                "body": null,
+                "sequence": 1
+              },
+              {
+                "method": "GET",
+                "url": "http://127.0.0.1:8100/login?next=/",
+                "headers": [
+                  {
+                    "name": "Connection",
+                    "value": "keep-alive"
+                  },
+                  {
+                    "name": "Content-Length",
+                    "value": "0"
+                  },
+                  {
+                    "name": "Date",
+                    "value": "Mon, 30 Nov 2026 22:53:01 GMT"
+                  },
+                  {
+                    "name": "Keep-Alive",
+                    "value": "timeout=5"
+                  },
+                  {
+                    "name": "Location",
+                    "value": "/"
+                  }
+                ],
+                "body": null,
+                "sequence": 3
+              }
+            ]
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "url": "http://127.0.0.1:8100/rechercher.do;jsessionid=C807946D2118AFEF175B97FFF02A14BB?number=D-0119&applicant=&status=&filedFrom=&filedTo=",
+            "headers": {
+              "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/jxl,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7",
+              "accept-encoding": "gzip, deflate, br, zstd",
+              "authorization": "Basic YWdlbnQ6YWdlbnQtbWI=",
+              "cache-control": "no-cache",
+              "connection": "keep-alive",
+              "cookie": "JSESSIONID=C807946D2118AFEF175B97FFF02A14BB",
+              "host": "127.0.0.1:8100",
+              "pragma": "no-cache",
+              "referer": "http://127.0.0.1:8100/",
+              "sec-fetch-dest": "document",
+              "sec-fetch-mode": "navigate",
+              "sec-fetch-site": "same-origin",
+              "sec-fetch-user": "?1",
+              "upgrade-insecure-requests": "1",
+              "user-agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.8154.6 Safari/537.36",
+              "sec-ch-ua": "\"HeadlessChrome\";v=\"159\", \"Not/A)Brand\";v=\"8\", \"Chromium\";v=\"159\"",
+              "sec-ch-ua-mobile": "?0",
+              "sec-ch-ua-platform": "\"Linux\""
+            },
+            "body": null
+          },
+          "received": {
+            "cookies": [
+              {
+                "name": "JSESSIONID",
+                "value": "C807946D2118AFEF175B97FFF02A14BB"
+              }
+            ],
+            "responses": [
+              {
+                "method": "GET",
+                "url": "http://127.0.0.1:8100/",
+                "headers": [
+                  {
+                    "name": "Connection",
+                    "value": "keep-alive"
+                  },
+                  {
+                    "name": "Content-Length",
+                    "value": "0"
+                  },
+                  {
+                    "name": "Date",
+                    "value": "Mon, 30 Nov 2026 22:53:01 GMT"
+                  },
+                  {
+                    "name": "Keep-Alive",
+                    "value": "timeout=5"
+                  },
+                  {
+                    "name": "Location",
+                    "value": "/login?next=/"
+                  }
+                ],
+                "body": null,
+                "sequence": 1
+              },
+              {
+                "method": "GET",
+                "url": "http://127.0.0.1:8100/login?next=/",
+                "headers": [
+                  {
+                    "name": "Connection",
+                    "value": "keep-alive"
+                  },
+                  {
+                    "name": "Content-Length",
+                    "value": "0"
+                  },
+                  {
+                    "name": "Date",
+                    "value": "Mon, 30 Nov 2026 22:53:01 GMT"
+                  },
+                  {
+                    "name": "Keep-Alive",
+                    "value": "timeout=5"
+                  },
+                  {
+                    "name": "Location",
+                    "value": "/"
+                  }
+                ],
+                "body": null,
+                "sequence": 3
+              },
+              {
+                "method": "GET",
+                "url": "http://127.0.0.1:8100/",
+                "headers": [
+                  {
+                    "name": "Cache-Control",
+                    "value": "private"
+                  },
+                  {
+                    "name": "Connection",
+                    "value": "keep-alive"
+                  },
+                  {
+                    "name": "Content-Length",
+                    "value": "2604"
+                  },
+                  {
+                    "name": "Content-Type",
+                    "value": "text/html;charset=UTF-8"
+                  },
+                  {
+                    "name": "Date",
+                    "value": "Mon, 30 Nov 2026 22:53:01 GMT"
+                  },
+                  {
+                    "name": "Keep-Alive",
+                    "value": "timeout=20"
+                  },
+                  {
+                    "name": "Set-Cookie",
+                    "value": "JSESSIONID=C807946D2118AFEF175B97FFF02A14BB; Path=/; HttpOnly"
+                  }
+                ],
+                "body": "\n\n\n\n<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.01 Transitional//EN\" \"http://www.w3.org/TR/html4/loose.dtd\">\n<html>\n<head>\n<meta http-equiv=\"Content-Type\" content=\"text/html; charset=UTF-8\">\n<title>Recherche de dossiers</title>\n</head>\n<body>\n\n<table width=\"100%\" border=\"0\" cellpadding=\"4\" cellspacing=\"0\">\n  <tr>\n    <td bgcolor=\"#336699\"><font color=\"#ffffff\"><h1>Recherche de dossiers</h1></font></td>\n  </tr>\n  <tr>\n    <td>\n      <table width=\"100%\" border=\"0\" cellpadding=\"2\" cellspacing=\"0\">\n        <tr>\n          <td>\n            \n            \n            <form name=\"searchForm\" method=\"get\" action=\"/rechercher.do;jsessionid=C807946D2118AFEF175B97FFF02A14BB\">\n              <table border=\"0\" cellpadding=\"2\" cellspacing=\"0\">\n                <tr>\n                  <td><label for=\"number\">Numéro</label></td>\n                  <td><input type=\"text\" name=\"number\" size=\"10\" value=\"\" id=\"number\"></td>\n                </tr>\n                <tr>\n                  <td><label for=\"applicant\">Demandeur</label></td>\n                  <td><input type=\"text\" name=\"applicant\" size=\"30\" value=\"\" id=\"applicant\"></td>\n                </tr>\n                <tr>\n                  <td><label for=\"status\">Statut</label></td>\n                  <td>\n                    <select name=\"status\" id=\"status\"><option value=\"\">Tous</option>\n                      <option value=\"BROUILLON\">Brouillon</option>\n                      <option value=\"EN_INSTRUCTION\">En instruction</option>\n                      <option value=\"REMIS\">Remis</option></select>\n                  </td>\n                </tr>\n                <tr>\n                  <td><label for=\"filedFrom\">Déposé du</label></td>\n                  <td><input type=\"text\" name=\"filedFrom\" size=\"10\" value=\"\" id=\"filedFrom\"></td>\n                </tr>\n                <tr>\n                  <td><label for=\"filedTo\">Déposé au</label></td>\n                  <td><input type=\"text\" name=\"filedTo\" size=\"10\" value=\"\" id=\"filedTo\"></td>\n                </tr>\n                <tr>\n                  <td>&nbsp;</td>\n                  <td><input type=\"submit\" value=\"Rechercher\"></td>\n                </tr>\n              </table>\n            </form>\n<script type=\"text/javascript\" language=\"JavaScript\">\n  <!--\n  var focusControl = document.forms[\"searchForm\"].elements[\"number\"];\n\n  if (focusControl != null && focusControl.type != \"hidden\" && !focusControl.disabled && focusControl.style.display != \"none\") {\n     focusControl.focus();\n  }\n  // -->\n</script>\n\n          </td>\n        </tr>\n        \n      </table>\n    </td>\n  </tr>\n</table>\n</body>\n</html>\n",
+                "sequence": 5
+              }
+            ]
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "url": "http://127.0.0.1:8100/fiche.do?number=D-0119",
+            "headers": {
+              "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/jxl,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7",
+              "accept-encoding": "gzip, deflate, br, zstd",
+              "authorization": "Basic YWdlbnQ6YWdlbnQtbWI=",
+              "cache-control": "no-cache",
+              "connection": "keep-alive",
+              "cookie": "JSESSIONID=F549532E44A5D55CCACD3B91519A74B5",
+              "host": "127.0.0.1:8100",
+              "pragma": "no-cache",
+              "referer": "http://127.0.0.1:8100/rechercher.do;jsessionid=C807946D2118AFEF175B97FFF02A14BB?number=D-0119&applicant=&status=&filedFrom=&filedTo=",
+              "sec-fetch-dest": "document",
+              "sec-fetch-mode": "navigate",
+              "sec-fetch-site": "same-origin",
+              "sec-fetch-user": "?1",
+              "upgrade-insecure-requests": "1",
+              "user-agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.8154.6 Safari/537.36",
+              "sec-ch-ua": "\"HeadlessChrome\";v=\"159\", \"Not/A)Brand\";v=\"8\", \"Chromium\";v=\"159\"",
+              "sec-ch-ua-mobile": "?0",
+              "sec-ch-ua-platform": "\"Linux\""
+            },
+            "body": null
+          },
+          "received": {
+            "cookies": [
+              {
+                "name": "JSESSIONID",
+                "value": "F549532E44A5D55CCACD3B91519A74B5"
+              }
+            ],
+            "responses": [
+              {
+                "method": "GET",
+                "url": "http://127.0.0.1:8100/",
+                "headers": [
+                  {
+                    "name": "Connection",
+                    "value": "keep-alive"
+                  },
+                  {
+                    "name": "Content-Length",
+                    "value": "0"
+                  },
+                  {
+                    "name": "Date",
+                    "value": "Mon, 30 Nov 2026 22:53:01 GMT"
+                  },
+                  {
+                    "name": "Keep-Alive",
+                    "value": "timeout=5"
+                  },
+                  {
+                    "name": "Location",
+                    "value": "/login?next=/"
+                  }
+                ],
+                "body": null,
+                "sequence": 1
+              },
+              {
+                "method": "GET",
+                "url": "http://127.0.0.1:8100/login?next=/",
+                "headers": [
+                  {
+                    "name": "Connection",
+                    "value": "keep-alive"
+                  },
+                  {
+                    "name": "Content-Length",
+                    "value": "0"
+                  },
+                  {
+                    "name": "Date",
+                    "value": "Mon, 30 Nov 2026 22:53:01 GMT"
+                  },
+                  {
+                    "name": "Keep-Alive",
+                    "value": "timeout=5"
+                  },
+                  {
+                    "name": "Location",
+                    "value": "/"
+                  }
+                ],
+                "body": null,
+                "sequence": 3
+              },
+              {
+                "method": "GET",
+                "url": "http://127.0.0.1:8100/",
+                "headers": [
+                  {
+                    "name": "Cache-Control",
+                    "value": "private"
+                  },
+                  {
+                    "name": "Connection",
+                    "value": "keep-alive"
+                  },
+                  {
+                    "name": "Content-Length",
+                    "value": "2604"
+                  },
+                  {
+                    "name": "Content-Type",
+                    "value": "text/html;charset=UTF-8"
+                  },
+                  {
+                    "name": "Date",
+                    "value": "Mon, 30 Nov 2026 22:53:01 GMT"
+                  },
+                  {
+                    "name": "Keep-Alive",
+                    "value": "timeout=20"
+                  },
+                  {
+                    "name": "Set-Cookie",
+                    "value": "JSESSIONID=C807946D2118AFEF175B97FFF02A14BB; Path=/; HttpOnly"
+                  }
+                ],
+                "body": "\n\n\n\n<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.01 Transitional//EN\" \"http://www.w3.org/TR/html4/loose.dtd\">\n<html>\n<head>\n<meta http-equiv=\"Content-Type\" content=\"text/html; charset=UTF-8\">\n<title>Recherche de dossiers</title>\n</head>\n<body>\n\n<table width=\"100%\" border=\"0\" cellpadding=\"4\" cellspacing=\"0\">\n  <tr>\n    <td bgcolor=\"#336699\"><font color=\"#ffffff\"><h1>Recherche de dossiers</h1></font></td>\n  </tr>\n  <tr>\n    <td>\n      <table width=\"100%\" border=\"0\" cellpadding=\"2\" cellspacing=\"0\">\n        <tr>\n          <td>\n            \n            \n            <form name=\"searchForm\" method=\"get\" action=\"/rechercher.do;jsessionid=C807946D2118AFEF175B97FFF02A14BB\">\n              <table border=\"0\" cellpadding=\"2\" cellspacing=\"0\">\n                <tr>\n                  <td><label for=\"number\">Numéro</label></td>\n                  <td><input type=\"text\" name=\"number\" size=\"10\" value=\"\" id=\"number\"></td>\n                </tr>\n                <tr>\n                  <td><label for=\"applicant\">Demandeur</label></td>\n                  <td><input type=\"text\" name=\"applicant\" size=\"30\" value=\"\" id=\"applicant\"></td>\n                </tr>\n                <tr>\n                  <td><label for=\"status\">Statut</label></td>\n                  <td>\n                    <select name=\"status\" id=\"status\"><option value=\"\">Tous</option>\n                      <option value=\"BROUILLON\">Brouillon</option>\n                      <option value=\"EN_INSTRUCTION\">En instruction</option>\n                      <option value=\"REMIS\">Remis</option></select>\n                  </td>\n                </tr>\n                <tr>\n                  <td><label for=\"filedFrom\">Déposé du</label></td>\n                  <td><input type=\"text\" name=\"filedFrom\" size=\"10\" value=\"\" id=\"filedFrom\"></td>\n                </tr>\n                <tr>\n                  <td><label for=\"filedTo\">Déposé au</label></td>\n                  <td><input type=\"text\" name=\"filedTo\" size=\"10\" value=\"\" id=\"filedTo\"></td>\n                </tr>\n                <tr>\n                  <td>&nbsp;</td>\n                  <td><input type=\"submit\" value=\"Rechercher\"></td>\n                </tr>\n              </table>\n            </form>\n<script type=\"text/javascript\" language=\"JavaScript\">\n  <!--\n  var focusControl = document.forms[\"searchForm\"].elements[\"number\"];\n\n  if (focusControl != null && focusControl.type != \"hidden\" && !focusControl.disabled && focusControl.style.display != \"none\") {\n     focusControl.focus();\n  }\n  // -->\n</script>\n\n          </td>\n        </tr>\n        \n      </table>\n    </td>\n  </tr>\n</table>\n</body>\n</html>\n",
+                "sequence": 5
+              },
+              {
+                "method": "GET",
+                "url": "http://127.0.0.1:8100/rechercher.do;jsessionid=C807946D2118AFEF175B97FFF02A14BB?number=D-0119&applicant=&status=&filedFrom=&filedTo=",
+                "headers": [
+                  {
+                    "name": "Cache-Control",
+                    "value": "private"
+                  },
+                  {
+                    "name": "Connection",
+                    "value": "keep-alive"
+                  },
+                  {
+                    "name": "Content-Length",
+                    "value": "3372"
+                  },
+                  {
+                    "name": "Content-Type",
+                    "value": "text/html;charset=UTF-8"
+                  },
+                  {
+                    "name": "Date",
+                    "value": "Mon, 30 Nov 2026 22:53:01 GMT"
+                  },
+                  {
+                    "name": "Keep-Alive",
+                    "value": "timeout=20"
+                  },
+                  {
+                    "name": "Set-Cookie",
+                    "value": "JSESSIONID=F549532E44A5D55CCACD3B91519A74B5; Path=/; HttpOnly"
+                  }
+                ],
+                "body": "\n\n\n\n<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.01 Transitional//EN\" \"http://www.w3.org/TR/html4/loose.dtd\">\n<html>\n<head>\n<meta http-equiv=\"Content-Type\" content=\"text/html; charset=UTF-8\">\n<title>Recherche de dossiers</title>\n</head>\n<body>\n\n<table width=\"100%\" border=\"0\" cellpadding=\"4\" cellspacing=\"0\">\n  <tr>\n    <td bgcolor=\"#336699\"><font color=\"#ffffff\"><h1>Recherche de dossiers</h1></font></td>\n  </tr>\n  <tr>\n    <td>\n      <table width=\"100%\" border=\"0\" cellpadding=\"2\" cellspacing=\"0\">\n        <tr>\n          <td>\n            \n            \n            <form name=\"searchForm\" method=\"get\" action=\"/rechercher.do\">\n              <table border=\"0\" cellpadding=\"2\" cellspacing=\"0\">\n                <tr>\n                  <td><label for=\"number\">Numéro</label></td>\n                  <td><input type=\"text\" name=\"number\" size=\"10\" value=\"D-0119\" id=\"number\"></td>\n                </tr>\n                <tr>\n                  <td><label for=\"applicant\">Demandeur</label></td>\n                  <td><input type=\"text\" name=\"applicant\" size=\"30\" value=\"\" id=\"applicant\"></td>\n                </tr>\n                <tr>\n                  <td><label for=\"status\">Statut</label></td>\n                  <td>\n                    <select name=\"status\" id=\"status\"><option value=\"\" selected=\"selected\">Tous</option>\n                      <option value=\"BROUILLON\">Brouillon</option>\n                      <option value=\"EN_INSTRUCTION\">En instruction</option>\n                      <option value=\"REMIS\">Remis</option></select>\n                  </td>\n                </tr>\n                <tr>\n                  <td><label for=\"filedFrom\">Déposé du</label></td>\n                  <td><input type=\"text\" name=\"filedFrom\" size=\"10\" value=\"\" id=\"filedFrom\"></td>\n                </tr>\n                <tr>\n                  <td><label for=\"filedTo\">Déposé au</label></td>\n                  <td><input type=\"text\" name=\"filedTo\" size=\"10\" value=\"\" id=\"filedTo\"></td>\n                </tr>\n                <tr>\n                  <td>&nbsp;</td>\n                  <td><input type=\"submit\" value=\"Rechercher\"></td>\n                </tr>\n              </table>\n            </form>\n<script type=\"text/javascript\" language=\"JavaScript\">\n  <!--\n  var focusControl = document.forms[\"searchForm\"].elements[\"number\"];\n\n  if (focusControl != null && focusControl.type != \"hidden\" && !focusControl.disabled && focusControl.style.display != \"none\") {\n     focusControl.focus();\n  }\n  // -->\n</script>\n\n          </td>\n        </tr>\n        \n        <tr>\n          <td>\n            \n            \n              <table border=\"1\" cellpadding=\"3\" cellspacing=\"0\">\n                <tr>\n                  <th>Numéro</th>\n                  <th>Demandeur</th>\n                  <th>Objet</th>\n                  <th>Statut</th>\n                  <th>Déposé le</th>\n                </tr>\n                \n                <tr>\n                  <td><a href=\"/fiche.do?number=D-0119\">D-0119</a></td>\n                  \n                  <td>Odile Charpentier</td>\n                  <td>Demande d&#39;installation d&#39;une enseigne lumineuse</td>\n                  <td>Brouillon</td>\n                  <td>22/09/2025</td>\n                </tr>\n                \n              </table>\n            \n          </td>\n        </tr>\n        \n      </table>\n    </td>\n  </tr>\n</table>\n</body>\n</html>\n",
+                "sequence": 7
+              }
+            ]
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "url": "http://127.0.0.1:8100/enregistrer.do",
+            "headers": {
+              "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/jxl,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7",
+              "accept-encoding": "gzip, deflate, br, zstd",
+              "authorization": "Basic YWdlbnQ6YWdlbnQtbWI=",
+              "cache-control": "no-cache",
+              "connection": "keep-alive",
+              "content-length": "120",
+              "content-type": "application/x-www-form-urlencoded",
+              "cookie": "JSESSIONID=F549532E44A5D55CCACD3B91519A74B5",
+              "host": "127.0.0.1:8100",
+              "origin": "http://127.0.0.1:8100",
+              "pragma": "no-cache",
+              "referer": "http://127.0.0.1:8100/fiche.do?number=D-0119",
+              "sec-fetch-dest": "document",
+              "sec-fetch-mode": "navigate",
+              "sec-fetch-site": "same-origin",
+              "sec-fetch-user": "?1",
+              "upgrade-insecure-requests": "1",
+              "user-agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.8154.6 Safari/537.36",
+              "sec-ch-ua": "\"HeadlessChrome\";v=\"159\", \"Not/A)Brand\";v=\"8\", \"Chromium\";v=\"159\"",
+              "sec-ch-ua-mobile": "?0",
+              "sec-ch-ua-platform": "\"Linux\""
+            },
+            "body": "number=D-0119&applicant=Odile+Charpentier&subject=Demande+d%27installation+d%27une+enseigne+lumineuse+%28modifi%C3%A9%29"
+          },
+          "received": {
+            "cookies": [
+              {
+                "name": "JSESSIONID",
+                "value": "F549532E44A5D55CCACD3B91519A74B5"
+              }
+            ],
+            "responses": [
+              {
+                "method": "GET",
+                "url": "http://127.0.0.1:8100/",
+                "headers": [
+                  {
+                    "name": "Connection",
+                    "value": "keep-alive"
+                  },
+                  {
+                    "name": "Content-Length",
+                    "value": "0"
+                  },
+                  {
+                    "name": "Date",
+                    "value": "Mon, 30 Nov 2026 22:53:01 GMT"
+                  },
+                  {
+                    "name": "Keep-Alive",
+                    "value": "timeout=5"
+                  },
+                  {
+                    "name": "Location",
+                    "value": "/login?next=/"
+                  }
+                ],
+                "body": null,
+                "sequence": 1
+              },
+              {
+                "method": "GET",
+                "url": "http://127.0.0.1:8100/login?next=/",
+                "headers": [
+                  {
+                    "name": "Connection",
+                    "value": "keep-alive"
+                  },
+                  {
+                    "name": "Content-Length",
+                    "value": "0"
+                  },
+                  {
+                    "name": "Date",
+                    "value": "Mon, 30 Nov 2026 22:53:01 GMT"
+                  },
+                  {
+                    "name": "Keep-Alive",
+                    "value": "timeout=5"
+                  },
+                  {
+                    "name": "Location",
+                    "value": "/"
+                  }
+                ],
+                "body": null,
+                "sequence": 3
+              },
+              {
+                "method": "GET",
+                "url": "http://127.0.0.1:8100/",
+                "headers": [
+                  {
+                    "name": "Cache-Control",
+                    "value": "private"
+                  },
+                  {
+                    "name": "Connection",
+                    "value": "keep-alive"
+                  },
+                  {
+                    "name": "Content-Length",
+                    "value": "2604"
+                  },
+                  {
+                    "name": "Content-Type",
+                    "value": "text/html;charset=UTF-8"
+                  },
+                  {
+                    "name": "Date",
+                    "value": "Mon, 30 Nov 2026 22:53:01 GMT"
+                  },
+                  {
+                    "name": "Keep-Alive",
+                    "value": "timeout=20"
+                  },
+                  {
+                    "name": "Set-Cookie",
+                    "value": "JSESSIONID=C807946D2118AFEF175B97FFF02A14BB; Path=/; HttpOnly"
+                  }
+                ],
+                "body": "\n\n\n\n<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.01 Transitional//EN\" \"http://www.w3.org/TR/html4/loose.dtd\">\n<html>\n<head>\n<meta http-equiv=\"Content-Type\" content=\"text/html; charset=UTF-8\">\n<title>Recherche de dossiers</title>\n</head>\n<body>\n\n<table width=\"100%\" border=\"0\" cellpadding=\"4\" cellspacing=\"0\">\n  <tr>\n    <td bgcolor=\"#336699\"><font color=\"#ffffff\"><h1>Recherche de dossiers</h1></font></td>\n  </tr>\n  <tr>\n    <td>\n      <table width=\"100%\" border=\"0\" cellpadding=\"2\" cellspacing=\"0\">\n        <tr>\n          <td>\n            \n            \n            <form name=\"searchForm\" method=\"get\" action=\"/rechercher.do;jsessionid=C807946D2118AFEF175B97FFF02A14BB\">\n              <table border=\"0\" cellpadding=\"2\" cellspacing=\"0\">\n                <tr>\n                  <td><label for=\"number\">Numéro</label></td>\n                  <td><input type=\"text\" name=\"number\" size=\"10\" value=\"\" id=\"number\"></td>\n                </tr>\n                <tr>\n                  <td><label for=\"applicant\">Demandeur</label></td>\n                  <td><input type=\"text\" name=\"applicant\" size=\"30\" value=\"\" id=\"applicant\"></td>\n                </tr>\n                <tr>\n                  <td><label for=\"status\">Statut</label></td>\n                  <td>\n                    <select name=\"status\" id=\"status\"><option value=\"\">Tous</option>\n                      <option value=\"BROUILLON\">Brouillon</option>\n                      <option value=\"EN_INSTRUCTION\">En instruction</option>\n                      <option value=\"REMIS\">Remis</option></select>\n                  </td>\n                </tr>\n                <tr>\n                  <td><label for=\"filedFrom\">Déposé du</label></td>\n                  <td><input type=\"text\" name=\"filedFrom\" size=\"10\" value=\"\" id=\"filedFrom\"></td>\n                </tr>\n                <tr>\n                  <td><label for=\"filedTo\">Déposé au</label></td>\n                  <td><input type=\"text\" name=\"filedTo\" size=\"10\" value=\"\" id=\"filedTo\"></td>\n                </tr>\n                <tr>\n                  <td>&nbsp;</td>\n                  <td><input type=\"submit\" value=\"Rechercher\"></td>\n                </tr>\n              </table>\n            </form>\n<script type=\"text/javascript\" language=\"JavaScript\">\n  <!--\n  var focusControl = document.forms[\"searchForm\"].elements[\"number\"];\n\n  if (focusControl != null && focusControl.type != \"hidden\" && !focusControl.disabled && focusControl.style.display != \"none\") {\n     focusControl.focus();\n  }\n  // -->\n</script>\n\n          </td>\n        </tr>\n        \n      </table>\n    </td>\n  </tr>\n</table>\n</body>\n</html>\n",
+                "sequence": 5
+              },
+              {
+                "method": "GET",
+                "url": "http://127.0.0.1:8100/rechercher.do;jsessionid=C807946D2118AFEF175B97FFF02A14BB?number=D-0119&applicant=&status=&filedFrom=&filedTo=",
+                "headers": [
+                  {
+                    "name": "Cache-Control",
+                    "value": "private"
+                  },
+                  {
+                    "name": "Connection",
+                    "value": "keep-alive"
+                  },
+                  {
+                    "name": "Content-Length",
+                    "value": "3372"
+                  },
+                  {
+                    "name": "Content-Type",
+                    "value": "text/html;charset=UTF-8"
+                  },
+                  {
+                    "name": "Date",
+                    "value": "Mon, 30 Nov 2026 22:53:01 GMT"
+                  },
+                  {
+                    "name": "Keep-Alive",
+                    "value": "timeout=20"
+                  },
+                  {
+                    "name": "Set-Cookie",
+                    "value": "JSESSIONID=F549532E44A5D55CCACD3B91519A74B5; Path=/; HttpOnly"
+                  }
+                ],
+                "body": "\n\n\n\n<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.01 Transitional//EN\" \"http://www.w3.org/TR/html4/loose.dtd\">\n<html>\n<head>\n<meta http-equiv=\"Content-Type\" content=\"text/html; charset=UTF-8\">\n<title>Recherche de dossiers</title>\n</head>\n<body>\n\n<table width=\"100%\" border=\"0\" cellpadding=\"4\" cellspacing=\"0\">\n  <tr>\n    <td bgcolor=\"#336699\"><font color=\"#ffffff\"><h1>Recherche de dossiers</h1></font></td>\n  </tr>\n  <tr>\n    <td>\n      <table width=\"100%\" border=\"0\" cellpadding=\"2\" cellspacing=\"0\">\n        <tr>\n          <td>\n            \n            \n            <form name=\"searchForm\" method=\"get\" action=\"/rechercher.do\">\n              <table border=\"0\" cellpadding=\"2\" cellspacing=\"0\">\n                <tr>\n                  <td><label for=\"number\">Numéro</label></td>\n                  <td><input type=\"text\" name=\"number\" size=\"10\" value=\"D-0119\" id=\"number\"></td>\n                </tr>\n                <tr>\n                  <td><label for=\"applicant\">Demandeur</label></td>\n                  <td><input type=\"text\" name=\"applicant\" size=\"30\" value=\"\" id=\"applicant\"></td>\n                </tr>\n                <tr>\n                  <td><label for=\"status\">Statut</label></td>\n                  <td>\n                    <select name=\"status\" id=\"status\"><option value=\"\" selected=\"selected\">Tous</option>\n                      <option value=\"BROUILLON\">Brouillon</option>\n                      <option value=\"EN_INSTRUCTION\">En instruction</option>\n                      <option value=\"REMIS\">Remis</option></select>\n                  </td>\n                </tr>\n                <tr>\n                  <td><label for=\"filedFrom\">Déposé du</label></td>\n                  <td><input type=\"text\" name=\"filedFrom\" size=\"10\" value=\"\" id=\"filedFrom\"></td>\n                </tr>\n                <tr>\n                  <td><label for=\"filedTo\">Déposé au</label></td>\n                  <td><input type=\"text\" name=\"filedTo\" size=\"10\" value=\"\" id=\"filedTo\"></td>\n                </tr>\n                <tr>\n                  <td>&nbsp;</td>\n                  <td><input type=\"submit\" value=\"Rechercher\"></td>\n                </tr>\n              </table>\n            </form>\n<script type=\"text/javascript\" language=\"JavaScript\">\n  <!--\n  var focusControl = document.forms[\"searchForm\"].elements[\"number\"];\n\n  if (focusControl != null && focusControl.type != \"hidden\" && !focusControl.disabled && focusControl.style.display != \"none\") {\n     focusControl.focus();\n  }\n  // -->\n</script>\n\n          </td>\n        </tr>\n        \n        <tr>\n          <td>\n            \n            \n              <table border=\"1\" cellpadding=\"3\" cellspacing=\"0\">\n                <tr>\n                  <th>Numéro</th>\n                  <th>Demandeur</th>\n                  <th>Objet</th>\n                  <th>Statut</th>\n                  <th>Déposé le</th>\n                </tr>\n                \n                <tr>\n                  <td><a href=\"/fiche.do?number=D-0119\">D-0119</a></td>\n                  \n                  <td>Odile Charpentier</td>\n                  <td>Demande d&#39;installation d&#39;une enseigne lumineuse</td>\n                  <td>Brouillon</td>\n                  <td>22/09/2025</td>\n                </tr>\n                \n              </table>\n            \n          </td>\n        </tr>\n        \n      </table>\n    </td>\n  </tr>\n</table>\n</body>\n</html>\n",
+                "sequence": 7
+              },
+              {
+                "method": "GET",
+                "url": "http://127.0.0.1:8100/fiche.do?number=D-0119",
+                "headers": [
+                  {
+                    "name": "Cache-Control",
+                    "value": "private"
+                  },
+                  {
+                    "name": "Connection",
+                    "value": "keep-alive"
+                  },
+                  {
+                    "name": "Content-Length",
+                    "value": "2609"
+                  },
+                  {
+                    "name": "Content-Type",
+                    "value": "text/html;charset=UTF-8"
+                  },
+                  {
+                    "name": "Date",
+                    "value": "Mon, 30 Nov 2026 22:53:01 GMT"
+                  },
+                  {
+                    "name": "Keep-Alive",
+                    "value": "timeout=20"
+                  }
+                ],
+                "body": "\n\n\n\n\n<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.01 Transitional//EN\" \"http://www.w3.org/TR/html4/loose.dtd\">\n<html>\n<head>\n<meta http-equiv=\"Content-Type\" content=\"text/html; charset=UTF-8\">\n<title>Fiche dossier</title>\n\n<script type=\"text/javascript\">\ndocument.onkeydown = function (event) {\n  event = event || window.event;\n  if (event.ctrlKey && event.keyCode == 83) {\n    if (event.preventDefault) {\n      event.preventDefault();\n    } else {\n      event.returnValue = false;\n    }\n\n    document.forms[\"dossierForm\"].submit();\n\n    return false;\n  }\n};\n</script>\n</head>\n<body>\n\n<table width=\"100%\" border=\"0\" cellpadding=\"4\" cellspacing=\"0\">\n  <tr>\n    <td bgcolor=\"#336699\"><font color=\"#ffffff\"><h1>Fiche dossier</h1></font></td>\n  </tr>\n  <tr>\n    <td>\n      <table width=\"100%\" border=\"0\" cellpadding=\"2\" cellspacing=\"0\">\n        <tr>\n          <td>\n            \n            \n            <form name=\"dossierForm\" method=\"post\" action=\"/enregistrer.do\">\n              <input type=\"hidden\" name=\"number\" value=\"D-0119\">\n              \n              <table border=\"0\" cellpadding=\"2\" cellspacing=\"0\">\n                <tr>\n                  <td>Numéro</td>\n                  <td>D-0119</td>\n                </tr>\n                <tr>\n                  <td>Statut</td>\n                  <td>Brouillon</td>\n                </tr>\n                <tr>\n                  <td>Déposé le</td>\n                  <td>22/09/2025</td>\n                </tr>\n                <tr>\n                  <td><label for=\"applicant\">Demandeur</label></td>\n                  <td><input type=\"text\" name=\"applicant\" size=\"50\" tabindex=\"2\" value=\"Odile Charpentier\" id=\"applicant\"></td>\n                </tr>\n                <tr>\n                  <td><label for=\"subject\">Objet</label></td>\n                  <td><input type=\"text\" name=\"subject\" size=\"80\" tabindex=\"1\" value=\"Demande d&#39;installation d&#39;une enseigne lumineuse\" id=\"subject\"></td>\n                </tr>\n                \n                <tr>\n                  <td>&nbsp;</td>\n                  <td><input type=\"submit\" tabindex=\"3\" value=\"Enregistrer\"></td>\n                </tr>\n                \n              </table>\n            </form>\n<script type=\"text/javascript\" language=\"JavaScript\">\n  <!--\n  var focusControl = document.forms[\"dossierForm\"].elements[\"subject\"];\n\n  if (focusControl != null && focusControl.type != \"hidden\" && !focusControl.disabled && focusControl.style.display != \"none\") {\n     focusControl.focus();\n  }\n  // -->\n</script>\n\n            \n          </td>\n        </tr>\n      </table>\n    </td>\n  </tr>\n</table>\n</body>\n</html>\n",
+                "sequence": 9
+              }
+            ]
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "url": "http://127.0.0.1:8100/fiche.do?number=D-0119",
+            "headers": {
+              "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/jxl,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7",
+              "accept-encoding": "gzip, deflate, br, zstd",
+              "authorization": "Basic YWdlbnQ6YWdlbnQtbWI=",
+              "cache-control": "no-cache",
+              "connection": "keep-alive",
+              "cookie": "JSESSIONID=F549532E44A5D55CCACD3B91519A74B5",
+              "host": "127.0.0.1:8100",
+              "pragma": "no-cache",
+              "referer": "http://127.0.0.1:8100/fiche.do?number=D-0119",
+              "sec-fetch-dest": "document",
+              "sec-fetch-mode": "navigate",
+              "sec-fetch-site": "same-origin",
+              "sec-fetch-user": "?1",
+              "upgrade-insecure-requests": "1",
+              "user-agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.8154.6 Safari/537.36",
+              "sec-ch-ua": "\"HeadlessChrome\";v=\"159\", \"Not/A)Brand\";v=\"8\", \"Chromium\";v=\"159\"",
+              "sec-ch-ua-mobile": "?0",
+              "sec-ch-ua-platform": "\"Linux\""
+            },
+            "body": null
+          },
+          "received": {
+            "cookies": [
+              {
+                "name": "JSESSIONID",
+                "value": "F549532E44A5D55CCACD3B91519A74B5"
+              }
+            ],
+            "responses": [
+              {
+                "method": "GET",
+                "url": "http://127.0.0.1:8100/",
+                "headers": [
+                  {
+                    "name": "Connection",
+                    "value": "keep-alive"
+                  },
+                  {
+                    "name": "Content-Length",
+                    "value": "0"
+                  },
+                  {
+                    "name": "Date",
+                    "value": "Mon, 30 Nov 2026 22:53:01 GMT"
+                  },
+                  {
+                    "name": "Keep-Alive",
+                    "value": "timeout=5"
+                  },
+                  {
+                    "name": "Location",
+                    "value": "/login?next=/"
+                  }
+                ],
+                "body": null,
+                "sequence": 1
+              },
+              {
+                "method": "GET",
+                "url": "http://127.0.0.1:8100/login?next=/",
+                "headers": [
+                  {
+                    "name": "Connection",
+                    "value": "keep-alive"
+                  },
+                  {
+                    "name": "Content-Length",
+                    "value": "0"
+                  },
+                  {
+                    "name": "Date",
+                    "value": "Mon, 30 Nov 2026 22:53:01 GMT"
+                  },
+                  {
+                    "name": "Keep-Alive",
+                    "value": "timeout=5"
+                  },
+                  {
+                    "name": "Location",
+                    "value": "/"
+                  }
+                ],
+                "body": null,
+                "sequence": 3
+              },
+              {
+                "method": "GET",
+                "url": "http://127.0.0.1:8100/",
+                "headers": [
+                  {
+                    "name": "Cache-Control",
+                    "value": "private"
+                  },
+                  {
+                    "name": "Connection",
+                    "value": "keep-alive"
+                  },
+                  {
+                    "name": "Content-Length",
+                    "value": "2604"
+                  },
+                  {
+                    "name": "Content-Type",
+                    "value": "text/html;charset=UTF-8"
+                  },
+                  {
+                    "name": "Date",
+                    "value": "Mon, 30 Nov 2026 22:53:01 GMT"
+                  },
+                  {
+                    "name": "Keep-Alive",
+                    "value": "timeout=20"
+                  },
+                  {
+                    "name": "Set-Cookie",
+                    "value": "JSESSIONID=C807946D2118AFEF175B97FFF02A14BB; Path=/; HttpOnly"
+                  }
+                ],
+                "body": "\n\n\n\n<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.01 Transitional//EN\" \"http://www.w3.org/TR/html4/loose.dtd\">\n<html>\n<head>\n<meta http-equiv=\"Content-Type\" content=\"text/html; charset=UTF-8\">\n<title>Recherche de dossiers</title>\n</head>\n<body>\n\n<table width=\"100%\" border=\"0\" cellpadding=\"4\" cellspacing=\"0\">\n  <tr>\n    <td bgcolor=\"#336699\"><font color=\"#ffffff\"><h1>Recherche de dossiers</h1></font></td>\n  </tr>\n  <tr>\n    <td>\n      <table width=\"100%\" border=\"0\" cellpadding=\"2\" cellspacing=\"0\">\n        <tr>\n          <td>\n            \n            \n            <form name=\"searchForm\" method=\"get\" action=\"/rechercher.do;jsessionid=C807946D2118AFEF175B97FFF02A14BB\">\n              <table border=\"0\" cellpadding=\"2\" cellspacing=\"0\">\n                <tr>\n                  <td><label for=\"number\">Numéro</label></td>\n                  <td><input type=\"text\" name=\"number\" size=\"10\" value=\"\" id=\"number\"></td>\n                </tr>\n                <tr>\n                  <td><label for=\"applicant\">Demandeur</label></td>\n                  <td><input type=\"text\" name=\"applicant\" size=\"30\" value=\"\" id=\"applicant\"></td>\n                </tr>\n                <tr>\n                  <td><label for=\"status\">Statut</label></td>\n                  <td>\n                    <select name=\"status\" id=\"status\"><option value=\"\">Tous</option>\n                      <option value=\"BROUILLON\">Brouillon</option>\n                      <option value=\"EN_INSTRUCTION\">En instruction</option>\n                      <option value=\"REMIS\">Remis</option></select>\n                  </td>\n                </tr>\n                <tr>\n                  <td><label for=\"filedFrom\">Déposé du</label></td>\n                  <td><input type=\"text\" name=\"filedFrom\" size=\"10\" value=\"\" id=\"filedFrom\"></td>\n                </tr>\n                <tr>\n                  <td><label for=\"filedTo\">Déposé au</label></td>\n                  <td><input type=\"text\" name=\"filedTo\" size=\"10\" value=\"\" id=\"filedTo\"></td>\n                </tr>\n                <tr>\n                  <td>&nbsp;</td>\n                  <td><input type=\"submit\" value=\"Rechercher\"></td>\n                </tr>\n              </table>\n            </form>\n<script type=\"text/javascript\" language=\"JavaScript\">\n  <!--\n  var focusControl = document.forms[\"searchForm\"].elements[\"number\"];\n\n  if (focusControl != null && focusControl.type != \"hidden\" && !focusControl.disabled && focusControl.style.display != \"none\") {\n     focusControl.focus();\n  }\n  // -->\n</script>\n\n          </td>\n        </tr>\n        \n      </table>\n    </td>\n  </tr>\n</table>\n</body>\n</html>\n",
+                "sequence": 5
+              },
+              {
+                "method": "GET",
+                "url": "http://127.0.0.1:8100/rechercher.do;jsessionid=C807946D2118AFEF175B97FFF02A14BB?number=D-0119&applicant=&status=&filedFrom=&filedTo=",
+                "headers": [
+                  {
+                    "name": "Cache-Control",
+                    "value": "private"
+                  },
+                  {
+                    "name": "Connection",
+                    "value": "keep-alive"
+                  },
+                  {
+                    "name": "Content-Length",
+                    "value": "3372"
+                  },
+                  {
+                    "name": "Content-Type",
+                    "value": "text/html;charset=UTF-8"
+                  },
+                  {
+                    "name": "Date",
+                    "value": "Mon, 30 Nov 2026 22:53:01 GMT"
+                  },
+                  {
+                    "name": "Keep-Alive",
+                    "value": "timeout=20"
+                  },
+                  {
+                    "name": "Set-Cookie",
+                    "value": "JSESSIONID=F549532E44A5D55CCACD3B91519A74B5; Path=/; HttpOnly"
+                  }
+                ],
+                "body": "\n\n\n\n<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.01 Transitional//EN\" \"http://www.w3.org/TR/html4/loose.dtd\">\n<html>\n<head>\n<meta http-equiv=\"Content-Type\" content=\"text/html; charset=UTF-8\">\n<title>Recherche de dossiers</title>\n</head>\n<body>\n\n<table width=\"100%\" border=\"0\" cellpadding=\"4\" cellspacing=\"0\">\n  <tr>\n    <td bgcolor=\"#336699\"><font color=\"#ffffff\"><h1>Recherche de dossiers</h1></font></td>\n  </tr>\n  <tr>\n    <td>\n      <table width=\"100%\" border=\"0\" cellpadding=\"2\" cellspacing=\"0\">\n        <tr>\n          <td>\n            \n            \n            <form name=\"searchForm\" method=\"get\" action=\"/rechercher.do\">\n              <table border=\"0\" cellpadding=\"2\" cellspacing=\"0\">\n                <tr>\n                  <td><label for=\"number\">Numéro</label></td>\n                  <td><input type=\"text\" name=\"number\" size=\"10\" value=\"D-0119\" id=\"number\"></td>\n                </tr>\n                <tr>\n                  <td><label for=\"applicant\">Demandeur</label></td>\n                  <td><input type=\"text\" name=\"applicant\" size=\"30\" value=\"\" id=\"applicant\"></td>\n                </tr>\n                <tr>\n                  <td><label for=\"status\">Statut</label></td>\n                  <td>\n                    <select name=\"status\" id=\"status\"><option value=\"\" selected=\"selected\">Tous</option>\n                      <option value=\"BROUILLON\">Brouillon</option>\n                      <option value=\"EN_INSTRUCTION\">En instruction</option>\n                      <option value=\"REMIS\">Remis</option></select>\n                  </td>\n                </tr>\n                <tr>\n                  <td><label for=\"filedFrom\">Déposé du</label></td>\n                  <td><input type=\"text\" name=\"filedFrom\" size=\"10\" value=\"\" id=\"filedFrom\"></td>\n                </tr>\n                <tr>\n                  <td><label for=\"filedTo\">Déposé au</label></td>\n                  <td><input type=\"text\" name=\"filedTo\" size=\"10\" value=\"\" id=\"filedTo\"></td>\n                </tr>\n                <tr>\n                  <td>&nbsp;</td>\n                  <td><input type=\"submit\" value=\"Rechercher\"></td>\n                </tr>\n              </table>\n            </form>\n<script type=\"text/javascript\" language=\"JavaScript\">\n  <!--\n  var focusControl = document.forms[\"searchForm\"].elements[\"number\"];\n\n  if (focusControl != null && focusControl.type != \"hidden\" && !focusControl.disabled && focusControl.style.display != \"none\") {\n     focusControl.focus();\n  }\n  // -->\n</script>\n\n          </td>\n        </tr>\n        \n        <tr>\n          <td>\n            \n            \n              <table border=\"1\" cellpadding=\"3\" cellspacing=\"0\">\n                <tr>\n                  <th>Numéro</th>\n                  <th>Demandeur</th>\n                  <th>Objet</th>\n                  <th>Statut</th>\n                  <th>Déposé le</th>\n                </tr>\n                \n                <tr>\n                  <td><a href=\"/fiche.do?number=D-0119\">D-0119</a></td>\n                  \n                  <td>Odile Charpentier</td>\n                  <td>Demande d&#39;installation d&#39;une enseigne lumineuse</td>\n                  <td>Brouillon</td>\n                  <td>22/09/2025</td>\n                </tr>\n                \n              </table>\n            \n          </td>\n        </tr>\n        \n      </table>\n    </td>\n  </tr>\n</table>\n</body>\n</html>\n",
+                "sequence": 7
+              },
+              {
+                "method": "GET",
+                "url": "http://127.0.0.1:8100/fiche.do?number=D-0119",
+                "headers": [
+                  {
+                    "name": "Cache-Control",
+                    "value": "private"
+                  },
+                  {
+                    "name": "Connection",
+                    "value": "keep-alive"
+                  },
+                  {
+                    "name": "Content-Length",
+                    "value": "2609"
+                  },
+                  {
+                    "name": "Content-Type",
+                    "value": "text/html;charset=UTF-8"
+                  },
+                  {
+                    "name": "Date",
+                    "value": "Mon, 30 Nov 2026 22:53:01 GMT"
+                  },
+                  {
+                    "name": "Keep-Alive",
+                    "value": "timeout=20"
+                  }
+                ],
+                "body": "\n\n\n\n\n<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.01 Transitional//EN\" \"http://www.w3.org/TR/html4/loose.dtd\">\n<html>\n<head>\n<meta http-equiv=\"Content-Type\" content=\"text/html; charset=UTF-8\">\n<title>Fiche dossier</title>\n\n<script type=\"text/javascript\">\ndocument.onkeydown = function (event) {\n  event = event || window.event;\n  if (event.ctrlKey && event.keyCode == 83) {\n    if (event.preventDefault) {\n      event.preventDefault();\n    } else {\n      event.returnValue = false;\n    }\n\n    document.forms[\"dossierForm\"].submit();\n\n    return false;\n  }\n};\n</script>\n</head>\n<body>\n\n<table width=\"100%\" border=\"0\" cellpadding=\"4\" cellspacing=\"0\">\n  <tr>\n    <td bgcolor=\"#336699\"><font color=\"#ffffff\"><h1>Fiche dossier</h1></font></td>\n  </tr>\n  <tr>\n    <td>\n      <table width=\"100%\" border=\"0\" cellpadding=\"2\" cellspacing=\"0\">\n        <tr>\n          <td>\n            \n            \n            <form name=\"dossierForm\" method=\"post\" action=\"/enregistrer.do\">\n              <input type=\"hidden\" name=\"number\" value=\"D-0119\">\n              \n              <table border=\"0\" cellpadding=\"2\" cellspacing=\"0\">\n                <tr>\n                  <td>Numéro</td>\n                  <td>D-0119</td>\n                </tr>\n                <tr>\n                  <td>Statut</td>\n                  <td>Brouillon</td>\n                </tr>\n                <tr>\n                  <td>Déposé le</td>\n                  <td>22/09/2025</td>\n                </tr>\n                <tr>\n                  <td><label for=\"applicant\">Demandeur</label></td>\n                  <td><input type=\"text\" name=\"applicant\" size=\"50\" tabindex=\"2\" value=\"Odile Charpentier\" id=\"applicant\"></td>\n                </tr>\n                <tr>\n                  <td><label for=\"subject\">Objet</label></td>\n                  <td><input type=\"text\" name=\"subject\" size=\"80\" tabindex=\"1\" value=\"Demande d&#39;installation d&#39;une enseigne lumineuse\" id=\"subject\"></td>\n                </tr>\n                \n                <tr>\n                  <td>&nbsp;</td>\n                  <td><input type=\"submit\" tabindex=\"3\" value=\"Enregistrer\"></td>\n                </tr>\n                \n              </table>\n            </form>\n<script type=\"text/javascript\" language=\"JavaScript\">\n  <!--\n  var focusControl = document.forms[\"dossierForm\"].elements[\"subject\"];\n\n  if (focusControl != null && focusControl.type != \"hidden\" && !focusControl.disabled && focusControl.style.display != \"none\") {\n     focusControl.focus();\n  }\n  // -->\n</script>\n\n            \n          </td>\n        </tr>\n      </table>\n    </td>\n  </tr>\n</table>\n</body>\n</html>\n",
+                "sequence": 9
+              },
+              {
+                "method": "POST",
+                "url": "http://127.0.0.1:8100/enregistrer.do",
+                "headers": [
+                  {
+                    "name": "Connection",
+                    "value": "keep-alive"
+                  },
+                  {
+                    "name": "Content-Length",
+                    "value": "0"
+                  },
+                  {
+                    "name": "Content-Type",
+                    "value": "text/html"
+                  },
+                  {
+                    "name": "Date",
+                    "value": "Mon, 30 Nov 2026 22:53:01 GMT"
+                  },
+                  {
+                    "name": "Keep-Alive",
+                    "value": "timeout=20"
+                  },
+                  {
+                    "name": "Location",
+                    "value": "/fiche.do?number=D-0119"
+                  }
+                ],
+                "body": null,
+                "sequence": 11
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "source": "path:instructeur",
+      "role": "instructeur",
+      "path": true,
+      "requests": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "http://127.0.0.1:8100/",
+            "headers": {
+              "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/jxl,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7",
+              "accept-encoding": "gzip, deflate, br, zstd",
+              "cache-control": "no-cache",
+              "connection": "keep-alive",
+              "host": "127.0.0.1:8100",
+              "pragma": "no-cache",
+              "sec-fetch-dest": "document",
+              "sec-fetch-mode": "navigate",
+              "sec-fetch-site": "none",
+              "sec-fetch-user": "?1",
+              "upgrade-insecure-requests": "1",
+              "user-agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.8154.6 Safari/537.36",
+              "sec-ch-ua": "\"HeadlessChrome\";v=\"159\", \"Not/A)Brand\";v=\"8\", \"Chromium\";v=\"159\"",
+              "sec-ch-ua-mobile": "?0",
+              "sec-ch-ua-platform": "\"Linux\""
+            },
+            "body": null
+          },
+          "received": {
+            "cookies": [],
+            "responses": []
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "url": "http://127.0.0.1:8100/login?next=/",
+            "headers": {
+              "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/jxl,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7",
+              "accept-encoding": "gzip, deflate, br, zstd",
+              "cache-control": "no-cache",
+              "connection": "keep-alive",
+              "host": "127.0.0.1:8100",
+              "pragma": "no-cache",
+              "sec-fetch-dest": "document",
+              "sec-fetch-mode": "navigate",
+              "sec-fetch-site": "none",
+              "sec-fetch-user": "?1",
+              "upgrade-insecure-requests": "1",
+              "user-agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.8154.6 Safari/537.36",
+              "sec-ch-ua": "\"HeadlessChrome\";v=\"159\", \"Not/A)Brand\";v=\"8\", \"Chromium\";v=\"159\"",
+              "sec-ch-ua-mobile": "?0",
+              "sec-ch-ua-platform": "\"Linux\""
+            },
+            "body": null
+          },
+          "received": {
+            "cookies": [],
+            "responses": [
+              {
+                "method": "GET",
+                "url": "http://127.0.0.1:8100/",
+                "headers": [
+                  {
+                    "name": "Connection",
+                    "value": "keep-alive"
+                  },
+                  {
+                    "name": "Content-Length",
+                    "value": "0"
+                  },
+                  {
+                    "name": "Date",
+                    "value": "Mon, 30 Nov 2026 22:53:03 GMT"
+                  },
+                  {
+                    "name": "Keep-Alive",
+                    "value": "timeout=5"
+                  },
+                  {
+                    "name": "Location",
+                    "value": "/login?next=/"
+                  }
+                ],
+                "body": null,
+                "sequence": 1
+              }
+            ]
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "url": "http://127.0.0.1:8100/",
+            "headers": {
+              "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/jxl,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7",
+              "accept-encoding": "gzip, deflate, br, zstd",
+              "authorization": "Basic aW5zdHJ1Y3RldXI6aW5zdHJ1Y3RldXItbWI=",
+              "cache-control": "no-cache",
+              "connection": "keep-alive",
+              "host": "127.0.0.1:8100",
+              "pragma": "no-cache",
+              "sec-fetch-dest": "document",
+              "sec-fetch-mode": "navigate",
+              "sec-fetch-site": "none",
+              "sec-fetch-user": "?1",
+              "upgrade-insecure-requests": "1",
+              "user-agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.8154.6 Safari/537.36",
+              "sec-ch-ua": "\"HeadlessChrome\";v=\"159\", \"Not/A)Brand\";v=\"8\", \"Chromium\";v=\"159\"",
+              "sec-ch-ua-mobile": "?0",
+              "sec-ch-ua-platform": "\"Linux\""
+            },
+            "body": null
+          },
+          "received": {
+            "cookies": [],
+            "responses": [
+              {
+                "method": "GET",
+                "url": "http://127.0.0.1:8100/",
+                "headers": [
+                  {
+                    "name": "Connection",
+                    "value": "keep-alive"
+                  },
+                  {
+                    "name": "Content-Length",
+                    "value": "0"
+                  },
+                  {
+                    "name": "Date",
+                    "value": "Mon, 30 Nov 2026 22:53:03 GMT"
+                  },
+                  {
+                    "name": "Keep-Alive",
+                    "value": "timeout=5"
+                  },
+                  {
+                    "name": "Location",
+                    "value": "/login?next=/"
+                  }
+                ],
+                "body": null,
+                "sequence": 1
+              },
+              {
+                "method": "GET",
+                "url": "http://127.0.0.1:8100/login?next=/",
+                "headers": [
+                  {
+                    "name": "Connection",
+                    "value": "keep-alive"
+                  },
+                  {
+                    "name": "Content-Length",
+                    "value": "0"
+                  },
+                  {
+                    "name": "Date",
+                    "value": "Mon, 30 Nov 2026 22:53:03 GMT"
+                  },
+                  {
+                    "name": "Keep-Alive",
+                    "value": "timeout=5"
+                  },
+                  {
+                    "name": "Location",
+                    "value": "/"
+                  }
+                ],
+                "body": null,
+                "sequence": 3
+              }
+            ]
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "url": "http://127.0.0.1:8100/rechercher.do;jsessionid=BE955EFFE9526092416AE4DAF3CEC1D6?number=D-0120&applicant=&status=&filedFrom=&filedTo=",
+            "headers": {
+              "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/jxl,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7",
+              "accept-encoding": "gzip, deflate, br, zstd",
+              "authorization": "Basic aW5zdHJ1Y3RldXI6aW5zdHJ1Y3RldXItbWI=",
+              "cache-control": "no-cache",
+              "connection": "keep-alive",
+              "cookie": "JSESSIONID=BE955EFFE9526092416AE4DAF3CEC1D6",
+              "host": "127.0.0.1:8100",
+              "pragma": "no-cache",
+              "referer": "http://127.0.0.1:8100/",
+              "sec-fetch-dest": "document",
+              "sec-fetch-mode": "navigate",
+              "sec-fetch-site": "same-origin",
+              "sec-fetch-user": "?1",
+              "upgrade-insecure-requests": "1",
+              "user-agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.8154.6 Safari/537.36",
+              "sec-ch-ua": "\"HeadlessChrome\";v=\"159\", \"Not/A)Brand\";v=\"8\", \"Chromium\";v=\"159\"",
+              "sec-ch-ua-mobile": "?0",
+              "sec-ch-ua-platform": "\"Linux\""
+            },
+            "body": null
+          },
+          "received": {
+            "cookies": [
+              {
+                "name": "JSESSIONID",
+                "value": "BE955EFFE9526092416AE4DAF3CEC1D6"
+              }
+            ],
+            "responses": [
+              {
+                "method": "GET",
+                "url": "http://127.0.0.1:8100/",
+                "headers": [
+                  {
+                    "name": "Connection",
+                    "value": "keep-alive"
+                  },
+                  {
+                    "name": "Content-Length",
+                    "value": "0"
+                  },
+                  {
+                    "name": "Date",
+                    "value": "Mon, 30 Nov 2026 22:53:03 GMT"
+                  },
+                  {
+                    "name": "Keep-Alive",
+                    "value": "timeout=5"
+                  },
+                  {
+                    "name": "Location",
+                    "value": "/login?next=/"
+                  }
+                ],
+                "body": null,
+                "sequence": 1
+              },
+              {
+                "method": "GET",
+                "url": "http://127.0.0.1:8100/login?next=/",
+                "headers": [
+                  {
+                    "name": "Connection",
+                    "value": "keep-alive"
+                  },
+                  {
+                    "name": "Content-Length",
+                    "value": "0"
+                  },
+                  {
+                    "name": "Date",
+                    "value": "Mon, 30 Nov 2026 22:53:03 GMT"
+                  },
+                  {
+                    "name": "Keep-Alive",
+                    "value": "timeout=5"
+                  },
+                  {
+                    "name": "Location",
+                    "value": "/"
+                  }
+                ],
+                "body": null,
+                "sequence": 3
+              },
+              {
+                "method": "GET",
+                "url": "http://127.0.0.1:8100/",
+                "headers": [
+                  {
+                    "name": "Cache-Control",
+                    "value": "private"
+                  },
+                  {
+                    "name": "Connection",
+                    "value": "keep-alive"
+                  },
+                  {
+                    "name": "Content-Length",
+                    "value": "2604"
+                  },
+                  {
+                    "name": "Content-Type",
+                    "value": "text/html;charset=UTF-8"
+                  },
+                  {
+                    "name": "Date",
+                    "value": "Mon, 30 Nov 2026 22:53:03 GMT"
+                  },
+                  {
+                    "name": "Keep-Alive",
+                    "value": "timeout=20"
+                  },
+                  {
+                    "name": "Set-Cookie",
+                    "value": "JSESSIONID=BE955EFFE9526092416AE4DAF3CEC1D6; Path=/; HttpOnly"
+                  }
+                ],
+                "body": "\n\n\n\n<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.01 Transitional//EN\" \"http://www.w3.org/TR/html4/loose.dtd\">\n<html>\n<head>\n<meta http-equiv=\"Content-Type\" content=\"text/html; charset=UTF-8\">\n<title>Recherche de dossiers</title>\n</head>\n<body>\n\n<table width=\"100%\" border=\"0\" cellpadding=\"4\" cellspacing=\"0\">\n  <tr>\n    <td bgcolor=\"#336699\"><font color=\"#ffffff\"><h1>Recherche de dossiers</h1></font></td>\n  </tr>\n  <tr>\n    <td>\n      <table width=\"100%\" border=\"0\" cellpadding=\"2\" cellspacing=\"0\">\n        <tr>\n          <td>\n            \n            \n            <form name=\"searchForm\" method=\"get\" action=\"/rechercher.do;jsessionid=BE955EFFE9526092416AE4DAF3CEC1D6\">\n              <table border=\"0\" cellpadding=\"2\" cellspacing=\"0\">\n                <tr>\n                  <td><label for=\"number\">Numéro</label></td>\n                  <td><input type=\"text\" name=\"number\" size=\"10\" value=\"\" id=\"number\"></td>\n                </tr>\n                <tr>\n                  <td><label for=\"applicant\">Demandeur</label></td>\n                  <td><input type=\"text\" name=\"applicant\" size=\"30\" value=\"\" id=\"applicant\"></td>\n                </tr>\n                <tr>\n                  <td><label for=\"status\">Statut</label></td>\n                  <td>\n                    <select name=\"status\" id=\"status\"><option value=\"\">Tous</option>\n                      <option value=\"BROUILLON\">Brouillon</option>\n                      <option value=\"EN_INSTRUCTION\">En instruction</option>\n                      <option value=\"REMIS\">Remis</option></select>\n                  </td>\n                </tr>\n                <tr>\n                  <td><label for=\"filedFrom\">Déposé du</label></td>\n                  <td><input type=\"text\" name=\"filedFrom\" size=\"10\" value=\"\" id=\"filedFrom\"></td>\n                </tr>\n                <tr>\n                  <td><label for=\"filedTo\">Déposé au</label></td>\n                  <td><input type=\"text\" name=\"filedTo\" size=\"10\" value=\"\" id=\"filedTo\"></td>\n                </tr>\n                <tr>\n                  <td>&nbsp;</td>\n                  <td><input type=\"submit\" value=\"Rechercher\"></td>\n                </tr>\n              </table>\n            </form>\n<script type=\"text/javascript\" language=\"JavaScript\">\n  <!--\n  var focusControl = document.forms[\"searchForm\"].elements[\"number\"];\n\n  if (focusControl != null && focusControl.type != \"hidden\" && !focusControl.disabled && focusControl.style.display != \"none\") {\n     focusControl.focus();\n  }\n  // -->\n</script>\n\n          </td>\n        </tr>\n        \n      </table>\n    </td>\n  </tr>\n</table>\n</body>\n</html>\n",
+                "sequence": 5
+              }
+            ]
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "url": "http://127.0.0.1:8100/fiche.do?number=D-0120",
+            "headers": {
+              "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/jxl,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7",
+              "accept-encoding": "gzip, deflate, br, zstd",
+              "authorization": "Basic aW5zdHJ1Y3RldXI6aW5zdHJ1Y3RldXItbWI=",
+              "cache-control": "no-cache",
+              "connection": "keep-alive",
+              "cookie": "JSESSIONID=7C459EE3A7FF37ADD4D39F409CFE45BB",
+              "host": "127.0.0.1:8100",
+              "pragma": "no-cache",
+              "referer": "http://127.0.0.1:8100/rechercher.do;jsessionid=BE955EFFE9526092416AE4DAF3CEC1D6?number=D-0120&applicant=&status=&filedFrom=&filedTo=",
+              "sec-fetch-dest": "document",
+              "sec-fetch-mode": "navigate",
+              "sec-fetch-site": "same-origin",
+              "sec-fetch-user": "?1",
+              "upgrade-insecure-requests": "1",
+              "user-agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.8154.6 Safari/537.36",
+              "sec-ch-ua": "\"HeadlessChrome\";v=\"159\", \"Not/A)Brand\";v=\"8\", \"Chromium\";v=\"159\"",
+              "sec-ch-ua-mobile": "?0",
+              "sec-ch-ua-platform": "\"Linux\""
+            },
+            "body": null
+          },
+          "received": {
+            "cookies": [
+              {
+                "name": "JSESSIONID",
+                "value": "7C459EE3A7FF37ADD4D39F409CFE45BB"
+              }
+            ],
+            "responses": [
+              {
+                "method": "GET",
+                "url": "http://127.0.0.1:8100/",
+                "headers": [
+                  {
+                    "name": "Connection",
+                    "value": "keep-alive"
+                  },
+                  {
+                    "name": "Content-Length",
+                    "value": "0"
+                  },
+                  {
+                    "name": "Date",
+                    "value": "Mon, 30 Nov 2026 22:53:03 GMT"
+                  },
+                  {
+                    "name": "Keep-Alive",
+                    "value": "timeout=5"
+                  },
+                  {
+                    "name": "Location",
+                    "value": "/login?next=/"
+                  }
+                ],
+                "body": null,
+                "sequence": 1
+              },
+              {
+                "method": "GET",
+                "url": "http://127.0.0.1:8100/login?next=/",
+                "headers": [
+                  {
+                    "name": "Connection",
+                    "value": "keep-alive"
+                  },
+                  {
+                    "name": "Content-Length",
+                    "value": "0"
+                  },
+                  {
+                    "name": "Date",
+                    "value": "Mon, 30 Nov 2026 22:53:03 GMT"
+                  },
+                  {
+                    "name": "Keep-Alive",
+                    "value": "timeout=5"
+                  },
+                  {
+                    "name": "Location",
+                    "value": "/"
+                  }
+                ],
+                "body": null,
+                "sequence": 3
+              },
+              {
+                "method": "GET",
+                "url": "http://127.0.0.1:8100/",
+                "headers": [
+                  {
+                    "name": "Cache-Control",
+                    "value": "private"
+                  },
+                  {
+                    "name": "Connection",
+                    "value": "keep-alive"
+                  },
+                  {
+                    "name": "Content-Length",
+                    "value": "2604"
+                  },
+                  {
+                    "name": "Content-Type",
+                    "value": "text/html;charset=UTF-8"
+                  },
+                  {
+                    "name": "Date",
+                    "value": "Mon, 30 Nov 2026 22:53:03 GMT"
+                  },
+                  {
+                    "name": "Keep-Alive",
+                    "value": "timeout=20"
+                  },
+                  {
+                    "name": "Set-Cookie",
+                    "value": "JSESSIONID=BE955EFFE9526092416AE4DAF3CEC1D6; Path=/; HttpOnly"
+                  }
+                ],
+                "body": "\n\n\n\n<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.01 Transitional//EN\" \"http://www.w3.org/TR/html4/loose.dtd\">\n<html>\n<head>\n<meta http-equiv=\"Content-Type\" content=\"text/html; charset=UTF-8\">\n<title>Recherche de dossiers</title>\n</head>\n<body>\n\n<table width=\"100%\" border=\"0\" cellpadding=\"4\" cellspacing=\"0\">\n  <tr>\n    <td bgcolor=\"#336699\"><font color=\"#ffffff\"><h1>Recherche de dossiers</h1></font></td>\n  </tr>\n  <tr>\n    <td>\n      <table width=\"100%\" border=\"0\" cellpadding=\"2\" cellspacing=\"0\">\n        <tr>\n          <td>\n            \n            \n            <form name=\"searchForm\" method=\"get\" action=\"/rechercher.do;jsessionid=BE955EFFE9526092416AE4DAF3CEC1D6\">\n              <table border=\"0\" cellpadding=\"2\" cellspacing=\"0\">\n                <tr>\n                  <td><label for=\"number\">Numéro</label></td>\n                  <td><input type=\"text\" name=\"number\" size=\"10\" value=\"\" id=\"number\"></td>\n                </tr>\n                <tr>\n                  <td><label for=\"applicant\">Demandeur</label></td>\n                  <td><input type=\"text\" name=\"applicant\" size=\"30\" value=\"\" id=\"applicant\"></td>\n                </tr>\n                <tr>\n                  <td><label for=\"status\">Statut</label></td>\n                  <td>\n                    <select name=\"status\" id=\"status\"><option value=\"\">Tous</option>\n                      <option value=\"BROUILLON\">Brouillon</option>\n                      <option value=\"EN_INSTRUCTION\">En instruction</option>\n                      <option value=\"REMIS\">Remis</option></select>\n                  </td>\n                </tr>\n                <tr>\n                  <td><label for=\"filedFrom\">Déposé du</label></td>\n                  <td><input type=\"text\" name=\"filedFrom\" size=\"10\" value=\"\" id=\"filedFrom\"></td>\n                </tr>\n                <tr>\n                  <td><label for=\"filedTo\">Déposé au</label></td>\n                  <td><input type=\"text\" name=\"filedTo\" size=\"10\" value=\"\" id=\"filedTo\"></td>\n                </tr>\n                <tr>\n                  <td>&nbsp;</td>\n                  <td><input type=\"submit\" value=\"Rechercher\"></td>\n                </tr>\n              </table>\n            </form>\n<script type=\"text/javascript\" language=\"JavaScript\">\n  <!--\n  var focusControl = document.forms[\"searchForm\"].elements[\"number\"];\n\n  if (focusControl != null && focusControl.type != \"hidden\" && !focusControl.disabled && focusControl.style.display != \"none\") {\n     focusControl.focus();\n  }\n  // -->\n</script>\n\n          </td>\n        </tr>\n        \n      </table>\n    </td>\n  </tr>\n</table>\n</body>\n</html>\n",
+                "sequence": 5
+              },
+              {
+                "method": "GET",
+                "url": "http://127.0.0.1:8100/rechercher.do;jsessionid=BE955EFFE9526092416AE4DAF3CEC1D6?number=D-0120&applicant=&status=&filedFrom=&filedTo=",
+                "headers": [
+                  {
+                    "name": "Cache-Control",
+                    "value": "private"
+                  },
+                  {
+                    "name": "Connection",
+                    "value": "keep-alive"
+                  },
+                  {
+                    "name": "Content-Length",
+                    "value": "3376"
+                  },
+                  {
+                    "name": "Content-Type",
+                    "value": "text/html;charset=UTF-8"
+                  },
+                  {
+                    "name": "Date",
+                    "value": "Mon, 30 Nov 2026 22:53:03 GMT"
+                  },
+                  {
+                    "name": "Keep-Alive",
+                    "value": "timeout=20"
+                  },
+                  {
+                    "name": "Set-Cookie",
+                    "value": "JSESSIONID=7C459EE3A7FF37ADD4D39F409CFE45BB; Path=/; HttpOnly"
+                  }
+                ],
+                "body": "\n\n\n\n<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.01 Transitional//EN\" \"http://www.w3.org/TR/html4/loose.dtd\">\n<html>\n<head>\n<meta http-equiv=\"Content-Type\" content=\"text/html; charset=UTF-8\">\n<title>Recherche de dossiers</title>\n</head>\n<body>\n\n<table width=\"100%\" border=\"0\" cellpadding=\"4\" cellspacing=\"0\">\n  <tr>\n    <td bgcolor=\"#336699\"><font color=\"#ffffff\"><h1>Recherche de dossiers</h1></font></td>\n  </tr>\n  <tr>\n    <td>\n      <table width=\"100%\" border=\"0\" cellpadding=\"2\" cellspacing=\"0\">\n        <tr>\n          <td>\n            \n            \n            <form name=\"searchForm\" method=\"get\" action=\"/rechercher.do\">\n              <table border=\"0\" cellpadding=\"2\" cellspacing=\"0\">\n                <tr>\n                  <td><label for=\"number\">Numéro</label></td>\n                  <td><input type=\"text\" name=\"number\" size=\"10\" value=\"D-0120\" id=\"number\"></td>\n                </tr>\n                <tr>\n                  <td><label for=\"applicant\">Demandeur</label></td>\n                  <td><input type=\"text\" name=\"applicant\" size=\"30\" value=\"\" id=\"applicant\"></td>\n                </tr>\n                <tr>\n                  <td><label for=\"status\">Statut</label></td>\n                  <td>\n                    <select name=\"status\" id=\"status\"><option value=\"\" selected=\"selected\">Tous</option>\n                      <option value=\"BROUILLON\">Brouillon</option>\n                      <option value=\"EN_INSTRUCTION\">En instruction</option>\n                      <option value=\"REMIS\">Remis</option></select>\n                  </td>\n                </tr>\n                <tr>\n                  <td><label for=\"filedFrom\">Déposé du</label></td>\n                  <td><input type=\"text\" name=\"filedFrom\" size=\"10\" value=\"\" id=\"filedFrom\"></td>\n                </tr>\n                <tr>\n                  <td><label for=\"filedTo\">Déposé au</label></td>\n                  <td><input type=\"text\" name=\"filedTo\" size=\"10\" value=\"\" id=\"filedTo\"></td>\n                </tr>\n                <tr>\n                  <td>&nbsp;</td>\n                  <td><input type=\"submit\" value=\"Rechercher\"></td>\n                </tr>\n              </table>\n            </form>\n<script type=\"text/javascript\" language=\"JavaScript\">\n  <!--\n  var focusControl = document.forms[\"searchForm\"].elements[\"number\"];\n\n  if (focusControl != null && focusControl.type != \"hidden\" && !focusControl.disabled && focusControl.style.display != \"none\") {\n     focusControl.focus();\n  }\n  // -->\n</script>\n\n          </td>\n        </tr>\n        \n        <tr>\n          <td>\n            \n            \n              <table border=\"1\" cellpadding=\"3\" cellspacing=\"0\">\n                <tr>\n                  <th>Numéro</th>\n                  <th>Demandeur</th>\n                  <th>Objet</th>\n                  <th>Statut</th>\n                  <th>Déposé le</th>\n                </tr>\n                \n                <tr>\n                  <td><a href=\"/fiche.do?number=D-0120\">D-0120</a></td>\n                  \n                  <td>Gaspard Lemoine</td>\n                  <td>Déclaration d&#39;une clôture en limite de propriété</td>\n                  <td>En instruction</td>\n                  <td>30/06/2025</td>\n                </tr>\n                \n              </table>\n            \n          </td>\n        </tr>\n        \n      </table>\n    </td>\n  </tr>\n</table>\n</body>\n</html>\n",
+                "sequence": 7
+              }
+            ]
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "url": "http://127.0.0.1:8100/enregistrer.do",
+            "headers": {
+              "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/jxl,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7",
+              "accept-encoding": "gzip, deflate, br, zstd",
+              "authorization": "Basic aW5zdHJ1Y3RldXI6aW5zdHJ1Y3RldXItbWI=",
+              "cache-control": "no-cache",
+              "connection": "keep-alive",
+              "content-length": "137",
+              "content-type": "application/x-www-form-urlencoded",
+              "cookie": "JSESSIONID=7C459EE3A7FF37ADD4D39F409CFE45BB",
+              "host": "127.0.0.1:8100",
+              "origin": "http://127.0.0.1:8100",
+              "pragma": "no-cache",
+              "referer": "http://127.0.0.1:8100/fiche.do?number=D-0120",
+              "sec-fetch-dest": "document",
+              "sec-fetch-mode": "navigate",
+              "sec-fetch-site": "same-origin",
+              "sec-fetch-user": "?1",
+              "upgrade-insecure-requests": "1",
+              "user-agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.8154.6 Safari/537.36",
+              "sec-ch-ua": "\"HeadlessChrome\";v=\"159\", \"Not/A)Brand\";v=\"8\", \"Chromium\";v=\"159\"",
+              "sec-ch-ua-mobile": "?0",
+              "sec-ch-ua-platform": "\"Linux\""
+            },
+            "body": "number=D-0120&applicant=Gaspard+Lemoine&subject=D%C3%A9claration+d%27une+cl%C3%B4ture+en+limite+de+propri%C3%A9t%C3%A9+%28modifi%C3%A9%29"
+          },
+          "received": {
+            "cookies": [
+              {
+                "name": "JSESSIONID",
+                "value": "7C459EE3A7FF37ADD4D39F409CFE45BB"
+              }
+            ],
+            "responses": [
+              {
+                "method": "GET",
+                "url": "http://127.0.0.1:8100/",
+                "headers": [
+                  {
+                    "name": "Connection",
+                    "value": "keep-alive"
+                  },
+                  {
+                    "name": "Content-Length",
+                    "value": "0"
+                  },
+                  {
+                    "name": "Date",
+                    "value": "Mon, 30 Nov 2026 22:53:03 GMT"
+                  },
+                  {
+                    "name": "Keep-Alive",
+                    "value": "timeout=5"
+                  },
+                  {
+                    "name": "Location",
+                    "value": "/login?next=/"
+                  }
+                ],
+                "body": null,
+                "sequence": 1
+              },
+              {
+                "method": "GET",
+                "url": "http://127.0.0.1:8100/login?next=/",
+                "headers": [
+                  {
+                    "name": "Connection",
+                    "value": "keep-alive"
+                  },
+                  {
+                    "name": "Content-Length",
+                    "value": "0"
+                  },
+                  {
+                    "name": "Date",
+                    "value": "Mon, 30 Nov 2026 22:53:03 GMT"
+                  },
+                  {
+                    "name": "Keep-Alive",
+                    "value": "timeout=5"
+                  },
+                  {
+                    "name": "Location",
+                    "value": "/"
+                  }
+                ],
+                "body": null,
+                "sequence": 3
+              },
+              {
+                "method": "GET",
+                "url": "http://127.0.0.1:8100/",
+                "headers": [
+                  {
+                    "name": "Cache-Control",
+                    "value": "private"
+                  },
+                  {
+                    "name": "Connection",
+                    "value": "keep-alive"
+                  },
+                  {
+                    "name": "Content-Length",
+                    "value": "2604"
+                  },
+                  {
+                    "name": "Content-Type",
+                    "value": "text/html;charset=UTF-8"
+                  },
+                  {
+                    "name": "Date",
+                    "value": "Mon, 30 Nov 2026 22:53:03 GMT"
+                  },
+                  {
+                    "name": "Keep-Alive",
+                    "value": "timeout=20"
+                  },
+                  {
+                    "name": "Set-Cookie",
+                    "value": "JSESSIONID=BE955EFFE9526092416AE4DAF3CEC1D6; Path=/; HttpOnly"
+                  }
+                ],
+                "body": "\n\n\n\n<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.01 Transitional//EN\" \"http://www.w3.org/TR/html4/loose.dtd\">\n<html>\n<head>\n<meta http-equiv=\"Content-Type\" content=\"text/html; charset=UTF-8\">\n<title>Recherche de dossiers</title>\n</head>\n<body>\n\n<table width=\"100%\" border=\"0\" cellpadding=\"4\" cellspacing=\"0\">\n  <tr>\n    <td bgcolor=\"#336699\"><font color=\"#ffffff\"><h1>Recherche de dossiers</h1></font></td>\n  </tr>\n  <tr>\n    <td>\n      <table width=\"100%\" border=\"0\" cellpadding=\"2\" cellspacing=\"0\">\n        <tr>\n          <td>\n            \n            \n            <form name=\"searchForm\" method=\"get\" action=\"/rechercher.do;jsessionid=BE955EFFE9526092416AE4DAF3CEC1D6\">\n              <table border=\"0\" cellpadding=\"2\" cellspacing=\"0\">\n                <tr>\n                  <td><label for=\"number\">Numéro</label></td>\n                  <td><input type=\"text\" name=\"number\" size=\"10\" value=\"\" id=\"number\"></td>\n                </tr>\n                <tr>\n                  <td><label for=\"applicant\">Demandeur</label></td>\n                  <td><input type=\"text\" name=\"applicant\" size=\"30\" value=\"\" id=\"applicant\"></td>\n                </tr>\n                <tr>\n                  <td><label for=\"status\">Statut</label></td>\n                  <td>\n                    <select name=\"status\" id=\"status\"><option value=\"\">Tous</option>\n                      <option value=\"BROUILLON\">Brouillon</option>\n                      <option value=\"EN_INSTRUCTION\">En instruction</option>\n                      <option value=\"REMIS\">Remis</option></select>\n                  </td>\n                </tr>\n                <tr>\n                  <td><label for=\"filedFrom\">Déposé du</label></td>\n                  <td><input type=\"text\" name=\"filedFrom\" size=\"10\" value=\"\" id=\"filedFrom\"></td>\n                </tr>\n                <tr>\n                  <td><label for=\"filedTo\">Déposé au</label></td>\n                  <td><input type=\"text\" name=\"filedTo\" size=\"10\" value=\"\" id=\"filedTo\"></td>\n                </tr>\n                <tr>\n                  <td>&nbsp;</td>\n                  <td><input type=\"submit\" value=\"Rechercher\"></td>\n                </tr>\n              </table>\n            </form>\n<script type=\"text/javascript\" language=\"JavaScript\">\n  <!--\n  var focusControl = document.forms[\"searchForm\"].elements[\"number\"];\n\n  if (focusControl != null && focusControl.type != \"hidden\" && !focusControl.disabled && focusControl.style.display != \"none\") {\n     focusControl.focus();\n  }\n  // -->\n</script>\n\n          </td>\n        </tr>\n        \n      </table>\n    </td>\n  </tr>\n</table>\n</body>\n</html>\n",
+                "sequence": 5
+              },
+              {
+                "method": "GET",
+                "url": "http://127.0.0.1:8100/rechercher.do;jsessionid=BE955EFFE9526092416AE4DAF3CEC1D6?number=D-0120&applicant=&status=&filedFrom=&filedTo=",
+                "headers": [
+                  {
+                    "name": "Cache-Control",
+                    "value": "private"
+                  },
+                  {
+                    "name": "Connection",
+                    "value": "keep-alive"
+                  },
+                  {
+                    "name": "Content-Length",
+                    "value": "3376"
+                  },
+                  {
+                    "name": "Content-Type",
+                    "value": "text/html;charset=UTF-8"
+                  },
+                  {
+                    "name": "Date",
+                    "value": "Mon, 30 Nov 2026 22:53:03 GMT"
+                  },
+                  {
+                    "name": "Keep-Alive",
+                    "value": "timeout=20"
+                  },
+                  {
+                    "name": "Set-Cookie",
+                    "value": "JSESSIONID=7C459EE3A7FF37ADD4D39F409CFE45BB; Path=/; HttpOnly"
+                  }
+                ],
+                "body": "\n\n\n\n<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.01 Transitional//EN\" \"http://www.w3.org/TR/html4/loose.dtd\">\n<html>\n<head>\n<meta http-equiv=\"Content-Type\" content=\"text/html; charset=UTF-8\">\n<title>Recherche de dossiers</title>\n</head>\n<body>\n\n<table width=\"100%\" border=\"0\" cellpadding=\"4\" cellspacing=\"0\">\n  <tr>\n    <td bgcolor=\"#336699\"><font color=\"#ffffff\"><h1>Recherche de dossiers</h1></font></td>\n  </tr>\n  <tr>\n    <td>\n      <table width=\"100%\" border=\"0\" cellpadding=\"2\" cellspacing=\"0\">\n        <tr>\n          <td>\n            \n            \n            <form name=\"searchForm\" method=\"get\" action=\"/rechercher.do\">\n              <table border=\"0\" cellpadding=\"2\" cellspacing=\"0\">\n                <tr>\n                  <td><label for=\"number\">Numéro</label></td>\n                  <td><input type=\"text\" name=\"number\" size=\"10\" value=\"D-0120\" id=\"number\"></td>\n                </tr>\n                <tr>\n                  <td><label for=\"applicant\">Demandeur</label></td>\n                  <td><input type=\"text\" name=\"applicant\" size=\"30\" value=\"\" id=\"applicant\"></td>\n                </tr>\n                <tr>\n                  <td><label for=\"status\">Statut</label></td>\n                  <td>\n                    <select name=\"status\" id=\"status\"><option value=\"\" selected=\"selected\">Tous</option>\n                      <option value=\"BROUILLON\">Brouillon</option>\n                      <option value=\"EN_INSTRUCTION\">En instruction</option>\n                      <option value=\"REMIS\">Remis</option></select>\n                  </td>\n                </tr>\n                <tr>\n                  <td><label for=\"filedFrom\">Déposé du</label></td>\n                  <td><input type=\"text\" name=\"filedFrom\" size=\"10\" value=\"\" id=\"filedFrom\"></td>\n                </tr>\n                <tr>\n                  <td><label for=\"filedTo\">Déposé au</label></td>\n                  <td><input type=\"text\" name=\"filedTo\" size=\"10\" value=\"\" id=\"filedTo\"></td>\n                </tr>\n                <tr>\n                  <td>&nbsp;</td>\n                  <td><input type=\"submit\" value=\"Rechercher\"></td>\n                </tr>\n              </table>\n            </form>\n<script type=\"text/javascript\" language=\"JavaScript\">\n  <!--\n  var focusControl = document.forms[\"searchForm\"].elements[\"number\"];\n\n  if (focusControl != null && focusControl.type != \"hidden\" && !focusControl.disabled && focusControl.style.display != \"none\") {\n     focusControl.focus();\n  }\n  // -->\n</script>\n\n          </td>\n        </tr>\n        \n        <tr>\n          <td>\n            \n            \n              <table border=\"1\" cellpadding=\"3\" cellspacing=\"0\">\n                <tr>\n                  <th>Numéro</th>\n                  <th>Demandeur</th>\n                  <th>Objet</th>\n                  <th>Statut</th>\n                  <th>Déposé le</th>\n                </tr>\n                \n                <tr>\n                  <td><a href=\"/fiche.do?number=D-0120\">D-0120</a></td>\n                  \n                  <td>Gaspard Lemoine</td>\n                  <td>Déclaration d&#39;une clôture en limite de propriété</td>\n                  <td>En instruction</td>\n                  <td>30/06/2025</td>\n                </tr>\n                \n              </table>\n            \n          </td>\n        </tr>\n        \n      </table>\n    </td>\n  </tr>\n</table>\n</body>\n</html>\n",
+                "sequence": 7
+              },
+              {
+                "method": "GET",
+                "url": "http://127.0.0.1:8100/fiche.do?number=D-0120",
+                "headers": [
+                  {
+                    "name": "Cache-Control",
+                    "value": "private"
+                  },
+                  {
+                    "name": "Connection",
+                    "value": "keep-alive"
+                  },
+                  {
+                    "name": "Content-Length",
+                    "value": "2711"
+                  },
+                  {
+                    "name": "Content-Type",
+                    "value": "text/html;charset=UTF-8"
+                  },
+                  {
+                    "name": "Date",
+                    "value": "Mon, 30 Nov 2026 22:53:03 GMT"
+                  },
+                  {
+                    "name": "Keep-Alive",
+                    "value": "timeout=20"
+                  }
+                ],
+                "body": "\n\n\n\n\n<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.01 Transitional//EN\" \"http://www.w3.org/TR/html4/loose.dtd\">\n<html>\n<head>\n<meta http-equiv=\"Content-Type\" content=\"text/html; charset=UTF-8\">\n<title>Fiche dossier</title>\n\n<script type=\"text/javascript\">\ndocument.onkeydown = function (event) {\n  event = event || window.event;\n  if (event.ctrlKey && event.keyCode == 83) {\n    if (event.preventDefault) {\n      event.preventDefault();\n    } else {\n      event.returnValue = false;\n    }\n\n    document.forms[\"dossierForm\"].submit();\n\n    return false;\n  }\n};\n</script>\n</head>\n<body>\n\n<table width=\"100%\" border=\"0\" cellpadding=\"4\" cellspacing=\"0\">\n  <tr>\n    <td bgcolor=\"#336699\"><font color=\"#ffffff\"><h1>Fiche dossier</h1></font></td>\n  </tr>\n  <tr>\n    <td>\n      <table width=\"100%\" border=\"0\" cellpadding=\"2\" cellspacing=\"0\">\n        <tr>\n          <td>\n            \n            \n            <form name=\"dossierForm\" method=\"post\" action=\"/enregistrer.do\">\n              <input type=\"hidden\" name=\"number\" value=\"D-0120\">\n              \n              <table border=\"0\" cellpadding=\"2\" cellspacing=\"0\">\n                <tr>\n                  <td>Numéro</td>\n                  <td>D-0120</td>\n                </tr>\n                <tr>\n                  <td>Statut</td>\n                  <td>En instruction</td>\n                </tr>\n                <tr>\n                  <td>Déposé le</td>\n                  <td>30/06/2025</td>\n                </tr>\n                <tr>\n                  <td><label for=\"applicant\">Demandeur</label></td>\n                  <td><input type=\"text\" name=\"applicant\" size=\"50\" tabindex=\"2\" value=\"Gaspard Lemoine\" readonly=\"readonly\" id=\"applicant\"></td>\n                </tr>\n                <tr>\n                  <td><label for=\"subject\">Objet</label></td>\n                  <td><input type=\"text\" name=\"subject\" size=\"80\" tabindex=\"1\" value=\"Déclaration d&#39;une clôture en limite de propriété\" id=\"subject\"></td>\n                </tr>\n                \n                <tr>\n                  <td>&nbsp;</td>\n                  <td><input type=\"submit\" tabindex=\"3\" value=\"Enregistrer\"></td>\n                </tr>\n                \n              </table>\n            </form>\n<script type=\"text/javascript\" language=\"JavaScript\">\n  <!--\n  var focusControl = document.forms[\"dossierForm\"].elements[\"subject\"];\n\n  if (focusControl != null && focusControl.type != \"hidden\" && !focusControl.disabled && focusControl.style.display != \"none\") {\n     focusControl.focus();\n  }\n  // -->\n</script>\n\n            \n            <p><a href=\"/remise.do?number=D-0120\">Remise</a></p>\n            \n          </td>\n        </tr>\n      </table>\n    </td>\n  </tr>\n</table>\n</body>\n</html>\n",
+                "sequence": 9
+              }
+            ]
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "url": "http://127.0.0.1:8100/fiche.do?number=D-0120",
+            "headers": {
+              "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/jxl,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7",
+              "accept-encoding": "gzip, deflate, br, zstd",
+              "authorization": "Basic aW5zdHJ1Y3RldXI6aW5zdHJ1Y3RldXItbWI=",
+              "cache-control": "no-cache",
+              "connection": "keep-alive",
+              "cookie": "JSESSIONID=7C459EE3A7FF37ADD4D39F409CFE45BB",
+              "host": "127.0.0.1:8100",
+              "pragma": "no-cache",
+              "referer": "http://127.0.0.1:8100/fiche.do?number=D-0120",
+              "sec-fetch-dest": "document",
+              "sec-fetch-mode": "navigate",
+              "sec-fetch-site": "same-origin",
+              "sec-fetch-user": "?1",
+              "upgrade-insecure-requests": "1",
+              "user-agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.8154.6 Safari/537.36",
+              "sec-ch-ua": "\"HeadlessChrome\";v=\"159\", \"Not/A)Brand\";v=\"8\", \"Chromium\";v=\"159\"",
+              "sec-ch-ua-mobile": "?0",
+              "sec-ch-ua-platform": "\"Linux\""
+            },
+            "body": null
+          },
+          "received": {
+            "cookies": [
+              {
+                "name": "JSESSIONID",
+                "value": "7C459EE3A7FF37ADD4D39F409CFE45BB"
+              }
+            ],
+            "responses": [
+              {
+                "method": "GET",
+                "url": "http://127.0.0.1:8100/",
+                "headers": [
+                  {
+                    "name": "Connection",
+                    "value": "keep-alive"
+                  },
+                  {
+                    "name": "Content-Length",
+                    "value": "0"
+                  },
+                  {
+                    "name": "Date",
+                    "value": "Mon, 30 Nov 2026 22:53:03 GMT"
+                  },
+                  {
+                    "name": "Keep-Alive",
+                    "value": "timeout=5"
+                  },
+                  {
+                    "name": "Location",
+                    "value": "/login?next=/"
+                  }
+                ],
+                "body": null,
+                "sequence": 1
+              },
+              {
+                "method": "GET",
+                "url": "http://127.0.0.1:8100/login?next=/",
+                "headers": [
+                  {
+                    "name": "Connection",
+                    "value": "keep-alive"
+                  },
+                  {
+                    "name": "Content-Length",
+                    "value": "0"
+                  },
+                  {
+                    "name": "Date",
+                    "value": "Mon, 30 Nov 2026 22:53:03 GMT"
+                  },
+                  {
+                    "name": "Keep-Alive",
+                    "value": "timeout=5"
+                  },
+                  {
+                    "name": "Location",
+                    "value": "/"
+                  }
+                ],
+                "body": null,
+                "sequence": 3
+              },
+              {
+                "method": "GET",
+                "url": "http://127.0.0.1:8100/",
+                "headers": [
+                  {
+                    "name": "Cache-Control",
+                    "value": "private"
+                  },
+                  {
+                    "name": "Connection",
+                    "value": "keep-alive"
+                  },
+                  {
+                    "name": "Content-Length",
+                    "value": "2604"
+                  },
+                  {
+                    "name": "Content-Type",
+                    "value": "text/html;charset=UTF-8"
+                  },
+                  {
+                    "name": "Date",
+                    "value": "Mon, 30 Nov 2026 22:53:03 GMT"
+                  },
+                  {
+                    "name": "Keep-Alive",
+                    "value": "timeout=20"
+                  },
+                  {
+                    "name": "Set-Cookie",
+                    "value": "JSESSIONID=BE955EFFE9526092416AE4DAF3CEC1D6; Path=/; HttpOnly"
+                  }
+                ],
+                "body": "\n\n\n\n<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.01 Transitional//EN\" \"http://www.w3.org/TR/html4/loose.dtd\">\n<html>\n<head>\n<meta http-equiv=\"Content-Type\" content=\"text/html; charset=UTF-8\">\n<title>Recherche de dossiers</title>\n</head>\n<body>\n\n<table width=\"100%\" border=\"0\" cellpadding=\"4\" cellspacing=\"0\">\n  <tr>\n    <td bgcolor=\"#336699\"><font color=\"#ffffff\"><h1>Recherche de dossiers</h1></font></td>\n  </tr>\n  <tr>\n    <td>\n      <table width=\"100%\" border=\"0\" cellpadding=\"2\" cellspacing=\"0\">\n        <tr>\n          <td>\n            \n            \n            <form name=\"searchForm\" method=\"get\" action=\"/rechercher.do;jsessionid=BE955EFFE9526092416AE4DAF3CEC1D6\">\n              <table border=\"0\" cellpadding=\"2\" cellspacing=\"0\">\n                <tr>\n                  <td><label for=\"number\">Numéro</label></td>\n                  <td><input type=\"text\" name=\"number\" size=\"10\" value=\"\" id=\"number\"></td>\n                </tr>\n                <tr>\n                  <td><label for=\"applicant\">Demandeur</label></td>\n                  <td><input type=\"text\" name=\"applicant\" size=\"30\" value=\"\" id=\"applicant\"></td>\n                </tr>\n                <tr>\n                  <td><label for=\"status\">Statut</label></td>\n                  <td>\n                    <select name=\"status\" id=\"status\"><option value=\"\">Tous</option>\n                      <option value=\"BROUILLON\">Brouillon</option>\n                      <option value=\"EN_INSTRUCTION\">En instruction</option>\n                      <option value=\"REMIS\">Remis</option></select>\n                  </td>\n                </tr>\n                <tr>\n                  <td><label for=\"filedFrom\">Déposé du</label></td>\n                  <td><input type=\"text\" name=\"filedFrom\" size=\"10\" value=\"\" id=\"filedFrom\"></td>\n                </tr>\n                <tr>\n                  <td><label for=\"filedTo\">Déposé au</label></td>\n                  <td><input type=\"text\" name=\"filedTo\" size=\"10\" value=\"\" id=\"filedTo\"></td>\n                </tr>\n                <tr>\n                  <td>&nbsp;</td>\n                  <td><input type=\"submit\" value=\"Rechercher\"></td>\n                </tr>\n              </table>\n            </form>\n<script type=\"text/javascript\" language=\"JavaScript\">\n  <!--\n  var focusControl = document.forms[\"searchForm\"].elements[\"number\"];\n\n  if (focusControl != null && focusControl.type != \"hidden\" && !focusControl.disabled && focusControl.style.display != \"none\") {\n     focusControl.focus();\n  }\n  // -->\n</script>\n\n          </td>\n        </tr>\n        \n      </table>\n    </td>\n  </tr>\n</table>\n</body>\n</html>\n",
+                "sequence": 5
+              },
+              {
+                "method": "GET",
+                "url": "http://127.0.0.1:8100/rechercher.do;jsessionid=BE955EFFE9526092416AE4DAF3CEC1D6?number=D-0120&applicant=&status=&filedFrom=&filedTo=",
+                "headers": [
+                  {
+                    "name": "Cache-Control",
+                    "value": "private"
+                  },
+                  {
+                    "name": "Connection",
+                    "value": "keep-alive"
+                  },
+                  {
+                    "name": "Content-Length",
+                    "value": "3376"
+                  },
+                  {
+                    "name": "Content-Type",
+                    "value": "text/html;charset=UTF-8"
+                  },
+                  {
+                    "name": "Date",
+                    "value": "Mon, 30 Nov 2026 22:53:03 GMT"
+                  },
+                  {
+                    "name": "Keep-Alive",
+                    "value": "timeout=20"
+                  },
+                  {
+                    "name": "Set-Cookie",
+                    "value": "JSESSIONID=7C459EE3A7FF37ADD4D39F409CFE45BB; Path=/; HttpOnly"
+                  }
+                ],
+                "body": "\n\n\n\n<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.01 Transitional//EN\" \"http://www.w3.org/TR/html4/loose.dtd\">\n<html>\n<head>\n<meta http-equiv=\"Content-Type\" content=\"text/html; charset=UTF-8\">\n<title>Recherche de dossiers</title>\n</head>\n<body>\n\n<table width=\"100%\" border=\"0\" cellpadding=\"4\" cellspacing=\"0\">\n  <tr>\n    <td bgcolor=\"#336699\"><font color=\"#ffffff\"><h1>Recherche de dossiers</h1></font></td>\n  </tr>\n  <tr>\n    <td>\n      <table width=\"100%\" border=\"0\" cellpadding=\"2\" cellspacing=\"0\">\n        <tr>\n          <td>\n            \n            \n            <form name=\"searchForm\" method=\"get\" action=\"/rechercher.do\">\n              <table border=\"0\" cellpadding=\"2\" cellspacing=\"0\">\n                <tr>\n                  <td><label for=\"number\">Numéro</label></td>\n                  <td><input type=\"text\" name=\"number\" size=\"10\" value=\"D-0120\" id=\"number\"></td>\n                </tr>\n                <tr>\n                  <td><label for=\"applicant\">Demandeur</label></td>\n                  <td><input type=\"text\" name=\"applicant\" size=\"30\" value=\"\" id=\"applicant\"></td>\n                </tr>\n                <tr>\n                  <td><label for=\"status\">Statut</label></td>\n                  <td>\n                    <select name=\"status\" id=\"status\"><option value=\"\" selected=\"selected\">Tous</option>\n                      <option value=\"BROUILLON\">Brouillon</option>\n                      <option value=\"EN_INSTRUCTION\">En instruction</option>\n                      <option value=\"REMIS\">Remis</option></select>\n                  </td>\n                </tr>\n                <tr>\n                  <td><label for=\"filedFrom\">Déposé du</label></td>\n                  <td><input type=\"text\" name=\"filedFrom\" size=\"10\" value=\"\" id=\"filedFrom\"></td>\n                </tr>\n                <tr>\n                  <td><label for=\"filedTo\">Déposé au</label></td>\n                  <td><input type=\"text\" name=\"filedTo\" size=\"10\" value=\"\" id=\"filedTo\"></td>\n                </tr>\n                <tr>\n                  <td>&nbsp;</td>\n                  <td><input type=\"submit\" value=\"Rechercher\"></td>\n                </tr>\n              </table>\n            </form>\n<script type=\"text/javascript\" language=\"JavaScript\">\n  <!--\n  var focusControl = document.forms[\"searchForm\"].elements[\"number\"];\n\n  if (focusControl != null && focusControl.type != \"hidden\" && !focusControl.disabled && focusControl.style.display != \"none\") {\n     focusControl.focus();\n  }\n  // -->\n</script>\n\n          </td>\n        </tr>\n        \n        <tr>\n          <td>\n            \n            \n              <table border=\"1\" cellpadding=\"3\" cellspacing=\"0\">\n                <tr>\n                  <th>Numéro</th>\n                  <th>Demandeur</th>\n                  <th>Objet</th>\n                  <th>Statut</th>\n                  <th>Déposé le</th>\n                </tr>\n                \n                <tr>\n                  <td><a href=\"/fiche.do?number=D-0120\">D-0120</a></td>\n                  \n                  <td>Gaspard Lemoine</td>\n                  <td>Déclaration d&#39;une clôture en limite de propriété</td>\n                  <td>En instruction</td>\n                  <td>30/06/2025</td>\n                </tr>\n                \n              </table>\n            \n          </td>\n        </tr>\n        \n      </table>\n    </td>\n  </tr>\n</table>\n</body>\n</html>\n",
+                "sequence": 7
+              },
+              {
+                "method": "GET",
+                "url": "http://127.0.0.1:8100/fiche.do?number=D-0120",
+                "headers": [
+                  {
+                    "name": "Cache-Control",
+                    "value": "private"
+                  },
+                  {
+                    "name": "Connection",
+                    "value": "keep-alive"
+                  },
+                  {
+                    "name": "Content-Length",
+                    "value": "2711"
+                  },
+                  {
+                    "name": "Content-Type",
+                    "value": "text/html;charset=UTF-8"
+                  },
+                  {
+                    "name": "Date",
+                    "value": "Mon, 30 Nov 2026 22:53:03 GMT"
+                  },
+                  {
+                    "name": "Keep-Alive",
+                    "value": "timeout=20"
+                  }
+                ],
+                "body": "\n\n\n\n\n<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.01 Transitional//EN\" \"http://www.w3.org/TR/html4/loose.dtd\">\n<html>\n<head>\n<meta http-equiv=\"Content-Type\" content=\"text/html; charset=UTF-8\">\n<title>Fiche dossier</title>\n\n<script type=\"text/javascript\">\ndocument.onkeydown = function (event) {\n  event = event || window.event;\n  if (event.ctrlKey && event.keyCode == 83) {\n    if (event.preventDefault) {\n      event.preventDefault();\n    } else {\n      event.returnValue = false;\n    }\n\n    document.forms[\"dossierForm\"].submit();\n\n    return false;\n  }\n};\n</script>\n</head>\n<body>\n\n<table width=\"100%\" border=\"0\" cellpadding=\"4\" cellspacing=\"0\">\n  <tr>\n    <td bgcolor=\"#336699\"><font color=\"#ffffff\"><h1>Fiche dossier</h1></font></td>\n  </tr>\n  <tr>\n    <td>\n      <table width=\"100%\" border=\"0\" cellpadding=\"2\" cellspacing=\"0\">\n        <tr>\n          <td>\n            \n            \n            <form name=\"dossierForm\" method=\"post\" action=\"/enregistrer.do\">\n              <input type=\"hidden\" name=\"number\" value=\"D-0120\">\n              \n              <table border=\"0\" cellpadding=\"2\" cellspacing=\"0\">\n                <tr>\n                  <td>Numéro</td>\n                  <td>D-0120</td>\n                </tr>\n                <tr>\n                  <td>Statut</td>\n                  <td>En instruction</td>\n                </tr>\n                <tr>\n                  <td>Déposé le</td>\n                  <td>30/06/2025</td>\n                </tr>\n                <tr>\n                  <td><label for=\"applicant\">Demandeur</label></td>\n                  <td><input type=\"text\" name=\"applicant\" size=\"50\" tabindex=\"2\" value=\"Gaspard Lemoine\" readonly=\"readonly\" id=\"applicant\"></td>\n                </tr>\n                <tr>\n                  <td><label for=\"subject\">Objet</label></td>\n                  <td><input type=\"text\" name=\"subject\" size=\"80\" tabindex=\"1\" value=\"Déclaration d&#39;une clôture en limite de propriété\" id=\"subject\"></td>\n                </tr>\n                \n                <tr>\n                  <td>&nbsp;</td>\n                  <td><input type=\"submit\" tabindex=\"3\" value=\"Enregistrer\"></td>\n                </tr>\n                \n              </table>\n            </form>\n<script type=\"text/javascript\" language=\"JavaScript\">\n  <!--\n  var focusControl = document.forms[\"dossierForm\"].elements[\"subject\"];\n\n  if (focusControl != null && focusControl.type != \"hidden\" && !focusControl.disabled && focusControl.style.display != \"none\") {\n     focusControl.focus();\n  }\n  // -->\n</script>\n\n            \n            <p><a href=\"/remise.do?number=D-0120\">Remise</a></p>\n            \n          </td>\n        </tr>\n      </table>\n    </td>\n  </tr>\n</table>\n</body>\n</html>\n",
+                "sequence": 9
+              },
+              {
+                "method": "POST",
+                "url": "http://127.0.0.1:8100/enregistrer.do",
+                "headers": [
+                  {
+                    "name": "Connection",
+                    "value": "keep-alive"
+                  },
+                  {
+                    "name": "Content-Length",
+                    "value": "0"
+                  },
+                  {
+                    "name": "Content-Type",
+                    "value": "text/html"
+                  },
+                  {
+                    "name": "Date",
+                    "value": "Mon, 30 Nov 2026 22:53:03 GMT"
+                  },
+                  {
+                    "name": "Keep-Alive",
+                    "value": "timeout=20"
+                  },
+                  {
+                    "name": "Location",
+                    "value": "/fiche.do?number=D-0120"
+                  }
+                ],
+                "body": null,
+                "sequence": 11
+              }
+            ]
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "url": "http://127.0.0.1:8100/remise.do?number=D-0120",
+            "headers": {
+              "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/jxl,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7",
+              "accept-encoding": "gzip, deflate, br, zstd",
+              "authorization": "Basic aW5zdHJ1Y3RldXI6aW5zdHJ1Y3RldXItbWI=",
+              "cache-control": "no-cache",
+              "connection": "keep-alive",
+              "cookie": "JSESSIONID=7C459EE3A7FF37ADD4D39F409CFE45BB",
+              "host": "127.0.0.1:8100",
+              "pragma": "no-cache",
+              "referer": "http://127.0.0.1:8100/fiche.do?number=D-0120",
+              "sec-fetch-dest": "document",
+              "sec-fetch-mode": "navigate",
+              "sec-fetch-site": "same-origin",
+              "sec-fetch-user": "?1",
+              "upgrade-insecure-requests": "1",
+              "user-agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.8154.6 Safari/537.36",
+              "sec-ch-ua": "\"HeadlessChrome\";v=\"159\", \"Not/A)Brand\";v=\"8\", \"Chromium\";v=\"159\"",
+              "sec-ch-ua-mobile": "?0",
+              "sec-ch-ua-platform": "\"Linux\""
+            },
+            "body": null
+          },
+          "received": {
+            "cookies": [
+              {
+                "name": "JSESSIONID",
+                "value": "7C459EE3A7FF37ADD4D39F409CFE45BB"
+              }
+            ],
+            "responses": [
+              {
+                "method": "GET",
+                "url": "http://127.0.0.1:8100/",
+                "headers": [
+                  {
+                    "name": "Connection",
+                    "value": "keep-alive"
+                  },
+                  {
+                    "name": "Content-Length",
+                    "value": "0"
+                  },
+                  {
+                    "name": "Date",
+                    "value": "Mon, 30 Nov 2026 22:53:03 GMT"
+                  },
+                  {
+                    "name": "Keep-Alive",
+                    "value": "timeout=5"
+                  },
+                  {
+                    "name": "Location",
+                    "value": "/login?next=/"
+                  }
+                ],
+                "body": null,
+                "sequence": 1
+              },
+              {
+                "method": "GET",
+                "url": "http://127.0.0.1:8100/login?next=/",
+                "headers": [
+                  {
+                    "name": "Connection",
+                    "value": "keep-alive"
+                  },
+                  {
+                    "name": "Content-Length",
+                    "value": "0"
+                  },
+                  {
+                    "name": "Date",
+                    "value": "Mon, 30 Nov 2026 22:53:03 GMT"
+                  },
+                  {
+                    "name": "Keep-Alive",
+                    "value": "timeout=5"
+                  },
+                  {
+                    "name": "Location",
+                    "value": "/"
+                  }
+                ],
+                "body": null,
+                "sequence": 3
+              },
+              {
+                "method": "GET",
+                "url": "http://127.0.0.1:8100/",
+                "headers": [
+                  {
+                    "name": "Cache-Control",
+                    "value": "private"
+                  },
+                  {
+                    "name": "Connection",
+                    "value": "keep-alive"
+                  },
+                  {
+                    "name": "Content-Length",
+                    "value": "2604"
+                  },
+                  {
+                    "name": "Content-Type",
+                    "value": "text/html;charset=UTF-8"
+                  },
+                  {
+                    "name": "Date",
+                    "value": "Mon, 30 Nov 2026 22:53:03 GMT"
+                  },
+                  {
+                    "name": "Keep-Alive",
+                    "value": "timeout=20"
+                  },
+                  {
+                    "name": "Set-Cookie",
+                    "value": "JSESSIONID=BE955EFFE9526092416AE4DAF3CEC1D6; Path=/; HttpOnly"
+                  }
+                ],
+                "body": "\n\n\n\n<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.01 Transitional//EN\" \"http://www.w3.org/TR/html4/loose.dtd\">\n<html>\n<head>\n<meta http-equiv=\"Content-Type\" content=\"text/html; charset=UTF-8\">\n<title>Recherche de dossiers</title>\n</head>\n<body>\n\n<table width=\"100%\" border=\"0\" cellpadding=\"4\" cellspacing=\"0\">\n  <tr>\n    <td bgcolor=\"#336699\"><font color=\"#ffffff\"><h1>Recherche de dossiers</h1></font></td>\n  </tr>\n  <tr>\n    <td>\n      <table width=\"100%\" border=\"0\" cellpadding=\"2\" cellspacing=\"0\">\n        <tr>\n          <td>\n            \n            \n            <form name=\"searchForm\" method=\"get\" action=\"/rechercher.do;jsessionid=BE955EFFE9526092416AE4DAF3CEC1D6\">\n              <table border=\"0\" cellpadding=\"2\" cellspacing=\"0\">\n                <tr>\n                  <td><label for=\"number\">Numéro</label></td>\n                  <td><input type=\"text\" name=\"number\" size=\"10\" value=\"\" id=\"number\"></td>\n                </tr>\n                <tr>\n                  <td><label for=\"applicant\">Demandeur</label></td>\n                  <td><input type=\"text\" name=\"applicant\" size=\"30\" value=\"\" id=\"applicant\"></td>\n                </tr>\n                <tr>\n                  <td><label for=\"status\">Statut</label></td>\n                  <td>\n                    <select name=\"status\" id=\"status\"><option value=\"\">Tous</option>\n                      <option value=\"BROUILLON\">Brouillon</option>\n                      <option value=\"EN_INSTRUCTION\">En instruction</option>\n                      <option value=\"REMIS\">Remis</option></select>\n                  </td>\n                </tr>\n                <tr>\n                  <td><label for=\"filedFrom\">Déposé du</label></td>\n                  <td><input type=\"text\" name=\"filedFrom\" size=\"10\" value=\"\" id=\"filedFrom\"></td>\n                </tr>\n                <tr>\n                  <td><label for=\"filedTo\">Déposé au</label></td>\n                  <td><input type=\"text\" name=\"filedTo\" size=\"10\" value=\"\" id=\"filedTo\"></td>\n                </tr>\n                <tr>\n                  <td>&nbsp;</td>\n                  <td><input type=\"submit\" value=\"Rechercher\"></td>\n                </tr>\n              </table>\n            </form>\n<script type=\"text/javascript\" language=\"JavaScript\">\n  <!--\n  var focusControl = document.forms[\"searchForm\"].elements[\"number\"];\n\n  if (focusControl != null && focusControl.type != \"hidden\" && !focusControl.disabled && focusControl.style.display != \"none\") {\n     focusControl.focus();\n  }\n  // -->\n</script>\n\n          </td>\n        </tr>\n        \n      </table>\n    </td>\n  </tr>\n</table>\n</body>\n</html>\n",
+                "sequence": 5
+              },
+              {
+                "method": "GET",
+                "url": "http://127.0.0.1:8100/rechercher.do;jsessionid=BE955EFFE9526092416AE4DAF3CEC1D6?number=D-0120&applicant=&status=&filedFrom=&filedTo=",
+                "headers": [
+                  {
+                    "name": "Cache-Control",
+                    "value": "private"
+                  },
+                  {
+                    "name": "Connection",
+                    "value": "keep-alive"
+                  },
+                  {
+                    "name": "Content-Length",
+                    "value": "3376"
+                  },
+                  {
+                    "name": "Content-Type",
+                    "value": "text/html;charset=UTF-8"
+                  },
+                  {
+                    "name": "Date",
+                    "value": "Mon, 30 Nov 2026 22:53:03 GMT"
+                  },
+                  {
+                    "name": "Keep-Alive",
+                    "value": "timeout=20"
+                  },
+                  {
+                    "name": "Set-Cookie",
+                    "value": "JSESSIONID=7C459EE3A7FF37ADD4D39F409CFE45BB; Path=/; HttpOnly"
+                  }
+                ],
+                "body": "\n\n\n\n<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.01 Transitional//EN\" \"http://www.w3.org/TR/html4/loose.dtd\">\n<html>\n<head>\n<meta http-equiv=\"Content-Type\" content=\"text/html; charset=UTF-8\">\n<title>Recherche de dossiers</title>\n</head>\n<body>\n\n<table width=\"100%\" border=\"0\" cellpadding=\"4\" cellspacing=\"0\">\n  <tr>\n    <td bgcolor=\"#336699\"><font color=\"#ffffff\"><h1>Recherche de dossiers</h1></font></td>\n  </tr>\n  <tr>\n    <td>\n      <table width=\"100%\" border=\"0\" cellpadding=\"2\" cellspacing=\"0\">\n        <tr>\n          <td>\n            \n            \n            <form name=\"searchForm\" method=\"get\" action=\"/rechercher.do\">\n              <table border=\"0\" cellpadding=\"2\" cellspacing=\"0\">\n                <tr>\n                  <td><label for=\"number\">Numéro</label></td>\n                  <td><input type=\"text\" name=\"number\" size=\"10\" value=\"D-0120\" id=\"number\"></td>\n                </tr>\n                <tr>\n                  <td><label for=\"applicant\">Demandeur</label></td>\n                  <td><input type=\"text\" name=\"applicant\" size=\"30\" value=\"\" id=\"applicant\"></td>\n                </tr>\n                <tr>\n                  <td><label for=\"status\">Statut</label></td>\n                  <td>\n                    <select name=\"status\" id=\"status\"><option value=\"\" selected=\"selected\">Tous</option>\n                      <option value=\"BROUILLON\">Brouillon</option>\n                      <option value=\"EN_INSTRUCTION\">En instruction</option>\n                      <option value=\"REMIS\">Remis</option></select>\n                  </td>\n                </tr>\n                <tr>\n                  <td><label for=\"filedFrom\">Déposé du</label></td>\n                  <td><input type=\"text\" name=\"filedFrom\" size=\"10\" value=\"\" id=\"filedFrom\"></td>\n                </tr>\n                <tr>\n                  <td><label for=\"filedTo\">Déposé au</label></td>\n                  <td><input type=\"text\" name=\"filedTo\" size=\"10\" value=\"\" id=\"filedTo\"></td>\n                </tr>\n                <tr>\n                  <td>&nbsp;</td>\n                  <td><input type=\"submit\" value=\"Rechercher\"></td>\n                </tr>\n              </table>\n            </form>\n<script type=\"text/javascript\" language=\"JavaScript\">\n  <!--\n  var focusControl = document.forms[\"searchForm\"].elements[\"number\"];\n\n  if (focusControl != null && focusControl.type != \"hidden\" && !focusControl.disabled && focusControl.style.display != \"none\") {\n     focusControl.focus();\n  }\n  // -->\n</script>\n\n          </td>\n        </tr>\n        \n        <tr>\n          <td>\n            \n            \n              <table border=\"1\" cellpadding=\"3\" cellspacing=\"0\">\n                <tr>\n                  <th>Numéro</th>\n                  <th>Demandeur</th>\n                  <th>Objet</th>\n                  <th>Statut</th>\n                  <th>Déposé le</th>\n                </tr>\n                \n                <tr>\n                  <td><a href=\"/fiche.do?number=D-0120\">D-0120</a></td>\n                  \n                  <td>Gaspard Lemoine</td>\n                  <td>Déclaration d&#39;une clôture en limite de propriété</td>\n                  <td>En instruction</td>\n                  <td>30/06/2025</td>\n                </tr>\n                \n              </table>\n            \n          </td>\n        </tr>\n        \n      </table>\n    </td>\n  </tr>\n</table>\n</body>\n</html>\n",
+                "sequence": 7
+              },
+              {
+                "method": "GET",
+                "url": "http://127.0.0.1:8100/fiche.do?number=D-0120",
+                "headers": [
+                  {
+                    "name": "Cache-Control",
+                    "value": "private"
+                  },
+                  {
+                    "name": "Connection",
+                    "value": "keep-alive"
+                  },
+                  {
+                    "name": "Content-Length",
+                    "value": "2711"
+                  },
+                  {
+                    "name": "Content-Type",
+                    "value": "text/html;charset=UTF-8"
+                  },
+                  {
+                    "name": "Date",
+                    "value": "Mon, 30 Nov 2026 22:53:03 GMT"
+                  },
+                  {
+                    "name": "Keep-Alive",
+                    "value": "timeout=20"
+                  }
+                ],
+                "body": "\n\n\n\n\n<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.01 Transitional//EN\" \"http://www.w3.org/TR/html4/loose.dtd\">\n<html>\n<head>\n<meta http-equiv=\"Content-Type\" content=\"text/html; charset=UTF-8\">\n<title>Fiche dossier</title>\n\n<script type=\"text/javascript\">\ndocument.onkeydown = function (event) {\n  event = event || window.event;\n  if (event.ctrlKey && event.keyCode == 83) {\n    if (event.preventDefault) {\n      event.preventDefault();\n    } else {\n      event.returnValue = false;\n    }\n\n    document.forms[\"dossierForm\"].submit();\n\n    return false;\n  }\n};\n</script>\n</head>\n<body>\n\n<table width=\"100%\" border=\"0\" cellpadding=\"4\" cellspacing=\"0\">\n  <tr>\n    <td bgcolor=\"#336699\"><font color=\"#ffffff\"><h1>Fiche dossier</h1></font></td>\n  </tr>\n  <tr>\n    <td>\n      <table width=\"100%\" border=\"0\" cellpadding=\"2\" cellspacing=\"0\">\n        <tr>\n          <td>\n            \n            \n            <form name=\"dossierForm\" method=\"post\" action=\"/enregistrer.do\">\n              <input type=\"hidden\" name=\"number\" value=\"D-0120\">\n              \n              <table border=\"0\" cellpadding=\"2\" cellspacing=\"0\">\n                <tr>\n                  <td>Numéro</td>\n                  <td>D-0120</td>\n                </tr>\n                <tr>\n                  <td>Statut</td>\n                  <td>En instruction</td>\n                </tr>\n                <tr>\n                  <td>Déposé le</td>\n                  <td>30/06/2025</td>\n                </tr>\n                <tr>\n                  <td><label for=\"applicant\">Demandeur</label></td>\n                  <td><input type=\"text\" name=\"applicant\" size=\"50\" tabindex=\"2\" value=\"Gaspard Lemoine\" readonly=\"readonly\" id=\"applicant\"></td>\n                </tr>\n                <tr>\n                  <td><label for=\"subject\">Objet</label></td>\n                  <td><input type=\"text\" name=\"subject\" size=\"80\" tabindex=\"1\" value=\"Déclaration d&#39;une clôture en limite de propriété\" id=\"subject\"></td>\n                </tr>\n                \n                <tr>\n                  <td>&nbsp;</td>\n                  <td><input type=\"submit\" tabindex=\"3\" value=\"Enregistrer\"></td>\n                </tr>\n                \n              </table>\n            </form>\n<script type=\"text/javascript\" language=\"JavaScript\">\n  <!--\n  var focusControl = document.forms[\"dossierForm\"].elements[\"subject\"];\n\n  if (focusControl != null && focusControl.type != \"hidden\" && !focusControl.disabled && focusControl.style.display != \"none\") {\n     focusControl.focus();\n  }\n  // -->\n</script>\n\n            \n            <p><a href=\"/remise.do?number=D-0120\">Remise</a></p>\n            \n          </td>\n        </tr>\n      </table>\n    </td>\n  </tr>\n</table>\n</body>\n</html>\n",
+                "sequence": 9
+              },
+              {
+                "method": "POST",
+                "url": "http://127.0.0.1:8100/enregistrer.do",
+                "headers": [
+                  {
+                    "name": "Connection",
+                    "value": "keep-alive"
+                  },
+                  {
+                    "name": "Content-Length",
+                    "value": "0"
+                  },
+                  {
+                    "name": "Content-Type",
+                    "value": "text/html"
+                  },
+                  {
+                    "name": "Date",
+                    "value": "Mon, 30 Nov 2026 22:53:03 GMT"
+                  },
+                  {
+                    "name": "Keep-Alive",
+                    "value": "timeout=20"
+                  },
+                  {
+                    "name": "Location",
+                    "value": "/fiche.do?number=D-0120"
+                  }
+                ],
+                "body": null,
+                "sequence": 11
+              },
+              {
+                "method": "GET",
+                "url": "http://127.0.0.1:8100/fiche.do?number=D-0120",
+                "headers": [
+                  {
+                    "name": "Cache-Control",
+                    "value": "private"
+                  },
+                  {
+                    "name": "Connection",
+                    "value": "keep-alive"
+                  },
+                  {
+                    "name": "Content-Length",
+                    "value": "2722"
+                  },
+                  {
+                    "name": "Content-Type",
+                    "value": "text/html;charset=UTF-8"
+                  },
+                  {
+                    "name": "Date",
+                    "value": "Mon, 30 Nov 2026 22:53:03 GMT"
+                  },
+                  {
+                    "name": "Keep-Alive",
+                    "value": "timeout=20"
+                  }
+                ],
+                "body": "\n\n\n\n\n<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.01 Transitional//EN\" \"http://www.w3.org/TR/html4/loose.dtd\">\n<html>\n<head>\n<meta http-equiv=\"Content-Type\" content=\"text/html; charset=UTF-8\">\n<title>Fiche dossier</title>\n\n<script type=\"text/javascript\">\ndocument.onkeydown = function (event) {\n  event = event || window.event;\n  if (event.ctrlKey && event.keyCode == 83) {\n    if (event.preventDefault) {\n      event.preventDefault();\n    } else {\n      event.returnValue = false;\n    }\n\n    document.forms[\"dossierForm\"].submit();\n\n    return false;\n  }\n};\n</script>\n</head>\n<body>\n\n<table width=\"100%\" border=\"0\" cellpadding=\"4\" cellspacing=\"0\">\n  <tr>\n    <td bgcolor=\"#336699\"><font color=\"#ffffff\"><h1>Fiche dossier</h1></font></td>\n  </tr>\n  <tr>\n    <td>\n      <table width=\"100%\" border=\"0\" cellpadding=\"2\" cellspacing=\"0\">\n        <tr>\n          <td>\n            \n            \n            <form name=\"dossierForm\" method=\"post\" action=\"/enregistrer.do\">\n              <input type=\"hidden\" name=\"number\" value=\"D-0120\">\n              \n              <table border=\"0\" cellpadding=\"2\" cellspacing=\"0\">\n                <tr>\n                  <td>Numéro</td>\n                  <td>D-0120</td>\n                </tr>\n                <tr>\n                  <td>Statut</td>\n                  <td>En instruction</td>\n                </tr>\n                <tr>\n                  <td>Déposé le</td>\n                  <td>30/06/2025</td>\n                </tr>\n                <tr>\n                  <td><label for=\"applicant\">Demandeur</label></td>\n                  <td><input type=\"text\" name=\"applicant\" size=\"50\" tabindex=\"2\" value=\"Gaspard Lemoine\" readonly=\"readonly\" id=\"applicant\"></td>\n                </tr>\n                <tr>\n                  <td><label for=\"subject\">Objet</label></td>\n                  <td><input type=\"text\" name=\"subject\" size=\"80\" tabindex=\"1\" value=\"Déclaration d&#39;une clôture en limite de propriété (modifié)\" id=\"subject\"></td>\n                </tr>\n                \n                <tr>\n                  <td>&nbsp;</td>\n                  <td><input type=\"submit\" tabindex=\"3\" value=\"Enregistrer\"></td>\n                </tr>\n                \n              </table>\n            </form>\n<script type=\"text/javascript\" language=\"JavaScript\">\n  <!--\n  var focusControl = document.forms[\"dossierForm\"].elements[\"subject\"];\n\n  if (focusControl != null && focusControl.type != \"hidden\" && !focusControl.disabled && focusControl.style.display != \"none\") {\n     focusControl.focus();\n  }\n  // -->\n</script>\n\n            \n            <p><a href=\"/remise.do?number=D-0120\">Remise</a></p>\n            \n          </td>\n        </tr>\n      </table>\n    </td>\n  </tr>\n</table>\n</body>\n</html>\n",
+                "sequence": 13
+              }
+            ]
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "url": "http://127.0.0.1:8100/remettre.do",
+            "headers": {
+              "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/jxl,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7",
+              "accept-encoding": "gzip, deflate, br, zstd",
+              "authorization": "Basic aW5zdHJ1Y3RldXI6aW5zdHJ1Y3RldXItbWI=",
+              "cache-control": "no-cache",
+              "connection": "keep-alive",
+              "content-length": "13",
+              "content-type": "application/x-www-form-urlencoded",
+              "cookie": "JSESSIONID=7C459EE3A7FF37ADD4D39F409CFE45BB",
+              "host": "127.0.0.1:8100",
+              "origin": "http://127.0.0.1:8100",
+              "pragma": "no-cache",
+              "referer": "http://127.0.0.1:8100/remise.do?number=D-0120",
+              "sec-fetch-dest": "document",
+              "sec-fetch-mode": "navigate",
+              "sec-fetch-site": "same-origin",
+              "sec-fetch-user": "?1",
+              "upgrade-insecure-requests": "1",
+              "user-agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.8154.6 Safari/537.36",
+              "sec-ch-ua": "\"HeadlessChrome\";v=\"159\", \"Not/A)Brand\";v=\"8\", \"Chromium\";v=\"159\"",
+              "sec-ch-ua-mobile": "?0",
+              "sec-ch-ua-platform": "\"Linux\""
+            },
+            "body": "number=D-0120"
+          },
+          "received": {
+            "cookies": [
+              {
+                "name": "JSESSIONID",
+                "value": "7C459EE3A7FF37ADD4D39F409CFE45BB"
+              }
+            ],
+            "responses": [
+              {
+                "method": "GET",
+                "url": "http://127.0.0.1:8100/",
+                "headers": [
+                  {
+                    "name": "Connection",
+                    "value": "keep-alive"
+                  },
+                  {
+                    "name": "Content-Length",
+                    "value": "0"
+                  },
+                  {
+                    "name": "Date",
+                    "value": "Mon, 30 Nov 2026 22:53:03 GMT"
+                  },
+                  {
+                    "name": "Keep-Alive",
+                    "value": "timeout=5"
+                  },
+                  {
+                    "name": "Location",
+                    "value": "/login?next=/"
+                  }
+                ],
+                "body": null,
+                "sequence": 1
+              },
+              {
+                "method": "GET",
+                "url": "http://127.0.0.1:8100/login?next=/",
+                "headers": [
+                  {
+                    "name": "Connection",
+                    "value": "keep-alive"
+                  },
+                  {
+                    "name": "Content-Length",
+                    "value": "0"
+                  },
+                  {
+                    "name": "Date",
+                    "value": "Mon, 30 Nov 2026 22:53:03 GMT"
+                  },
+                  {
+                    "name": "Keep-Alive",
+                    "value": "timeout=5"
+                  },
+                  {
+                    "name": "Location",
+                    "value": "/"
+                  }
+                ],
+                "body": null,
+                "sequence": 3
+              },
+              {
+                "method": "GET",
+                "url": "http://127.0.0.1:8100/",
+                "headers": [
+                  {
+                    "name": "Cache-Control",
+                    "value": "private"
+                  },
+                  {
+                    "name": "Connection",
+                    "value": "keep-alive"
+                  },
+                  {
+                    "name": "Content-Length",
+                    "value": "2604"
+                  },
+                  {
+                    "name": "Content-Type",
+                    "value": "text/html;charset=UTF-8"
+                  },
+                  {
+                    "name": "Date",
+                    "value": "Mon, 30 Nov 2026 22:53:03 GMT"
+                  },
+                  {
+                    "name": "Keep-Alive",
+                    "value": "timeout=20"
+                  },
+                  {
+                    "name": "Set-Cookie",
+                    "value": "JSESSIONID=BE955EFFE9526092416AE4DAF3CEC1D6; Path=/; HttpOnly"
+                  }
+                ],
+                "body": "\n\n\n\n<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.01 Transitional//EN\" \"http://www.w3.org/TR/html4/loose.dtd\">\n<html>\n<head>\n<meta http-equiv=\"Content-Type\" content=\"text/html; charset=UTF-8\">\n<title>Recherche de dossiers</title>\n</head>\n<body>\n\n<table width=\"100%\" border=\"0\" cellpadding=\"4\" cellspacing=\"0\">\n  <tr>\n    <td bgcolor=\"#336699\"><font color=\"#ffffff\"><h1>Recherche de dossiers</h1></font></td>\n  </tr>\n  <tr>\n    <td>\n      <table width=\"100%\" border=\"0\" cellpadding=\"2\" cellspacing=\"0\">\n        <tr>\n          <td>\n            \n            \n            <form name=\"searchForm\" method=\"get\" action=\"/rechercher.do;jsessionid=BE955EFFE9526092416AE4DAF3CEC1D6\">\n              <table border=\"0\" cellpadding=\"2\" cellspacing=\"0\">\n                <tr>\n                  <td><label for=\"number\">Numéro</label></td>\n                  <td><input type=\"text\" name=\"number\" size=\"10\" value=\"\" id=\"number\"></td>\n                </tr>\n                <tr>\n                  <td><label for=\"applicant\">Demandeur</label></td>\n                  <td><input type=\"text\" name=\"applicant\" size=\"30\" value=\"\" id=\"applicant\"></td>\n                </tr>\n                <tr>\n                  <td><label for=\"status\">Statut</label></td>\n                  <td>\n                    <select name=\"status\" id=\"status\"><option value=\"\">Tous</option>\n                      <option value=\"BROUILLON\">Brouillon</option>\n                      <option value=\"EN_INSTRUCTION\">En instruction</option>\n                      <option value=\"REMIS\">Remis</option></select>\n                  </td>\n                </tr>\n                <tr>\n                  <td><label for=\"filedFrom\">Déposé du</label></td>\n                  <td><input type=\"text\" name=\"filedFrom\" size=\"10\" value=\"\" id=\"filedFrom\"></td>\n                </tr>\n                <tr>\n                  <td><label for=\"filedTo\">Déposé au</label></td>\n                  <td><input type=\"text\" name=\"filedTo\" size=\"10\" value=\"\" id=\"filedTo\"></td>\n                </tr>\n                <tr>\n                  <td>&nbsp;</td>\n                  <td><input type=\"submit\" value=\"Rechercher\"></td>\n                </tr>\n              </table>\n            </form>\n<script type=\"text/javascript\" language=\"JavaScript\">\n  <!--\n  var focusControl = document.forms[\"searchForm\"].elements[\"number\"];\n\n  if (focusControl != null && focusControl.type != \"hidden\" && !focusControl.disabled && focusControl.style.display != \"none\") {\n     focusControl.focus();\n  }\n  // -->\n</script>\n\n          </td>\n        </tr>\n        \n      </table>\n    </td>\n  </tr>\n</table>\n</body>\n</html>\n",
+                "sequence": 5
+              },
+              {
+                "method": "GET",
+                "url": "http://127.0.0.1:8100/rechercher.do;jsessionid=BE955EFFE9526092416AE4DAF3CEC1D6?number=D-0120&applicant=&status=&filedFrom=&filedTo=",
+                "headers": [
+                  {
+                    "name": "Cache-Control",
+                    "value": "private"
+                  },
+                  {
+                    "name": "Connection",
+                    "value": "keep-alive"
+                  },
+                  {
+                    "name": "Content-Length",
+                    "value": "3376"
+                  },
+                  {
+                    "name": "Content-Type",
+                    "value": "text/html;charset=UTF-8"
+                  },
+                  {
+                    "name": "Date",
+                    "value": "Mon, 30 Nov 2026 22:53:03 GMT"
+                  },
+                  {
+                    "name": "Keep-Alive",
+                    "value": "timeout=20"
+                  },
+                  {
+                    "name": "Set-Cookie",
+                    "value": "JSESSIONID=7C459EE3A7FF37ADD4D39F409CFE45BB; Path=/; HttpOnly"
+                  }
+                ],
+                "body": "\n\n\n\n<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.01 Transitional//EN\" \"http://www.w3.org/TR/html4/loose.dtd\">\n<html>\n<head>\n<meta http-equiv=\"Content-Type\" content=\"text/html; charset=UTF-8\">\n<title>Recherche de dossiers</title>\n</head>\n<body>\n\n<table width=\"100%\" border=\"0\" cellpadding=\"4\" cellspacing=\"0\">\n  <tr>\n    <td bgcolor=\"#336699\"><font color=\"#ffffff\"><h1>Recherche de dossiers</h1></font></td>\n  </tr>\n  <tr>\n    <td>\n      <table width=\"100%\" border=\"0\" cellpadding=\"2\" cellspacing=\"0\">\n        <tr>\n          <td>\n            \n            \n            <form name=\"searchForm\" method=\"get\" action=\"/rechercher.do\">\n              <table border=\"0\" cellpadding=\"2\" cellspacing=\"0\">\n                <tr>\n                  <td><label for=\"number\">Numéro</label></td>\n                  <td><input type=\"text\" name=\"number\" size=\"10\" value=\"D-0120\" id=\"number\"></td>\n                </tr>\n                <tr>\n                  <td><label for=\"applicant\">Demandeur</label></td>\n                  <td><input type=\"text\" name=\"applicant\" size=\"30\" value=\"\" id=\"applicant\"></td>\n                </tr>\n                <tr>\n                  <td><label for=\"status\">Statut</label></td>\n                  <td>\n                    <select name=\"status\" id=\"status\"><option value=\"\" selected=\"selected\">Tous</option>\n                      <option value=\"BROUILLON\">Brouillon</option>\n                      <option value=\"EN_INSTRUCTION\">En instruction</option>\n                      <option value=\"REMIS\">Remis</option></select>\n                  </td>\n                </tr>\n                <tr>\n                  <td><label for=\"filedFrom\">Déposé du</label></td>\n                  <td><input type=\"text\" name=\"filedFrom\" size=\"10\" value=\"\" id=\"filedFrom\"></td>\n                </tr>\n                <tr>\n                  <td><label for=\"filedTo\">Déposé au</label></td>\n                  <td><input type=\"text\" name=\"filedTo\" size=\"10\" value=\"\" id=\"filedTo\"></td>\n                </tr>\n                <tr>\n                  <td>&nbsp;</td>\n                  <td><input type=\"submit\" value=\"Rechercher\"></td>\n                </tr>\n              </table>\n            </form>\n<script type=\"text/javascript\" language=\"JavaScript\">\n  <!--\n  var focusControl = document.forms[\"searchForm\"].elements[\"number\"];\n\n  if (focusControl != null && focusControl.type != \"hidden\" && !focusControl.disabled && focusControl.style.display != \"none\") {\n     focusControl.focus();\n  }\n  // -->\n</script>\n\n          </td>\n        </tr>\n        \n        <tr>\n          <td>\n            \n            \n              <table border=\"1\" cellpadding=\"3\" cellspacing=\"0\">\n                <tr>\n                  <th>Numéro</th>\n                  <th>Demandeur</th>\n                  <th>Objet</th>\n                  <th>Statut</th>\n                  <th>Déposé le</th>\n                </tr>\n                \n                <tr>\n                  <td><a href=\"/fiche.do?number=D-0120\">D-0120</a></td>\n                  \n                  <td>Gaspard Lemoine</td>\n                  <td>Déclaration d&#39;une clôture en limite de propriété</td>\n                  <td>En instruction</td>\n                  <td>30/06/2025</td>\n                </tr>\n                \n              </table>\n            \n          </td>\n        </tr>\n        \n      </table>\n    </td>\n  </tr>\n</table>\n</body>\n</html>\n",
+                "sequence": 7
+              },
+              {
+                "method": "GET",
+                "url": "http://127.0.0.1:8100/fiche.do?number=D-0120",
+                "headers": [
+                  {
+                    "name": "Cache-Control",
+                    "value": "private"
+                  },
+                  {
+                    "name": "Connection",
+                    "value": "keep-alive"
+                  },
+                  {
+                    "name": "Content-Length",
+                    "value": "2711"
+                  },
+                  {
+                    "name": "Content-Type",
+                    "value": "text/html;charset=UTF-8"
+                  },
+                  {
+                    "name": "Date",
+                    "value": "Mon, 30 Nov 2026 22:53:03 GMT"
+                  },
+                  {
+                    "name": "Keep-Alive",
+                    "value": "timeout=20"
+                  }
+                ],
+                "body": "\n\n\n\n\n<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.01 Transitional//EN\" \"http://www.w3.org/TR/html4/loose.dtd\">\n<html>\n<head>\n<meta http-equiv=\"Content-Type\" content=\"text/html; charset=UTF-8\">\n<title>Fiche dossier</title>\n\n<script type=\"text/javascript\">\ndocument.onkeydown = function (event) {\n  event = event || window.event;\n  if (event.ctrlKey && event.keyCode == 83) {\n    if (event.preventDefault) {\n      event.preventDefault();\n    } else {\n      event.returnValue = false;\n    }\n\n    document.forms[\"dossierForm\"].submit();\n\n    return false;\n  }\n};\n</script>\n</head>\n<body>\n\n<table width=\"100%\" border=\"0\" cellpadding=\"4\" cellspacing=\"0\">\n  <tr>\n    <td bgcolor=\"#336699\"><font color=\"#ffffff\"><h1>Fiche dossier</h1></font></td>\n  </tr>\n  <tr>\n    <td>\n      <table width=\"100%\" border=\"0\" cellpadding=\"2\" cellspacing=\"0\">\n        <tr>\n          <td>\n            \n            \n            <form name=\"dossierForm\" method=\"post\" action=\"/enregistrer.do\">\n              <input type=\"hidden\" name=\"number\" value=\"D-0120\">\n              \n              <table border=\"0\" cellpadding=\"2\" cellspacing=\"0\">\n                <tr>\n                  <td>Numéro</td>\n                  <td>D-0120</td>\n                </tr>\n                <tr>\n                  <td>Statut</td>\n                  <td>En instruction</td>\n                </tr>\n                <tr>\n                  <td>Déposé le</td>\n                  <td>30/06/2025</td>\n                </tr>\n                <tr>\n                  <td><label for=\"applicant\">Demandeur</label></td>\n                  <td><input type=\"text\" name=\"applicant\" size=\"50\" tabindex=\"2\" value=\"Gaspard Lemoine\" readonly=\"readonly\" id=\"applicant\"></td>\n                </tr>\n                <tr>\n                  <td><label for=\"subject\">Objet</label></td>\n                  <td><input type=\"text\" name=\"subject\" size=\"80\" tabindex=\"1\" value=\"Déclaration d&#39;une clôture en limite de propriété\" id=\"subject\"></td>\n                </tr>\n                \n                <tr>\n                  <td>&nbsp;</td>\n                  <td><input type=\"submit\" tabindex=\"3\" value=\"Enregistrer\"></td>\n                </tr>\n                \n              </table>\n            </form>\n<script type=\"text/javascript\" language=\"JavaScript\">\n  <!--\n  var focusControl = document.forms[\"dossierForm\"].elements[\"subject\"];\n\n  if (focusControl != null && focusControl.type != \"hidden\" && !focusControl.disabled && focusControl.style.display != \"none\") {\n     focusControl.focus();\n  }\n  // -->\n</script>\n\n            \n            <p><a href=\"/remise.do?number=D-0120\">Remise</a></p>\n            \n          </td>\n        </tr>\n      </table>\n    </td>\n  </tr>\n</table>\n</body>\n</html>\n",
+                "sequence": 9
+              },
+              {
+                "method": "POST",
+                "url": "http://127.0.0.1:8100/enregistrer.do",
+                "headers": [
+                  {
+                    "name": "Connection",
+                    "value": "keep-alive"
+                  },
+                  {
+                    "name": "Content-Length",
+                    "value": "0"
+                  },
+                  {
+                    "name": "Content-Type",
+                    "value": "text/html"
+                  },
+                  {
+                    "name": "Date",
+                    "value": "Mon, 30 Nov 2026 22:53:03 GMT"
+                  },
+                  {
+                    "name": "Keep-Alive",
+                    "value": "timeout=20"
+                  },
+                  {
+                    "name": "Location",
+                    "value": "/fiche.do?number=D-0120"
+                  }
+                ],
+                "body": null,
+                "sequence": 11
+              },
+              {
+                "method": "GET",
+                "url": "http://127.0.0.1:8100/fiche.do?number=D-0120",
+                "headers": [
+                  {
+                    "name": "Cache-Control",
+                    "value": "private"
+                  },
+                  {
+                    "name": "Connection",
+                    "value": "keep-alive"
+                  },
+                  {
+                    "name": "Content-Length",
+                    "value": "2722"
+                  },
+                  {
+                    "name": "Content-Type",
+                    "value": "text/html;charset=UTF-8"
+                  },
+                  {
+                    "name": "Date",
+                    "value": "Mon, 30 Nov 2026 22:53:03 GMT"
+                  },
+                  {
+                    "name": "Keep-Alive",
+                    "value": "timeout=20"
+                  }
+                ],
+                "body": "\n\n\n\n\n<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.01 Transitional//EN\" \"http://www.w3.org/TR/html4/loose.dtd\">\n<html>\n<head>\n<meta http-equiv=\"Content-Type\" content=\"text/html; charset=UTF-8\">\n<title>Fiche dossier</title>\n\n<script type=\"text/javascript\">\ndocument.onkeydown = function (event) {\n  event = event || window.event;\n  if (event.ctrlKey && event.keyCode == 83) {\n    if (event.preventDefault) {\n      event.preventDefault();\n    } else {\n      event.returnValue = false;\n    }\n\n    document.forms[\"dossierForm\"].submit();\n\n    return false;\n  }\n};\n</script>\n</head>\n<body>\n\n<table width=\"100%\" border=\"0\" cellpadding=\"4\" cellspacing=\"0\">\n  <tr>\n    <td bgcolor=\"#336699\"><font color=\"#ffffff\"><h1>Fiche dossier</h1></font></td>\n  </tr>\n  <tr>\n    <td>\n      <table width=\"100%\" border=\"0\" cellpadding=\"2\" cellspacing=\"0\">\n        <tr>\n          <td>\n            \n            \n            <form name=\"dossierForm\" method=\"post\" action=\"/enregistrer.do\">\n              <input type=\"hidden\" name=\"number\" value=\"D-0120\">\n              \n              <table border=\"0\" cellpadding=\"2\" cellspacing=\"0\">\n                <tr>\n                  <td>Numéro</td>\n                  <td>D-0120</td>\n                </tr>\n                <tr>\n                  <td>Statut</td>\n                  <td>En instruction</td>\n                </tr>\n                <tr>\n                  <td>Déposé le</td>\n                  <td>30/06/2025</td>\n                </tr>\n                <tr>\n                  <td><label for=\"applicant\">Demandeur</label></td>\n                  <td><input type=\"text\" name=\"applicant\" size=\"50\" tabindex=\"2\" value=\"Gaspard Lemoine\" readonly=\"readonly\" id=\"applicant\"></td>\n                </tr>\n                <tr>\n                  <td><label for=\"subject\">Objet</label></td>\n                  <td><input type=\"text\" name=\"subject\" size=\"80\" tabindex=\"1\" value=\"Déclaration d&#39;une clôture en limite de propriété (modifié)\" id=\"subject\"></td>\n                </tr>\n                \n                <tr>\n                  <td>&nbsp;</td>\n                  <td><input type=\"submit\" tabindex=\"3\" value=\"Enregistrer\"></td>\n                </tr>\n                \n              </table>\n            </form>\n<script type=\"text/javascript\" language=\"JavaScript\">\n  <!--\n  var focusControl = document.forms[\"dossierForm\"].elements[\"subject\"];\n\n  if (focusControl != null && focusControl.type != \"hidden\" && !focusControl.disabled && focusControl.style.display != \"none\") {\n     focusControl.focus();\n  }\n  // -->\n</script>\n\n            \n            <p><a href=\"/remise.do?number=D-0120\">Remise</a></p>\n            \n          </td>\n        </tr>\n      </table>\n    </td>\n  </tr>\n</table>\n</body>\n</html>\n",
+                "sequence": 13
+              },
+              {
+                "method": "GET",
+                "url": "http://127.0.0.1:8100/remise.do?number=D-0120",
+                "headers": [
+                  {
+                    "name": "Cache-Control",
+                    "value": "private"
+                  },
+                  {
+                    "name": "Connection",
+                    "value": "keep-alive"
+                  },
+                  {
+                    "name": "Content-Length",
+                    "value": "1586"
+                  },
+                  {
+                    "name": "Content-Type",
+                    "value": "text/html;charset=UTF-8"
+                  },
+                  {
+                    "name": "Date",
+                    "value": "Mon, 30 Nov 2026 22:53:03 GMT"
+                  },
+                  {
+                    "name": "Keep-Alive",
+                    "value": "timeout=20"
+                  }
+                ],
+                "body": "\n\n\n\n\n<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.01 Transitional//EN\" \"http://www.w3.org/TR/html4/loose.dtd\">\n<html>\n<head>\n<meta http-equiv=\"Content-Type\" content=\"text/html; charset=UTF-8\">\n<title>Remise du dossier</title>\n</head>\n<body>\n\n<table width=\"100%\" border=\"0\" cellpadding=\"4\" cellspacing=\"0\">\n  <tr>\n    <td bgcolor=\"#336699\"><font color=\"#ffffff\"><h1>Remise du dossier</h1></font></td>\n  </tr>\n  <tr>\n    <td>\n      <table width=\"100%\" border=\"0\" cellpadding=\"2\" cellspacing=\"0\">\n        <tr>\n          <td>\n            \n            <table border=\"0\" cellpadding=\"2\" cellspacing=\"0\">\n              <tr>\n                <td>Numéro</td>\n                <td>D-0120</td>\n              </tr>\n              <tr>\n                <td>Demandeur</td>\n                <td>Gaspard Lemoine</td>\n              </tr>\n              <tr>\n                <td>Objet</td>\n                <td>Déclaration d&#39;une clôture en limite de propriété (modifié)</td>\n              </tr>\n              <tr>\n                <td>Statut</td>\n                <td>En instruction</td>\n              </tr>\n              <tr>\n                <td>Déposé le</td>\n                <td>30/06/2025</td>\n              </tr>\n            </table>\n          </td>\n        </tr>\n        <tr>\n          <td>\n\n\n\n            <form name=\"dossierForm\" method=\"post\" action=\"/remettre.do\">\n              <input type=\"hidden\" name=\"number\" value=\"D-0120\">\n              <input type=\"submit\" value=\"Remettre\">\n            </form>\n\n\n\n\n          </td>\n        </tr>\n      </table>\n    </td>\n  </tr>\n</table>\n</body>\n</html>\n",
+                "sequence": 15
+              }
+            ]
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "url": "http://127.0.0.1:8100/remise.do?number=D-0120",
+            "headers": {
+              "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/jxl,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7",
+              "accept-encoding": "gzip, deflate, br, zstd",
+              "authorization": "Basic aW5zdHJ1Y3RldXI6aW5zdHJ1Y3RldXItbWI=",
+              "cache-control": "no-cache",
+              "connection": "keep-alive",
+              "cookie": "JSESSIONID=7C459EE3A7FF37ADD4D39F409CFE45BB",
+              "host": "127.0.0.1:8100",
+              "pragma": "no-cache",
+              "referer": "http://127.0.0.1:8100/remise.do?number=D-0120",
+              "sec-fetch-dest": "document",
+              "sec-fetch-mode": "navigate",
+              "sec-fetch-site": "same-origin",
+              "sec-fetch-user": "?1",
+              "upgrade-insecure-requests": "1",
+              "user-agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.8154.6 Safari/537.36",
+              "sec-ch-ua": "\"HeadlessChrome\";v=\"159\", \"Not/A)Brand\";v=\"8\", \"Chromium\";v=\"159\"",
+              "sec-ch-ua-mobile": "?0",
+              "sec-ch-ua-platform": "\"Linux\""
+            },
+            "body": null
+          },
+          "received": {
+            "cookies": [
+              {
+                "name": "JSESSIONID",
+                "value": "7C459EE3A7FF37ADD4D39F409CFE45BB"
+              }
+            ],
+            "responses": [
+              {
+                "method": "GET",
+                "url": "http://127.0.0.1:8100/",
+                "headers": [
+                  {
+                    "name": "Connection",
+                    "value": "keep-alive"
+                  },
+                  {
+                    "name": "Content-Length",
+                    "value": "0"
+                  },
+                  {
+                    "name": "Date",
+                    "value": "Mon, 30 Nov 2026 22:53:03 GMT"
+                  },
+                  {
+                    "name": "Keep-Alive",
+                    "value": "timeout=5"
+                  },
+                  {
+                    "name": "Location",
+                    "value": "/login?next=/"
+                  }
+                ],
+                "body": null,
+                "sequence": 1
+              },
+              {
+                "method": "GET",
+                "url": "http://127.0.0.1:8100/login?next=/",
+                "headers": [
+                  {
+                    "name": "Connection",
+                    "value": "keep-alive"
+                  },
+                  {
+                    "name": "Content-Length",
+                    "value": "0"
+                  },
+                  {
+                    "name": "Date",
+                    "value": "Mon, 30 Nov 2026 22:53:03 GMT"
+                  },
+                  {
+                    "name": "Keep-Alive",
+                    "value": "timeout=5"
+                  },
+                  {
+                    "name": "Location",
+                    "value": "/"
+                  }
+                ],
+                "body": null,
+                "sequence": 3
+              },
+              {
+                "method": "GET",
+                "url": "http://127.0.0.1:8100/",
+                "headers": [
+                  {
+                    "name": "Cache-Control",
+                    "value": "private"
+                  },
+                  {
+                    "name": "Connection",
+                    "value": "keep-alive"
+                  },
+                  {
+                    "name": "Content-Length",
+                    "value": "2604"
+                  },
+                  {
+                    "name": "Content-Type",
+                    "value": "text/html;charset=UTF-8"
+                  },
+                  {
+                    "name": "Date",
+                    "value": "Mon, 30 Nov 2026 22:53:03 GMT"
+                  },
+                  {
+                    "name": "Keep-Alive",
+                    "value": "timeout=20"
+                  },
+                  {
+                    "name": "Set-Cookie",
+                    "value": "JSESSIONID=BE955EFFE9526092416AE4DAF3CEC1D6; Path=/; HttpOnly"
+                  }
+                ],
+                "body": "\n\n\n\n<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.01 Transitional//EN\" \"http://www.w3.org/TR/html4/loose.dtd\">\n<html>\n<head>\n<meta http-equiv=\"Content-Type\" content=\"text/html; charset=UTF-8\">\n<title>Recherche de dossiers</title>\n</head>\n<body>\n\n<table width=\"100%\" border=\"0\" cellpadding=\"4\" cellspacing=\"0\">\n  <tr>\n    <td bgcolor=\"#336699\"><font color=\"#ffffff\"><h1>Recherche de dossiers</h1></font></td>\n  </tr>\n  <tr>\n    <td>\n      <table width=\"100%\" border=\"0\" cellpadding=\"2\" cellspacing=\"0\">\n        <tr>\n          <td>\n            \n            \n            <form name=\"searchForm\" method=\"get\" action=\"/rechercher.do;jsessionid=BE955EFFE9526092416AE4DAF3CEC1D6\">\n              <table border=\"0\" cellpadding=\"2\" cellspacing=\"0\">\n                <tr>\n                  <td><label for=\"number\">Numéro</label></td>\n                  <td><input type=\"text\" name=\"number\" size=\"10\" value=\"\" id=\"number\"></td>\n                </tr>\n                <tr>\n                  <td><label for=\"applicant\">Demandeur</label></td>\n                  <td><input type=\"text\" name=\"applicant\" size=\"30\" value=\"\" id=\"applicant\"></td>\n                </tr>\n                <tr>\n                  <td><label for=\"status\">Statut</label></td>\n                  <td>\n                    <select name=\"status\" id=\"status\"><option value=\"\">Tous</option>\n                      <option value=\"BROUILLON\">Brouillon</option>\n                      <option value=\"EN_INSTRUCTION\">En instruction</option>\n                      <option value=\"REMIS\">Remis</option></select>\n                  </td>\n                </tr>\n                <tr>\n                  <td><label for=\"filedFrom\">Déposé du</label></td>\n                  <td><input type=\"text\" name=\"filedFrom\" size=\"10\" value=\"\" id=\"filedFrom\"></td>\n                </tr>\n                <tr>\n                  <td><label for=\"filedTo\">Déposé au</label></td>\n                  <td><input type=\"text\" name=\"filedTo\" size=\"10\" value=\"\" id=\"filedTo\"></td>\n                </tr>\n                <tr>\n                  <td>&nbsp;</td>\n                  <td><input type=\"submit\" value=\"Rechercher\"></td>\n                </tr>\n              </table>\n            </form>\n<script type=\"text/javascript\" language=\"JavaScript\">\n  <!--\n  var focusControl = document.forms[\"searchForm\"].elements[\"number\"];\n\n  if (focusControl != null && focusControl.type != \"hidden\" && !focusControl.disabled && focusControl.style.display != \"none\") {\n     focusControl.focus();\n  }\n  // -->\n</script>\n\n          </td>\n        </tr>\n        \n      </table>\n    </td>\n  </tr>\n</table>\n</body>\n</html>\n",
+                "sequence": 5
+              },
+              {
+                "method": "GET",
+                "url": "http://127.0.0.1:8100/rechercher.do;jsessionid=BE955EFFE9526092416AE4DAF3CEC1D6?number=D-0120&applicant=&status=&filedFrom=&filedTo=",
+                "headers": [
+                  {
+                    "name": "Cache-Control",
+                    "value": "private"
+                  },
+                  {
+                    "name": "Connection",
+                    "value": "keep-alive"
+                  },
+                  {
+                    "name": "Content-Length",
+                    "value": "3376"
+                  },
+                  {
+                    "name": "Content-Type",
+                    "value": "text/html;charset=UTF-8"
+                  },
+                  {
+                    "name": "Date",
+                    "value": "Mon, 30 Nov 2026 22:53:03 GMT"
+                  },
+                  {
+                    "name": "Keep-Alive",
+                    "value": "timeout=20"
+                  },
+                  {
+                    "name": "Set-Cookie",
+                    "value": "JSESSIONID=7C459EE3A7FF37ADD4D39F409CFE45BB; Path=/; HttpOnly"
+                  }
+                ],
+                "body": "\n\n\n\n<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.01 Transitional//EN\" \"http://www.w3.org/TR/html4/loose.dtd\">\n<html>\n<head>\n<meta http-equiv=\"Content-Type\" content=\"text/html; charset=UTF-8\">\n<title>Recherche de dossiers</title>\n</head>\n<body>\n\n<table width=\"100%\" border=\"0\" cellpadding=\"4\" cellspacing=\"0\">\n  <tr>\n    <td bgcolor=\"#336699\"><font color=\"#ffffff\"><h1>Recherche de dossiers</h1></font></td>\n  </tr>\n  <tr>\n    <td>\n      <table width=\"100%\" border=\"0\" cellpadding=\"2\" cellspacing=\"0\">\n        <tr>\n          <td>\n            \n            \n            <form name=\"searchForm\" method=\"get\" action=\"/rechercher.do\">\n              <table border=\"0\" cellpadding=\"2\" cellspacing=\"0\">\n                <tr>\n                  <td><label for=\"number\">Numéro</label></td>\n                  <td><input type=\"text\" name=\"number\" size=\"10\" value=\"D-0120\" id=\"number\"></td>\n                </tr>\n                <tr>\n                  <td><label for=\"applicant\">Demandeur</label></td>\n                  <td><input type=\"text\" name=\"applicant\" size=\"30\" value=\"\" id=\"applicant\"></td>\n                </tr>\n                <tr>\n                  <td><label for=\"status\">Statut</label></td>\n                  <td>\n                    <select name=\"status\" id=\"status\"><option value=\"\" selected=\"selected\">Tous</option>\n                      <option value=\"BROUILLON\">Brouillon</option>\n                      <option value=\"EN_INSTRUCTION\">En instruction</option>\n                      <option value=\"REMIS\">Remis</option></select>\n                  </td>\n                </tr>\n                <tr>\n                  <td><label for=\"filedFrom\">Déposé du</label></td>\n                  <td><input type=\"text\" name=\"filedFrom\" size=\"10\" value=\"\" id=\"filedFrom\"></td>\n                </tr>\n                <tr>\n                  <td><label for=\"filedTo\">Déposé au</label></td>\n                  <td><input type=\"text\" name=\"filedTo\" size=\"10\" value=\"\" id=\"filedTo\"></td>\n                </tr>\n                <tr>\n                  <td>&nbsp;</td>\n                  <td><input type=\"submit\" value=\"Rechercher\"></td>\n                </tr>\n              </table>\n            </form>\n<script type=\"text/javascript\" language=\"JavaScript\">\n  <!--\n  var focusControl = document.forms[\"searchForm\"].elements[\"number\"];\n\n  if (focusControl != null && focusControl.type != \"hidden\" && !focusControl.disabled && focusControl.style.display != \"none\") {\n     focusControl.focus();\n  }\n  // -->\n</script>\n\n          </td>\n        </tr>\n        \n        <tr>\n          <td>\n            \n            \n              <table border=\"1\" cellpadding=\"3\" cellspacing=\"0\">\n                <tr>\n                  <th>Numéro</th>\n                  <th>Demandeur</th>\n                  <th>Objet</th>\n                  <th>Statut</th>\n                  <th>Déposé le</th>\n                </tr>\n                \n                <tr>\n                  <td><a href=\"/fiche.do?number=D-0120\">D-0120</a></td>\n                  \n                  <td>Gaspard Lemoine</td>\n                  <td>Déclaration d&#39;une clôture en limite de propriété</td>\n                  <td>En instruction</td>\n                  <td>30/06/2025</td>\n                </tr>\n                \n              </table>\n            \n          </td>\n        </tr>\n        \n      </table>\n    </td>\n  </tr>\n</table>\n</body>\n</html>\n",
+                "sequence": 7
+              },
+              {
+                "method": "GET",
+                "url": "http://127.0.0.1:8100/fiche.do?number=D-0120",
+                "headers": [
+                  {
+                    "name": "Cache-Control",
+                    "value": "private"
+                  },
+                  {
+                    "name": "Connection",
+                    "value": "keep-alive"
+                  },
+                  {
+                    "name": "Content-Length",
+                    "value": "2711"
+                  },
+                  {
+                    "name": "Content-Type",
+                    "value": "text/html;charset=UTF-8"
+                  },
+                  {
+                    "name": "Date",
+                    "value": "Mon, 30 Nov 2026 22:53:03 GMT"
+                  },
+                  {
+                    "name": "Keep-Alive",
+                    "value": "timeout=20"
+                  }
+                ],
+                "body": "\n\n\n\n\n<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.01 Transitional//EN\" \"http://www.w3.org/TR/html4/loose.dtd\">\n<html>\n<head>\n<meta http-equiv=\"Content-Type\" content=\"text/html; charset=UTF-8\">\n<title>Fiche dossier</title>\n\n<script type=\"text/javascript\">\ndocument.onkeydown = function (event) {\n  event = event || window.event;\n  if (event.ctrlKey && event.keyCode == 83) {\n    if (event.preventDefault) {\n      event.preventDefault();\n    } else {\n      event.returnValue = false;\n    }\n\n    document.forms[\"dossierForm\"].submit();\n\n    return false;\n  }\n};\n</script>\n</head>\n<body>\n\n<table width=\"100%\" border=\"0\" cellpadding=\"4\" cellspacing=\"0\">\n  <tr>\n    <td bgcolor=\"#336699\"><font color=\"#ffffff\"><h1>Fiche dossier</h1></font></td>\n  </tr>\n  <tr>\n    <td>\n      <table width=\"100%\" border=\"0\" cellpadding=\"2\" cellspacing=\"0\">\n        <tr>\n          <td>\n            \n            \n            <form name=\"dossierForm\" method=\"post\" action=\"/enregistrer.do\">\n              <input type=\"hidden\" name=\"number\" value=\"D-0120\">\n              \n              <table border=\"0\" cellpadding=\"2\" cellspacing=\"0\">\n                <tr>\n                  <td>Numéro</td>\n                  <td>D-0120</td>\n                </tr>\n                <tr>\n                  <td>Statut</td>\n                  <td>En instruction</td>\n                </tr>\n                <tr>\n                  <td>Déposé le</td>\n                  <td>30/06/2025</td>\n                </tr>\n                <tr>\n                  <td><label for=\"applicant\">Demandeur</label></td>\n                  <td><input type=\"text\" name=\"applicant\" size=\"50\" tabindex=\"2\" value=\"Gaspard Lemoine\" readonly=\"readonly\" id=\"applicant\"></td>\n                </tr>\n                <tr>\n                  <td><label for=\"subject\">Objet</label></td>\n                  <td><input type=\"text\" name=\"subject\" size=\"80\" tabindex=\"1\" value=\"Déclaration d&#39;une clôture en limite de propriété\" id=\"subject\"></td>\n                </tr>\n                \n                <tr>\n                  <td>&nbsp;</td>\n                  <td><input type=\"submit\" tabindex=\"3\" value=\"Enregistrer\"></td>\n                </tr>\n                \n              </table>\n            </form>\n<script type=\"text/javascript\" language=\"JavaScript\">\n  <!--\n  var focusControl = document.forms[\"dossierForm\"].elements[\"subject\"];\n\n  if (focusControl != null && focusControl.type != \"hidden\" && !focusControl.disabled && focusControl.style.display != \"none\") {\n     focusControl.focus();\n  }\n  // -->\n</script>\n\n            \n            <p><a href=\"/remise.do?number=D-0120\">Remise</a></p>\n            \n          </td>\n        </tr>\n      </table>\n    </td>\n  </tr>\n</table>\n</body>\n</html>\n",
+                "sequence": 9
+              },
+              {
+                "method": "POST",
+                "url": "http://127.0.0.1:8100/enregistrer.do",
+                "headers": [
+                  {
+                    "name": "Connection",
+                    "value": "keep-alive"
+                  },
+                  {
+                    "name": "Content-Length",
+                    "value": "0"
+                  },
+                  {
+                    "name": "Content-Type",
+                    "value": "text/html"
+                  },
+                  {
+                    "name": "Date",
+                    "value": "Mon, 30 Nov 2026 22:53:03 GMT"
+                  },
+                  {
+                    "name": "Keep-Alive",
+                    "value": "timeout=20"
+                  },
+                  {
+                    "name": "Location",
+                    "value": "/fiche.do?number=D-0120"
+                  }
+                ],
+                "body": null,
+                "sequence": 11
+              },
+              {
+                "method": "GET",
+                "url": "http://127.0.0.1:8100/fiche.do?number=D-0120",
+                "headers": [
+                  {
+                    "name": "Cache-Control",
+                    "value": "private"
+                  },
+                  {
+                    "name": "Connection",
+                    "value": "keep-alive"
+                  },
+                  {
+                    "name": "Content-Length",
+                    "value": "2722"
+                  },
+                  {
+                    "name": "Content-Type",
+                    "value": "text/html;charset=UTF-8"
+                  },
+                  {
+                    "name": "Date",
+                    "value": "Mon, 30 Nov 2026 22:53:03 GMT"
+                  },
+                  {
+                    "name": "Keep-Alive",
+                    "value": "timeout=20"
+                  }
+                ],
+                "body": "\n\n\n\n\n<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.01 Transitional//EN\" \"http://www.w3.org/TR/html4/loose.dtd\">\n<html>\n<head>\n<meta http-equiv=\"Content-Type\" content=\"text/html; charset=UTF-8\">\n<title>Fiche dossier</title>\n\n<script type=\"text/javascript\">\ndocument.onkeydown = function (event) {\n  event = event || window.event;\n  if (event.ctrlKey && event.keyCode == 83) {\n    if (event.preventDefault) {\n      event.preventDefault();\n    } else {\n      event.returnValue = false;\n    }\n\n    document.forms[\"dossierForm\"].submit();\n\n    return false;\n  }\n};\n</script>\n</head>\n<body>\n\n<table width=\"100%\" border=\"0\" cellpadding=\"4\" cellspacing=\"0\">\n  <tr>\n    <td bgcolor=\"#336699\"><font color=\"#ffffff\"><h1>Fiche dossier</h1></font></td>\n  </tr>\n  <tr>\n    <td>\n      <table width=\"100%\" border=\"0\" cellpadding=\"2\" cellspacing=\"0\">\n        <tr>\n          <td>\n            \n            \n            <form name=\"dossierForm\" method=\"post\" action=\"/enregistrer.do\">\n              <input type=\"hidden\" name=\"number\" value=\"D-0120\">\n              \n              <table border=\"0\" cellpadding=\"2\" cellspacing=\"0\">\n                <tr>\n                  <td>Numéro</td>\n                  <td>D-0120</td>\n                </tr>\n                <tr>\n                  <td>Statut</td>\n                  <td>En instruction</td>\n                </tr>\n                <tr>\n                  <td>Déposé le</td>\n                  <td>30/06/2025</td>\n                </tr>\n                <tr>\n                  <td><label for=\"applicant\">Demandeur</label></td>\n                  <td><input type=\"text\" name=\"applicant\" size=\"50\" tabindex=\"2\" value=\"Gaspard Lemoine\" readonly=\"readonly\" id=\"applicant\"></td>\n                </tr>\n                <tr>\n                  <td><label for=\"subject\">Objet</label></td>\n                  <td><input type=\"text\" name=\"subject\" size=\"80\" tabindex=\"1\" value=\"Déclaration d&#39;une clôture en limite de propriété (modifié)\" id=\"subject\"></td>\n                </tr>\n                \n                <tr>\n                  <td>&nbsp;</td>\n                  <td><input type=\"submit\" tabindex=\"3\" value=\"Enregistrer\"></td>\n                </tr>\n                \n              </table>\n            </form>\n<script type=\"text/javascript\" language=\"JavaScript\">\n  <!--\n  var focusControl = document.forms[\"dossierForm\"].elements[\"subject\"];\n\n  if (focusControl != null && focusControl.type != \"hidden\" && !focusControl.disabled && focusControl.style.display != \"none\") {\n     focusControl.focus();\n  }\n  // -->\n</script>\n\n            \n            <p><a href=\"/remise.do?number=D-0120\">Remise</a></p>\n            \n          </td>\n        </tr>\n      </table>\n    </td>\n  </tr>\n</table>\n</body>\n</html>\n",
+                "sequence": 13
+              },
+              {
+                "method": "GET",
+                "url": "http://127.0.0.1:8100/remise.do?number=D-0120",
+                "headers": [
+                  {
+                    "name": "Cache-Control",
+                    "value": "private"
+                  },
+                  {
+                    "name": "Connection",
+                    "value": "keep-alive"
+                  },
+                  {
+                    "name": "Content-Length",
+                    "value": "1586"
+                  },
+                  {
+                    "name": "Content-Type",
+                    "value": "text/html;charset=UTF-8"
+                  },
+                  {
+                    "name": "Date",
+                    "value": "Mon, 30 Nov 2026 22:53:03 GMT"
+                  },
+                  {
+                    "name": "Keep-Alive",
+                    "value": "timeout=20"
+                  }
+                ],
+                "body": "\n\n\n\n\n<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.01 Transitional//EN\" \"http://www.w3.org/TR/html4/loose.dtd\">\n<html>\n<head>\n<meta http-equiv=\"Content-Type\" content=\"text/html; charset=UTF-8\">\n<title>Remise du dossier</title>\n</head>\n<body>\n\n<table width=\"100%\" border=\"0\" cellpadding=\"4\" cellspacing=\"0\">\n  <tr>\n    <td bgcolor=\"#336699\"><font color=\"#ffffff\"><h1>Remise du dossier</h1></font></td>\n  </tr>\n  <tr>\n    <td>\n      <table width=\"100%\" border=\"0\" cellpadding=\"2\" cellspacing=\"0\">\n        <tr>\n          <td>\n            \n            <table border=\"0\" cellpadding=\"2\" cellspacing=\"0\">\n              <tr>\n                <td>Numéro</td>\n                <td>D-0120</td>\n              </tr>\n              <tr>\n                <td>Demandeur</td>\n                <td>Gaspard Lemoine</td>\n              </tr>\n              <tr>\n                <td>Objet</td>\n                <td>Déclaration d&#39;une clôture en limite de propriété (modifié)</td>\n              </tr>\n              <tr>\n                <td>Statut</td>\n                <td>En instruction</td>\n              </tr>\n              <tr>\n                <td>Déposé le</td>\n                <td>30/06/2025</td>\n              </tr>\n            </table>\n          </td>\n        </tr>\n        <tr>\n          <td>\n\n\n\n            <form name=\"dossierForm\" method=\"post\" action=\"/remettre.do\">\n              <input type=\"hidden\" name=\"number\" value=\"D-0120\">\n              <input type=\"submit\" value=\"Remettre\">\n            </form>\n\n\n\n\n          </td>\n        </tr>\n      </table>\n    </td>\n  </tr>\n</table>\n</body>\n</html>\n",
+                "sequence": 15
+              },
+              {
+                "method": "POST",
+                "url": "http://127.0.0.1:8100/remettre.do",
+                "headers": [
+                  {
+                    "name": "Connection",
+                    "value": "keep-alive"
+                  },
+                  {
+                    "name": "Content-Length",
+                    "value": "0"
+                  },
+                  {
+                    "name": "Content-Type",
+                    "value": "text/html"
+                  },
+                  {
+                    "name": "Date",
+                    "value": "Mon, 30 Nov 2026 22:53:03 GMT"
+                  },
+                  {
+                    "name": "Keep-Alive",
+                    "value": "timeout=20"
+                  },
+                  {
+                    "name": "Location",
+                    "value": "/remise.do?number=D-0120"
+                  }
+                ],
+                "body": null,
+                "sequence": 17
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
