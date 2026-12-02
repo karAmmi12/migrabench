@@ -238,6 +238,12 @@ process.stdin.on("end", () => lock.release());
 describe("npm test holding the bench lock", () => {
   const FAKE_VITEST = `import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 const lock = process.env.FAKE_VITEST_LOCK;
+if (process.argv[2] === "list") {
+  // #209 : la liste des fichiers lancés, avec leur projet.
+  appendFileSync(process.env.FAKE_LIST_ARGS, JSON.stringify(process.argv.slice(3)) + "\\n");
+  console.log(process.env.FAKE_LIST ?? JSON.stringify([{ file: "/x/tests/seam-a/one.test.ts", projectName: "stack" }]));
+  process.exit(Number(process.env.FAKE_LIST_EXIT ?? 0));
+}
 writeFileSync(process.env.FAKE_VITEST_SEEN, JSON.stringify({ pid: process.pid, args: process.argv.slice(2), npmTestPid: process.env.MIGRABENCH_NPM_TEST_PID ?? null, lock: existsSync(lock) ? JSON.parse(readFileSync(lock, "utf8")) : null }));
 const exit = process.env.FAKE_VITEST_EXIT;
 if (exit === "wait") {
@@ -298,12 +304,15 @@ process.exit(Number(process.env.FAKE_SYNC_EXIT ?? 0));
     const file = join(state, "migrabench", "bench-lock");
     const seen = join(root, "seen.json");
     const signals = join(root, "signals.log");
+    // Le Vitest qui lance ces tests tourne sous un `npm test` : sa variable ne
+    // doit pas passer à la copie, qui doit pouvoir ne pas la fixer (#209).
+    const { [NPM_TEST_PID]: _pid, ...inherited } = process.env;
     return {
       root,
       file,
       seen,
       signals,
-      env: { ...process.env, XDG_STATE_HOME: state, FAKE_VITEST_LOCK: file, FAKE_VITEST_SEEN: seen, FAKE_VITEST_SIGNALS: signals, FAKE_VITEST_EXIT: String(exit), FAKE_ORDER: join(root, "order.log") },
+      env: { ...inherited, XDG_STATE_HOME: state, FAKE_VITEST_LOCK: file, FAKE_VITEST_SEEN: seen, FAKE_VITEST_SIGNALS: signals, FAKE_VITEST_EXIT: String(exit), FAKE_LIST_ARGS: join(root, "list-args.log"), FAKE_ORDER: join(root, "order.log") },
     };
   }
 
@@ -420,6 +429,83 @@ process.exit(Number(process.env.FAKE_SYNC_EXIT ?? 0));
 
     expect(npmTest(copied).status).not.toBe(0);
     expect(existsSync(copied.file)).toBe(false);
+  });
+
+  // #209 : la pile et le verrou du banc ne sont pris que pour les fichiers qui
+  // touchent la pile. Vitest dit, par `vitest list`, le projet de chaque fichier.
+  describe("when the files launched do not need the stack (#209)", () => {
+    const PURE = JSON.stringify([{ file: "/x/tests/score/profile.test.ts", projectName: "pure" }]);
+    const MIXED = JSON.stringify([
+      { file: "/x/tests/score/profile.test.ts", projectName: "pure" },
+      { file: "/x/tests/runner/witness.test.ts", projectName: "stack" },
+    ]);
+    const withList = (copied: Repo, list: string, extra: NodeJS.ProcessEnv = {}): Repo => ({ ...copied, env: { ...copied.env, FAKE_LIST: list, ...extra } });
+
+    it("runs vitest without taking the bench lock, without syncing the stack and without the PID of npm test", () => {
+      const copied = withList(repo(0), PURE);
+
+      const outcome = npmTest(copied, ["tests/score", "--reporter=default"]);
+
+      expect(outcome).toEqual({ status: 0, stderr: "" });
+      const { args, npmTestPid, lock } = readSeen(copied);
+      expect(args).toEqual(["run", "tests/score", "--reporter=default"]);
+      expect(lock).toBeNull();
+      expect(npmTestPid).toBeNull();
+      expect(existsSync(join(copied.root, "order.log"))).toBe(false);
+      expect(existsSync(copied.file)).toBe(false);
+    });
+
+    it("asks vitest to list the files with the arguments it was given, before launching it", () => {
+      const copied = withList(repo(0), PURE);
+
+      npmTest(copied, ["tests/score", "--project", "pure"]);
+
+      expect(readFileSync(join(copied.root, "list-args.log"), "utf8")).toBe(`${JSON.stringify(["tests/score", "--project", "pure", "--filesOnly", "--json"])}\n`);
+    });
+
+    it("is not refused while a bench tool holds the bench lock, and leaves it as it was", async () => {
+      const copied = withList(repo(0), PURE);
+      await hold(copied.file, "measure", "20261123T090507Z-454fb76-reference-candidate");
+      const held = readFileSync(copied.file, "utf8");
+
+      const outcome = npmTest(copied, ["tests/score"]);
+
+      expect(outcome.status).toBe(0);
+      expect(existsSync(copied.seen)).toBe(true);
+      expect(readFileSync(copied.file, "utf8")).toBe(held);
+    });
+
+    it("keeps the exit code of vitest", () => {
+      const copied = withList(repo(1), PURE);
+
+      expect(npmTest(copied, ["tests/score"]).status).toBe(1);
+    });
+
+    it("runs no file, and takes no lock, when the arguments select none", () => {
+      const copied = withList(repo(0), "[]");
+
+      expect(npmTest(copied, ["tests/nothing"]).status).toBe(0);
+      expect(readSeen(copied).lock).toBeNull();
+    });
+
+    it("syncs the stack and takes the bench lock when one file of the run needs the stack", () => {
+      const copied = withList(repo(0), MIXED);
+
+      expect(npmTest(copied).status).toBe(0);
+      expect(readFileSync(join(copied.root, "order.log"), "utf8")).toBe("sync lock=test\n");
+      expect(readSeen(copied).lock).toMatchObject({ tool: "test" });
+    });
+
+    it.each([
+      ["fails", { FAKE_LIST: "not json", FAKE_LIST_EXIT: "1" }],
+      ["answers something that is not a list of files", { FAKE_LIST: "{}" }],
+    ])("treats the run as needing the stack when the listing %s, never as pure", (_, env) => {
+      const copied = repo(0);
+
+      expect(npmTest({ ...copied, env: { ...copied.env, ...env } }).status).toBe(0);
+      expect(readFileSync(join(copied.root, "order.log"), "utf8")).toBe("sync lock=test\n");
+      expect(readSeen(copied).lock).toMatchObject({ tool: "test" });
+    });
   });
 
   // Interruption. `npm test` est lancé dans son propre groupe de processus,
@@ -585,15 +671,29 @@ describe("vitest only under the bench lock held by npm test", () => {
   });
 
   // Témoin : le vrai Vitest, lancé directement depuis le dépôt, refuse avant
-  // tout test. Ce Vitest-ci tient le verrou du banc, mais pas pour lui.
-  it("stops a real vitest launched directly, before any test", () => {
-    const root = new URL("..", import.meta.url).pathname;
-    const { [NPM_TEST_PID]: _pid, ...env } = process.env;
-
-    const direct = spawnSync(process.execPath, [join(root, "node_modules", "vitest", "vitest.mjs"), "run", "tests/ci-scope.test.ts"], { cwd: root, env, encoding: "utf8" });
+  // tout test d'un fichier qui touche la pile (#209). Ce Vitest-ci tient le
+  // verrou du banc, mais pas pour lui.
+  it("stops a real vitest launched directly on a file that needs the stack, before any test", () => {
+    const direct = realVitest("tests/seam-a/legacy-screens.test.ts");
 
     expect(direct.status).not.toBe(0);
     expect(direct.stdout + direct.stderr).toContain(USE_NPM_TEST);
     expect(direct.stdout + direct.stderr).not.toMatch(/Test Files .* passed/);
   }, 60_000);
+
+  // #209 : un fichier du projet `pure` ne touche pas la pile, donc n'en a pas
+  // besoin : Vitest le lance sans le verrou du banc.
+  it("runs a real vitest launched directly on a file of the pure project", () => {
+    const direct = realVitest("tests/ci-scope.test.ts");
+
+    expect(direct.stdout + direct.stderr).not.toContain(USE_NPM_TEST);
+    expect(direct.stdout + direct.stderr).toMatch(/Test Files .* passed/);
+    expect(direct.status).toBe(0);
+  }, 60_000);
+
+  function realVitest(file: string) {
+    const root = new URL("..", import.meta.url).pathname;
+    const { [NPM_TEST_PID]: _pid, ...env } = process.env;
+    return spawnSync(process.execPath, [join(root, "node_modules", "vitest", "vitest.mjs"), "run", file], { cwd: root, env, encoding: "utf8" });
+  }
 });
