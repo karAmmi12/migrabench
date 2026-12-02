@@ -132,6 +132,10 @@ export async function calibrateCandidate({ lockTakenAt, readings = CALIBRATION_R
     });
   }
 
+  // Versions du navigateur relevées avant les relevés sous charge : chaque
+  // mesure recrée la pile avec son propre jeton du navigateur.
+  const browser = await browserVersions(browserToken);
+
   // Sous la charge de l'oracle et des portes (#100) : chaque relevé est une
   // mesure de diagnostic entière, sous le plafond de sécurité.
   const underLoad = [];
@@ -167,7 +171,7 @@ export async function calibrateCandidate({ lockTakenAt, readings = CALIBRATION_R
       benchCommit,
       worktree,
       node: process.version,
-      ...(await browserVersions(browserToken)),
+      ...browser,
       images: await stackImages(),
       imageContexts,
       frozenDate: env.FROZEN_DATE ?? null,
