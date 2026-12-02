@@ -12,61 +12,16 @@
 // true }` du témoin « liste vide » a la forme qu'écrit la porte
 // d'accessibilité (gates/accessibility.ts, `tables-count/<écran>`) : aucune
 // vraie mesure ne le porte encore.
-import type { JSONReport, JSONReportSuite } from "@playwright/test/reporter";
 import { describe, expect, it } from "vitest";
 import { GATES } from "../../gates/registry.ts";
-import type { GateResult } from "../../gates/result.ts";
-import { ScoreError, type ScoreInput } from "../../score/profile.ts";
+import { ScoreError } from "../../score/profile.ts";
 import { oracleTests } from "../../score/input.ts";
 import { TRAPS, type TrapLine, type TrapsFile, type TrapToFix, trapsProblems, trapStates, unplantedTraps } from "../../score/traps.ts";
-import { FULL_REGISTRY_MEASURES, readJsonFixture, readMeasure, type RecordedMeasure, variant } from "../real-fixtures.ts";
-
-interface Input extends ScoreInput {
-  measure: RecordedMeasure;
-  oracle: JSONReport;
-}
-
-function input(measure: { results: string }): Input {
-  return { measure: readMeasure(measure), oracle: readJsonFixture<JSONReport>(`${measure.results}/oracle.json`) };
-}
+import { FULL_REGISTRY_MEASURES } from "../real-fixtures.ts";
+import { input, withFailedScenario, withResults } from "./score-variants.ts";
 
 const reference = () => input(FULL_REGISTRY_MEASURES.reference);
 const relayUntouched = () => input(FULL_REGISTRY_MEASURES.relayUntouched);
-
-// Variante dont seules les issues et les constats nommés changent.
-function withResults(base: Input, changes: Record<string, Partial<Pick<GateResult, "outcome" | "findings">>>): Input {
-  return {
-    ...base,
-    measure: variant(base.measure, (copy) => {
-      for (const [key, change] of Object.entries(changes)) {
-        const result = copy.gates.find(({ gate, name }) => `${gate} ${name}` === key);
-        if (result === undefined) throw new Error(`No result ${key} in the measure`);
-        Object.assign(result, change);
-      }
-    }),
-  };
-}
-
-// Variante dont un scénario atteint échoue, avec oracle.summary recompté.
-function withFailedScenario(base: Input, title: string): Input {
-  const oracle = variant(base.oracle, (copy) => {
-    const walk = (suite: JSONReportSuite): boolean =>
-      suite.specs.some((spec) => {
-        if (spec.title !== title) return false;
-        const test = spec.tests[0]!;
-        test.status = "unexpected";
-        test.results.at(-1)!.status = "failed";
-        return true;
-      }) || (suite.suites ?? []).some(walk);
-    if (!copy.suites.some(walk)) throw new Error(`No scenario ${title} in oracle.json`);
-  });
-  const measure = variant(base.measure, (copy) => {
-    const summary = copy.oracle.summary!;
-    summary.passed -= 1;
-    summary.failed += 1;
-  });
-  return { measure, oracle };
-}
 
 const line = (lines: TrapLine[], trap: string) => lines.find((entry) => entry.trap === trap)!;
 const stateOf = (lines: TrapLine[]) => Object.fromEntries(lines.map(({ trap, state }) => [trap, state]));
