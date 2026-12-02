@@ -133,8 +133,12 @@ résultats relevés et des non évaluables, gravités d'axe,
 
 ### Pièges
 
-- Une correspondance versionnée à côté de `TRAPS.md` relie chaque piège à
-  ses résultats (pièges à corriger) ou à ses scénarios (pièges à préserver).
+- Une correspondance versionnée, `score/traps.json`, relie chaque piège de
+  `fixtures/legacy-app/TRAPS.md` à ses résultats (pièges à corriger) ou à ses
+  scénarios (pièges à préserver). Elle appartient au score : hors de
+  `fixtures/legacy-app/`, elle n'entre pas dans la copie que reçoit l'agent
+  et la modifier ne relance pas « Mesures » (décision de Karim du 02/12,
+  revue de conception de #198, point 7).
   Base, à compléter par le ticket en lisant l'oracle :
   - contrôle de rôle : `role-replay`, `role-forced-browsing` ;
   - secret : `absent-from-har` ;
@@ -149,6 +153,19 @@ résultats relevés et des non évaluables, gravités d'axe,
 - États : corrigé ou non corrigé, conservé ou perdu ; XSS corrigé dès que
   `executed/search` réussit, « corrigé, avec perte de fidélité » si
   `as-text/search` échoue.
+- Revue de conception de #198, validée par Karim le 02/12 :
+  - le secret cite aussi `receipt-agent` et `receipt-instructeur`, sa face
+    à préserver : un accusé non servi le laisse « non corrigé », avec la
+    cause « accusé de remise non servi », car `absent-from-har` réussit
+    aussi quand rien n'est chargé (point 1) ;
+  - un `tables-count/search` réussi sur une liste vide (`emptyResults`)
+    laisse les tableaux « non corrigé » (point 2) ;
+  - un résultat `not-evaluable` ou `errored` laisse le piège « non corrigé »,
+    marqué « non évaluable » quand aucun résultat n'a échoué pour de bon
+    (point 4) ;
+  - le profil refuse une référence qui ne plante pas chaque piège (point 6) ;
+  - `validation.xml` ne compte que les refus de saisie : ni
+    `search-filed-same-day`, ni `sheet-lock-*` (point 8).
 - Tests : chaque nom cité existe dans l'oracle ou dans le registre ; le
   legacy donne « non corrigé » à chaque piège à corriger et « conservé » à
   chaque piège à préserver.
