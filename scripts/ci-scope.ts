@@ -90,6 +90,8 @@ const JOB_PATHS: Partial<Record<HeavyJob, string[]>> = {
     "runner/candidate-compose.ts",
     "runner/candidate-content.ts",
     "runner/candidate-runtime.ts",
+    "runner/candidate-usage.ts",
+    "runner/candidate-usage-probe.ts",
     "runner/container-user.ts",
     "runner/limits.ts",
     "runner/resource-usage.ts",
