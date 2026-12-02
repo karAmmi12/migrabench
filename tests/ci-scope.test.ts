@@ -56,7 +56,7 @@ describe("shouldRun", () => {
     expect(decision).toEqual({
       run: false,
       reason:
-        "la PR ne touche aucun de fixtures/calibration-candidate/, fixtures/runtime-image/, runner/build.ts, runner/calibrate.ts, runner/calibration.ts, runner/candidate-runtime.ts, runner/contract.ts, runner/contract-phase.ts, runner/resource-usage.ts, .github/workflows/calibration.yml",
+        "la PR ne touche aucun de fixtures/calibration-candidate/, fixtures/runtime-image/, runner/build.ts, runner/calibrate.ts, runner/calibration.ts, runner/candidate-usage.ts, runner/candidate-usage-probe.ts, runner/candidate-start.ts, runner/measure.ts, runner/candidate-runtime.ts, runner/contract.ts, runner/contract-phase.ts, runner/resource-usage.ts, .github/workflows/calibration.yml",
     });
   });
 

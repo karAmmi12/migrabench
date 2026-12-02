@@ -232,9 +232,17 @@ Le vocabulaire du domaine du legacy et les termes dérivés sont définis dans
     manquantes, jamais ses valeurs en trop. Le banc ne vise pas les candidats
     écrits pour tromper les portes.
 - Lighthouse ne mesure que le chargement initial de `BASE_URL`. Les écrans
-  atteints en cliquant ne sont pas mesurés. Avant l'étalonnage sous charge
-  (#100), ses scores sont relevés sous une limite de CPU provisoire et ne
-  servent à aucune conclusion.
+  atteints en cliquant ne sont pas mesurés. Ses scores dépendent de la limite
+  de CPU du candidat, étalonnée sous charge depuis #100, et de la contention
+  de la machine. Aucun seuil n'est posé avant l'étape 5.
+- Les limites de mémoire et de CPU du candidat au démarrage valent au moins
+  celles de sa construction (#100) : le candidat d'étalonnage est minimal,
+  et un vrai candidat avec framework ne doit pas être tué pour autant. Un
+  candidat tué par sa limite de mémoire reste compté en échec (règle 7) ;
+  `candidateUsage` de `measure.json` le montre, avec son freinage CPU.
+  Les outils des portes (`tsc`, ESLint, audit) gardent les limites de la
+  construction : un très gros candidat peut les faire tuer, et la porte rend
+  alors `errored`.
 - `tsc` est celui du banc, pas celui du candidat (ADR 0009). Une syntaxe trop
   récente pour la version épinglée produirait des erreurs au compte du
   candidat.

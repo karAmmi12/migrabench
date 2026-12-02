@@ -29,8 +29,9 @@ import { type GateErrorCause, type GateErrorStage, type GateResult, type GateRes
 export const GATE_GROUPS = ["files", "browser-read", "writes", "relay"] as const;
 export type GateGroup = (typeof GATE_GROUPS)[number];
 
-// Délai global de la phase `gates`, de conception et généreux, étalonné par
-// #100.
+// Délai global de la phase `gates`, de conception et généreux, vérifié par
+// #100 contre la durée relevée en CI sur le candidat de référence
+// (tests/gates/gate-timeouts.test.ts).
 export const GATES_PHASE_TIMEOUT_MS = 30 * 60_000;
 
 export interface Gate<Prepared = unknown> {
@@ -103,14 +104,31 @@ export interface RunGatesOptions {
   // Liste où ranger les résultats au fil des portes : ceux des portes déjà
   // passées y restent si une erreur arrête les suivantes.
   results?: GateResult[];
+  // Liste où ranger la durée de chaque porte lancée (#100), écrite dans
+  // `gateTimings` de measure.json.
+  timings?: GateTiming[];
+}
+
+// Durée d'une porte, préparation et examen, avec son délai de conception :
+// les délais sont vérifiés contre les durées relevées sur le candidat de
+// référence (#100), et seulement relevés.
+export interface GateTiming {
+  gate: string;
+  timeoutMs: number;
+  durationMs: number;
 }
 
 // Lance les portes une à une, dans l'ordre donné. Une panne de la pile
 // (StackIncident) et des résultats qui ne correspondent pas à la déclaration
 // de la porte (une erreur du banc) sont levés.
-export async function runGates(gates: readonly Gate[], context: Omit<GateContext, "signal">, { deadline, afterEach, results = [] }: RunGatesOptions = {}): Promise<GateResult[]> {
+export async function runGates(gates: readonly Gate[], context: Omit<GateContext, "signal">, { deadline, afterEach, results = [], timings }: RunGatesOptions = {}): Promise<GateResult[]> {
   for (const gate of gates) {
-    results.push(...(await runGate(gate, context, deadline)));
+    const startedAt = Date.now();
+    try {
+      results.push(...(await runGate(gate, context, deadline)));
+    } finally {
+      timings?.push({ gate: gate.name, timeoutMs: gate.timeoutMs, durationMs: Date.now() - startedAt });
+    }
     await afterEach?.(gate);
   }
   return results;

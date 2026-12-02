@@ -108,7 +108,9 @@ jobs:
           - group: reference
             timeout: 15
           - group: defective
-            timeout: 20
+            # 30 : le candidat qui dépasse sa mémoire passe l'oracle et les
+            # portes entiers (#100).
+            timeout: 30
           - group: xss
             timeout: 30
           - group: role
@@ -256,6 +258,12 @@ jobs:
       - name: Candidat défectueux 5, sonde d'isolation
         if: ${{ !cancelled() && matrix.group == 'defective' }}
         run: exec node scripts/run-measure-case.ts isolation-probe
+
+      # Témoin de candidateUsage (#100) : tué par sa limite de mémoire
+      # pendant l'oracle, l'échec compté contre lui.
+      - name: Candidat qui dépasse sa mémoire pendant l'oracle
+        if: ${{ !cancelled() && matrix.group == 'defective' }}
+        run: exec node scripts/run-measure-case.ts memory-hog
 
       - name: Candidat défectueux 6, relais qui altère un libellé
         if: ${{ !cancelled() && matrix.group == 'defective' }}

@@ -9,6 +9,7 @@ import { spawnCommand, stdoutOf } from "../shared/process.ts";
 import { readBenchEnv, ROOT } from "../shared/root.ts";
 import { candidateCompose } from "./candidate-compose.ts";
 import { type CandidateFile, isCopied } from "./candidate-content.ts";
+import type { CandidateUsageProbe } from "./candidate-usage-probe.ts";
 import type { ContainerUser } from "./container-user.ts";
 import { type Limits, startLimits } from "./limits.ts";
 
@@ -100,6 +101,9 @@ export interface CandidateService {
   // Empreinte de la composition complémentaire (`environment.composeOverride`).
   composeOverride: string;
   startLog: string;
+  // Sonde des ressources de chaque conteneur démarré (#100), si la mesure en
+  // relève (runner/candidate-usage-probe.ts).
+  usage?: CandidateUsageProbe;
 }
 
 export async function candidateService({ rawDir, copyDir, user, start, limits }: { rawDir: string; copyDir: string; user: ContainerUser; start: string; limits: Limits }): Promise<CandidateService> {
@@ -113,8 +117,9 @@ export async function candidateService({ rawDir, copyDir, user, start, limits }:
 }
 
 // Recrée le service `candidate`, sans toucher au reste de la pile.
-export async function startCandidate({ compose }: CandidateService): Promise<void> {
+export async function startCandidate({ compose, usage }: CandidateService): Promise<void> {
   await spawnCommand("docker", [...compose, "up", "--detach", "--force-recreate", "--no-deps", "candidate"]);
+  usage?.begin(await candidateContainer({ compose }));
 }
 
 // Candidat lancé qui ne devient pas disponible : processus arrêté, ou délai
@@ -147,7 +152,10 @@ export function candidateContainer({ compose }: Pick<CandidateService, "compose"
 // Ajoute les sorties du conteneur au brut de `start`, puis le supprime.
 // `immediately` : mesure interrompue (#71), le conteneur est tué sans
 // attendre son délai d'arrêt.
-export async function stopCandidate({ compose, startLog }: CandidateService, { immediately = false } = {}): Promise<void> {
+// Le relevé des ressources du conteneur est clos avant (#100) : il lit encore
+// son cgroup et `OOMKilled`, que la suppression effacerait.
+export async function stopCandidate({ compose, startLog, usage }: CandidateService, { immediately = false } = {}): Promise<void> {
+  await usage?.end({ immediately });
   await spawnCommand("docker", [...compose, "logs", "--no-color", "--timestamps", "candidate"], { logFile: startLog, allowFailure: true });
   if (immediately) return removeCandidate({ compose });
   await spawnCommand("docker", [...compose, "rm", "--stop", "--force", "candidate"]);

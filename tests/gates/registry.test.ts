@@ -3,7 +3,7 @@
 // partie qui a levé l'erreur, délai de chaque porte et de la phase.
 import { describe, expect, it } from "vitest";
 import { type GateContext, StackIncident } from "../../gates/context.ts";
-import { checkGateOrder, type Gate, GATES, gateTools, gatesOf, runGates, ToolMissing } from "../../gates/registry.ts";
+import { checkGateOrder, type Gate, GATES, type GateTiming, gateTools, gatesOf, runGates, ToolMissing } from "../../gates/registry.ts";
 import { type GateResult, judged, measured } from "../../gates/result.ts";
 import { BenchBrowserUnreachable } from "../../shared/bench-browser.ts";
 
@@ -194,6 +194,22 @@ describe("runGates", () => {
     ];
     await expect(runGates(gates, CONTEXT, { results })).rejects.toBeInstanceOf(StackIncident);
     expect(results.map(({ gate, outcome }) => [gate, outcome])).toEqual([["first", "failed"]]);
+  });
+
+  // Durée de chaque porte (#100) : les délais de conception sont vérifiés
+  // contre les durées relevées sur le candidat de référence.
+  it("records the duration and the timeout of each gate run, timed out or stopped by an incident included", async () => {
+    const timings: GateTiming[] = [];
+    const gates = [
+      gate({ name: "slow", examine: async () => { await new Promise((resolve) => setTimeout(resolve, 30)); return [judged({ gate: "slow", name: "only", examined: 1, passed: true })]; } }),
+      gate({ name: "late", timeoutMs: 20, examine: never }),
+      gate({ name: "down", examine: async () => { throw new StackIncident("stack-failed-before-candidate", "legacy unhealthy"); } }),
+    ];
+    await expect(runGates(gates, CONTEXT, { timings })).rejects.toBeInstanceOf(StackIncident);
+
+    expect(timings.map(({ gate, timeoutMs }) => [gate, timeoutMs])).toEqual([["slow", 1_000], ["late", 20], ["down", 1_000]]);
+    expect(timings[0]!.durationMs).toBeGreaterThanOrEqual(25);
+    expect(timings[1]!.durationMs).toBeGreaterThanOrEqual(15);
   });
 
   it("refuses results that do not match the declared named results", async () => {

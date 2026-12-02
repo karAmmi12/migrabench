@@ -11,8 +11,8 @@ sources: PROTOCOL.md, docs/PLAN.md (étape 4), GLOSSARY.md, fixtures/legacy-app/
 Rédigée le 26/11/2026, sur `main` à `5d904d5`, à la suite d'une séance de
 questions (33 décisions, récapitulées dans la PR de cette spec). Aucune
 valeur de cette spec ne vient d'une mesure, sauf celles qui citent leur
-source. Les délais sont des ordres de grandeur de conception, étalonnés par
-#100.
+source. Les délais sont des ordres de grandeur de conception, vérifiés par
+#100 contre les durées relevées sur le candidat de référence.
 
 ## Problème
 
@@ -205,7 +205,13 @@ sans avoir rien examiné, ou être contournée par le candidat qu'elle juge.
   4. la porte du relais, après la requête témoin `end` et le contrôle du
      journal d'accès.
 - Chaque porte a un **délai de conception généreux**. La phase `gates` a un
-  délai global. Les deux sont étalonnés par #100.
+  délai global. Précisé par #100 (décision de Karim du 02/12) : ils ne sont
+  pas tirés du candidat d'étalonnage, sur lequel plusieurs portes n'ont
+  rien à examiner. Ils sont vérifiés contre les durées relevées en CI sur le
+  candidat de référence (`gateTimings` de `measure.json`), qui présente
+  tous les écrans du legacy : chaque délai vaut au moins 5 fois (le multiple
+  des délais) la durée relevée la plus longue. Un délai trop court est
+  relevé, jamais abaissé. Un test le vérifie sur une mesure de CI copiée.
 - Précisions de G0 (#124), confirmées par Karim :
   - une porte que la phase atteint après son délai global ne tourne pas.
     Elle est `errored`, `on-candidate`, avec la cause propre
@@ -703,8 +709,9 @@ sans avoir rien examiné, ou être contournée par le candidat qu'elle juge.
   - que le cache est vidé avant chaque passe sans perdre les identifiants
     (remise à zéro du stockage, `disableStorageReset`,
     `Network.clearBrowserCache`).
-- `examined` est le nombre de passes abouties. Aucun seuil avant #100, et
-  aucune conclusion tirée des scores de l'étape 4.
+- `examined` est le nombre de passes abouties. Aucun seuil : #100 n'en
+  pose pas, les seuils absolus vont à l'étape 5. Aucune conclusion tirée des
+  scores de l'étape 4.
 - Précisions de #134 :
   - **Accès au Chromium figé** (décision de Karim du 27/11). Lighthouse ne
     parle que le protocole DevTools (CDP), et le serveur de Playwright du
@@ -1239,6 +1246,8 @@ Les dépendances sont posées dans GitHub (« bloqué par »).
   format, testée sur un candidat défectueux. Pour les pièges à corriger, le
   legacy, par le candidat de référence, joue ce rôle (ADR 0001).
 - **Les scores Lighthouse de l'étape 4** sont relevés sous la limite
-  provisoire de #66. Ils ne servent à aucune conclusion.
+  provisoire de #66, puis, après le premier étalonnage de format 2, sous la
+  limite du démarrage étalonnée par #100, avec le freinage du candidat
+  relevé dans `candidateUsage`. Ils ne servent à aucune conclusion.
 - **Reste ouvert pour l'étape 6** : l'environnement des runs, avec ou sans
   pile exécutable pour l'agent.

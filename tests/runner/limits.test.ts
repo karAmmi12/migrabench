@@ -99,6 +99,40 @@ describe("cpuShortfall", () => {
 // démarrage que jusqu'à la disponibilité, pas sous la charge de l'oracle
 // (#100) : mémoire et CPU reprennent ceux de la construction, et le nombre de
 // processus est un paramètre déclaré.
+describe("start limits of a calibration under load (#100)", () => {
+  const UNDER_LOAD = {
+    ...CALIBRATION,
+    limits: { ...CALIBRATION.limits, startMemoryBytes: 2_097_152_000, startCpus: 3.6, startBound: { memory: "under-load" as const, cpus: "build-limits" as const } },
+  };
+
+  it("applies the start limits of the calibration, no longer provisional, with the bound that set each", () => {
+    const { limits, record } = measureLimits({ safetyCap: CAP, calibration: UNDER_LOAD });
+
+    expect(startLimits(limits)).toEqual({ memoryBytes: 2_097_152_000, cpus: 3.6, pids: 256 });
+    expect(record).toEqual({
+      provisional: false,
+      source: "calibration",
+      calibration: { file: CALIBRATION.file, digest: "sha256:3f1c" },
+      multiples: { timeouts: 5, resources: 2 },
+      buildTimeoutMs: 150_000,
+      readyTimeoutMs: 4_000,
+      buildMemoryBytes: 1_048_576_000,
+      buildCpus: 3.6,
+      start: { provisional: false, source: "calibration", bound: { memory: "under-load", cpus: "build-limits" }, memoryBytes: 2_097_152_000, cpus: 3.6, pids: 256 },
+    });
+  });
+
+  it("keeps the provisional build limits for a format 1 calibration, which has none", () => {
+    expect(measureLimits({ safetyCap: CAP, calibration: CALIBRATION }).record.start).toEqual({ provisional: true, source: "build-limits", memoryBytes: 1_048_576_000, cpus: 3.6, pids: 256 });
+  });
+
+  it("refuses a start CPU limit that the machine cannot apply", () => {
+    expect(cpuShortfall({ ...CAP, buildCpus: 1, startCpus: 3 }, 2)).toBe(
+      "The applied CPU limit (3) exceeds the 2 CPUs of the machine that measures: docker would refuse --cpus 3",
+    );
+  });
+});
+
 describe("startLimits", () => {
   it("takes the memory and CPU of the build, and 256 processes", () => {
     expect(startLimits({ ...CAP, buildMemoryBytes: 665_845_760, buildCpus: 1.5 })).toEqual({ memoryBytes: 665_845_760, cpus: 1.5, pids: 256 });
