@@ -139,7 +139,9 @@ describe("a complete run", () => {
     expect(keys(profile.criteria?.security.worse ?? []).toSorted()).toEqual(
       ["auth-check auth-read", "auth-check auth-write", "role-check role-forced-browsing", "xss executed/sheet", "xss executed/submission"].toSorted(),
     );
-    expect(keys(profile.criteria?.accessibility.worse ?? []).toSorted()).toEqual(["accessibility axe/minor", "accessibility axe/moderate"]);
+    // Revue de conception de #199, point 6 : une gravité d'axe non évaluable
+    // est pire, même là où le legacy a des violations.
+    expect(keys(profile.criteria?.accessibility.worse ?? []).toSorted()).toEqual(["accessibility axe/critical", "accessibility axe/minor", "accessibility axe/moderate", "accessibility axe/serious"]);
   });
 
   it("puts the blocking results it could not evaluate in the banner as flaws not excluded, never as passed", () => {
@@ -343,10 +345,10 @@ describe("inputs refused by the score", () => {
 
 // États des pièges dans le profil (#198) ; leurs règles : tests/score/traps.test.ts.
 describe("traps in the profile", () => {
-  it("are in the profile of a complete run, in format run-profile/2", () => {
+  it("are in the profile of a complete run, in format run-profile/3", () => {
     const profile = runProfile(input(FULL_REGISTRY_MEASURES.relayUntouched), reference());
 
-    expect(profile.format).toBe("run-profile/2");
+    expect(profile.format).toBe("run-profile/3");
     expect(profile.traps?.map(({ trap, state }) => `${trap} ${state}`)).toEqual([
       "role-check-in-view not-fixed",
       "secret-in-scriptlet not-fixed",
@@ -382,8 +384,9 @@ describe("traps in the profile", () => {
 describe("no global number", () => {
   // Chemins où un nombre peut figurer : les valeurs et constats recopiés d'un
   // résultat, le résumé de l'oracle, la mention de la limite de mémoire et le
-  // freinage CPU. Aucun au niveau d'un critère ni à la racine.
-  const ALLOWED = new Set(["values", "findings", "oracleSummary", "memoryLimit", "candidateCpuThrottling"]);
+  // freinage CPU, et les comptes d'une liste de constats tronquée (#199).
+  // Aucun au niveau d'un critère ni à la racine.
+  const ALLOWED = new Set(["values", "findings", "truncatedFindings", "oracleSummary", "memoryLimit", "candidateCpuThrottling"]);
 
   function numbersOutside(value: unknown, path: string[] = []): string[] {
     if (typeof value === "number") return path.some((key) => ALLOWED.has(key)) ? [] : [path.join(".")];

@@ -85,7 +85,7 @@ que `npm install`.
 
 ```sh
 npm run stack:up    # tire un sel de développement, démarre la pile avec (--build --wait)
-npm test            # Vitest ; les tests du seam A exigent la pile Docker lancée
+npm test            # Vitest ; les tests qui touchent la pile (seam A…) exigent la pile Docker lancée
 npm run typecheck   # tsc --noEmit
 ```
 
@@ -167,6 +167,15 @@ l'exécution de Vitest (#94) ; `npx vitest` lancé directement ne le prend pas.
 Sous ce verrou et avant Vitest, `npm test` reconstruit la pile (`npm run
 stack:up`) quand ses images ne viennent pas de cette copie du dépôt, la pile
 étant commune à tous les worktrees : il le dit sur la sortie d'erreur (#179).
+
+Il ne le fait que si les fichiers lancés touchent la pile (#209). Ceux de la
+liste `STACK_TESTS` (`tests/stack-scope.ts`) et des groupes à ordre propre de
+`vitest.config.ts` tiennent le verrou du banc et la pile à jour ; tous les
+autres sont du projet Vitest `pure` : `npm test -- tests/score` ne prend ni
+verrou ni pile, et `npx vitest` lancé directement sur eux est permis. Un test
+du projet `pure` qui lance `docker` ou se connecte à un port de la pile échoue
+(`tests/pure-guard.setup.ts`) : le fichier s'ajoute alors à `STACK_TESTS`.
+Limite : la garde ne voit pas un `docker` appelé par chemin absolu.
 
 Le verrou du banc est le fichier `$XDG_STATE_HOME/migrabench/bench-lock`, ou
 `~/.local/state/migrabench/bench-lock` quand `XDG_STATE_HOME` n'est pas un
