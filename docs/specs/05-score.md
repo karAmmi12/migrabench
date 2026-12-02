@@ -235,7 +235,7 @@ réponse pour chacun, puis s'arrêter (`CLAUDE.md`, « Façon de travailler »).
 | #199 S3 | Relevés déterministes : comparaison HAR, ensembles axe | complet | oui | #197 |
 | #200 S4 | Campagne et relevés bruités : fichier de campagne, cinq mesures de référence en CI, déterminisme, intervalles | complet | oui | #197, #199 |
 | #201 S5 | Audit Maven du legacy : base OSV Maven figée, mesure du legacy, comparaison | complet | oui | #197 |
-| #202 S6 | Profil d'outil et hypothèse : agrégation, déclaration des indicateurs principaux, règle de non-chevauchement | complet | oui | #198 S2 |
+| #202 S6 | Profil d'outil et hypothèse : agrégation, déclaration des indicateurs principaux, règle de non-chevauchement | complet | oui | #198 |
 | #203 S7 | `migrabench report` : pages technique et publique, test de régénération, campagne de démonstration | allégé | non | #200, #202 |
 | #205 S8 | État de l'art (5 bis) : panorama et choix du troisième outil | allégé | non | — |
 
