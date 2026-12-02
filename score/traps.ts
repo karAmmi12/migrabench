@@ -26,14 +26,9 @@
 import { readFileSync } from "node:fs";
 import { type GateOutcome, type GateResult, gateResultPassed, type JudgedResult } from "../gates/result.ts";
 import { CRITERIA_TABLE, type CriteriaTable, resultKey } from "./criteria.ts";
-import { gateResults, type ScenarioStatus, ScoreError, type ScoreInput, scenarioStatuses } from "./input.ts";
+import { type GateRef, gateResults, type ScenarioStatus, ScoreError, type ScoreInput, scenarioStatuses } from "./input.ts";
 
 export const TRAPS_FORMAT = "traps/1";
-
-export interface GateRef {
-  gate: string;
-  name: string;
-}
 
 // Causes nommées d'une face à préserver non servie.
 export type ServedByCause = "receipt-not-served";
@@ -74,8 +69,8 @@ export interface TrapLine {
   title: string;
   family: Trap["family"];
   state: TrapState;
-  // `not-fixed` sans aucun résultat échoué pour de bon : la faille n'est pas
-  // constatée, elle n'est pas exclue non plus (#198, point 4).
+  // `not-fixed` sans aucun résultat échoué pour de bon : l'échec n'est pas
+  // constaté, il n'est pas exclu non plus (#198, point 4).
   notEvaluable?: true;
   causes: TrapCause[];
 }
@@ -160,9 +155,11 @@ export function trapsProblems(traps: TrapsFile, gates: readonly { name: string; 
 }
 
 function resultCause(ref: GateRef, result: GateResult): TrapCause[] {
+  // Un piège se juge : trapsProblems refuse un résultat relevé dans la
+  // correspondance, et le score refuse une mesure qui en porterait un ici.
+  if (result.kind !== "judged") throw new ScoreError(`Result ${resultKey(ref.gate, ref.name)} of a trap is ${result.kind}, not judged`);
   if (judgedPassed(result)) return emptySearch(result) ? [{ ...ref, outcome: result.outcome, reason: "empty-search" }] : [];
-  const reason = result.outcome === "failed" || result.outcome === "not-evaluable" || result.outcome === "errored" ? result.outcome : "not-evaluable";
-  return [{ ...ref, outcome: result.outcome, reason }];
+  return [{ ...ref, outcome: result.outcome, reason: result.outcome as "failed" | "not-evaluable" | "errored" }];
 }
 
 // Seule règle de réussite (ADR 0008) : un résultat relevé n'est jamais réussi.

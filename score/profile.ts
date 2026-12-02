@@ -11,7 +11,7 @@ import { type GateResult, gateResultPassed, type JudgedResult } from "../gates/r
 import type { OracleSummary } from "../oracle/collect.ts";
 import type { CandidateUsage } from "../runner/candidate-usage.ts";
 import { CRITERIA, CRITERIA_TABLE, type CriteriaEntry, type CriteriaTable, type Criterion, isBlocking, resultKey } from "./criteria.ts";
-import { gateResults, type ScenarioResult, type ScenarioStatus, ScoreError, type ScoreInput, type ScoreMeasure, scenarioStatuses } from "./input.ts";
+import { type GateRef, gateResults, type ScenarioResult, type ScenarioStatus, ScoreError, type ScoreInput, type ScoreMeasure, scenarioStatuses } from "./input.ts";
 import { TRAPS, type TrapLine, type TrapsFile, trapStates, unplantedTraps } from "./traps.ts";
 
 export { ScoreError, type ScenarioStatus, type ScoreInput, type ScoreMeasure };
@@ -37,7 +37,7 @@ export type LineComparison = "better" | "equal" | "worse" | "reference-not-evalu
 // État d'un critère : `no-reference` si aucun de ses résultats n'est comparé.
 export type CriterionState = "better" | "equal" | "worse" | "mixed" | "no-reference";
 
-export type ResultRef = { gate: string; name: string } | { scenario: string };
+export type ResultRef = GateRef | { scenario: string };
 
 export interface GateLine {
   gate: string;

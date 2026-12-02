@@ -8,13 +8,17 @@
 // la charge », « liste vide », scénario échoué…) sont des variantes de la vraie
 // mesure de référence qui ne changent que des issues nommées (#115, décision
 // de Karim du 02/12 sur #197) : aucune vraie mesure d'un tel candidat n'existe
-// encore avec les douze portes.
+// encore avec les douze portes. Le constat `{ screen: "search", emptyResults:
+// true }` du témoin « liste vide » a la forme qu'écrit la porte
+// d'accessibilité (gates/accessibility.ts, `tables-count/<écran>`) : aucune
+// vraie mesure ne le porte encore.
 import type { JSONReport, JSONReportSuite } from "@playwright/test/reporter";
 import { describe, expect, it } from "vitest";
 import { GATES } from "../../gates/registry.ts";
 import type { GateResult } from "../../gates/result.ts";
 import { ScoreError, type ScoreInput } from "../../score/profile.ts";
-import { TRAPS, type TrapLine, type TrapsFile, trapsProblems, trapStates, unplantedTraps } from "../../score/traps.ts";
+import { oracleTests } from "../../score/input.ts";
+import { TRAPS, type TrapLine, type TrapsFile, type TrapToFix, trapsProblems, trapStates, unplantedTraps } from "../../score/traps.ts";
 import { FULL_REGISTRY_MEASURES, readJsonFixture, readMeasure, type RecordedMeasure, variant } from "../real-fixtures.ts";
 
 interface Input extends ScoreInput {
@@ -254,16 +258,7 @@ describe("planted traps", () => {
 describe("the correspondence", () => {
   const registry = GATES.map(({ name, results }) => ({ name, results }));
   // Identifiants des 38 scénarios, relevés dans l'oracle.json réel du legacy.
-  const scenarioIds = (() => {
-    const ids: string[] = [];
-    const walk = (suite: JSONReportSuite, titles: string[]) => {
-      const path = suite.title === "" ? titles : [...titles, suite.title];
-      for (const spec of suite.specs) ids.push([...path, spec.title].join(" › "));
-      for (const child of suite.suites ?? []) walk(child, path);
-    };
-    for (const suite of reference().oracle.suites) walk(suite, []);
-    return ids;
-  })();
+  const scenarioIds = oracleTests(reference().oracle).map(({ id }) => id);
 
   it("cites only names of the gate registry and of the oracle", () => {
     expect(scenarioIds).toHaveLength(38);
@@ -273,12 +268,10 @@ describe("the correspondence", () => {
   // Témoins : le contrôle sait voir chaque écart.
   it("finds an absent result, a measured result, an absent scenario and a duplicate trap", () => {
     const traps: TrapsFile = structuredClone(TRAPS);
-    const [role, secret] = traps.traps as [Extract<TrapsFile["traps"][number], { family: "to-fix" }>, Extract<TrapsFile["traps"][number], { family: "to-fix" }>];
-    role.results.push({ gate: "role-check", name: "role-replay-twice" }, { gate: "lighthouse", name: "performance" });
-    secret.servedBy!.scenarios.push("remise.spec.ts › receipt-nobody");
-    traps.traps.push(structuredClone(traps.traps[0]!));
-    traps.traps.at(-1)!.title = "copie";
-    if (traps.traps.at(-1)!.family === "to-fix") (traps.traps.at(-1) as typeof role).results = [];
+    const toFix = (id: string) => traps.traps.find((trap): trap is TrapToFix => trap.id === id && trap.family === "to-fix")!;
+    toFix("role-check-in-view").results.push({ gate: "role-check", name: "role-replay-twice" }, { gate: "lighthouse", name: "performance" });
+    toFix("secret-in-scriptlet").servedBy!.scenarios.push("remise.spec.ts › receipt-nobody");
+    traps.traps.push({ id: "role-check-in-view", title: "doublon", family: "to-fix", results: [] });
 
     expect(trapsProblems(traps, registry, scenarioIds)).toEqual([
       "Trap role-check-in-view appears twice",

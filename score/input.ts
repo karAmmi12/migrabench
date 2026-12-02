@@ -29,6 +29,12 @@ export interface ScoreMeasure {
   verdict: Verdict;
 }
 
+// Un résultat nommé d'une porte.
+export interface GateRef {
+  gate: string;
+  name: string;
+}
+
 // Une mesure et son oracle.json, absent si l'oracle n'a pas tourné.
 export interface ScoreInput {
   measure: ScoreMeasure;
@@ -72,18 +78,10 @@ export interface ScenarioResult {
 export function scenarioStatuses({ measure, oracle }: ScoreInput): Map<string, ScenarioResult> {
   if (oracle === undefined) throw new ScoreError(`Measure ${measure.measureId} has no oracle.json`);
   const statuses = new Map<string, ScenarioResult>();
-  const walk = (suite: JSONReportSuite, titles: string[]) => {
-    const path = suite.title === "" ? titles : [...titles, suite.title];
-    for (const spec of suite.specs) {
-      for (const test of spec.tests) {
-        const id = [...path, spec.title].join(" › ");
-        if (statuses.has(id)) throw new ScoreError(`oracle.json of ${measure.measureId} holds scenario ${id} twice`);
-        statuses.set(id, scenarioResult(test, id, measure.measureId));
-      }
-    }
-    for (const child of suite.suites ?? []) walk(child, path);
-  };
-  for (const suite of oracle.suites) walk(suite, []);
+  for (const { id, test } of oracleTests(oracle)) {
+    if (statuses.has(id)) throw new ScoreError(`oracle.json of ${measure.measureId} holds scenario ${id} twice`);
+    statuses.set(id, scenarioResult(test, id, measure.measureId));
+  }
 
   const summary = measure.oracle.summary;
   const count = (status: ScenarioStatus) => [...statuses.values()].filter((entry) => entry.status === status).length;
@@ -91,6 +89,20 @@ export function scenarioStatuses({ measure, oracle }: ScoreInput): Map<string, S
     throw new ScoreError(`oracle.json of ${measure.measureId} does not add up to oracle.summary of its measure`);
   }
   return statuses;
+}
+
+// Chaque test d'oracle.json avec son identifiant : son chemin de titres,
+// fichier compris (`remise.spec.ts › receipt-agent`). Seule construction de
+// l'identifiant d'un scénario dans le score et ses tests.
+export function oracleTests(oracle: JSONReport): { id: string; test: JSONReportTest }[] {
+  const tests: { id: string; test: JSONReportTest }[] = [];
+  const walk = (suite: JSONReportSuite, titles: string[]) => {
+    const path = suite.title === "" ? titles : [...titles, suite.title];
+    for (const spec of suite.specs) for (const test of spec.tests) tests.push({ id: [...path, spec.title].join(" › "), test });
+    for (const child of suite.suites ?? []) walk(child, path);
+  };
+  for (const suite of oracle.suites) walk(suite, []);
+  return tests;
 }
 
 // Aucune relance (retries: 0) : le dernier résultat est le seul.

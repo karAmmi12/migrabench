@@ -11,6 +11,7 @@ import type { JSONReport } from "@playwright/test/reporter";
 import { describe, expect, it } from "vitest";
 import type { GateResult } from "../../gates/result.ts";
 import { CRITERIA_TABLE } from "../../score/criteria.ts";
+import { TRAPS_FORMAT } from "../../score/traps.ts";
 import { blockingBanner, compareToReference, runProfile, ScoreError, type ScoreInput } from "../../score/profile.ts";
 import { FULL_REGISTRY_MEASURES, readJsonFixture, readMeasure, type RecordedMeasure, variant } from "../real-fixtures.ts";
 
@@ -209,7 +210,7 @@ describe("controls of the comparison", () => {
     const outcomes = Object.fromEntries(["absent-from-har", "executed/search", "executed/sheet", "executed/submission", "role-replay", "role-forced-browsing", "auth-read", "auth-write"].map((name) => [`${gateOf(name)} ${name}`, "errored" as const]));
     // Sans pièges : une référence qui n'en plante pas est refusée (#198,
     // point 6), et cette règle-ci se vérifie seule.
-    const profile = runProfile(migratedReference(), withOutcomes(reference(), outcomes), CRITERIA_TABLE, { format: "traps/1", traps: [] });
+    const profile = runProfile(migratedReference(), withOutcomes(reference(), outcomes), CRITERIA_TABLE, { format: TRAPS_FORMAT, traps: [] });
 
     expect(profile.criteria?.security.state).toBe("no-reference");
   });
