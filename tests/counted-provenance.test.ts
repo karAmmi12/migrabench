@@ -12,6 +12,7 @@ import {
   ciRunProblems,
   countedDirectoriesIn,
   isNotFound,
+  measureIdProblems,
   ProvenanceUnavailable,
   type RunEvidence,
 } from "../scripts/counted-provenance.ts";
@@ -100,6 +101,18 @@ describe("offline check of the run cited by a counted measure", () => {
     ["an attempt below 1", (m: Json) => (m.environment.ciRun.attempt = 0)],
   ])("fails a measure with %s", (_, change) => {
     expect(ciRunProblems(variant(measure, change))).toEqual([expect.stringContaining("ciRun")]);
+  });
+});
+
+describe("offline check of the measure identifier", () => {
+  const measure = measureOf(SUCCESS.dir);
+
+  it("passes a measure whose measureId is the name of its directory", () => {
+    expect(measureIdProblems(measure, SUCCESS.dir)).toEqual([]);
+  });
+
+  it("fails a measure copied into a directory that is not its own", () => {
+    expect(measureIdProblems(measure, FAILED.dir)).toEqual([expect.stringContaining("measureId")]);
   });
 });
 
