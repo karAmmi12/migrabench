@@ -305,20 +305,20 @@ describe("caseProblems, candidate killed by its memory limit", () => {
   it("names a measure whose candidate was not killed", () => {
     const record = readJsonFixture<Record<string, unknown>>(MEASURE);
 
-    expect(caseProblems(killedCase, { exitCode: 0, record })).toEqual(["candidateUsage.oomKilled is false, expected true"]);
+    expect(caseProblems(killedCase, { exitCode: 0, record, oracle: undefined })).toEqual(["candidateUsage.oomKilled is false, expected true"]);
   });
 
   it("names a measure without candidateUsage", () => {
     const { candidateUsage: _usage, ...record } = readJsonFixture<Record<string, unknown>>(MEASURE);
 
-    expect(caseProblems(killedCase, { exitCode: 0, record })).toEqual(["candidateUsage.oomKilled is undefined, expected true"]);
+    expect(caseProblems(killedCase, { exitCode: 0, record, oracle: undefined })).toEqual(["candidateUsage.oomKilled is undefined, expected true"]);
   });
 
   it("has nothing to report when a container was killed", () => {
     const record = readJsonFixture<{ candidateUsage: { oomKilled: boolean } }>(MEASURE);
     record.candidateUsage.oomKilled = true;
 
-    expect(caseProblems(killedCase, { exitCode: 0, record })).toEqual([]);
+    expect(caseProblems(killedCase, { exitCode: 0, record, oracle: undefined })).toEqual([]);
   });
 
   it("expects the defective candidate that exceeds its memory during the oracle to complete, killed, without a passed scenario", () => {
