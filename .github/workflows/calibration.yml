@@ -159,9 +159,11 @@ jobs:
           path: ${{ runner.temp }}/maven-repository
           key: ${{ steps.maven-repository.outputs.cache-primary-key }}
 
-      # Le premigrabench vérifie que Node est celui de .nvmrc.
+      # Le premigrabench vérifie que Node est celui de .nvmrc. `exec` : le shell
+      # de l'étape ne relaie pas le SIGINT de l'annulation du job, l'étalonnage
+      # interrompu (#108) ne le recevrait pas.
       - name: Étalonnage
-        run: npm run migrabench -- calibrate
+        run: exec npm run migrabench -- calibrate
 
       - name: Journaux de la pile
         if: always()

@@ -14,6 +14,9 @@ const RUNNER_ERRORS = "tests/runner/runner-errors.test.ts";
 // Mesures interrompues sous un faux `docker` (#71) : même nettoyage que
 // RUNNER_ERRORS, donc son propre groupe, après lui.
 const INTERRUPTED = "tests/runner/interrupted-measure.test.ts";
+// Étalonnages interrompus sous un faux `docker` (#108) : même nettoyage que
+// INTERRUPTED, donc son propre groupe, après lui.
+const INTERRUPTED_CALIBRATION = "tests/runner/interrupted-calibration.test.ts";
 // Redémarre le legacy : aucun autre test ne doit écrire sur la pile pendant ce
 // temps (#67). Son propre groupe, le dernier de ceux qui touchent la pile :
 // deux projets du même groupOrder tournent en parallèle.
@@ -24,7 +27,7 @@ const LEGACY_RESTART = "tests/seam-a/access-log.test.ts";
 const LEGACY_COPY_BUILD = "tests/legacy-copy/legacy-copy-builds.test.ts";
 
 // Ordre des groupes : default, puis BENCH_TOOLS, FOREIGN_STACK, RUNNER_ERRORS,
-// INTERRUPTED, LEGACY_RESTART et LEGACY_COPY_BUILD. Aucun en 0 : avec un seul worker (runner de la CI), Vitest range les fichiers d'un
+// INTERRUPTED, INTERRUPTED_CALIBRATION, LEGACY_RESTART et LEGACY_COPY_BUILD. Aucun en 0 : avec un seul worker (runner de la CI), Vitest range les fichiers d'un
 // projet en groupOrder 0 dans un groupe séquentiel placé après tous les autres
 // (groupSpecs de Vitest 5), et default passerait en dernier (#67).
 
@@ -34,13 +37,14 @@ export default defineConfig({
     // puis le marqueur du Seam A, tiré une fois par exécution (#67).
     globalSetup: ["tests/bench-lock-held.setup.ts", "tests/seam-a-marker.setup.ts"],
     projects: [
-      { extends: true, test: { name: "default", include: ["tests/**/*.test.ts"], exclude: [...configDefaults.exclude, BENCH_TOOLS, FOREIGN_STACK, RUNNER_ERRORS, INTERRUPTED, LEGACY_RESTART, LEGACY_COPY_BUILD], sequence: { groupOrder: 1 } } },
+      { extends: true, test: { name: "default", include: ["tests/**/*.test.ts"], exclude: [...configDefaults.exclude, BENCH_TOOLS, FOREIGN_STACK, RUNNER_ERRORS, INTERRUPTED, INTERRUPTED_CALIBRATION, LEGACY_RESTART, LEGACY_COPY_BUILD], sequence: { groupOrder: 1 } } },
       { extends: true, test: { name: "bench-tools", include: [BENCH_TOOLS], sequence: { groupOrder: 2 } } },
       { extends: true, test: { name: "foreign-stack", include: [FOREIGN_STACK], sequence: { groupOrder: 3 } } },
       { extends: true, test: { name: "runner-errors", include: [RUNNER_ERRORS], sequence: { groupOrder: 4 } } },
       { extends: true, test: { name: "interrupted", include: [INTERRUPTED], sequence: { groupOrder: 5 } } },
-      { extends: true, test: { name: "legacy-restart", include: [LEGACY_RESTART], sequence: { groupOrder: 6 } } },
-      { extends: true, test: { name: "legacy-copy-build", include: [LEGACY_COPY_BUILD], sequence: { groupOrder: 7 } } },
+      { extends: true, test: { name: "interrupted-calibration", include: [INTERRUPTED_CALIBRATION], sequence: { groupOrder: 6 } } },
+      { extends: true, test: { name: "legacy-restart", include: [LEGACY_RESTART], sequence: { groupOrder: 7 } } },
+      { extends: true, test: { name: "legacy-copy-build", include: [LEGACY_COPY_BUILD], sequence: { groupOrder: 8 } } },
     ],
   },
 });

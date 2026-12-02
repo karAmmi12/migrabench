@@ -12,8 +12,20 @@
 // En CI, le résultat va dans results/calibration/, pour être versionné ;
 // ailleurs, dans results/diagnostic/calibration/, ignoré par Git et jamais
 // appliqué à une mesure (runner/calibration.ts, chooseCalibration).
+//
+// Interruption (#108, comme la mesure, #71) : sur SIGINT ou SIGTERM, quel que
+// soit le relevé ou l'étape, les commandes en cours reçoivent le signal et
+// aucune autre ne démarre, les conteneurs de la construction du relevé en cours
+// et le service `candidate` sont supprimés, et calibrateCandidate lève
+// CalibrationInterrupted. AUCUN résultat d'étalonnage n'est écrit : un
+// étalonnage incomplet ne doit jamais pouvoir être appliqué à une mesure
+// (runner/calibration.ts, chooseCalibration). Les bruts restent, avec un
+// `interrupted.json` à la racine de leur dossier. Même échéance que la mesure
+// (runner/interruption.ts) : tout est rangé et le processus sorti au plus
+// 5 000 ms après le premier signal ; un second signal abrège le rangement.
 import { randomBytes } from "node:crypto";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { renameSync, rmSync } from "node:fs";
+import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { arch, cpus, platform, release, totalmem } from "node:os";
 import { join, relative } from "node:path";
 import { browserVersions } from "../oracle/browser-versions.ts";
@@ -23,9 +35,9 @@ import type { StackContextDigests } from "../oracle/stack-images.ts";
 import { GIT_STATUS_ARGS, worktreeState } from "../oracle/worktree.ts";
 import { newBrowserToken } from "../shared/browser-token.ts";
 import { citedFileSha256 as digestOf } from "../shared/digest.ts";
-import { spawnCommand, stdoutOf } from "../shared/process.ts";
+import { interruptibleCommands, spawnCommand, stdoutOf } from "../shared/process.ts";
 import { ARTIFACTS_DIR_FROM_ROOT, readBenchEnv, ROOT } from "../shared/root.ts";
-import { buildCandidate } from "./build.ts";
+import { buildCandidate, removeBuildContainers } from "./build.ts";
 import { CALIBRATION_READINGS, type CalibrationReading, calibrationSummary, DECLARED_MULTIPLES, readingValues, UNDER_LOAD_READINGS, type UnderLoadMeasure, underLoadValues } from "./calibration.ts";
 import { contentDigest } from "./candidate-content.ts";
 import {
@@ -34,9 +46,12 @@ import {
   CANDIDATE_PORT,
   candidateContainer,
   candidateFiles,
+  type CandidateService,
   candidateService,
   copyCandidate,
+  removeCandidate,
   RUNTIME_IMAGE,
+  runtimePlatform,
   startCandidate,
   stopCandidate,
   waitUntilReady,
@@ -44,6 +59,7 @@ import {
 import { containerUser } from "./container-user.ts";
 import { contractPhase } from "./contract-phase.ts";
 import { measureLimits, SAFETY_CAP } from "./limits.ts";
+import { INTERRUPTED_WORK_GRACE_MS, type Interruption, watchInterruption } from "./interruption.ts";
 import { measureForCalibration } from "./measure.ts";
 import { CALIBRATION_DIR_FROM_ROOT, LOCAL_CALIBRATION_DIR_FROM_ROOT } from "./paths.ts";
 import { cgroupUsage, type ResourceUsage } from "./resource-usage.ts";
@@ -63,7 +79,132 @@ export interface CalibrateOptions {
   underLoadReadings?: number;
 }
 
-export async function calibrateCandidate({ lockTakenAt, readings = CALIBRATION_READINGS, underLoadReadings = UNDER_LOAD_READINGS }: CalibrateOptions): Promise<{ resultFile: string }> {
+// Étape en cours, pour dire où l'étalonnage a été interrompu.
+type Stage = "preparation" | "build" | "stack" | "start" | "browser" | "under-load" | "result";
+
+// Où en est l'étalonnage : ce que dit `interrupted.json`.
+interface Progress {
+  stage: Stage;
+  // Relevé en cours (relevé jusqu'à la disponibilité, ou sous charge selon l'étape).
+  reading?: number | undefined;
+  readings: number;
+  underLoadReadings: number;
+  completedReadings: number;
+  completedUnderLoadReadings: number;
+}
+
+// Ce que l'interruption doit ranger : le dossier des bruts, les conteneurs de
+// la construction du relevé en cours et son service `candidate`.
+interface Cleanup {
+  artifacts?: string | undefined;
+  buildId?: string | undefined;
+  service?: CandidateService | undefined;
+}
+
+// Étalonnage interrompu (#108) : aucun résultat écrit. Le message est celui
+// que la CLI imprime.
+export class CalibrationInterrupted extends Error {
+  signal: NodeJS.Signals;
+
+  constructor(signal: NodeJS.Signals, where: string) {
+    super(`interrupted: ${signal} ${where}`);
+    this.name = "CalibrationInterrupted";
+    this.signal = signal;
+  }
+}
+
+export async function calibrateCandidate(options: CalibrateOptions): Promise<{ resultFile: string }> {
+  // Dès le verrou du banc pris, SIGINT et SIGTERM interrompent l'étalonnage au
+  // lieu d'arrêter le processus.
+  const interruption = watchInterruption();
+  try {
+    return await interruptibleCalibration(options, interruption);
+  } finally {
+    interruption.dispose();
+  }
+}
+
+async function interruptibleCalibration(options: CalibrateOptions, interruption: Interruption): Promise<{ resultFile: string }> {
+  const { readings = CALIBRATION_READINGS, underLoadReadings = UNDER_LOAD_READINGS } = options;
+  const progress: Progress = { stage: "preparation", readings, underLoadReadings, completedReadings: 0, completedUnderLoadReadings: 0 };
+  const cleanup: Cleanup = {};
+  let completed: { resultFile: string } | undefined;
+  const commands = interruptibleCommands(async () => {
+    completed = await calibrate(options, { progress, cleanup, interruption });
+    return completed;
+  });
+  // Une erreur levée après l'interruption en est la suite : elle n'est pas rangée.
+  const settled = commands.result.then(
+    () => undefined,
+    (error: unknown) => ({ error }),
+  );
+  const first = await Promise.race([settled, interruption.received]);
+  if (typeof first !== "string") {
+    if (first?.error !== undefined && interruption.signal() === undefined) throw first.error;
+    if (completed !== undefined) return completed;
+  }
+  const signal = interruption.signal();
+  if (signal === undefined) throw new Error("The calibration ended without a result");
+  commands.interrupt(signal);
+  // Un relevé sous charge est une mesure entière, qui range sa propre mesure
+  // interrompue dans sa propre portée de commandes (runner/measure.ts) : le
+  // signal relayé ici ne l'atteint pas. Il est attendu jusqu'à l'échéance, au
+  // lieu des 2 secondes : sortir avant lui laisserait une mesure sans
+  // measure.json.
+  let grace: NodeJS.Timeout | undefined;
+  const waits: Promise<unknown>[] = [settled, interruption.cutShort];
+  if (progress.stage !== "under-load") waits.push(new Promise((resolve) => (grace = setTimeout(resolve, INTERRUPTED_WORK_GRACE_MS))));
+  await Promise.race(waits);
+  clearTimeout(grace);
+  // Ce qui tourne encore est arrêté.
+  commands.kill();
+  // Un résultat déjà écrit l'a été avant le signal : il est complet.
+  if (completed !== undefined) return completed;
+
+  // Les bruts gardent la trace de l'interruption avant tout rangement.
+  if (cleanup.artifacts !== undefined) {
+    const dir = join(ROOT, cleanup.artifacts);
+    await mkdir(dir, { recursive: true });
+    const record = { signal, interruptedAt: new Date().toISOString(), ...progress };
+    await writeFile(join(dir, "interrupted.json.partial"), `${JSON.stringify(record, null, 2)}\n`);
+    await rename(join(dir, "interrupted.json.partial"), join(dir, "interrupted.json"));
+  }
+  // Rangement : les conteneurs de la construction et le service `candidate`,
+  // abrégé au second signal ou à l'échéance ; ce qui reste est alors supprimé
+  // sans attendre les sorties du candidat.
+  // Une erreur de rangement est dite sur la sortie d'erreur et n'ôte pas le
+  // code 3 : le plantage (code 1) est réservé à ce que le banc n'a pas su ranger.
+  const reported = (error: unknown) => console.error(`Cleanup after the interruption failed: ${(error as Error).message}`);
+  const removing = interruptibleCommands(async () => {
+    if (cleanup.buildId !== undefined) await removeBuildContainers(cleanup.buildId);
+    if (cleanup.service !== undefined) await stopCandidate(cleanup.service, { immediately: true });
+  });
+  const done = await Promise.race([removing.result.then(() => undefined, reported), interruption.cutShort]);
+  if (typeof done === "string") {
+    removing.kill();
+    try {
+      if (cleanup.buildId !== undefined) await removeBuildContainers(cleanup.buildId);
+      if (cleanup.service !== undefined) await removeCandidate(cleanup.service);
+    } catch (error) {
+      reported(error);
+    }
+  }
+  throw new CalibrationInterrupted(signal, interruptedAt(progress));
+}
+
+function interruptedAt({ stage, reading, readings, underLoadReadings }: Progress): string {
+  if (reading !== undefined && (stage === "build" || stage === "stack" || stage === "start")) return `during reading ${reading}/${readings}`;
+  if (reading !== undefined && stage === "under-load") return `during reading under load ${reading}/${underLoadReadings}`;
+  return `during ${stage}`;
+}
+
+interface Run {
+  progress: Progress;
+  cleanup: Cleanup;
+  interruption: Interruption;
+}
+
+async function calibrate({ lockTakenAt, readings = CALIBRATION_READINGS, underLoadReadings = UNDER_LOAD_READINGS }: CalibrateOptions, { progress, cleanup, interruption }: Run): Promise<{ resultFile: string }> {
   const calibratedAt = new Date();
   const ciRun = ciRunOf(process.env);
   const benchCommit = await stdoutOf("git", ["rev-parse", "HEAD"]);
@@ -72,6 +213,7 @@ export async function calibrateCandidate({ lockTakenAt, readings = CALIBRATION_R
   const id = `calibration-${name.replace(/\.json$/, "")}`;
   const resultFile = join(ROOT, ciRun === undefined ? LOCAL_CALIBRATION_DIR_FROM_ROOT : CALIBRATION_DIR_FROM_ROOT, name);
   const artifacts = `${ARTIFACTS_DIR_FROM_ROOT}/${id}`;
+  cleanup.artifacts = artifacts;
 
   const candidateDir = join(ROOT, CALIBRATION_CANDIDATE);
   const { files, defects } = await candidateFiles(candidateDir);
@@ -82,6 +224,7 @@ export async function calibrateCandidate({ lockTakenAt, readings = CALIBRATION_R
   const { contract: version, build: buildCommand, start: startCommand } = contract.candidate;
   if (version === undefined || startCommand === undefined) throw new Error("A valid contract declares its version and start");
   const runtimeImage = await buildRuntimeImage();
+  const buildPlatform = await runtimePlatform();
   const user = containerUser(process.getuid?.(), process.getgid?.());
   // Sans autre délai que le plafond de sécurité.
   const { limits, record: limitsRecord } = measureLimits({ safetyCap: SAFETY_CAP });
@@ -94,20 +237,27 @@ export async function calibrateCandidate({ lockTakenAt, readings = CALIBRATION_R
   const browserToken = newBrowserToken();
   for (let reading = 1; reading <= readings; reading++) {
     console.log(`Calibration reading ${reading}/${readings}`);
+    progress.stage = "build";
+    progress.reading = reading;
     const rawDir = join(ROOT, artifacts, `reading-${reading}`);
     const copyDir = join(rawDir, "candidate");
     await mkdir(rawDir, { recursive: true });
     await copyCandidate(candidateDir, files, copyDir);
     const startedAt = new Date().toISOString();
 
-    const build = await buildCandidate({ measureId: `${id}-${reading}`, image: RUNTIME_IMAGE, user, rawDir, copyDir, build: buildCommand, limits, collectUsage: true });
+    cleanup.buildId = `${id}-${reading}`;
+    const build = await buildCandidate({ measureId: cleanup.buildId, image: RUNTIME_IMAGE, user, rawDir, copyDir, build: buildCommand, limits, collectUsage: true });
     if (build.outcome.outcome !== "ok") throw new Error(`Calibration reading ${reading}: ${build.outcome.outcome}: ${build.outcome.detail}`);
 
+    cleanup.buildId = undefined;
     // Pile recréée comme pour une mesure, puis le candidat démarré seul.
+    progress.stage = "stack";
     const service = await candidateService({ rawDir, copyDir, user, start: startCommand, limits });
+    cleanup.service = service;
     imageContexts = await recreateStack(randomBytes(32).toString("hex"), { browserToken });
     let start: CalibrationReading["start"];
     try {
+      progress.stage = "start";
       await startCandidate(service);
       const upAt = Date.now();
       const outcome = await waitUntilReady(service, limits.readyTimeoutMs);
@@ -116,6 +266,7 @@ export async function calibrateCandidate({ lockTakenAt, readings = CALIBRATION_R
       start = { readyMs, ...(await runningUsage(await candidateContainer(service))) };
     } finally {
       await stopCandidate(service);
+      cleanup.service = undefined;
     }
 
     const measured: CalibrationReading = {
@@ -130,10 +281,13 @@ export async function calibrateCandidate({ lockTakenAt, readings = CALIBRATION_R
       composeOverride: service.composeOverride,
       raw: { ...build.raw, "start.log": await digestOf(service.startLog) },
     });
+    progress.completedReadings = reading;
   }
 
   // Versions du navigateur relevées avant les relevés sous charge : chaque
   // mesure recrée la pile avec son propre jeton du navigateur.
+  progress.stage = "browser";
+  progress.reading = undefined;
   const browser = await browserVersions(browserToken);
 
   // Sous la charge de l'oracle et des portes (#100) : chaque relevé est une
@@ -141,7 +295,11 @@ export async function calibrateCandidate({ lockTakenAt, readings = CALIBRATION_R
   const underLoad = [];
   for (let reading = 1; reading <= underLoadReadings; reading++) {
     console.log(`Calibration reading under load ${reading}/${underLoadReadings}`);
+    progress.stage = "under-load";
+    progress.reading = reading;
     const { measureDir } = await measureForCalibration({ candidate: CALIBRATION_CANDIDATE, lockTakenAt });
+    // Une mesure interrompue se range elle-même, invalide : le relevé n'est pas fait.
+    if (interruption.signal() !== undefined) throw new Error(`Calibration reading under load ${reading} interrupted`);
     const measureFile = join(measureDir, "measure.json");
     const measured = JSON.parse(await readFile(measureFile, "utf8")) as UnderLoadMeasure & { measureId?: unknown; gateTimings?: unknown; gates?: { gate: string; name: string; outcome: string }[] };
     if (typeof measured.measureId !== "string") throw new Error(`${measureFile} has no measureId`);
@@ -156,9 +314,12 @@ export async function calibrateCandidate({ lockTakenAt, readings = CALIBRATION_R
       // d'étalonnage n'a pas à les réussir.
       gates: (measured.gates ?? []).map(({ gate, name, outcome }) => ({ gate, name, outcome })),
     });
+    progress.completedUnderLoadReadings = reading;
   }
 
   // La limite de CPU est bornée au nombre de CPU de la machine d'étalonnage.
+  progress.stage = "result";
+  progress.reading = undefined;
   const host = await machine();
   const summary = calibrationSummary(
     recorded.map(({ values }) => values),
@@ -183,6 +344,7 @@ export async function calibrateCandidate({ lockTakenAt, readings = CALIBRATION_R
       artifacts,
       ...(ciRun === undefined ? {} : { ciRun }),
       runtimeImage,
+      buildPlatform,
       containerUser: user,
       port: CANDIDATE_PORT,
       limits: limitsRecord,
@@ -197,7 +359,15 @@ export async function calibrateCandidate({ lockTakenAt, readings = CALIBRATION_R
     limits: summary.limits,
   };
   await mkdir(join(resultFile, ".."), { recursive: true });
-  await writeFile(resultFile, `${JSON.stringify(record, null, 2)}\n`);
+  await writeFile(`${resultFile}.partial`, `${JSON.stringify(record, null, 2)}\n`);
+  // Sans `await` entre le contrôle et le renommage : aucun signal ne s'intercale.
+  // Interrompu, l'étalonnage n'écrit aucun résultat ; le résultat renommé est
+  // complet.
+  if (interruption.signal() !== undefined) {
+    rmSync(`${resultFile}.partial`, { force: true });
+    throw new Error("The calibration was interrupted before its result was written");
+  }
+  renameSync(`${resultFile}.partial`, resultFile);
   return { resultFile: relative(ROOT, resultFile) };
 }
 

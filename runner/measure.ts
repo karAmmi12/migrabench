@@ -52,7 +52,7 @@ import { ARTIFACTS_DIR_FROM_ROOT, COUNTED_DIR_FROM_ROOT, ROOT } from "../shared/
 import { type CountedRecord, countedPreconditions } from "./counted.ts";
 import { countedGitFacts } from "./counted-facts.ts";
 import { buildCandidate, removeBuildContainers } from "./build.ts";
-import { type Interruption, interruptionDetail, watchInterruption } from "./interruption.ts";
+import { INTERRUPTED_WORK_GRACE_MS, type Interruption, interruptionDetail, watchInterruption } from "./interruption.ts";
 import { appliedCalibration } from "./calibration-results.ts";
 import {
   type BuildPlatform,
@@ -205,11 +205,6 @@ interface ClosingResult {
 // Résultat collecté de l'oracle, dans le dossier des bruts, avant sa
 // promotion en oracle.json.
 const COLLECTED_RESULT = "oracle-result.json";
-
-// Délai laissé aux phases interrompues pour finir, leurs commandes arrêtées,
-// avant la clôture : une part de l'échéance de measure.json
-// (runner/interruption.ts), le reste allant à la clôture.
-const INTERRUPTED_PHASES_GRACE_MS = 2_000;
 
 // Phases 1 à 7, sous le verrou du banc.
 //
@@ -456,7 +451,7 @@ async function measure({ candidate, candidateDir, salt, limits, limitsRecord, st
     commands.interrupt(signal);
     interruptionPlaced = tracker.interrupt(interruptionDetail(signal));
     let grace: NodeJS.Timeout | undefined;
-    await Promise.race([phasesDone, interruption.cutShort, new Promise((resolve) => (grace = setTimeout(resolve, INTERRUPTED_PHASES_GRACE_MS)))]);
+    await Promise.race([phasesDone, interruption.cutShort, new Promise((resolve) => (grace = setTimeout(resolve, INTERRUPTED_WORK_GRACE_MS)))]);
     clearTimeout(grace);
     // Ce qui tourne encore, Playwright et son groupe compris, est arrêté.
     commands.kill();

@@ -24,6 +24,10 @@ const INTERRUPTION_SIGNALS = ["SIGINT", "SIGTERM"] as const satisfies readonly N
 
 // Délai entre le premier signal et l'écriture de measure.json, au plus.
 const MEASURE_WRITTEN_WITHIN_MS = 5_000;
+// Délai laissé à ce qui tourne, ses commandes interrompues, pour finir avant
+// qu'il soit tué : une part de l'échéance, le reste allant au rangement
+// (mesure : runner/measure.ts ; étalonnage : runner/calibrate.ts).
+export const INTERRUPTED_WORK_GRACE_MS = 2_000;
 // Le même signal reçu dans ce délai est le doublon du premier.
 const DUPLICATE_WITHIN_MS = 1_000;
 
