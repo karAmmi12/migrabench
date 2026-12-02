@@ -516,7 +516,7 @@ preuve.
 | Code | Sens | Résultat écrit |
 |---|---|---|
 | `0` | mesure valide : `completed`, `contract-failure`, `candidate-failure` ou `stack-down-while-candidate` | oui |
-| `3` | mesure invalide, interruption comprise | oui |
+| `3` | mesure invalide, interruption comprise ; `migrabench calibrate` interrompu (aucun résultat écrit, #108) | oui, sauf `calibrate` |
 | `4` | aucune mesure écrite : options invalides, dossier du candidat absent, `--counted` refusé, verrou du banc pris | non |
 
 Le code `1` reste celui d'un plantage : une exception que le runner n'a pas
@@ -802,6 +802,49 @@ le candidat tourne ensuite (voir les règles des issues).
   durée jusqu'à la disponibilité, le pic de mémoire et l'usage de CPU de
   chaque phase. Le résultat enregistre chaque relevé, leur maximum et son
   environnement (mêmes champs que `measure.json`, plus la machine de CI).
+  Comme chaque mesure (#179), il porte `environment.buildPlatform` (`os`,
+  `arch`), relevé sur l'image d'exécution où tourne `npm ci` : les limites
+  qui en sortent valent pour cette plateforme de construction. Un résultat
+  versionné avant #108 ne le porte pas, et se relit toujours.
+- **Étalonnage interrompu** (#108, comme la mesure interrompue, #71) :
+  `migrabench calibrate` reçoit `SIGINT` ou `SIGTERM`, ou le job de CI est
+  annulé, quel que soit le relevé ou l'étape (construction, recréation de
+  la pile, démarrage du candidat, relevés sous charge, écriture du
+  résultat). Décision de Karim du 24/11 :
+  - **aucun résultat d'étalonnage n'est écrit**, ni sous
+    `results/calibration/` ni sous `results/diagnostic/calibration/` : un
+    étalonnage incomplet ne doit jamais pouvoir être appliqué à une mesure
+    (`chooseCalibration`). Le résultat est écrit par renommage d'un fichier
+    temporaire, après un dernier contrôle du signal sans `await` : un
+    résultat présent est complet ;
+  - les bruts des relevés restent sous `.oracle-artifacts/calibration-<…>/`,
+    avec un `interrupted.json` à la racine de ce dossier : le signal,
+    l'heure, l'étape (`preparation`, `build`, `stack`, `start`, `browser`,
+    `under-load`, `result`), le relevé en cours, le nombre de relevés et de
+    relevés sous charge demandés et terminés ;
+  - les commandes en cours reçoivent le signal et aucune autre ne démarre ;
+    les conteneurs de la construction du relevé en cours sont supprimés
+    (`docker rm --force`), et le service `candidate` est tué et supprimé ;
+  - le verrou du banc est libéré, et l'étalonnage suivant démarre sans reprise ;
+  - la CLI imprime `interrupted: <signal> during reading <n>/<total>` (ou
+    `during reading under load <n>/<total>`, ou `during <étape>`) sur la
+    sortie d'erreur et rend le code `3`, comme une mesure invalide. Le code
+    `1` reste celui d'un plantage ;
+  - **échéance** : la même que la mesure (`runner/interruption.ts`). Tout est
+    rangé et le processus sorti au plus 5 000 ms après le premier signal ;
+    un second signal abrège le rangement, qui se réduit alors à tuer et
+    supprimer le candidat et les conteneurs de la construction ;
+  - un relevé sous charge est une mesure de diagnostic entière : interrompu,
+    il range sa propre mesure invalide (`interrupted`), sous
+    `results/diagnostic/<id>/`, et l'étalonnage s'arrête ;
+  - la pile n'est pas remise en l'état : un signal pendant sa recréation la
+    laisse là où `docker compose up` s'est arrêté, et la CLI invite à lancer
+    `npm run stack:up` ;
+  - en CI, l'étape de `calibration.yml` se lance avec `exec`, pour que
+    l'annulation du job atteigne l'étalonnage (#94) ;
+  - un signal reçu avant le calcul de l'identifiant de l'étalonnage (les
+    premières millisecondes, avant tout dossier de bruts) n'écrit pas
+    `interrupted.json` : rien n'a été fait.
 - Délais et limites = maximum relevé × multiple déclaré. Les multiples sont
   des paramètres du banc, déclarés et versionnés avec le résultat
   d'étalonnage, pas des mesures.
