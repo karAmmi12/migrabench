@@ -81,6 +81,27 @@ describe("candidateUsageProbe", () => {
     expect(probe.containers()).toEqual([{ container: "gone", oomKilled: false, samples: 0 }]);
   });
 
+  it("refuses to start watching a container while the previous one is not ended", async () => {
+    fakeDocker({ alive: true, oom: "false" });
+    const probe = candidateUsageProbe({ intervalMs: 20 });
+
+    probe.begin("first");
+    expect(() => probe.begin("second")).toThrow("The usage of candidate container first was not ended before second started");
+    await probe.end();
+  });
+
+  it("skips the last read of an interrupted measure, still asking OOMKilled", async () => {
+    fakeDocker({ alive: true, oom: "true" });
+    const probe = candidateUsageProbe({ intervalMs: 10_000 });
+
+    probe.begin("interrupted");
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    await probe.end({ immediately: true });
+
+    expect(readFileSync(calls, "utf8").match(/^exec /gm)).toHaveLength(1);
+    expect(probe.containers()).toMatchObject([{ container: "interrupted", oomKilled: true, samples: 1 }]);
+  });
+
   it("stops reading once the container has stopped, and ignores an end without a start", async () => {
     fakeDocker({ alive: true, oom: "false" });
     const probe = candidateUsageProbe({ intervalMs: 10 });

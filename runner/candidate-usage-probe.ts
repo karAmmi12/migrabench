@@ -22,8 +22,10 @@ export interface CandidateUsageProbe {
   // Conteneur démarré : les lectures commencent.
   begin(container: string): void;
   // Avant l'arrêt ou le remplacement du conteneur : dernière lecture,
-  // `OOMKilled`, et le relevé du conteneur est gardé.
-  end(): Promise<void>;
+  // `OOMKilled`, et le relevé du conteneur est gardé. `immediately` : mesure
+  // interrompue (#71), sans dernière lecture, le conteneur est tué sans
+  // attendre.
+  end(options?: { immediately?: boolean }): Promise<void>;
   containers(): ContainerUsage[];
 }
 
@@ -63,19 +65,22 @@ export function candidateUsageProbe({ intervalMs = SAMPLE_INTERVAL_MS }: { inter
   return {
     begin(container) {
       if (container === "") return;
+      // Un conteneur pas encore clos perdrait ses lectures et son OOMKilled :
+      // stopCandidate clôt toujours le relevé avant le démarrage suivant.
+      if (current !== undefined) throw new Error(`The usage of candidate container ${current.container} was not ended before ${container} started`);
       const watched: Watched = { container, samples: [] };
       current = watched;
       watched.reading = read(watched).then(() => {
         if (current === watched) schedule(watched);
       });
     },
-    async end() {
+    async end({ immediately = false } = {}) {
       const watched = current;
       if (watched === undefined) return;
       current = undefined;
       clearTimeout(watched.timer);
       await watched.reading;
-      await read(watched);
+      if (!immediately) await read(watched);
       let oomKilled = false;
       try {
         const { code, stdout } = await spawnCommand("docker", ["inspect", "--format", "{{.State.OOMKilled}}", watched.container], { allowFailure: true });

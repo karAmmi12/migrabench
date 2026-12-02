@@ -143,7 +143,8 @@ export async function calibrateCandidate({ lockTakenAt, readings = CALIBRATION_R
     console.log(`Calibration reading under load ${reading}/${underLoadReadings}`);
     const { measureDir } = await measureForCalibration({ candidate: CALIBRATION_CANDIDATE, lockTakenAt });
     const measureFile = join(measureDir, "measure.json");
-    const measured = JSON.parse(await readFile(measureFile, "utf8")) as UnderLoadMeasure & { measureId: string; gateTimings?: unknown; candidateUsage?: unknown };
+    const measured = JSON.parse(await readFile(measureFile, "utf8")) as UnderLoadMeasure & { measureId?: unknown; gateTimings?: unknown; gates?: { gate: string; name: string; outcome: string }[] };
+    if (typeof measured.measureId !== "string") throw new Error(`${measureFile} has no measureId`);
     underLoad.push({
       reading,
       measureId: measured.measureId,
@@ -151,6 +152,9 @@ export async function calibrateCandidate({ lockTakenAt, readings = CALIBRATION_R
       values: underLoadValues(measured),
       candidateUsage: measured.candidateUsage,
       gateTimings: measured.gateTimings,
+      // Issue de chaque résultat de porte, pour information : le candidat
+      // d'étalonnage n'a pas à les réussir.
+      gates: (measured.gates ?? []).map(({ gate, name, outcome }) => ({ gate, name, outcome })),
     });
   }
 

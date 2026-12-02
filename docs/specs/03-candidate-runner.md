@@ -487,7 +487,10 @@ de la mesure>/`, cités par empreinte (ADR 0005).
   `throttled_usec` de `cpu.stat`). Puis, pour la mesure : le plus haut pic
   de mémoire et de CPU de tous les conteneurs, `oomKilled` si un conteneur a
   été tué par sa limite de mémoire, et le freinage cumulé. Absent si aucun
-  conteneur n'a démarré. **Il ne change pas le verdict** : un candidat tué
+  conteneur n'a démarré. `format` reste 1 : `gateTimings` et
+  `candidateUsage` sont des champs facultatifs ajoutés, comme `gates` à
+  l'étape 4, et un lecteur du format 1 lit toujours chaque mesure.
+  **Il ne change pas le verdict** : un candidat tué
   par sa limite échoue à l'oracle et aux portes, à son compte (règle 7, il
   peut fabriquer sa consommation), et `candidateUsage` le montre à
   l'étape 5. Les lectures passent par `docker exec … cat` dans le
@@ -809,7 +812,11 @@ le candidat tourne ensuite (voir les règles des issues).
   d'étalonnage, oracle et portes, sous le plafond de sécurité et sous le
   verrou du banc que tient l'étalonnage. Il relève le plus haut pic de
   mémoire et de CPU de tous les conteneurs `candidate` de la mesure
-  (`candidateUsage`). Un relevé dont une phase ne finit pas `ok`, dont un
+  (`candidateUsage`), la moyenne de CPU pour information, la durée de
+  l'oracle et des portes, et l'issue de chaque résultat de porte. Le
+  plafond de sécurité borne le pic de CPU relevé (2 CPU, autant que le
+  runner de CI) : un pic plus haut ne se verrait pas, et le plancher de la
+  construction couvre ce cas. Un relevé dont une phase ne finit pas `ok`, dont un
   pic est illisible ou dont le candidat a été tué par sa limite arrête
   l'étalonnage.
 - **Limites du démarrage : écart à la formule ci-dessus** (décision de

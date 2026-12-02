@@ -90,7 +90,7 @@ describe("calibrationSummary", () => {
 // relève les limites du démarrage, jamais ne les abaisse.
 describe("calibrationSummary under load", () => {
   const BUILD = calibrationSummary(VALUES, MULTIPLES, CPUS).limits;
-  const load = (peakMemoryBytes: number, peakCpus: number) => ({ peakMemoryBytes, peakCpus, oracleDurationMs: 60_000, gatesDurationMs: 120_000 });
+  const load = (peakMemoryBytes: number, peakCpus: number) => ({ peakMemoryBytes, peakCpus, meanCpus: 0.01, oracleDurationMs: 60_000, gatesDurationMs: 120_000 });
 
   it("keeps the build limits when the load asks for less, and says so", () => {
     const { limits, underLoad } = calibrationSummary(VALUES, MULTIPLES, CPUS, [load(40 * MIB, 0.3), load(60 * MIB, 0.5)]);
@@ -154,7 +154,12 @@ describe("underLoadValues", () => {
   const measure = () => readJsonFixture<UnderLoadMeasure>(MEASURE);
 
   it("takes the highest peaks of all the candidate containers, and the durations of the oracle and the gates", () => {
-    expect(underLoadValues(measure())).toEqual({ peakMemoryBytes: 23_998_464, peakCpus: 0.09238419618528611, oracleDurationMs: 7_872, gatesDurationMs: 95_929 });
+    const values = underLoadValues(measure());
+
+    expect(values).toMatchObject({ peakMemoryBytes: 23_998_464, peakCpus: 0.09238419618528611, oracleDurationMs: 7_872, gatesDurationMs: 95_929 });
+    // Temps CPU de tous les conteneurs sur le démarrage, l'oracle et les portes (5724 + 7872 + 95929 ms).
+    const cpuSeconds = measure().candidateUsage!.containers.reduce((total, { cpuSeconds = 0 }) => total + cpuSeconds, 0);
+    expect(values.meanCpus).toBeCloseTo(cpuSeconds / 109.525, 12);
   });
 
   it("refuses a measure that did not run entirely", () => {

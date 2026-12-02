@@ -68,6 +68,10 @@ export function readingValues({ build, start }: CalibrationReading): ReadingValu
 export interface UnderLoadValues {
   peakMemoryBytes: number;
   peakCpus: number;
+  // Moyenne, pour information (cas 3 de la revue de conception) : temps CPU
+  // de tous les conteneurs divisé par la durée du démarrage, de l'oracle et
+  // des portes. Elle ne fixe aucune limite.
+  meanCpus: number;
   oracleDurationMs: number;
   gatesDurationMs: number;
 }
@@ -75,7 +79,7 @@ export interface UnderLoadValues {
 // Ce que l'étalonnage lit dans le measure.json d'un relevé sous charge.
 export interface UnderLoadMeasure {
   phases: { name: string; outcome: string; durationMs: number }[];
-  candidateUsage?: { peakMemoryBytes?: number; peakCpus?: number; oomKilled: boolean };
+  candidateUsage?: { peakMemoryBytes?: number; peakCpus?: number; oomKilled: boolean; containers: { cpuSeconds?: number }[] };
 }
 
 // Valeurs d'un relevé sous charge. Le relevé n'est retenu que si chaque
@@ -92,7 +96,9 @@ export function underLoadValues({ phases, candidateUsage }: UnderLoadMeasure): U
   }
   if (candidateUsage.oomKilled) throw new Error("The calibration candidate was killed by the memory limit of the safety cap");
   const duration = (name: string) => phases.find((phase) => phase.name === name)!.durationMs;
-  return { peakMemoryBytes: candidateUsage.peakMemoryBytes, peakCpus: candidateUsage.peakCpus, oracleDurationMs: duration("oracle"), gatesDurationMs: duration("gates") };
+  const cpuSeconds = candidateUsage.containers.reduce((total, { cpuSeconds = 0 }) => total + cpuSeconds, 0);
+  const meanCpus = cpuSeconds / ((duration("start") + duration("oracle") + duration("gates")) / 1_000);
+  return { peakMemoryBytes: candidateUsage.peakMemoryBytes, peakCpus: candidateUsage.peakCpus, meanCpus, oracleDurationMs: duration("oracle"), gatesDurationMs: duration("gates") };
 }
 
 // Nombre de relevés sous charge, paramètre déclaré du banc (décision de
@@ -136,11 +142,11 @@ export function calibrationSummary(readings: readonly ReadingValues[], multiples
   const load = { minimum: combine(underLoad, Math.min), maximum: combine(underLoad, Math.max) };
   const memory = ceilTo(load.maximum.peakMemoryBytes * multiples.resources, MIB);
   const cpus = ceilTo(load.maximum.peakCpus * multiples.resources, 0.01);
-  const startCpus = Math.min(Math.max(cpus, limits.buildCpus), machineCpus);
-  const startBound: StartBound = {
-    memory: memory > limits.buildMemoryBytes ? "under-load" : "build-limits",
-    cpus: Math.max(cpus, limits.buildCpus) > machineCpus ? "machine-cpus" : cpus > limits.buildCpus ? "under-load" : "build-limits",
-  };
+  const floored = Math.max(cpus, limits.buildCpus);
+  const startCpus = Math.min(floored, machineCpus);
+  let cpusBound: StartBound["cpus"] = cpus > limits.buildCpus ? "under-load" : "build-limits";
+  if (floored > machineCpus) cpusBound = "machine-cpus";
+  const startBound: StartBound = { memory: memory > limits.buildMemoryBytes ? "under-load" : "build-limits", cpus: cpusBound };
   return { minimum, maximum, underLoad: load, limits: { ...limits, startMemoryBytes: Math.max(memory, limits.buildMemoryBytes), startCpus, startBound } };
 }
 

@@ -26,7 +26,9 @@ const JOB_PATHS: Partial<Record<HeavyJob, string[]>> = {
   proof: ["oracle/", "fixtures/legacy-app/", "fixtures/browser/", "docker-compose.yml", "results/oracle/"],
   // Ce qui fait les relevés de l'étalonnage (#72) : le candidat d'étalonnage,
   // l'image d'exécution, sa construction et son démarrage, son contrat, le
-  // relevé des ressources, et le workflow lui-même. Pas results/calibration/ :
+  // relevé des ressources, la mesure qui porte les relevés sous charge (#100)
+  // et le workflow lui-même. Pas gates/ ni oracle/ : ils changent la charge
+  // sans changer le relevé, et l'étape 6 réétalonne avant toute campagne. Pas results/calibration/ :
   // versionner un résultat ne doit pas en produire un autre.
   calibration: [
     "fixtures/calibration-candidate/",
@@ -36,6 +38,8 @@ const JOB_PATHS: Partial<Record<HeavyJob, string[]>> = {
     "runner/calibration.ts",
     "runner/candidate-usage.ts",
     "runner/candidate-usage-probe.ts",
+    "runner/candidate-start.ts",
+    "runner/measure.ts",
     "runner/candidate-runtime.ts",
     "runner/contract.ts",
     "runner/contract-phase.ts",

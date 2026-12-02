@@ -155,7 +155,7 @@ export function candidateContainer({ compose }: Pick<CandidateService, "compose"
 // Le relevé des ressources du conteneur est clos avant (#100) : il lit encore
 // son cgroup et `OOMKilled`, que la suppression effacerait.
 export async function stopCandidate({ compose, startLog, usage }: CandidateService, { immediately = false } = {}): Promise<void> {
-  await usage?.end();
+  await usage?.end({ immediately });
   await spawnCommand("docker", [...compose, "logs", "--no-color", "--timestamps", "candidate"], { logFile: startLog, allowFailure: true });
   if (immediately) return removeCandidate({ compose });
   await spawnCommand("docker", [...compose, "rm", "--stop", "--force", "candidate"]);

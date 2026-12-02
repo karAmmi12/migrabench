@@ -9,6 +9,9 @@ import type { CandidateUsage } from "./candidate-usage.ts";
 import type { CountedRecord } from "./counted.ts";
 import { PHASES, type PhaseRecord, verdict } from "./verdict.ts";
 
+// Reste 1 quand un champ facultatif s'ajoute (`gates` à l'étape 4,
+// `gateTimings` et `candidateUsage` par #100) : un lecteur du format 1 lit
+// toujours chaque mesure, et l'absence d'un champ dit ce qu'il dit.
 export const MEASURE_FORMAT = 1;
 
 export interface CandidateRecord {
