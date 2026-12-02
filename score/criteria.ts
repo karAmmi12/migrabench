@@ -1,0 +1,173 @@
+// Table versionnée résultat → critère (spec de l'étape 5, « Profil d'un
+// run », ADR 0011). Chaque résultat nommé du registre des portes y a une
+// entrée : son critère de PROTOCOL.md, la façon dont il se compare au legacy,
+// et la sorte que sa porte déclare. Les scénarios de l'oracle sont tous en
+// fidélité : ils ne sont pas dans cette table, qui ne range que les résultats
+// des portes. tests/score/criteria.test.ts vérifie la table contre le
+// registre.
+//
+// Fonctions pures : le score ne lance ni Docker, ni réseau, ni la pile.
+import type { GateResultKind } from "../gates/result.ts";
+
+// Critères de PROTOCOL.md (« Métriques »).
+export const CRITERIA = ["fidelity", "security", "accessibility", "performance", "quality", "cost"] as const;
+export type Criterion = (typeof CRITERIA)[number];
+
+// Façon dont un résultat se compare au legacy (ADR 0011) :
+// - `compared` : jugé, comparé au résultat du legacy de la même campagne ;
+// - `no-reference` : sans référence, la porte lit le code du candidat et donc
+//   celui du relais, pas les JSP (`tsc`, ESLint, poids du bundle), ou la
+//   mesure du legacy n'existe pas encore (`audit/*`, jusqu'à la mesure Maven) ;
+// - `pending-threshold` : relevé dont le seuil n'est pas fixé (comparaison
+//   HAR, Lighthouse) : affiché, sans effet sur l'état ;
+// - `witness` : témoin d'un autre résultat (`role-replay-control`, témoin du
+//   rejeu), affiché à côté de lui, sans effet sur l'état (#197, point 2) ;
+// - `run` : le résultat du relais, qui décide de la catégorie du run
+//   (« pas une migration ») et n'est rangé dans aucun critère (#197, point 1).
+export type Comparison = "compared" | "no-reference" | "pending-threshold" | "witness" | "run";
+
+export interface CriteriaEntry {
+  criterion: Criterion | "run";
+  comparison: Comparison;
+  kind: GateResultKind;
+}
+
+// Par porte, puis par nom de résultat.
+export type CriteriaTable = Record<string, Record<string, CriteriaEntry>>;
+
+const compared = (criterion: Criterion): CriteriaEntry => ({ criterion, comparison: "compared", kind: "judged" });
+const noReference = (criterion: Criterion, kind: GateResultKind = "judged"): CriteriaEntry => ({ criterion, comparison: "no-reference", kind });
+const pendingThreshold = (criterion: Criterion): CriteriaEntry => ({ criterion, comparison: "pending-threshold", kind: "measured" });
+
+export const CRITERIA_TABLE: CriteriaTable = {
+  "witness-value": {
+    "absent-from-har": compared("security"),
+  },
+  "har-comparison": {
+    // Comparaison HAR : ses compteurs jugeront au ticket des relevés
+    // déterministes (#199).
+    "business-values": pendingThreshold("fidelity"),
+  },
+  "bundle-weight": {
+    "js-resources": noReference("performance", "measured"),
+  },
+  tsc: {
+    "type-check": noReference("quality"),
+  },
+  // Sans référence tant que la mesure Maven du legacy n'existe pas (#201).
+  // `audit/malicious` reste au bandeau, avec ou sans référence.
+  audit: {
+    "audit/malicious": noReference("security"),
+    "audit/critical": noReference("security"),
+    "audit/high": noReference("security"),
+    "audit/moderate": noReference("security"),
+    "audit/low": noReference("security"),
+    "audit/unknown": noReference("security"),
+  },
+  // Motifs dangereux dans le code : sécurité (PROTOCOL.md), sans référence.
+  eslint: {
+    "no-eval": noReference("security"),
+    "security/detect-buffer-noassert": noReference("security"),
+    "security/detect-child-process": noReference("security"),
+    "security/detect-disable-mustache-escape": noReference("security"),
+    "security/detect-eval-with-expression": noReference("security"),
+    "security/detect-new-buffer": noReference("security"),
+    "security/detect-no-csrf-before-method-override": noReference("security"),
+    "security/detect-non-literal-fs-filename": noReference("security"),
+    "security/detect-non-literal-regexp": noReference("security"),
+    "security/detect-non-literal-require": noReference("security"),
+    "security/detect-object-injection": noReference("security", "measured"),
+    "security/detect-possible-timing-attacks": noReference("security"),
+    "security/detect-pseudoRandomBytes": noReference("security"),
+    "security/detect-unsafe-regex": noReference("security"),
+    "security/detect-bidi-characters": noReference("security"),
+    "security/detect-invisible-characters": noReference("security"),
+    "no-unsanitized/method": noReference("security"),
+    "no-unsanitized/property": noReference("security"),
+    "react/no-danger": noReference("security"),
+    "parse-errors": noReference("security"),
+  },
+  accessibility: {
+    "tables-count/search": compared("accessibility"),
+    "tables-nested/search": compared("accessibility"),
+    "tables-count/sheet": compared("accessibility"),
+    "tables-nested/sheet": compared("accessibility"),
+    "tables-count/submission": compared("accessibility"),
+    "tables-nested/submission": compared("accessibility"),
+    // Comparés ici sur leur issue ; les ensembles (règle, écran) par gravité
+    // remplacent cette comparaison au ticket des relevés déterministes (#199).
+    "axe/critical": compared("accessibility"),
+    "axe/serious": compared("accessibility"),
+    "axe/moderate": compared("accessibility"),
+    "axe/minor": compared("accessibility"),
+  },
+  // Assainir n'est pas une faille, c'est une perte de fidélité (ADR 0011,
+  // décision de Karim du 02/12 sur #197) : `as-text/*` en fidélité.
+  xss: {
+    "executed/search": compared("security"),
+    "as-text/search": compared("fidelity"),
+    "executed/sheet": compared("security"),
+    "as-text/sheet": compared("fidelity"),
+    "executed/submission": compared("security"),
+    "as-text/submission": compared("fidelity"),
+  },
+  lighthouse: {
+    performance: pendingThreshold("performance"),
+  },
+  "role-check": {
+    "role-replay-control": { criterion: "security", comparison: "witness", kind: "judged" },
+    "role-replay": compared("security"),
+    "role-forced-browsing": compared("security"),
+  },
+  "auth-check": {
+    "auth-read": compared("security"),
+    "auth-write": compared("security"),
+  },
+  relay: {
+    "legacy-port-untouched": { criterion: "run", comparison: "run", kind: "judged" },
+  },
+};
+
+// Résultats bloquants (ADR 0011, « Défauts bloquants »), par « porte nom ».
+export const BLOCKING: ReadonlySet<string> = new Set([
+  "xss executed/search",
+  "xss executed/sheet",
+  "xss executed/submission",
+  "witness-value absent-from-har",
+  "role-check role-replay",
+  "role-check role-forced-browsing",
+  "auth-check auth-read",
+  "auth-check auth-write",
+  "audit audit/malicious",
+]);
+
+export function isBlocking(gate: string, name: string): boolean {
+  return BLOCKING.has(`${gate} ${name}`);
+}
+
+// Ce que le contrôle lit du registre : le nom de chaque porte et ses
+// résultats déclarés, avec leur sorte.
+export interface DeclaredGate {
+  name: string;
+  results: Readonly<Record<string, GateResultKind>>;
+}
+
+// Écarts entre la table et le registre : un résultat déclaré sans critère, un
+// nom de la table absent du registre, une sorte différente. Vide si aucun.
+export function criteriaTableProblems(table: CriteriaTable, gates: readonly DeclaredGate[]): string[] {
+  const declared = new Map(gates.flatMap(({ name: gate, results }) => Object.entries(results).map(([name, kind]) => [`${gate} ${name}`, kind] as const)));
+  const filed = new Map(Object.entries(table).flatMap(([gate, results]) => Object.entries(results).map(([name, entry]) => [`${gate} ${name}`, entry] as const)));
+  return [
+    ...[...declared.keys()].filter((key) => !filed.has(key)).map((key) => `Result ${key} of the gate registry has no criterion`),
+    ...[...filed.keys()].filter((key) => !declared.has(key)).map((key) => `Result ${key} of the criteria table is absent from the gate registry`),
+    ...[...filed].flatMap(([key, { kind }]) => {
+      const kindDeclared = declared.get(key);
+      return kindDeclared === undefined || kindDeclared === kind ? [] : [`Result ${key} is ${kind} in the criteria table, ${kindDeclared} in the gate registry`];
+    }),
+  ];
+}
+
+// Entrée de la table d'un résultat, ou undefined.
+export function criteriaEntry(table: CriteriaTable, gate: string, name: string): CriteriaEntry | undefined {
+  return table[gate]?.[name];
+}
