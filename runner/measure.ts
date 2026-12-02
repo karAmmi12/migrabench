@@ -26,7 +26,7 @@ import { renameSync } from "node:fs";
 import { mkdir, readdir, rename, stat, writeFile } from "node:fs/promises";
 import { dirname, join, relative } from "node:path";
 import { type GateContext, StackIncident } from "../gates/context.ts";
-import { GATES, GATES_PHASE_TIMEOUT_MS, gatesOf, gateTools, runGates } from "../gates/registry.ts";
+import { GATES, GATES_PHASE_TIMEOUT_MS, type GateTiming, gatesOf, gateTools, runGates } from "../gates/registry.ts";
 import { beforeCandidateEvidence, benchBrowserEvidence, type GateResult } from "../gates/result.ts";
 import { executeOracle, type ExecuteOracleResult, listOracle, OracleError, StackFailed } from "../oracle/execute.ts";
 import { SERVICES, stackContextDigests, StackNotFromCopy, verifyBuiltImages } from "../oracle/stack-images.ts";
@@ -38,6 +38,8 @@ import { BenchBrowserUnreachable } from "../shared/bench-browser.ts";
 import { newBrowserToken } from "../shared/browser-token.ts";
 import { fetchFromInternal, INTERNAL_API_URL } from "../shared/internal-api.ts";
 import { contentDigest } from "./candidate-content.ts";
+import { candidateUsage } from "./candidate-usage.ts";
+import { candidateUsageProbe } from "./candidate-usage-probe.ts";
 import { CandidateNotStarted, candidateStarter } from "./candidate-start.ts";
 import { contractPhase, type ContractPhaseResult } from "./contract-phase.ts";
 import { candidateName, measureId as measureIdOf } from "./measure-id.ts";
@@ -246,6 +248,9 @@ async function measure({ candidate, candidateDir, salt, limits, limitsRecord, st
   // repris par la porte du relais dans la clôture : défini si la phase
   // `gates` a été atteinte.
   const gateResults: GateResult[] = [];
+  const gateTimings: GateTiming[] = [];
+  // Ressources de chaque conteneur `candidate` démarré (#100).
+  const usageProbe = candidateUsageProbe();
   let gateContext: Omit<GateContext, "signal"> | undefined;
 
   // Phases 1 à 6 : un `return` arrête la mesure, la clôture tourne toujours.
@@ -296,7 +301,7 @@ async function measure({ candidate, candidateDir, salt, limits, limitsRecord, st
     // recrée le legacy et le service d'archivage, puis rappelle le runner, qui
     // recrée le service `candidate` et attend sa disponibilité.
     const closeStart = phase("start");
-    const described = await candidateService({ rawDir, copyDir, user: containerUserOfRunner, start, limits });
+    const described: CandidateService = { ...(await candidateService({ rawDir, copyDir, user: containerUserOfRunner, start, limits })), usage: usageProbe };
     service = described;
     let closeOracle: ClosePhase<"oracle"> | undefined;
     // Démarrage du candidat après chaque recréation de la pile, et
@@ -395,6 +400,7 @@ async function measure({ candidate, candidateDir, salt, limits, limitsRecord, st
           if (fell !== undefined) throw new StackDownDuringGates(fell);
         },
         results: gateResults,
+        timings: gateTimings,
       });
     } catch (error) {
       if (error instanceof StackIncident) return void closeGates(error.outcome, {}, error.detail ?? error.message);
@@ -472,7 +478,7 @@ async function measure({ candidate, candidateDir, salt, limits, limitsRecord, st
       const accessLog = { file: join(rawDir, ACCESS_LOG_FILE), digest: closed.accessLog.log, witnesses: closed.accessLog.witnesses };
       let gates: GateResult[];
       try {
-        gates = await runGates(gatesOf(GATES, "closing"), { ...gateContext, accessLog });
+        gates = await runGates(gatesOf(GATES, "closing"), { ...gateContext, accessLog }, { timings: gateTimings });
       } catch (error) {
         // Erreur du banc : rangée comme ailleurs, le relevé du journal gardé.
         return { ...checked, outcome: runnerErrorOutcome(npmCiLaunched), detail: describeError(error) };
@@ -521,6 +527,8 @@ async function measure({ candidate, candidateDir, salt, limits, limitsRecord, st
     oracle: closing.oracle,
     ...(counted === undefined ? {} : { counted }),
     gates: [...gateResults, ...(closing.gates ?? [])],
+    ...(gateTimings.length === 0 ? {} : { gateTimings }),
+    ...(usageProbe.containers().length === 0 ? {} : { candidateUsage: candidateUsage(usageProbe.containers()) }),
   });
   // Écriture atomique : un fichier temporaire, puis renommé. Un arrêt pendant
   // l'écriture ne laisse jamais un measure.json à moitié écrit (#71).

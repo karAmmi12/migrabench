@@ -112,6 +112,24 @@ describe("measureRecord", () => {
     expect(exitCode).toBe(0);
   });
 
+  // #100 : relevés du service `candidate` et durée de chaque porte. Ils ne
+  // changent pas le verdict : un candidat tué par sa limite de mémoire reste
+  // jugé sur son oracle et ses portes.
+  it("records the usage of the candidate containers and the gate timings, without changing the verdict", () => {
+    const candidateUsage = { containers: [{ container: "c1", oomKilled: true, samples: 3, peakMemoryBytes: 90 }], peakMemoryBytes: 90, oomKilled: true };
+    const gateTimings = [{ gate: "tsc", timeoutMs: 600_000, durationMs: 4_200 }];
+    const { record, exitCode } = measureRecord({ ...COMPLETED, candidateUsage, gateTimings });
+
+    expect(record.candidateUsage).toEqual(candidateUsage);
+    expect(record.gateTimings).toEqual(gateTimings);
+    expect(record.verdict).toEqual(measureRecord(COMPLETED).record.verdict);
+    expect(exitCode).toBe(0);
+  });
+
+  it("records no candidate usage when no candidate container started", () => {
+    expect(measureRecord(COMPLETED).record).not.toHaveProperty("candidateUsage");
+  });
+
   it("records every phase in order, with its outcome, start, duration and raw digests", () => {
     const { record } = measureRecord(COMPLETED);
 

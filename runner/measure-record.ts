@@ -1,9 +1,11 @@
 // Contenu de measure.json (spec de l'étape 3, « Contenu de measure.json ») :
 // fonction pure qui assemble le résultat d'une mesure à partir de ce que le
 // runner a relevé, avec son verdict et le code de sortie qui en découle.
+import type { GateTiming } from "../gates/registry.ts";
 import type { GateResult } from "../gates/result.ts";
 import type { OracleSummary } from "../oracle/collect.ts";
 import type { WitnessPosition } from "./access-log.ts";
+import type { CandidateUsage } from "./candidate-usage.ts";
 import type { CountedRecord } from "./counted.ts";
 import { PHASES, type PhaseRecord, verdict } from "./verdict.ts";
 
@@ -50,9 +52,15 @@ export interface MeasureRecordInput {
   // changent pas le verdict : seule une erreur de porte avant le candidat le
   // fait, par l'issue de sa phase.
   gates?: readonly GateResult[];
+  // Durée de chaque porte lancée, dans l'ordre (#100).
+  gateTimings?: readonly GateTiming[];
+  // Ressources de chaque conteneur `candidate` de la mesure (#100) : pics,
+  // mise à mort par la mémoire, freinage. Absent si aucun n'a démarré. Ne
+  // change pas le verdict.
+  candidateUsage?: CandidateUsage;
 }
 
-export function measureRecord({ measureId, candidate, environment, salt, saltImposed, marker, accessLog, phases, oracle, counted, gates = [] }: MeasureRecordInput) {
+export function measureRecord({ measureId, candidate, environment, salt, saltImposed, marker, accessLog, phases, oracle, counted, gates = [], gateTimings, candidateUsage }: MeasureRecordInput) {
   const recorded = PHASES.map(
     (name): PhaseRecord =>
       phases.find((entry) => entry.name === name) ?? { name, outcome: "not-run", startedAt: "", durationMs: 0, raw: {} },
@@ -72,6 +80,8 @@ export function measureRecord({ measureId, candidate, environment, salt, saltImp
     oracle,
     ...(accessLog === undefined ? {} : { accessLog }),
     gates,
+    ...(gateTimings === undefined ? {} : { gateTimings }),
+    ...(candidateUsage === undefined ? {} : { candidateUsage }),
     verdict: measureVerdict,
   };
   return { record, exitCode };
