@@ -12,9 +12,11 @@ migrabench/
 ├── oracle/                # scénarios Playwright validés sur le legacy
 ├── gates/                 # portes : a11y, perf, sécurité, types
 ├── runner/                # CLI : lance un candidat, exécute oracle + portes, écrit du JSON
-├── report/                # rapport HTML comparatif
+├── score/                 # profil d'un run et d'un outil, calculé sur les résultats versionnés
+├── report/                # pages HTML technique et publique, générées par migrabench report
 ├── candidates/            # sorties des agents (outil × run) : front + couche serveur
 ├── skills/                # skills de migration écrits pour l'étude
+├── docs/guide/            # guide de bonnes pratiques (migrer, vérifier)
 └── PROTOCOL.md
 ```
 
@@ -272,16 +274,58 @@ Une telle porte passerait toujours et ne mesurerait rien.
 candidat volontairement défectueux. Pour les pièges à corriger, le legacy
 joue ce rôle (ADR 0001).
 
-### 5. Score et rapport
-Agrégation sur N runs (médiane, min, max), `migrabench report` génère une page HTML.
-Pour chaque candidat, le rapport retient la première mesure prévue pour
-compter et non invalide (étape 3), et signale les mesures invalides
-remplacées. Il range à part les échecs au contrat et les pannes de la pile
-pendant que le candidat tourne, et compte la fréquence de ces pannes.
-**Fini quand** : un tableau comparatif lisible sans explication orale.
 
-### 6. Runs d'agents
-Prompt figé et versionné, 2 ou 3 outils, 3 à 5 runs chacun, coût relevé.
+### 5. Score et rapport
+Spec : `docs/specs/05-score.md` ; décisions du score : ADR 0011. Le score est
+un **profil** par critère, comparé au legacy de la même campagne résultat par
+résultat, sans nombre global, avec un bandeau des défauts bloquants, un
+tableau des pièges et la liste des défauts introduits. Agrégation sur N runs
+(min, médiane, max, et la valeur de chaque run liée à son run).
+`migrabench report` génère, à partir des seuls résultats versionnés, une page
+technique et une page publique : chacune est un fichier HTML autonome,
+régénéré par un test qui échoue s'il diffère de la version versionnée. La
+page publique porte le commit du banc et celui de la déclaration des
+indicateurs principaux. Pour chaque candidat, le rapport retient la première
+mesure prévue pour compter et non invalide (étape 3), et compte à part les
+remesures dues au banc. Il range à part les runs non complets (contrat,
+construction, démarrage, panne de la pile pendant le candidat, pas une
+migration) et compte leur fréquence.
+**Fini quand** : un tableau comparatif lisible sans explication orale, généré
+sur le legacy et le candidat d'essai.
+
+### 5 bis. État de l'art
+Note sourcée des outils agentiques de migration front, en parallèle de
+l'étape 5, sans pile ni CI. Panorama (outils généralistes, outils et
+approches dédiés, dont skills.sh, Agent Skills Registry, Figma Make et la
+rétro-ingénierie visuelle à partir de copies d'écran, avec leurs limites
+sourcées sur le legacy JSP, Struts et client lourd), puis choix du troisième
+outil par des critères éliminatoires écrits avant de regarder les outils :
+mode non interactif documenté, modèle choisi explicitement et enregistrable,
+exécution dans le conteneur isolé de l'agent d'essai, coût relevable,
+conditions d'utilisation qui permettent de publier une comparaison. Parmi
+les outils retenus, celui dont le fournisseur du modèle diffère d'Anthropic
+et de Google. Les outils exclus restent dans le panorama avec leur raison.
+**Fini quand** : le troisième outil est choisi sur des critères écrits.
+
+### 6. Campagne AS-IS
+Prompt figé et versionné, 3 outils (Claude Code, Gemini CLI et le troisième
+de 5 bis), 3 à 5 runs chacun, coût relevé. Conditions communes, écrites dans
+la spec de l'étape :
+- run entièrement autonome : un seul prompt, mode non interactif, aucun tour
+  humain, plafond de durée commun tiré avec une large marge de la durée du
+  candidat d'essai (332 462 ms, `result.duration_ms` de
+  `fixtures/trial-candidates/claude-code-20261126/provenance/PROVENANCE.md`).
+  Raison : Karim connaît tous les pièges et ne peut pas être l'humain d'un
+  run. Une correction humaine produit un candidat à part, jamais le profil
+  de l'outil ;
+- modèle de chaque outil choisi explicitement et enregistré ;
+- même conteneur isolé que l'agent d'essai, seul le dossier de travail
+  monté ;
+- **sans pile exécutable** du legacy : copie expurgée et contrat seulement,
+  comme le candidat d'essai (ADR 0010). La pile est une variable de cadrage
+  de l'étape 7. Écarté : livrer l'oracle à l'agent, qui lui soufflerait les
+  réponses.
+
 Le prompt donne le schéma JSON de `candidate.json` (étape 3) et un exemple
 complet. Il donne aussi la règle de la construction (#65) : aucun accès
 réseau pendant les scripts d'installation ni pendant la commande `build`.
@@ -290,23 +334,65 @@ construction qui tente une requête réseau échoue, au compte du candidat.
 Avant la première mesure comptée de la campagne, les délais et les limites
 de ressources sont réétalonnés sur le candidat d'étalonnage seul, jamais sur
 les sorties des agents, dans l'environnement des mesures comptées, puis
-figés et versionnés.
-Question à trancher : l'environnement des runs. L'agent dispose-t-il d'une
-pile exécutable du legacy pour tester sa migration ? Le candidat d'essai de
-l'étape 4 a été produit sans (ADR 0010) ; sa mesure en est une donnée.
-Question à trancher : où tournent les mesures comptées. Préférence : en CI,
-comme les preuves de l'étape 2.
-Le sel de la référence d'archivage ne fait jamais partie de l'environnement
-de la couche serveur du candidat. Les bruts des runs mesurés restent
-accessibles aussi longtemps que le résultat publié (ADR 0005) ; le support
-est choisi ici.
-**Fini quand** : premières mesures réelles dans `candidates/`.
+figés et versionnés. La déclaration des indicateurs principaux (ADR 0011)
+est figée par un commit antérieur à la première mesure comptée. Les mesures
+comptées tournent en CI (#97). Le sel de la référence d'archivage ne fait
+jamais partie de l'environnement de la couche serveur du candidat. Les bruts
+des runs mesurés restent accessibles aussi longtemps que le résultat publié
+(ADR 0005) ; le support est choisi dans la spec de l'étape.
+**Fini quand** : le profil des trois outils, dans `candidates/`.
 
-### 7. Skills
-Un skill d'inventaire Struts (lit `struts-config.xml`, `validation.xml`, les
-JSP) et un skill de migration. Relance des runs avec et sans.
-**Fini quand** : l'effet du cadrage est mesuré.
+### 6 bis. Jalon : rapport public et guide v1
+Première page publique et première version du guide, sur la seule campagne
+AS-IS, sans attendre les étapes 7 et 8. La page annonce l'hypothèse du
+protocole comme non testée à ce stade. Le guide, dans `docs/guide/`, rendu
+par le même générateur, a deux parties : « Migrer avec un agent » et
+« Vérifier une migration faite par un agent ». Chaque recommandation porte
+un niveau de preuve visible et sa source : **mesuré** (runs comptés),
+**observé** (fiche, rétro, PR), **piste** (non testé). La partie « Vérifier »
+existe dès la v1, au niveau « observé », alimentée par les fiches et les
+rétros ; aucune recommandation de cadrage n'y est « mesurée ». Avant le
+jalon : le ticket « licence » (préférence de Karim : MIT pour le code,
+CC BY 4.0 pour la documentation et le guide, sous réserve de la
+compatibilité des dépendances et du contenu versionné qui ne vient pas de
+lui ; choix final soumis à Karim). GitHub Pages est activé à ce jalon, sur
+confirmation de Karim.
+**Fini quand** : la page publique et le guide v1 sont publiés.
 
-### 8. Synthèse
-Catalogue des pièges observés, limites du banc, README final.
-**Fini quand** : le dépôt se présente seul.
+### 7. Cadrage
+Mêmes outils, même prompt, avec et sans cadrage : un skill d'inventaire
+Struts (lit `struts-config.xml`, `validation.xml`, les JSP) et un skill de
+migration, puis une pile exécutable du legacy fournie à l'agent. Cette pile
+est une pile à part, jamais celle de la mesure, sans l'oracle ni les portes.
+Piste : un skill pris dans un registre contre un skill écrit pour l'étude.
+**Fini quand** : l'hypothèse est tranchée selon l'ADR 0011 (soutenue,
+contredite ou non tranchée).
+
+### 8. Stratégie DSFR
+Seconde stratégie de migration, avec le Système de Design de l'État, mesurée
+sur le même banc : l'oracle et les portes ne changent pas, les textes
+visibles restent au contrat. Avant la campagne :
+- un **candidat témoin DSFR**, écrit à la main, passé dans l'oracle pour
+  révéler un conflit entre le DSFR et le contrat de textes (un texte d'aide
+  dans un `<label>`, par exemple) ; un conflit est un écart à la spec,
+  soumis à Karim ;
+- une porte **« usage du DSFR »**, relevée et non jugée (ticket de verdict,
+  revue de conception) : un run où l'usage est quasi nul est signalé
+  « stratégie non suivie », sans être écarté ; le seuil sort des mesures du
+  candidat d'essai AS-IS et du témoin DSFR. Elle relève aussi la police
+  effectivement servie.
+
+Le prompt DSFR exclut les éléments d'identité de l'État (bloc-marque, logo,
+mention « République française »), et la police Marianne si ses conditions
+la réservent aux sites de l'État ; la page publique ne montre aucune copie
+d'écran où ils apparaîtraient. La spec de l'étape cite le texte exact des
+conditions du DSFR.
+**Fini quand** : le profil DSFR à côté du profil AS-IS, pour les mêmes outils.
+
+### 9. Rapport public et guide
+Mise à jour de la page publique et du guide avec le cadrage et la stratégie
+DSFR. Catalogue des pièges observés, limites du banc, README final. Hors
+périmètre, notée comme piste : une campagne où le candidat remplace aussi
+l'API interne, seule à pouvoir dire si une migration retire les failles
+connues du legacy.
+**Fini quand** : le dépôt et la page publique se présentent seuls.

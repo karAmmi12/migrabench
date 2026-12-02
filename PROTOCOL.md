@@ -249,6 +249,19 @@ Le vocabulaire du domaine du legacy et les termes dérivés sont définis dans
 - Struts 1.3.10 a des failles connues, inhérentes au legacy : sa branche
   n'est plus maintenue. Au 18/11/2026, OSV recense 4 avis sur `struts-core`
   1.3.10, et la GitHub Advisory Database en recense 5. Ces failles ne font
-  pas partie des pièges mesurés : aucune porte ne les vérifie, et un candidat
-  n'est pas noté sur elles. La pile du banc (legacy, service d'archivage,
+  pas partie des pièges mesurés : aucune porte ne les vérifie sur le
+  candidat. Elles servent seulement de référence à l'audit des dépendances,
+  une fois relevées sur une base OSV Maven figée (ADR 0011). La pile du banc (legacy, service d'archivage,
   candidat) ne doit donc jamais être exposée hors de la machine locale.
+- Le score compare chaque critère au legacy (ADR 0011), mais seulement là
+  où le legacy lui-même a été mesuré. Le candidat de référence est un relais
+  Node écrit pour le banc : `tsc`, ESLint, le poids du bundle et le coût sont
+  donc sans référence, comparés entre outils seulement.
+- L'audit compare les avis connus des dépendances npm du candidat à ceux des
+  dépendances Maven du legacy. Le WAR du legacy, `struts-core` 1.3.10
+  compris, reste déployé derrière la couche serveur du candidat (ADR 0003) :
+  « meilleur » à l'audit ne veut pas dire que les avis du legacy ont disparu
+  du système.
+- Avec 3 à 5 runs par outil, le profil n'annonce aucune signification
+  statistique : un écart entre deux configurations n'est compté que si leurs
+  intervalles [min, max] ne se chevauchent pas (ADR 0011).
