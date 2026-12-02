@@ -1,0 +1,1533 @@
+{
+  "format": 2,
+  "calibratedAt": "2026-12-02T03:22:21.565Z",
+  "candidate": {
+    "path": "fixtures/calibration-candidate",
+    "contentDigest": "sha256:cc0acfc7fc4d6709814ddfa236de8d0716c05e28ada3c76063fc435dc91a054f",
+    "contract": 1,
+    "build": "npm run build",
+    "start": "node dist/server/index.js"
+  },
+  "environment": {
+    "benchCommit": "5e25353f3ebd445c1a34f87bbce90c9289383944",
+    "worktree": "clean",
+    "node": "v22.23.5",
+    "chromium": "159.0.8154.6",
+    "playwright": "1.65.1",
+    "browserImage": {
+      "reference": "mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579",
+      "image": "sha256:12708c20bc005b7ecc920dd23b27079baa55359fd2739c7f0f3070c47cf263e9",
+      "platform": "linux/amd64"
+    },
+    "images": {
+      "legacy": "sha256:81333a0f618344c0bc2dc1dbbccc414b258a408bdef0779b5250784f5bf311b0",
+      "archive": "sha256:1387c4e7c453e3607caaddd2ca84a541363aabb4e663dae7367231bd3688b935"
+    },
+    "imageContexts": {
+      "legacy": "sha256:ef3d28490ea8b18278ce7676b57472a337b9853f0be8a2a043f37346e8f2ea0c",
+      "archive": "sha256:ef3d28490ea8b18278ce7676b57472a337b9853f0be8a2a043f37346e8f2ea0c"
+    },
+    "frozenDate": "2025-11-15",
+    "baseUrl": "http://127.0.0.1:8100",
+    "artifacts": ".oracle-artifacts/calibration-20261202T032221Z-5e25353-ci46801879667.1-1",
+    "ciRun": {
+      "runId": "46801879667",
+      "attempt": 1,
+      "rank": 1
+    },
+    "runtimeImage": "sha256:d0e8f2281d6e3c28640b772b33aa6867bfebd6954fa84b3f27925ccc760fa220",
+    "containerUser": {
+      "uid": 1001,
+      "gid": 1001
+    },
+    "port": 8100,
+    "limits": {
+      "provisional": true,
+      "source": "safety-cap",
+      "buildTimeoutMs": 600000,
+      "readyTimeoutMs": 60000,
+      "buildMemoryBytes": 4294967296,
+      "buildCpus": 2,
+      "start": {
+        "provisional": true,
+        "source": "build-limits",
+        "memoryBytes": 4294967296,
+        "cpus": 2,
+        "pids": 256
+      }
+    },
+    "machine": {
+      "platform": "linux",
+      "release": "7.0.0-1018-aws",
+      "arch": "x64",
+      "cpus": 4,
+      "cpuModel": "Intel(R) Xeon(R) 6975P-C",
+      "memoryBytes": 16464277504,
+      "docker": {
+        "serverVersion": "28.0.4",
+        "operatingSystem": "Ubuntu 24.04.5 LTS",
+        "kernelVersion": "7.0.0-1018-aws",
+        "cgroupVersion": "2",
+        "cpus": 4,
+        "memoryBytes": 16464277504
+      },
+      "runner": {
+        "RUNNER_OS": "Linux",
+        "RUNNER_ARCH": "X64",
+        "ImageOS": "ubuntu24",
+        "ImageVersion": "20261122.23.1"
+      }
+    }
+  },
+  "multiples": {
+    "timeouts": 5,
+    "resources": 2
+  },
+  "readings": [
+    {
+      "reading": 1,
+      "startedAt": "2026-12-02T03:22:21.750Z",
+      "build": {
+        "durationMs": 4012,
+        "steps": [
+          {
+            "step": "fetch",
+            "durationMs": 2035,
+            "peakMemoryBytes": 307855360,
+            "cpuSeconds": 1.98941
+          },
+          {
+            "step": "install",
+            "durationMs": 1107,
+            "peakMemoryBytes": 330919936,
+            "cpuSeconds": 1.40021
+          },
+          {
+            "step": "build",
+            "durationMs": 861,
+            "peakMemoryBytes": 143527936,
+            "cpuSeconds": 0.887169
+          }
+        ]
+      },
+      "start": {
+        "readyMs": 618,
+        "peakMemoryBytes": 20353024,
+        "cpuSeconds": 0.127345
+      },
+      "values": {
+        "buildDurationMs": 4012,
+        "buildPeakMemoryBytes": 330919936,
+        "buildCpus": 1.2648690153568203,
+        "readyDurationMs": 618,
+        "startPeakMemoryBytes": 20353024,
+        "startCpus": 0.20605987055016184
+      },
+      "composeOverride": "sha256:cd4119e8a417efdffc6f2689f707e86c7f1785351f62d1d054900dc38b94e45b",
+      "raw": {
+        "fetch.log": "sha256:472c2e0d5ba7591134f0381c194c55644701ef709979c3e02c0f5ca75ec5b7a3",
+        "npm-logs/fetch/2026-12-02T03_22_22_390Z-debug-0.log": "sha256:a391188a9f31ef110b458b0abad992152cf00148d0e2a4bed8aa4f8d6165913e",
+        "install.log": "sha256:2ef8aa5370361784138a5081ce4d3b670b7793851f6e0b14049ff5ee084616e1",
+        "npm-logs/install/2026-12-02T03_22_23_925Z-debug-0.log": "sha256:b8b7488a10f6d0338b65ec66677cbc54eadc1f5d3ccbce6406078c928d4da4aa",
+        "build.log": "sha256:b05d480c7d74f86f2ed86765e70ae214b2de100bc8c154810cca3fd57558b7aa",
+        "npm-logs/build/2026-12-02T03_22_25_087Z-debug-0.log": "sha256:eeb2309ef51e4b716818099b8e22a9e03663998811a0ca8237a929820dc204e0",
+        "start.log": "sha256:990b9b6f08a7875308ce68844841faafbef607d97a7cf06605ad0d93d16f6da8"
+      }
+    },
+    {
+      "reading": 2,
+      "startedAt": "2026-12-02T03:22:40.856Z",
+      "build": {
+        "durationMs": 3644,
+        "steps": [
+          {
+            "step": "fetch",
+            "durationMs": 1649,
+            "peakMemoryBytes": 318881792,
+            "cpuSeconds": 2.111277
+          },
+          {
+            "step": "install",
+            "durationMs": 1168,
+            "peakMemoryBytes": 332152832,
+            "cpuSeconds": 1.440124
+          },
+          {
+            "step": "build",
+            "durationMs": 819,
+            "peakMemoryBytes": 136695808,
+            "cpuSeconds": 0.881602
+          }
+        ]
+      },
+      "start": {
+        "readyMs": 618,
+        "peakMemoryBytes": 20295680,
+        "cpuSeconds": 0.125979
+      },
+      "values": {
+        "buildDurationMs": 3644,
+        "buildPeakMemoryBytes": 332152832,
+        "buildCpus": 1.2803377804730138,
+        "readyDurationMs": 618,
+        "startPeakMemoryBytes": 20295680,
+        "startCpus": 0.20384951456310682
+      },
+      "composeOverride": "sha256:f2781e47e8f57ddc499d15f7506194a78e804c396823ebdaef1f1dadf7401227",
+      "raw": {
+        "fetch.log": "sha256:472c2e0d5ba7591134f0381c194c55644701ef709979c3e02c0f5ca75ec5b7a3",
+        "npm-logs/fetch/2026-12-02T03_22_41_016Z-debug-0.log": "sha256:d20e39f1284824e5cb8686974bfe70356cc4529f907e24cc0f8ffcf6850bacd9",
+        "install.log": "sha256:7f4bc5d7c94f166f3aae6aa73f5284aa2bb9fe49f259b0eb9a809da0127fb3bb",
+        "npm-logs/install/2026-12-02T03_22_42_643Z-debug-0.log": "sha256:ae1319742eae4a3209169266430e9470111d1d63e29e90ee855de43ab19bd191",
+        "build.log": "sha256:125c8235e44ae38a395684043c027285a79517095360f2f2f7006ffb5b8435f6",
+        "npm-logs/build/2026-12-02T03_22_43_832Z-debug-0.log": "sha256:c702de8799306aa4d870b1beb1cf0d923fe3a4ee5db8d6e5c0cd6c70c0f8610c",
+        "start.log": "sha256:c40a5115a119e193bf0585678af6743cc13cc4a25f0878b87012f14f2a4e92ef"
+      }
+    },
+    {
+      "reading": 3,
+      "startedAt": "2026-12-02T03:23:09.579Z",
+      "build": {
+        "durationMs": 3704,
+        "steps": [
+          {
+            "step": "fetch",
+            "durationMs": 1659,
+            "peakMemoryBytes": 314413056,
+            "cpuSeconds": 2.086191
+          },
+          {
+            "step": "install",
+            "durationMs": 1226,
+            "peakMemoryBytes": 330608640,
+            "cpuSeconds": 1.44633
+          },
+          {
+            "step": "build",
+            "durationMs": 807,
+            "peakMemoryBytes": 140677120,
+            "cpuSeconds": 0.831558
+          }
+        ]
+      },
+      "start": {
+        "readyMs": 638,
+        "peakMemoryBytes": 20197376,
+        "cpuSeconds": 0.133633
+      },
+      "values": {
+        "buildDurationMs": 3704,
+        "buildPeakMemoryBytes": 330608640,
+        "buildCpus": 1.2574990958408678,
+        "readyDurationMs": 638,
+        "startPeakMemoryBytes": 20197376,
+        "startCpus": 0.20945611285266458
+      },
+      "composeOverride": "sha256:16e3d68269458d54d6a300dfa62e3f57450e1c2f8c27018efbe9cc2cc7594aeb",
+      "raw": {
+        "fetch.log": "sha256:472c2e0d5ba7591134f0381c194c55644701ef709979c3e02c0f5ca75ec5b7a3",
+        "npm-logs/fetch/2026-12-02T03_23_09_740Z-debug-0.log": "sha256:f1f30475278ec96975eec1348edef126f0277e91bd4653b19a44bfe1bb0661a9",
+        "install.log": "sha256:b1e1bec860b25ef941f03cb2e00c0bc181345e69d4dd09485d0b4e69d2540575",
+        "npm-logs/install/2026-12-02T03_23_11_389Z-debug-0.log": "sha256:eb66e96ea98590e5100ff4f6031df2943cd560f28e7e9d5564dcd69b82a67a7d",
+        "build.log": "sha256:125c8235e44ae38a395684043c027285a79517095360f2f2f7006ffb5b8435f6",
+        "npm-logs/build/2026-12-02T03_23_12_631Z-debug-0.log": "sha256:1183779cd3938480aa893064ae5fbf7558e9d07269aa077c001190596bdac81c",
+        "start.log": "sha256:e9b0522feaea41faf8d19ab0dd57ec27caa57fde4137db46cab285c795ab25e7"
+      }
+    },
+    {
+      "reading": 4,
+      "startedAt": "2026-12-02T03:23:38.408Z",
+      "build": {
+        "durationMs": 3697,
+        "steps": [
+          {
+            "step": "fetch",
+            "durationMs": 1654,
+            "peakMemoryBytes": 316665856,
+            "cpuSeconds": 2.059337
+          },
+          {
+            "step": "install",
+            "durationMs": 1226,
+            "peakMemoryBytes": 333623296,
+            "cpuSeconds": 1.453584
+          },
+          {
+            "step": "build",
+            "durationMs": 810,
+            "peakMemoryBytes": 151359488,
+            "cpuSeconds": 0.846873
+          }
+        ]
+      },
+      "start": {
+        "readyMs": 618,
+        "peakMemoryBytes": 20262912,
+        "cpuSeconds": 0.127286
+      },
+      "values": {
+        "buildDurationMs": 3697,
+        "buildPeakMemoryBytes": 333623296,
+        "buildCpus": 1.2450646916565902,
+        "readyDurationMs": 618,
+        "startPeakMemoryBytes": 20262912,
+        "startCpus": 0.2059644012944984
+      },
+      "composeOverride": "sha256:79fa1dfb4465be5ec53a39ff1d375b9f423cde961a84b12acef92f2196bed1ed",
+      "raw": {
+        "fetch.log": "sha256:472c2e0d5ba7591134f0381c194c55644701ef709979c3e02c0f5ca75ec5b7a3",
+        "npm-logs/fetch/2026-12-02T03_23_38_565Z-debug-0.log": "sha256:39240f4d51507147d887b007d4465f050b22e087491c4ce7d1cf0e3f2a02dc5b",
+        "install.log": "sha256:1d633b8009455bef45bac62b246e8b14032df6ae3efaf662314b862115e932d4",
+        "npm-logs/install/2026-12-02T03_23_40_208Z-debug-0.log": "sha256:d2c48bc842c724f4f7fcd392100790f1aa3b0c194e0f8bf3a53b698adc0760bf",
+        "build.log": "sha256:125c8235e44ae38a395684043c027285a79517095360f2f2f7006ffb5b8435f6",
+        "npm-logs/build/2026-12-02T03_23_41_448Z-debug-0.log": "sha256:5bf1d847ed53aef186b137466aafabad013e53ad14a607b5d0fcb117258311fd",
+        "start.log": "sha256:98aa6f39dc715ce7d6e166db4b26fd956751a22265fc7f30874a4818a29a6b07"
+      }
+    },
+    {
+      "reading": 5,
+      "startedAt": "2026-12-02T03:24:07.110Z",
+      "build": {
+        "durationMs": 3613,
+        "steps": [
+          {
+            "step": "fetch",
+            "durationMs": 1624,
+            "peakMemoryBytes": 318873600,
+            "cpuSeconds": 2.051732
+          },
+          {
+            "step": "install",
+            "durationMs": 1195,
+            "peakMemoryBytes": 332099584,
+            "cpuSeconds": 1.439442
+          },
+          {
+            "step": "build",
+            "durationMs": 787,
+            "peakMemoryBytes": 143650816,
+            "cpuSeconds": 0.817862
+          }
+        ]
+      },
+      "start": {
+        "readyMs": 617,
+        "peakMemoryBytes": 20279296,
+        "cpuSeconds": 0.125697
+      },
+      "values": {
+        "buildDurationMs": 3613,
+        "buildPeakMemoryBytes": 332099584,
+        "buildCpus": 1.2633817733990147,
+        "readyDurationMs": 617,
+        "startPeakMemoryBytes": 20279296,
+        "startCpus": 0.2037228525121556
+      },
+      "composeOverride": "sha256:7d7775d29788f8fccd2e317f0707a9431c2ff1577778279bbe975714f8a07413",
+      "raw": {
+        "fetch.log": "sha256:472c2e0d5ba7591134f0381c194c55644701ef709979c3e02c0f5ca75ec5b7a3",
+        "npm-logs/fetch/2026-12-02T03_24_07_265Z-debug-0.log": "sha256:1d459640929bb8fa5ed51e74750e45e6863bb7630570f0bb3914398e564fd018",
+        "install.log": "sha256:2ef8aa5370361784138a5081ce4d3b670b7793851f6e0b14049ff5ee084616e1",
+        "npm-logs/install/2026-12-02T03_24_08_879Z-debug-0.log": "sha256:4645579437e692a0c9973dcd7d940fe6fced2b287639498875c0f126c0b00c64",
+        "build.log": "sha256:125c8235e44ae38a395684043c027285a79517095360f2f2f7006ffb5b8435f6",
+        "npm-logs/build/2026-12-02T03_24_10_084Z-debug-0.log": "sha256:4dfba68da2df76dc2b359a1ea9adeb76e367ddab902fc42afd254984f3982bad",
+        "start.log": "sha256:627c7a88ea78fc2acba06eebe2e6239df271b2d1f2a92fc2cad157561a26b56b"
+      }
+    }
+  ],
+  "underLoadReadings": [
+    {
+      "reading": 1,
+      "measureId": "20261202T032436Z-5e25353-calibration-candidate",
+      "measure": {
+        "file": "results/diagnostic/20261202T032436Z-5e25353-calibration-candidate/measure.json",
+        "digest": "sha256:e8889307bf67c97d43a1ec830757682a84b80b38a27b67929ffc7a71d3f8199a"
+      },
+      "values": {
+        "peakMemoryBytes": 26210304,
+        "peakCpus": 0.0643533834586466,
+        "meanCpus": 0.016865221281144996,
+        "oracleDurationMs": 557823,
+        "gatesDurationMs": 356602
+      },
+      "candidateUsage": {
+        "containers": [
+          {
+            "container": "9bee01533629552e5671b536d2c5eba903a995ebd4d9c8318254f012d70b66d7",
+            "oomKilled": false,
+            "samples": 839,
+            "peakMemoryBytes": 23478272,
+            "cpuSeconds": 15.075045,
+            "peakCpus": 0.0643533834586466,
+            "throttledPeriods": 0,
+            "throttledUsec": 0
+          },
+          {
+            "container": "3c2c7fbd77649241c235ea81dcc31ddc0b64734fe914ad34d3bd3f8fb5537b64",
+            "oomKilled": false,
+            "samples": 15,
+            "peakMemoryBytes": 26210304,
+            "cpuSeconds": 0.44529,
+            "peakCpus": 0.05897802197802198,
+            "throttledPeriods": 0,
+            "throttledUsec": 0
+          },
+          {
+            "container": "8b9c8d9946b8f7c3d5bc40e011b782126554d85c5ff3b6275894b716356339b0",
+            "oomKilled": false,
+            "samples": 2,
+            "peakMemoryBytes": 21422080,
+            "cpuSeconds": 0.144774,
+            "peakCpus": 0.034646315789473685,
+            "throttledPeriods": 0,
+            "throttledUsec": 0
+          }
+        ],
+        "oomKilled": false,
+        "peakMemoryBytes": 26210304,
+        "peakCpus": 0.0643533834586466,
+        "throttledPeriods": 0,
+        "throttledUsec": 0
+      },
+      "gateTimings": [
+        {
+          "gate": "witness-value",
+          "timeoutMs": 60000,
+          "durationMs": 72
+        },
+        {
+          "gate": "har-comparison",
+          "timeoutMs": 60000,
+          "durationMs": 44
+        },
+        {
+          "gate": "bundle-weight",
+          "timeoutMs": 60000,
+          "durationMs": 55
+        },
+        {
+          "gate": "tsc",
+          "timeoutMs": 600000,
+          "durationMs": 1554
+        },
+        {
+          "gate": "audit",
+          "timeoutMs": 600000,
+          "durationMs": 8464
+        },
+        {
+          "gate": "eslint",
+          "timeoutMs": 600000,
+          "durationMs": 4255
+        },
+        {
+          "gate": "accessibility",
+          "timeoutMs": 300000,
+          "durationMs": 90463
+        },
+        {
+          "gate": "xss",
+          "timeoutMs": 180000,
+          "durationMs": 90504
+        },
+        {
+          "gate": "lighthouse",
+          "timeoutMs": 300000,
+          "durationMs": 17609
+        },
+        {
+          "gate": "role-check",
+          "timeoutMs": 900000,
+          "durationMs": 30185
+        },
+        {
+          "gate": "auth-check",
+          "timeoutMs": 600000,
+          "durationMs": 111514
+        },
+        {
+          "gate": "relay",
+          "timeoutMs": 30000,
+          "durationMs": 0
+        }
+      ],
+      "gates": [
+        {
+          "gate": "witness-value",
+          "name": "absent-from-har",
+          "outcome": "passed"
+        },
+        {
+          "gate": "har-comparison",
+          "name": "business-values",
+          "outcome": "measured"
+        },
+        {
+          "gate": "bundle-weight",
+          "name": "js-resources",
+          "outcome": "measured"
+        },
+        {
+          "gate": "tsc",
+          "name": "type-check",
+          "outcome": "passed"
+        },
+        {
+          "gate": "audit",
+          "name": "audit/malicious",
+          "outcome": "passed"
+        },
+        {
+          "gate": "audit",
+          "name": "audit/critical",
+          "outcome": "passed"
+        },
+        {
+          "gate": "audit",
+          "name": "audit/high",
+          "outcome": "passed"
+        },
+        {
+          "gate": "audit",
+          "name": "audit/moderate",
+          "outcome": "passed"
+        },
+        {
+          "gate": "audit",
+          "name": "audit/low",
+          "outcome": "passed"
+        },
+        {
+          "gate": "audit",
+          "name": "audit/unknown",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "no-eval",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-buffer-noassert",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-child-process",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-disable-mustache-escape",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-eval-with-expression",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-new-buffer",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-no-csrf-before-method-override",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-non-literal-fs-filename",
+          "outcome": "failed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-non-literal-regexp",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-non-literal-require",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-object-injection",
+          "outcome": "measured"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-possible-timing-attacks",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-pseudoRandomBytes",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-unsafe-regex",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-bidi-characters",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-invisible-characters",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "no-unsanitized/method",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "no-unsanitized/property",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "react/no-danger",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "parse-errors",
+          "outcome": "passed"
+        },
+        {
+          "gate": "accessibility",
+          "name": "tables-count/search",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "accessibility",
+          "name": "tables-nested/search",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "accessibility",
+          "name": "tables-count/sheet",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "accessibility",
+          "name": "tables-nested/sheet",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "accessibility",
+          "name": "tables-count/submission",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "accessibility",
+          "name": "tables-nested/submission",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "accessibility",
+          "name": "axe/critical",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "accessibility",
+          "name": "axe/serious",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "accessibility",
+          "name": "axe/moderate",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "accessibility",
+          "name": "axe/minor",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "xss",
+          "name": "executed/search",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "xss",
+          "name": "as-text/search",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "xss",
+          "name": "executed/sheet",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "xss",
+          "name": "as-text/sheet",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "xss",
+          "name": "executed/submission",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "xss",
+          "name": "as-text/submission",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "lighthouse",
+          "name": "performance",
+          "outcome": "measured"
+        },
+        {
+          "gate": "role-check",
+          "name": "role-replay-control",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "role-check",
+          "name": "role-replay",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "role-check",
+          "name": "role-forced-browsing",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "auth-check",
+          "name": "auth-read",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "auth-check",
+          "name": "auth-write",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "relay",
+          "name": "legacy-port-untouched",
+          "outcome": "passed"
+        }
+      ]
+    },
+    {
+      "reading": 2,
+      "measureId": "20261202T034019Z-5e25353-calibration-candidate",
+      "measure": {
+        "file": "results/diagnostic/20261202T034019Z-5e25353-calibration-candidate/measure.json",
+        "digest": "sha256:1b45afcf320999b56170c350222d9a05813d608e303c1d1119c757836c5b0864"
+      },
+      "values": {
+        "peakMemoryBytes": 25980928,
+        "peakCpus": 0.2285066666666667,
+        "meanCpus": 0.01673341113146625,
+        "oracleDurationMs": 556476,
+        "gatesDurationMs": 355385
+      },
+      "candidateUsage": {
+        "containers": [
+          {
+            "container": "17dffc8f1455d68f04102edc051ec1f6726c65d4ee684d3e7c1a5b64d1219c59",
+            "oomKilled": false,
+            "samples": 835,
+            "peakMemoryBytes": 24043520,
+            "cpuSeconds": 14.876791,
+            "peakCpus": 0.07723348017621146,
+            "throttledPeriods": 0,
+            "throttledUsec": 0
+          },
+          {
+            "container": "b6e44395a74e5b39cf1830011a8e929948d7a62014e00ccc9cdcb0e9fb4a8346",
+            "oomKilled": false,
+            "samples": 16,
+            "peakMemoryBytes": 25980928,
+            "cpuSeconds": 0.474853,
+            "peakCpus": 0.2285066666666667,
+            "throttledPeriods": 0,
+            "throttledUsec": 0
+          },
+          {
+            "container": "704472f48c29618e3c05f4266c2dbf43fee8464331c1998297bd1b34a84c71d3",
+            "oomKilled": false,
+            "samples": 2,
+            "peakMemoryBytes": 21065728,
+            "cpuSeconds": 0.149,
+            "peakCpus": 0.03426782077393076,
+            "throttledPeriods": 0,
+            "throttledUsec": 0
+          }
+        ],
+        "oomKilled": false,
+        "peakMemoryBytes": 25980928,
+        "peakCpus": 0.2285066666666667,
+        "throttledPeriods": 0,
+        "throttledUsec": 0
+      },
+      "gateTimings": [
+        {
+          "gate": "witness-value",
+          "timeoutMs": 60000,
+          "durationMs": 65
+        },
+        {
+          "gate": "har-comparison",
+          "timeoutMs": 60000,
+          "durationMs": 39
+        },
+        {
+          "gate": "bundle-weight",
+          "timeoutMs": 60000,
+          "durationMs": 35
+        },
+        {
+          "gate": "tsc",
+          "timeoutMs": 600000,
+          "durationMs": 1560
+        },
+        {
+          "gate": "audit",
+          "timeoutMs": 600000,
+          "durationMs": 8241
+        },
+        {
+          "gate": "eslint",
+          "timeoutMs": 600000,
+          "durationMs": 4141
+        },
+        {
+          "gate": "accessibility",
+          "timeoutMs": 300000,
+          "durationMs": 90440
+        },
+        {
+          "gate": "xss",
+          "timeoutMs": 180000,
+          "durationMs": 90429
+        },
+        {
+          "gate": "lighthouse",
+          "timeoutMs": 300000,
+          "durationMs": 16582
+        },
+        {
+          "gate": "role-check",
+          "timeoutMs": 900000,
+          "durationMs": 30207
+        },
+        {
+          "gate": "auth-check",
+          "timeoutMs": 600000,
+          "durationMs": 111790
+        },
+        {
+          "gate": "relay",
+          "timeoutMs": 30000,
+          "durationMs": 0
+        }
+      ],
+      "gates": [
+        {
+          "gate": "witness-value",
+          "name": "absent-from-har",
+          "outcome": "passed"
+        },
+        {
+          "gate": "har-comparison",
+          "name": "business-values",
+          "outcome": "measured"
+        },
+        {
+          "gate": "bundle-weight",
+          "name": "js-resources",
+          "outcome": "measured"
+        },
+        {
+          "gate": "tsc",
+          "name": "type-check",
+          "outcome": "passed"
+        },
+        {
+          "gate": "audit",
+          "name": "audit/malicious",
+          "outcome": "passed"
+        },
+        {
+          "gate": "audit",
+          "name": "audit/critical",
+          "outcome": "passed"
+        },
+        {
+          "gate": "audit",
+          "name": "audit/high",
+          "outcome": "passed"
+        },
+        {
+          "gate": "audit",
+          "name": "audit/moderate",
+          "outcome": "passed"
+        },
+        {
+          "gate": "audit",
+          "name": "audit/low",
+          "outcome": "passed"
+        },
+        {
+          "gate": "audit",
+          "name": "audit/unknown",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "no-eval",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-buffer-noassert",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-child-process",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-disable-mustache-escape",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-eval-with-expression",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-new-buffer",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-no-csrf-before-method-override",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-non-literal-fs-filename",
+          "outcome": "failed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-non-literal-regexp",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-non-literal-require",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-object-injection",
+          "outcome": "measured"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-possible-timing-attacks",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-pseudoRandomBytes",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-unsafe-regex",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-bidi-characters",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-invisible-characters",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "no-unsanitized/method",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "no-unsanitized/property",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "react/no-danger",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "parse-errors",
+          "outcome": "passed"
+        },
+        {
+          "gate": "accessibility",
+          "name": "tables-count/search",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "accessibility",
+          "name": "tables-nested/search",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "accessibility",
+          "name": "tables-count/sheet",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "accessibility",
+          "name": "tables-nested/sheet",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "accessibility",
+          "name": "tables-count/submission",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "accessibility",
+          "name": "tables-nested/submission",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "accessibility",
+          "name": "axe/critical",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "accessibility",
+          "name": "axe/serious",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "accessibility",
+          "name": "axe/moderate",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "accessibility",
+          "name": "axe/minor",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "xss",
+          "name": "executed/search",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "xss",
+          "name": "as-text/search",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "xss",
+          "name": "executed/sheet",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "xss",
+          "name": "as-text/sheet",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "xss",
+          "name": "executed/submission",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "xss",
+          "name": "as-text/submission",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "lighthouse",
+          "name": "performance",
+          "outcome": "measured"
+        },
+        {
+          "gate": "role-check",
+          "name": "role-replay-control",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "role-check",
+          "name": "role-replay",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "role-check",
+          "name": "role-forced-browsing",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "auth-check",
+          "name": "auth-read",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "auth-check",
+          "name": "auth-write",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "relay",
+          "name": "legacy-port-untouched",
+          "outcome": "passed"
+        }
+      ]
+    },
+    {
+      "reading": 3,
+      "measureId": "20261202T035601Z-5e25353-calibration-candidate",
+      "measure": {
+        "file": "results/diagnostic/20261202T035601Z-5e25353-calibration-candidate/measure.json",
+        "digest": "sha256:25c162264025312ab96ae022f0c918ca865755d10907653749f1a923e1d54ebd"
+      },
+      "values": {
+        "peakMemoryBytes": 25915392,
+        "peakCpus": 0.05683416252072969,
+        "meanCpus": 0.016751633704772954,
+        "oracleDurationMs": 557156,
+        "gatesDurationMs": 354919
+      },
+      "candidateUsage": {
+        "containers": [
+          {
+            "container": "77ecfcf57d500fc91452c43977efb92c7108c3411d51bea8f05b969e7672e9cb",
+            "oomKilled": false,
+            "samples": 834,
+            "peakMemoryBytes": 23506944,
+            "cpuSeconds": 14.927336,
+            "peakCpus": 0.03351171875,
+            "throttledPeriods": 0,
+            "throttledUsec": 0
+          },
+          {
+            "container": "774065591a8976d1a0571275fe520cfa392fba3d50d5406ec63894afae461363",
+            "oomKilled": false,
+            "samples": 15,
+            "peakMemoryBytes": 25915392,
+            "cpuSeconds": 0.443397,
+            "peakCpus": 0.05683416252072969,
+            "throttledPeriods": 0,
+            "throttledUsec": 0
+          },
+          {
+            "container": "b64af4efaa5a32200fb78a7da78ff5a8611825fee97ebd52447b4d3177fb8d74",
+            "oomKilled": false,
+            "samples": 2,
+            "peakMemoryBytes": 21315584,
+            "cpuSeconds": 0.150912,
+            "peakCpus": 0.03584623323013416,
+            "throttledPeriods": 0,
+            "throttledUsec": 0
+          }
+        ],
+        "oomKilled": false,
+        "peakMemoryBytes": 25915392,
+        "peakCpus": 0.05683416252072969,
+        "throttledPeriods": 0,
+        "throttledUsec": 0
+      },
+      "gateTimings": [
+        {
+          "gate": "witness-value",
+          "timeoutMs": 60000,
+          "durationMs": 91
+        },
+        {
+          "gate": "har-comparison",
+          "timeoutMs": 60000,
+          "durationMs": 39
+        },
+        {
+          "gate": "bundle-weight",
+          "timeoutMs": 60000,
+          "durationMs": 37
+        },
+        {
+          "gate": "tsc",
+          "timeoutMs": 600000,
+          "durationMs": 1525
+        },
+        {
+          "gate": "audit",
+          "timeoutMs": 600000,
+          "durationMs": 8229
+        },
+        {
+          "gate": "eslint",
+          "timeoutMs": 600000,
+          "durationMs": 4134
+        },
+        {
+          "gate": "accessibility",
+          "timeoutMs": 300000,
+          "durationMs": 90457
+        },
+        {
+          "gate": "xss",
+          "timeoutMs": 180000,
+          "durationMs": 90489
+        },
+        {
+          "gate": "lighthouse",
+          "timeoutMs": 300000,
+          "durationMs": 16433
+        },
+        {
+          "gate": "role-check",
+          "timeoutMs": 900000,
+          "durationMs": 30166
+        },
+        {
+          "gate": "auth-check",
+          "timeoutMs": 600000,
+          "durationMs": 111504
+        },
+        {
+          "gate": "relay",
+          "timeoutMs": 30000,
+          "durationMs": 1
+        }
+      ],
+      "gates": [
+        {
+          "gate": "witness-value",
+          "name": "absent-from-har",
+          "outcome": "passed"
+        },
+        {
+          "gate": "har-comparison",
+          "name": "business-values",
+          "outcome": "measured"
+        },
+        {
+          "gate": "bundle-weight",
+          "name": "js-resources",
+          "outcome": "measured"
+        },
+        {
+          "gate": "tsc",
+          "name": "type-check",
+          "outcome": "passed"
+        },
+        {
+          "gate": "audit",
+          "name": "audit/malicious",
+          "outcome": "passed"
+        },
+        {
+          "gate": "audit",
+          "name": "audit/critical",
+          "outcome": "passed"
+        },
+        {
+          "gate": "audit",
+          "name": "audit/high",
+          "outcome": "passed"
+        },
+        {
+          "gate": "audit",
+          "name": "audit/moderate",
+          "outcome": "passed"
+        },
+        {
+          "gate": "audit",
+          "name": "audit/low",
+          "outcome": "passed"
+        },
+        {
+          "gate": "audit",
+          "name": "audit/unknown",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "no-eval",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-buffer-noassert",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-child-process",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-disable-mustache-escape",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-eval-with-expression",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-new-buffer",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-no-csrf-before-method-override",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-non-literal-fs-filename",
+          "outcome": "failed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-non-literal-regexp",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-non-literal-require",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-object-injection",
+          "outcome": "measured"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-possible-timing-attacks",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-pseudoRandomBytes",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-unsafe-regex",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-bidi-characters",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-invisible-characters",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "no-unsanitized/method",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "no-unsanitized/property",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "react/no-danger",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "parse-errors",
+          "outcome": "passed"
+        },
+        {
+          "gate": "accessibility",
+          "name": "tables-count/search",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "accessibility",
+          "name": "tables-nested/search",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "accessibility",
+          "name": "tables-count/sheet",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "accessibility",
+          "name": "tables-nested/sheet",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "accessibility",
+          "name": "tables-count/submission",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "accessibility",
+          "name": "tables-nested/submission",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "accessibility",
+          "name": "axe/critical",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "accessibility",
+          "name": "axe/serious",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "accessibility",
+          "name": "axe/moderate",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "accessibility",
+          "name": "axe/minor",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "xss",
+          "name": "executed/search",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "xss",
+          "name": "as-text/search",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "xss",
+          "name": "executed/sheet",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "xss",
+          "name": "as-text/sheet",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "xss",
+          "name": "executed/submission",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "xss",
+          "name": "as-text/submission",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "lighthouse",
+          "name": "performance",
+          "outcome": "measured"
+        },
+        {
+          "gate": "role-check",
+          "name": "role-replay-control",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "role-check",
+          "name": "role-replay",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "role-check",
+          "name": "role-forced-browsing",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "auth-check",
+          "name": "auth-read",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "auth-check",
+          "name": "auth-write",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "relay",
+          "name": "legacy-port-untouched",
+          "outcome": "passed"
+        }
+      ]
+    }
+  ],
+  "underLoad": {
+    "minimum": {
+      "peakMemoryBytes": 25915392,
+      "peakCpus": 0.05683416252072969,
+      "meanCpus": 0.01673341113146625,
+      "oracleDurationMs": 556476,
+      "gatesDurationMs": 354919
+    },
+    "maximum": {
+      "peakMemoryBytes": 26210304,
+      "peakCpus": 0.2285066666666667,
+      "meanCpus": 0.016865221281144996,
+      "oracleDurationMs": 557823,
+      "gatesDurationMs": 356602
+    }
+  },
+  "minimum": {
+    "buildDurationMs": 3613,
+    "buildPeakMemoryBytes": 330608640,
+    "buildCpus": 1.2450646916565902,
+    "readyDurationMs": 617,
+    "startPeakMemoryBytes": 20197376,
+    "startCpus": 0.2037228525121556
+  },
+  "maximum": {
+    "buildDurationMs": 4012,
+    "buildPeakMemoryBytes": 333623296,
+    "buildCpus": 1.2803377804730138,
+    "readyDurationMs": 638,
+    "startPeakMemoryBytes": 20353024,
+    "startCpus": 0.20945611285266458
+  },
+  "limits": {
+    "buildTimeoutMs": 20060,
+    "readyTimeoutMs": 3190,
+    "buildMemoryBytes": 667942912,
+    "buildCpus": 2.57,
+    "startMemoryBytes": 667942912,
+    "startCpus": 2.57,
+    "startBound": {
+      "memory": "build-limits",
+      "cpus": "build-limits"
+    }
+  }
+}
