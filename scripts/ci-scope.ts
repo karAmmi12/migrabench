@@ -72,12 +72,11 @@ const JOB_PATHS: Partial<Record<HeavyJob, string[]>> = {
     // (expected-payloads.json, tools/). Un test relève ces fichiers sur le code.
     "fixtures/users.json",
     "fixtures/legacy-app/",
-    // Importés par la porte HAR (#133), que le test des imports de gates/ relève.
-    "oracle/archive-reference.ts",
-    "oracle/collect.ts",
-    "oracle/browser.ts",
-    "oracle/navigation.ts",
-    "oracle/occurrences.ts",
+    // Le code de l'oracle en entier (#189) : le job l'exécute sur chaque
+    // candidat, et un changement (support.ts, execute.ts, scenarios/,
+    // playwright.config.ts) peut changer le verdict de tout candidat, que seul
+    // ce job vérifie sur les candidats. Comprend ce que la porte HAR (#133) importe.
+    "oracle/",
     "runner/access-log.ts",
     "runner/build-outcome.ts",
     "runner/build.ts",

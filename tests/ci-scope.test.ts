@@ -1,6 +1,6 @@
 // Décision de lancer ou non un job lourd de CI (#76).
 import { readdirSync, readFileSync, existsSync } from "node:fs";
-import { dirname, join, normalize } from "node:path";
+import { dirname, join, normalize, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 import { ROOT } from "../shared/root.ts";
 import { shouldRun, type History } from "../scripts/ci-scope.ts";
@@ -112,6 +112,21 @@ describe("shouldRun", () => {
     const outside = filesImportedByGates();
     expect(outside.length).toBeGreaterThan(0);
     for (const file of outside) {
+      expect((await shouldRun("measures", pr("runner/cli.ts", file), history())).run, file).toBe(true);
+    }
+  });
+
+  // #189 : le job exécute l'oracle ; son code change des verdicts de tout
+  // candidat, et seul « Mesures » le vérifie sur les candidats.
+  it("runs measures for every file of oracle/, including scenarios and the Playwright config", async () => {
+    const files = readdirSync(join(ROOT, "oracle"), { recursive: true, withFileTypes: true })
+      .filter((entry) => entry.isFile())
+      .map((entry) => `${relative(ROOT, join(entry.parentPath, entry.name))}`);
+    for (const witness of ["oracle/support.ts", "oracle/execute.ts", "oracle/playwright.config.ts"]) {
+      expect(files, `${witness} should be found`).toContain(witness);
+    }
+    expect(files.some((file) => file.startsWith("oracle/scenarios/"))).toBe(true);
+    for (const file of files) {
       expect((await shouldRun("measures", pr("runner/cli.ts", file), history())).run, file).toBe(true);
     }
   });
