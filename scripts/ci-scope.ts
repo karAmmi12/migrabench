@@ -90,6 +90,7 @@ const JOB_PATHS: Partial<Record<HeavyJob, string[]>> = {
     "runner/verdict.ts",
     "scripts/users.ts",
     "shared/bench-browser.ts",
+    "shared/bench-lock.ts",
     "shared/browser-token.ts",
     "shared/digest.ts",
     "shared/internal-api.ts",

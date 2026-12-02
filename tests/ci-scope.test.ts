@@ -116,6 +116,16 @@ describe("shouldRun", () => {
     }
   });
 
+  // #189 : le code de l'oracle est exécuté par le job, tout fichier qu'il
+  // importe hors de oracle/ compte donc aussi (relevé sur les imports).
+  it("runs measures for every file outside oracle/ that oracle/ imports, directly or not", async () => {
+    const outside = filesImportedBy("oracle");
+    expect(outside).toContain("shared/bench-lock.ts");
+    for (const file of outside) {
+      expect((await shouldRun("measures", pr("runner/cli.ts", file), history())).run, file).toBe(true);
+    }
+  });
+
   // #189 : le job exécute l'oracle ; son code change des verdicts de tout
   // candidat, et seul « Mesures » le vérifie sur les candidats.
   it("runs measures for every file of oracle/, including scenarios and the Playwright config", async () => {
@@ -295,14 +305,14 @@ function pr(...prFiles: string[]) {
   return { event: "pull_request", prFiles };
 }
 
-// Fichiers .ts hors de gates/ que les .ts de gates/ importent, de proche en
+// Fichiers .ts hors de `dir` que les .ts de `dir` importent, de proche en
 // proche (imports relatifs statiques et dynamiques).
-function filesImportedByGates(): string[] {
+function filesImportedBy(dir: "gates" | "oracle"): string[] {
   const seen = new Set<string>();
-  const queue = readdirSync(join(ROOT, "gates"), { recursive: true })
+  const queue = readdirSync(join(ROOT, dir), { recursive: true })
     .map(String)
     .filter((file) => file.endsWith(".ts"))
-    .map((file) => `gates/${file}`);
+    .map((file) => `${dir}/${file}`);
   while (queue.length > 0) {
     const file = queue.pop()!;
     if (seen.has(file)) continue;
@@ -312,8 +322,10 @@ function filesImportedByGates(): string[] {
       if (existsSync(join(ROOT, target))) queue.push(target);
     }
   }
-  return [...seen].filter((file) => !file.startsWith("gates/")).sort();
+  return [...seen].filter((file) => !file.startsWith(`${dir}/`)).sort();
 }
+
+const filesImportedByGates = () => filesImportedBy("gates");
 
 // Fichiers de données cités par les .ts (hors tests) de gates/, ceux qu'ils
 // importent et ceux de oracle/ : tout chemin `fixtures/…` ou `gates/…` qui
