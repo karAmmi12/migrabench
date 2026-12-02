@@ -11,11 +11,13 @@
 //
 // `migrabench calibrate [--readings <n>] [--under-load-readings <n>]` :
 // commande mince sur calibrateCandidate (runner/calibrate.ts). Imprime le
-// fichier du résultat d'étalonnage.
+// fichier du résultat d'étalonnage. SIGINT ou SIGTERM pendant l'étalonnage
+// l'interrompt : aucun résultat écrit, `interrupted: <signal> during reading
+// <n>/<total>` sur la sortie d'erreur, code 3 comme une mesure invalide (#108).
 import { relative } from "node:path";
 import { parseArgs } from "node:util";
 import { acquireBenchLockOrExit } from "../shared/bench-lock.ts";
-import { calibrateCandidate } from "./calibrate.ts";
+import { CalibrationInterrupted, calibrateCandidate } from "./calibrate.ts";
 import { measureCandidate } from "./measure.ts";
 
 const USAGE = [
@@ -46,18 +48,26 @@ if (positionals.length === 1 && positionals[0] === "calibrate") {
   if (underLoad !== undefined && !/^[1-9]\d*$/.test(underLoad)) refuse("--under-load-readings must be a positive whole number");
   // L'étalonnage recrée la pile : il tient le verrou du banc, comme une mesure.
   const lock = acquireBenchLockOrExit({ tool: "calibrate" });
-  let resultFile: string;
+  let outcome: { resultFile: string } | CalibrationInterrupted;
   try {
-    ({ resultFile } = await calibrateCandidate({
+    outcome = await calibrateCandidate({
       lockTakenAt: lock.holder.takenAt,
       ...(values.readings === undefined ? {} : { readings: Number(values.readings) }),
       ...(underLoad === undefined ? {} : { underLoadReadings: Number(underLoad) }),
-    }));
+    });
+  } catch (error) {
+    if (!(error instanceof CalibrationInterrupted)) throw error;
+    outcome = error;
   } finally {
     lock.release();
   }
+  if (outcome instanceof CalibrationInterrupted) {
+    console.error(outcome.message);
+    console.error("No calibration result was written. The stack may be in the state where the interruption found it: run `npm run stack:up` before `npm test`.");
+    process.exit(3);
+  }
   console.log();
-  console.log(`Calibration: ${resultFile}`);
+  console.log(`Calibration: ${outcome.resultFile}`);
   console.log("The stack now runs with a calibration salt: run `npm run stack:up` before `npm test`.");
   process.exit(0);
 }
