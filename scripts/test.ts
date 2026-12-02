@@ -1,5 +1,6 @@
-// `npm test` : lance `vitest run` en tenant le verrou du banc (outil `test`)
-// du début à la fin, y compris sur échec et sur interruption (#94). Les tests
+// `npm test` : lance `vitest run`, en tenant le verrou du banc (outil `test`)
+// du début à la fin quand les fichiers lancés touchent la pile (#209), y
+// compris sur échec et sur interruption (#94). Les tests
 // du Seam A écrivent sur la pile, et l'un d'eux redémarre le legacy (#67) :
 // aucun autre outil du banc ne doit la recréer ou la mesurer pendant ce temps.
 //
