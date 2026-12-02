@@ -196,13 +196,15 @@ Le vocabulaire du domaine du legacy et les termes dérivés sont définis dans
 - La porte d'authentification juge une réponse rejouée sans identifiants sur
   les numéros de dossier du jeu de données, hors en-tête `Location`. Une
   réponse qui listerait des demandeurs sans leur numéro passerait. Un numéro
-  recopié de l'URL demandée n'est pas jugé (#172) : pour ce dossier, seuls
-  son demandeur et son objet, tels quels dans le corps, font échouer. Une
+  recopié de l'URL ou du corps de la requête envoyée n'est pas jugé (#172,
+  #195) : pour ce dossier, seuls son demandeur et son objet, tels quels dans
+  le corps, font échouer. Une
   réponse qui rendrait d'un tel dossier son statut ou sa date seuls, ou ses
-  champs reformatés (casse, troncature), passerait. À l'inverse, le reflet
-  n'est reconnu que dans l'URL : un numéro recopié du corps d'un `POST`, ou un
-  demandeur recopié de l'URL demandée (une recherche par demandeur et
-  numéro), fait encore échouer la porte à tort.
+  champs reformatés (casse, troncature), passerait. À l'inverse, seul le
+  numéro est reconnu comme reflet : une page de refus qui réaffiche tout le
+  formulaire posté, demandeur compris, ou un demandeur recopié de l'URL
+  demandée (une recherche par demandeur et numéro), fait encore échouer la
+  porte à tort.
 - Le rejeu des portes de rôle et d'authentification garde dans son jar un
   cookie effacé par un `Expires` passé : seul `Max-Age=0` le retire
   (limite validée sur #172).
