@@ -4,7 +4,11 @@
 // construits ne sont pas lus (limite dans PROTOCOL.md).
 //
 // Un résultat jugé, `absent-from-har` :
-// - `examined` : les entrées lues, tous HAR confondus ;
+// - `examined` : les corps de réponse lus (`hasReadBody` : présents dans le
+//   HAR et non vides), tous HAR confondus (#214) : sans aucun, `not-evaluable`, un candidat qui ne sert
+//   aucune page n'ayant rien donné à lire. Seul cas à part : une fuite vue sans
+//   aucun corps lu reste `failed` (#153), et `examined` compte alors les
+//   entrées où elle est vue ;
 // - `findings` : un constat par emplacement où la valeur est trouvée, avec le
 //   scénario (le dossier de son HAR, tel qu'oracle.json le cite, par exemple
 //   `remise-receipt-agent-chromium`), l'URL de l'entrée, l'emplacement
@@ -18,8 +22,9 @@
 //   `responseBodiesUnread`, les corps non lus parmi elles ;
 // - `raw` : chaque HAR, par son chemin sous le dossier des bruts.
 //
-// Issue : `failed` dès une fuite ; sinon `not-evaluable` s'il reste un corps
-// non lu (décisions de Karim, #153 et #158) ; sinon `passed`.
+// Issue : `failed` dès une fuite ; sinon `not-evaluable` sans aucun corps lu
+// (#214) ou s'il reste un corps non lu (décisions de Karim, #153 et #158) ;
+// sinon `passed`.
 //
 // Forme réelle des HAR relevée par la sonde de #130
 // (tests/fixtures/probe130-d110270/PROVENANCE.md), Playwright 1.65.1 : un corps
@@ -107,19 +112,29 @@ export function searchHars(hars: readonly { scenario: string; har: Har }[], valu
   const forms = witnessForms(value);
   const findings: WitnessFinding[] = [];
   const unread: UnreadBody[] = [];
-  let examined = 0;
+  let bodiesRead = 0;
+  const leakingEntries = new Set<HarEntry>();
   for (const { scenario, har } of hars) {
     for (const entry of har.log.entries) {
-      examined++;
+      if (hasReadBody(entry)) bodiesRead++;
       const type = mediaType(entry);
       if (isUnread(entry, type)) unread.push({ scenario, url: entry.request.url, type });
       for (const [location, content] of places(entry)) {
         const found = forms.filter(({ pattern }) => content.includes(pattern)).map(({ name }) => name);
-        if (found.length > 0) findings.push({ scenario, url: entry.request.url, location, forms: found });
+        if (found.length === 0) continue;
+        findings.push({ scenario, url: entry.request.url, location, forms: found });
+        leakingEntries.add(entry);
       }
     }
   }
-  return { examined, findings, unread };
+  // Une fuite vue sans aucun corps lu a été examinée : son entrée compte.
+  return { examined: bodiesRead > 0 ? bodiesRead : leakingEntries.size, findings, unread };
+}
+
+// Corps de réponse lu (#214) : présent dans le HAR et non vide. Un corps vide,
+// comme celui d'un `204` (`text: ""`, sonde de #130), n'a rien donné à lire.
+function hasReadBody({ response }: HarEntry): boolean {
+  return (response.content.text ?? "") !== "";
 }
 
 // Corps non lu (décision de Karim, #158) : tout corps absent du HAR,
