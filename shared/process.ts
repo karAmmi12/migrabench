@@ -3,6 +3,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { type ChildProcess, spawn } from "node:child_process";
 import { createWriteStream } from "node:fs";
+import { DOCKER_TIMEOUTS, DockerUnresponsive } from "./docker-timeouts.ts";
 import { ROOT } from "./root.ts";
 
 export interface SpawnOptions {
@@ -23,6 +24,10 @@ export interface SpawnOptions {
   // Signal d'abandon : la commande est alors arrêtée par SIGKILL, et son
   // code rendu comme celui d'une commande en échec.
   abort?: AbortSignal;
+  // Délai de la commande ; au-delà, elle est tuée et rejette, même avec
+  // `allowFailure`. Toute commande `docker` en a un (#118) :
+  // DOCKER_TIMEOUTS.command à défaut, et elle rejette avec DockerUnresponsive.
+  timeoutMs?: number;
 }
 
 export interface SpawnResult {
@@ -36,7 +41,7 @@ export interface SpawnResult {
 export function spawnCommand(
   command: string,
   args: readonly string[],
-  { env = {}, inherit = false, logFile, allowFailure = false, processGroup = false, abort }: SpawnOptions = {},
+  { env = {}, inherit = false, logFile, allowFailure = false, processGroup = false, abort, timeoutMs }: SpawnOptions = {},
 ): Promise<SpawnResult> {
   return new Promise((resolve, reject) => {
     const scope = interruptible.getStore();
@@ -63,18 +68,64 @@ export function spawnCommand(
     const stop = () => child.kill("SIGKILL");
     if (abort?.aborted) stop();
     else abort?.addEventListener("abort", stop, { once: true });
-    child.on("error", reject);
-    child.on("close", (code) => {
+    let timedOut: Error | undefined;
+    let settled = false;
+    let forceKill: NodeJS.Timeout | undefined;
+    const finish = (code: number | null) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      clearTimeout(forceKill);
       scope?.children.delete(child);
       abort?.removeEventListener("abort", stop);
       const done = () => {
-        if (code === 0 || allowFailure) resolve({ code: code ?? 1, stdout, stderr });
+        if (timedOut !== undefined) reject(timedOut);
+        else if (code === 0 || allowFailure) resolve({ code: code ?? 1, stdout, stderr });
         else reject(new Error(`${command} ${args.join(" ")} exited with code ${code}${stderr === "" ? "" : `: ${stderr.trim()}`}`));
       };
       if (log === undefined) done();
       else log.end(done);
+    };
+    const bound = command === "docker" ? (timeoutMs ?? DOCKER_TIMEOUTS.command) : timeoutMs;
+    const kill = (signal: NodeJS.Signals) => {
+      if (detached && child.pid !== undefined) signalGroup(child.pid, signal);
+      else child.kill(signal);
+    };
+    const timer =
+      bound === undefined
+        ? undefined
+        : setTimeout(() => {
+            if (command === "docker") {
+              const error = new DockerUnresponsive(args, bound);
+              timedOut = error;
+              // Avant le rejet : l'appelant peut avaler l'erreur.
+              for (const watcher of dockerWatchers) watcher(error);
+            } else timedOut = new Error(`${command} ${args.join(" ")} did not return within ${bound} ms`);
+            kill("SIGTERM");
+            forceKill = setTimeout(() => {
+              kill("SIGKILL");
+              // Un fils de la commande (extension de `docker`) peut garder ses
+              // sorties ouvertes : elles sont abandonnées.
+              child.stdout?.destroy();
+              child.stderr?.destroy();
+              finish(null);
+            }, DOCKER_TIMEOUTS.killGrace);
+          }, bound);
+    child.on("error", (error) => {
+      clearTimeout(timer);
+      reject(error);
     });
+    child.on("close", finish);
   });
+}
+
+// Appelés dès qu'une commande docker dépasse son délai (#118), quel que soit
+// son appelant : la mesure s'arrête même si l'erreur est avalée.
+const dockerWatchers = new Set<(error: DockerUnresponsive) => void>();
+
+export function watchDockerTimeouts(watcher: (error: DockerUnresponsive) => void): () => void {
+  dockerWatchers.add(watcher);
+  return () => dockerWatchers.delete(watcher);
 }
 
 // Sortie standard d'une commande qui doit réussir, sans les blancs des bords.

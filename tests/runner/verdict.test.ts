@@ -52,6 +52,8 @@ describe("verdict", () => {
     ["closing", "marker-out-of-place"],
     ["closing", "access-log-inactive"],
     ...(["preparation", "contract", "build", "start", "oracle", "closing"] as const).map((name) => [name, "interrupted"] as const),
+    // Démon Docker qui ne répond plus (#118).
+    ...(["preparation", "contract", "build", "start", "oracle", "gates", "closing"] as const).map((name) => [name, "docker-unresponsive"] as const),
   ] as const)("counts %s ending in %s as an invalid measure with its evidence, exit code 3", (name, outcome) => {
     expect(verdict(stoppedAt(name, outcome, "proof line"))).toEqual({
       verdict: { category: "invalid", reason: outcome, evidence: "proof line" },

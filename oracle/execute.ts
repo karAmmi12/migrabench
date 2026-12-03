@@ -9,6 +9,7 @@ import type { JSONReport } from "@playwright/test/reporter";
 import { BenchBrowserUnreachable } from "../shared/bench-browser.ts";
 import { BROWSER_TOKEN_ENV, maskBrowserToken, newBrowserToken } from "../shared/browser-token.ts";
 import { fileSha256 } from "../shared/digest.ts";
+import { DOCKER_TIMEOUTS, DockerUnresponsive } from "../shared/docker-timeouts.ts";
 import { spawnCommand, stdoutOf } from "../shared/process.ts";
 import { ARTIFACTS_DIR_FROM_ROOT, readBenchEnv, ROOT } from "../shared/root.ts";
 import { readBenchBrowserFailures } from "./browser.ts";
@@ -254,8 +255,11 @@ export async function recreateStack(salt: string, { accessLogDir, browserToken }
     await spawnCommand("docker", ["compose", "up", "--detach", "--force-recreate", "--no-build", "--wait", ...SERVICES, "browser"], {
       env: { ARCHIVE_SALT: salt, ...(accessLogDir === undefined ? {} : { MB_ACCESS_LOG_DIR: accessLogDir }), [BROWSER_TOKEN_ENV]: browserToken },
       inherit: true,
+      timeoutMs: DOCKER_TIMEOUTS.stackUp,
     });
   } catch (error) {
+    // Démon Docker qui ne répond plus (#118) : sa cause propre.
+    if (error instanceof DockerUnresponsive) throw error;
     // Sans service malade relevé, ou si le relevé échoue lui aussi, l'erreur
     // reste imprévue : elle n'est pas une preuve.
     const states = await stackStates().catch((cause: unknown) => {

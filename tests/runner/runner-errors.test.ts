@@ -40,6 +40,7 @@ beforeAll(async () => {
     join(stubDir, "docker"),
     `#!/bin/sh
 case "$DOCKER_STUB_FAIL:$*" in
+  "mute-info:info "*|"mute-inspect:inspect "*-install|"mute-up:compose up "*|"mute-up:compose ps "*) trap '' TERM; exec sleep 60 ;;
   "info:info "*) echo "Cannot connect to the Docker daemon" >&2; exit 97 ;;
   "fetch-125:run --name "*-fetch" "*|"install-125:run --name "*-install" "*) echo "${DOCKER_ERROR}" >&2; exit 125 ;;
   "fetch-125:inspect "*|"install-125:inspect "*-install) echo "Error: No such object" >&2; exit 1 ;;
@@ -72,7 +73,8 @@ function measure(fail: string) {
   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1_010 - (Date.now() % 1_000));
   const seen = entries();
   const { ORACLE_SALT: _oracleSalt, ...inherited } = process.env;
-  const { status, stderr } = spawnSync(process.execPath, ["runner/cli.ts", "measure", "--candidate", "fixtures/reference-candidate"], {
+  const preload = fail.startsWith("mute-") ? ["--import", "./tests/fixtures/docker-timeouts/short.ts"] : [];
+  const { status, stderr } = spawnSync(process.execPath, [...preload, "runner/cli.ts", "measure", "--candidate", "fixtures/reference-candidate"], {
     cwd: ROOT,
     env: { ...inherited, PATH: `${stubDir}:${process.env.PATH}`, XDG_STATE_HOME: STATE_HOME, DOCKER_STUB_FAIL: fail },
     encoding: "utf8",
@@ -123,6 +125,25 @@ describe("unexpected runner errors", { timeout: 120_000 }, () => {
     expect(record.verdict).toEqual({ category: "stack-down-while-candidate", reason: "stack-down-while-candidate" });
     expect(phases).toEqual(["preparation:ok", "contract:ok", "build:ok", "start:stack-down-while-candidate", "oracle:not-run", "gates:not-run", "closing:ok"]);
     expect(detail("start")).toContain("docker stub: stack-up");
+    expect(record.oracle).toMatchObject({ executed: false, summary: { unreached: 38 } });
+  });
+});
+
+// Démon Docker qui ne répond plus (#118) : une panne du banc, la mesure
+// s'arrête et elle est invalide, même une fois le candidat lancé.
+describe("a docker daemon that does not answer", { timeout: 120_000 }, () => {
+  it.each([
+    ["mute-info", "preparation", "docker info "],
+    ["mute-inspect", "build", "docker inspect "],
+    ["mute-up", "start", "docker compose up "],
+  ])("stops the measure as invalid, docker-unresponsive, exit code 3 (%s)", (fail, name, command) => {
+    const { status, record, phases, detail } = measure(fail);
+
+    expect(status).toBe(3);
+    expect(record.verdict).toMatchObject({ category: "invalid", reason: "docker-unresponsive" });
+    expect(record.verdict.evidence).toContain(`Docker did not answer within 2000 ms, the bench killed the command: ${command}`);
+    expect(phases).toContain(`${name}:docker-unresponsive`);
+    expect(detail(name)).toBe(record.verdict.evidence);
     expect(record.oracle).toMatchObject({ executed: false, summary: { unreached: 38 } });
   });
 });

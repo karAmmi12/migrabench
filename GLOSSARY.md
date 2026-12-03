@@ -110,7 +110,8 @@ hors de son moment prévu dans le journal d'accès du legacy, ou requête
 témoin absente de ce journal ; erreur imprévue du runner avant le lancement
 de `npm ci` ; erreur d'une porte avant qu'elle ait examiné quoi que ce soit
 du candidat ; connexion du banc à son navigateur qui n'aboutit pas, pendant
-l'oracle ou une porte (`bench-browser-unreachable`, #168) ; interruption de
+l'oracle ou une porte (`bench-browser-unreachable`, #168) ; commande docker
+du banc sans réponse dans son délai (`docker-unresponsive`, #118) ; interruption de
 la mesure, qui est conservée et toujours signalée. La raison est enregistrée dans son résultat, ou, si l'erreur est
 découverte après coup, dans un document ajouté qui cite les mesures
 concernées, la raison et la preuve. La mesure

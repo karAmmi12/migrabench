@@ -51,6 +51,7 @@ import { join, resolve, sep } from "node:path";
 import { NPM_REGISTRY } from "../runner/build.ts";
 import { dockerUser } from "../runner/container-user.ts";
 import { cited } from "../shared/digest.ts";
+import { DOCKER_TIMEOUTS } from "../shared/docker-timeouts.ts";
 import { spawnCommand } from "../shared/process.ts";
 import { ROOT } from "../shared/root.ts";
 import type { GateContext } from "./context.ts";
@@ -338,7 +339,7 @@ export async function prepareAudit(context: GateContext): Promise<string> {
   if (problem !== undefined) throw new ToolMissing(`${problem}; run npm run osv-db`);
   const present = await spawnCommand("docker", ["image", "inspect", "--format", "{{.Id}}", OSV_SCANNER_IMAGE], { allowFailure: true, abort: context.signal });
   if (present.code !== 0) {
-    const pull = await spawnCommand("docker", ["pull", "--quiet", OSV_SCANNER_IMAGE], { allowFailure: true, abort: context.signal });
+    const pull = await spawnCommand("docker", ["pull", "--quiet", OSV_SCANNER_IMAGE], { allowFailure: true, abort: context.signal, timeoutMs: DOCKER_TIMEOUTS.gateContainer });
     if (pull.code !== 0) throw new ToolMissing(`docker pull of ${OSV_SCANNER_IMAGE} failed with code ${pull.code}: ${`${pull.stderr}${pull.stdout}`.trim().slice(-1000)}`);
   }
   return dir;

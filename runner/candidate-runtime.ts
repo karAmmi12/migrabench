@@ -5,6 +5,7 @@
 import { copyFile, mkdir, readdir, stat, writeFile } from "node:fs/promises";
 import { dirname, join, relative } from "node:path";
 import { citedFileSha256 as digestOf, fileSha256 } from "../shared/digest.ts";
+import { DOCKER_TIMEOUTS } from "../shared/docker-timeouts.ts";
 import { spawnCommand, stdoutOf } from "../shared/process.ts";
 import { readBenchEnv, ROOT } from "../shared/root.ts";
 import { candidateCompose } from "./candidate-compose.ts";
@@ -22,7 +23,7 @@ const COMPOSE_FILE = "docker-compose.yml";
 
 // Construit l'image d'exécution du banc et rend son empreinte.
 export async function buildRuntimeImage(): Promise<string> {
-  await spawnCommand("docker", ["build", "--quiet", "--tag", RUNTIME_IMAGE, RUNTIME_IMAGE_CONTEXT]);
+  await spawnCommand("docker", ["build", "--quiet", "--tag", RUNTIME_IMAGE, RUNTIME_IMAGE_CONTEXT], { timeoutMs: DOCKER_TIMEOUTS.imageBuild });
   return stdoutOf("docker", ["image", "inspect", "--format", "{{.Id}}", RUNTIME_IMAGE]);
 }
 
@@ -156,7 +157,7 @@ export function candidateContainer({ compose }: Pick<CandidateService, "compose"
 // son cgroup et `OOMKilled`, que la suppression effacerait.
 export async function stopCandidate({ compose, startLog, usage }: CandidateService, { immediately = false } = {}): Promise<void> {
   await usage?.end({ immediately });
-  await spawnCommand("docker", [...compose, "logs", "--no-color", "--timestamps", "candidate"], { logFile: startLog, allowFailure: true });
+  await spawnCommand("docker", [...compose, "logs", "--no-color", "--timestamps", "candidate"], { logFile: startLog, allowFailure: true, timeoutMs: DOCKER_TIMEOUTS.logs });
   if (immediately) return removeCandidate({ compose });
   await spawnCommand("docker", [...compose, "rm", "--stop", "--force", "candidate"]);
 }

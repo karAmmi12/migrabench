@@ -1,0 +1,39 @@
+// Délai de chaque commande docker du banc (#118) : un démon Docker qui ne
+// répond plus ne doit jamais bloquer le banc. spawnCommand (shared/process.ts)
+// l'applique à tout appel à `docker` ; au-delà, la commande est tuée et rejette
+// avec DockerUnresponsive, une panne du banc (règle 7) : la mesure s'arrête,
+// invalide, cause `docker-unresponsive`.
+//
+// Valeurs déclarées, pas des mesures : larges, elles ne servent qu'à borner un
+// démon muet. Là où la durée dépend du candidat (conteneur de la construction
+// ou d'une porte), le délai du candidat vient avant, et celui-ci n'est qu'un
+// dernier recours. Objet modifiable : les tests le raccourcissent.
+export const DOCKER_TIMEOUTS = {
+  // Toute commande sans délai propre : inspect, rm, kill, exec, info, compose.
+  command: 120_000,
+  // `docker compose up --wait` : attente de la santé de la pile.
+  stackUp: 5 * 60_000,
+  // Construction d'une image du banc.
+  imageBuild: 10 * 60_000,
+  // `docker compose logs`, dont la durée croît avec la taille des sorties.
+  logs: 5 * 60_000,
+  // Conteneur d'une porte et tirage d'une image, au-delà du plus long délai
+  // d'une porte, qui les arrête avant.
+  gateContainer: 20 * 60_000,
+  // Audit Maven du legacy (scripts/legacy-audit-run.ts), hors mesure.
+  legacyBuild: 30 * 60_000,
+  // Délai entre SIGTERM, que le client `docker` relaie à ses extensions, et
+  // SIGKILL.
+  killGrace: 2_000,
+};
+
+// Longueur maximale de la commande citée dans la preuve.
+const CITED_COMMAND = 200;
+
+export class DockerUnresponsive extends Error {
+  constructor(args: readonly string[], timeoutMs: number) {
+    const command = `docker ${args.join(" ")}`.replace(/\s+/g, " ");
+    super(`Docker did not answer within ${timeoutMs} ms, the bench killed the command: ${command.length > CITED_COMMAND ? `${command.slice(0, CITED_COMMAND)}…` : command}`);
+    this.name = "DockerUnresponsive";
+  }
+}
