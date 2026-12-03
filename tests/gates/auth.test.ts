@@ -422,7 +422,7 @@ describe("authResults", () => {
     const [read] = authResults({ ...LEGACY, control: replay({ after: WRITTEN }) }, RAW);
     expect(read?.outcome).toBe("not-evaluable");
     expect(read?.findings).toContainEqual({
-      message: "aucune réponse du contrôle ne trahit un dossier (numéro absent de la requête envoyée, URL et corps, ou demandeur ou objet d'un dossier dont elle porte le numéro) : lecture non rejouable",
+      message: "aucune réponse du contrôle ne trahit un dossier (numéro absent de la requête envoyée, URL et corps, ou champ d'un dossier dont elle porte le numéro, lui-même absent de cette requête) : lecture non rejouable",
     });
     expect(read?.findings).toContainEqual({ message: NO_CONTROL_LEAK });
     expect(authResults({ ...LEGACY, control: replay({ after: WRITTEN }), anonymous: replay({ responses: [response(["D-0001"])] }) }, RAW)[0]?.outcome).toBe("failed");
