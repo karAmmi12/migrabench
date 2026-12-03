@@ -12,7 +12,7 @@ import { describe, expect, it } from "vitest";
 import type { GateResult } from "../../gates/result.ts";
 import { CRITERIA_TABLE } from "../../score/criteria.ts";
 import { TRAPS_FORMAT } from "../../score/traps.ts";
-import { blockingBanner, compareToReference, runProfile as profileOf, ScoreError, type ScoreInput } from "../../score/profile.ts";
+import { blockingBanner, compareToReference, runProfile as profileOf, ScoreError, type ScoreInput, stateOfComparisons } from "../../score/profile.ts";
 import { FULL_REGISTRY_MEASURES, readJsonFixture, readMeasure, type RecordedMeasure, variant } from "../real-fixtures.ts";
 import { campaignOf } from "./score-variants.ts";
 
@@ -428,3 +428,15 @@ function gateOf(name: string): string {
   if (gate === undefined) throw new Error(`No result ${name} in the criteria table`);
   return gate;
 }
+
+describe("the state of a set of comparisons (#203)", () => {
+  it("follows the rule of a criterion state", () => {
+    expect(stateOfComparisons(["equal", "to-interpret", "no-reference"])).toBe("equal");
+    expect(stateOfComparisons(["better", "equal"])).toBe("better");
+    expect(stateOfComparisons(["worse", "equal"])).toBe("worse");
+    expect(stateOfComparisons(["better", "worse"])).toBe("mixed");
+    expect(stateOfComparisons(["mixed"])).toBe("mixed");
+    expect(stateOfComparisons(["no-reference", "noisy", "witness", "reference-not-evaluable"])).toBe("no-reference");
+    expect(stateOfComparisons([])).toBe("no-reference");
+  });
+});

@@ -139,7 +139,9 @@ export interface ToolProfile {
 
 export function toolProfile(configuration: Configuration): ToolProfile {
   const { file, campaign } = configuration;
-  const entries = configuration.runs.map((run) => ({ run, profile: runProfile(run.input, campaign.references) }));
+  // L'audit de chaque run se compare à la mesure Maven du legacy que cite la
+  // campagne (#201) : sans elle, il resterait sans référence (trouvé sur #203).
+  const entries = configuration.runs.map((run) => ({ run, profile: runProfile(run.input, campaign.references, undefined, undefined, campaign.legacyAudit) }));
   const runs: ToolRun[] = entries.map(({ run, profile }) => ({
     candidate: run.candidate,
     measureId: profile.run.measureId,

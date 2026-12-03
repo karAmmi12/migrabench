@@ -385,9 +385,21 @@ function criterionProfile(results: ProfileLine[]): CriterionProfile {
   // Une gravité d'axe « mixte » est à la fois meilleure et pire (#199).
   const better = pick("better", "mixed");
   const worse = pick("worse", "mixed");
-  const compared = results.some(({ comparison }) => comparison === "better" || comparison === "equal" || comparison === "worse" || comparison === "mixed");
-  const state: CriterionState = !compared ? "no-reference" : better.length > 0 && worse.length > 0 ? "mixed" : better.length > 0 ? "better" : worse.length > 0 ? "worse" : "equal";
+  const state = stateOfComparisons(results.map(({ comparison }) => comparison));
   return { state, better, worse, referenceNotEvaluable: pick("reference-not-evaluable"), referenceUnstable: pick("reference-unstable"), results };
+}
+
+// État d'un ensemble de comparaisons : sans référence si aucune n'est
+// comparée ; mixte s'il y a du meilleur et du pire (une comparaison « mixte »
+// compte pour les deux) ; sinon meilleur, pire ou égal. La règle de l'état
+// d'un critère, que le rapport applique aussi à une partie d'un critère
+// (#203).
+export function stateOfComparisons(comparisons: readonly LineComparison[]): CriterionState {
+  const better = comparisons.some((comparison) => comparison === "better" || comparison === "mixed");
+  const worse = comparisons.some((comparison) => comparison === "worse" || comparison === "mixed");
+  const compared = better || worse || comparisons.includes("equal");
+  if (!compared) return "no-reference";
+  return better && worse ? "mixed" : better ? "better" : worse ? "worse" : "equal";
 }
 
 // La référence est une mesure terminée du candidat de référence, lisible

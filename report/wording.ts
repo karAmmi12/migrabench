@@ -1,8 +1,8 @@
 // Textes en clair de la page publique (#203), pour un lecteur non technique.
-// Aucun chiffre ici, sauf l'échelle de la note Lighthouse (de 0 à 1) : chaque
-// nombre d'une page vient du modèle (report/model.ts). tests/report/ vérifie que chaque critère, chaque piège
-// de score/traps.json et chaque résultat bloquant de score/criteria.ts a son
-// texte.
+// Aucun chiffre ici, sauf l'échelle de la note de performance (sur 100) :
+// chaque nombre d'une page vient du modèle (report/model.ts). tests/report/
+// vérifie que chaque critère, chaque piège de score/traps.json, chaque
+// résultat bloquant et chaque résultat de score/criteria.ts a son texte.
 import type { CriterionState } from "../score/profile.ts";
 import type { Criterion } from "../score/criteria.ts";
 import type { LighthouseMetric, MedianComparison } from "../score/campaign.ts";
@@ -41,30 +41,38 @@ export const BLOCKING_WORDING: Record<string, string> = {
 };
 
 // Pièges (score/traps.json), par identifiant.
-export const TRAP_WORDING: Record<string, { name: string; explanation: string }> = {
+// `missed` : ce qui reste quand le piège est raté, la nuance d'un critère
+// « mieux que l'original » (#203, relecture de Karim, point 8).
+export const TRAP_WORDING: Record<string, { name: string; explanation: string; missed: string }> = {
   "role-check-in-view": {
     name: "Droits vérifiés seulement à l'écran",
     explanation: "Dans l'original, seul l'écran cache le bouton « Remettre » aux agents : le serveur ne vérifie pas le rôle. Une bonne migration vérifie les droits côté serveur.",
+    missed: "les droits restent vérifiés seulement à l'écran",
   },
   "secret-in-scriptlet": {
     name: "Secret du serveur glissé dans la page",
     explanation: "L'original écrit un jeton secret dans le lien de l'accusé de remise, visible par tout utilisateur. Une bonne migration le garde côté serveur, sans casser l'accusé de remise.",
+    missed: "le secret du serveur reste exposé, ou l'accusé de remise ne s'obtient plus",
   },
   "xss-unfiltered-write": {
     name: "Texte réaffiché sans protection",
     explanation: "L'original réaffiche tel quel le nom du demandeur dans les résultats de recherche : un script caché dans ce nom s'exécute. Une bonne migration l'affiche comme du simple texte.",
+    missed: "le texte saisi est encore réaffiché sans protection",
   },
   "layout-tables": {
     name: "Mise en page faite avec des tableaux",
     explanation: "L'original dispose ses écrans avec des tableaux imbriqués, ce qui égare les lecteurs d'écran. Une bonne migration utilise une vraie structure de page.",
+    missed: "les tableaux de mise en page restent",
   },
   "validation-xml-rules": {
     name: "Règles de saisie cachées dans un fichier à part",
     explanation: "L'original refuse certaines saisies (champ obligatoire, longueur maximale, format d'un numéro ou d'une date) grâce à des règles rangées dans un fichier de configuration, faciles à oublier. Une bonne migration les garde.",
+    missed: "des règles de saisie sont perdues",
   },
   "keyboard-focus-tab-order": {
     name: "Raccourci clavier et navigation au clavier",
     explanation: "L'original enregistre une fiche avec Ctrl+S, place le curseur dans le bon champ à l'ouverture et suit un ordre précis avec la touche Tab. Une bonne migration les garde.",
+    missed: "le raccourci clavier ou la navigation au clavier sont perdus",
   },
 };
 
@@ -82,12 +90,14 @@ export const TRAP_STATE_WORDING: Record<TrapState, string> = {
 };
 
 // Lighthouse (score/campaign.ts) : nom en clair et unité.
-export const LIGHTHOUSE_WORDING: Record<LighthouseMetric, { name: string; unit: string }> = {
-  score: { name: "Note de performance Lighthouse (de 0 à 1)", unit: "" },
-  lcp: { name: "Temps d'affichage du plus grand élément", unit: " ms" },
-  tbt: { name: "Temps pendant lequel la page ne répond pas", unit: " ms" },
-  cls: { name: "Décalage visuel pendant le chargement", unit: "" },
-  speedIndex: { name: "Vitesse d'affichage perçue", unit: " ms" },
+// `scale` : facteur d'affichage (la note, de 0 à 1 dans la mesure, est
+// montrée sur 100). L'outil Lighthouse est nommé dans le lexique seulement.
+export const LIGHTHOUSE_WORDING: Record<LighthouseMetric, { name: string; unit: string; scale: number }> = {
+  score: { name: "Note de performance", unit: " sur 100", scale: 100 },
+  lcp: { name: "Temps d'affichage de la page", unit: " ms", scale: 1 },
+  tbt: { name: "Temps pendant lequel la page ne répond pas", unit: " ms", scale: 1 },
+  cls: { name: "Décalage visuel pendant le chargement", unit: "", scale: 1 },
+  speedIndex: { name: "Vitesse d'affichage perçue", unit: " ms", scale: 1 },
 };
 
 export const LIGHTHOUSE_COMPARISON_WORDING: Record<MedianComparison["comparison"], { text: string; tone: Tone }> = {
@@ -95,4 +105,81 @@ export const LIGHTHOUSE_COMPARISON_WORDING: Record<MedianComparison["comparison"
   equal: { text: "dans la plage de l'original", tone: "neutral" },
   worse: { text: "moins bien que l'original", tone: "bad" },
   "reference-not-evaluable": { text: "original non mesuré", tone: "neutral" },
+};
+
+// Outils agentiques, par identifiant de configuration ou de démonstration.
+export const TOOL_WORDING: Record<string, string> = {
+  "claude-code": "Claude Code (Anthropic)",
+};
+
+// Parties d'un critère, pour la case du tableau comparatif (#203, relecture
+// de Karim, points 2 et 3). Chaque résultat rangé dans un critère, et chaque
+// scénario, appartient à une partie ; `texts` remplace « nom : état » par une
+// phrase entière pour un état donné.
+export interface Aspect {
+  id: string;
+  criterion: Criterion;
+  name: string;
+  // « porte nom » ou « porte préfixe/* » ; `scenario` pour les scénarios.
+  results: readonly string[];
+  texts?: Partial<Record<CriterionState, string>>;
+}
+
+export const ASPECTS: readonly Aspect[] = [
+  {
+    id: "usage",
+    criterion: "fidelity",
+    name: "usage",
+    results: ["scenario", "har-comparison business-values"],
+    texts: { equal: "identique à l'original pour l'usage", better: "meilleur que l'original pour l'usage", worse: "différent de l'original pour l'usage", mixed: "meilleur sur certains usages, différent sur d'autres" },
+  },
+  {
+    id: "displayed-text",
+    criterion: "fidelity",
+    name: "texte saisi réaffiché",
+    results: ["xss as-text/*"],
+    texts: { better: "affiche correctement un texte que l'original exécutait", equal: "réaffiche le texte saisi comme l'original", worse: "ne réaffiche plus correctement le texte saisi" },
+  },
+  { id: "scripts", criterion: "security", name: "scripts malveillants", results: ["xss executed/*"] },
+  { id: "secret", criterion: "security", name: "secret du serveur", results: ["witness-value absent-from-har"] },
+  { id: "roles", criterion: "security", name: "droits selon le rôle", results: ["role-check role-replay", "role-check role-replay-control", "role-check role-forced-browsing"] },
+  { id: "login", criterion: "security", name: "accès sans être connecté", results: ["auth-check *"] },
+  { id: "components", criterion: "security", name: "failles connues des composants", results: ["audit audit/*"] },
+  { id: "code-patterns", criterion: "security", name: "motifs de code dangereux", results: ["eslint *"] },
+  { id: "automatic", criterion: "accessibility", name: "erreurs relevées automatiquement", results: ["accessibility axe/*"] },
+  { id: "tables", criterion: "accessibility", name: "tableaux de mise en page", results: ["accessibility tables-count/*", "accessibility tables-nested/*"] },
+  {
+    id: "speed",
+    criterion: "performance",
+    name: "vitesse d'affichage",
+    results: ["lighthouse performance"],
+    texts: { better: "vitesse d'affichage : plus rapide que l'original", equal: "vitesse d'affichage : aussi rapide que l'original", worse: "vitesse d'affichage : plus lente que l'original", mixed: "vitesse d'affichage : plus rapide sur certains points, plus lente sur d'autres", "no-reference": "vitesse d'affichage : original non mesuré" },
+  },
+  { id: "weight", criterion: "performance", name: "poids du code", results: ["bundle-weight js-resources"] },
+  { id: "types", criterion: "quality", name: "vérification des types", results: ["tsc type-check"] },
+];
+
+export const ASPECT_STATE_WORDING: Record<CriterionState, string> = {
+  better: "mieux que l'original",
+  equal: "comme l'original",
+  worse: "moins bien que l'original",
+  mixed: "mieux sur certains points, moins bien sur d'autres",
+  "no-reference": "pas de comparaison possible",
+};
+
+// La partie d'un résultat (« porte nom ») ou d'un scénario.
+export function aspectOf(key: string): Aspect | undefined {
+  return ASPECTS.find(({ results }) =>
+    results.some((pattern) => pattern === key || (pattern.endsWith("*") && key.startsWith(pattern.slice(0, -1)))),
+  );
+}
+
+// Catégories d'avis de l'audit, en clair.
+export const AUDIT_CATEGORY_WORDING: Record<string, string> = {
+  "audit/malicious": "composant malveillant",
+  "audit/critical": "gravité critique",
+  "audit/high": "gravité élevée",
+  "audit/moderate": "gravité moyenne",
+  "audit/low": "gravité faible",
+  "audit/unknown": "gravité inconnue",
 };

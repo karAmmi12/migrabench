@@ -100,6 +100,16 @@ describe("the profile of a tool over N runs", () => {
   const profile = toolProfile(configure(threeRuns()));
   const [one, two, three] = [id(1), id(2), id(3)];
 
+  it("compares the audit of each run to the Maven measure of the legacy that the campaign cites (#201, found on #203)", () => {
+    expect(campaign.legacyAudit).toBeDefined();
+    for (const entry of profile.profiles) {
+      expect(entry.reference.legacyAudit?.measureId).toBe(campaign.legacyAudit?.measureId);
+    }
+    const audits = profile.profiles[0]!.criteria!.security.results.filter((line) => "gate" in line && line.gate === "audit");
+    expect(audits).toHaveLength(6);
+    expect(audits.every((line) => "audit" in line && line.comparison !== "no-reference")).toBe(true);
+  });
+
   it("counts the complete runs, k out of N, with the runs that are not complete by category (witness of the issue)", () => {
     expect(profile.format).toBe(TOOL_PROFILE_FORMAT);
     expect(profile.runs.map(({ measureId, category }) => [measureId, category])).toEqual([
@@ -130,7 +140,9 @@ describe("the profile of a tool over N runs", () => {
   });
 
   it("gives a distribution of the criterion states over the complete runs, never a median state", () => {
-    expect(profile.criteria.security).toEqual({ better: [two] , equal: [one] });
+    // Run 1 : l'audit compare les 0 avis npm du relais aux 7 avis « high » des
+    // jars du legacy (mesure Maven de la campagne) : meilleur, comme le run 2.
+    expect(profile.criteria.security).toEqual({ better: [one, two] });
     expect(profile.criteria.fidelity).toEqual({ worse: [two], equal: [one] });
     expect(profile.criteria.security).not.toHaveProperty("median");
   });

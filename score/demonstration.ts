@@ -105,3 +105,29 @@ function checkDigest(path: string, digest: string, text: string): void {
   const actual = cited(sha256(text));
   if (actual !== digest) throw new ScoreError(`The demonstration cites ${path} with digest ${digest}, where the file has ${actual}`);
 }
+
+// Ce que le journal de l'agent dit du candidat d'essai (provenance/
+// session.jsonl, flux `stream-json` de Claude Code) : la version de l'outil
+// et le modèle (ligne `system` `init`), et le début du lancement (premier
+// horodatage). La page publique nomme ainsi l'outil et la date sans les
+// recopier à la main (#203).
+export interface TrialSession {
+  toolVersion?: string;
+  model?: string;
+  startedAt: string;
+}
+
+export function trialSession(journal: string): TrialSession {
+  const lines = journal
+    .split("\n")
+    .filter((line) => line.trim() !== "")
+    .map((line) => JSON.parse(line) as Record<string, unknown>);
+  const init = lines.find((line) => line["type"] === "system" && line["subtype"] === "init");
+  if (init === undefined) throw new ScoreError("The session of the trial candidate has no init line");
+  const startedAt = lines.map((line) => line["timestamp"]).find((value): value is string => typeof value === "string");
+  if (startedAt === undefined) throw new ScoreError("The session of the trial candidate has no timestamp");
+  const text = (value: unknown) => (typeof value === "string" ? value : undefined);
+  const toolVersion = text(init["claude_code_version"]);
+  const model = text(init["model"]);
+  return { ...(toolVersion === undefined ? {} : { toolVersion }), ...(model === undefined ? {} : { model }), startedAt };
+}

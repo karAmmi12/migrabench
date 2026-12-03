@@ -25,7 +25,7 @@
 // Fonctions pures, sur des measure.json et oracle.json déjà lus.
 import { readFileSync } from "node:fs";
 import { type GateOutcome, type GateResult, gateResultPassed, type JudgedResult } from "../gates/result.ts";
-import { CRITERIA_TABLE, type CriteriaTable, resultKey } from "./criteria.ts";
+import { CRITERIA_TABLE, type CriteriaTable, type Criterion, resultKey } from "./criteria.ts";
 import { type GateRef, gateResults, type ScenarioStatus, ScoreError, type ScoreInput, scenarioStatuses } from "./input.ts";
 
 export const TRAPS_FORMAT = "traps/1";
@@ -171,4 +171,18 @@ function judgedPassed(result: GateResult): boolean {
 // le signale par le constat `{ emptyResults: true }` (gates/accessibility.ts).
 function emptySearch(result: GateResult): boolean {
   return result.findings.some((finding) => typeof finding === "object" && finding !== null && (finding as { emptyResults?: unknown }).emptyResults === true);
+}
+
+// Critères d'un piège : ceux où la table des critères range ses résultats,
+// pour un piège à corriger ; la fidélité pour un piège à préserver, que ses
+// scénarios jugent. Le rapport s'en sert pour la nuance d'un critère
+// « mieux » quand un de ses pièges est raté (#203).
+export function trapCriteria(trap: Trap, table: CriteriaTable = CRITERIA_TABLE): Criterion[] {
+  if (trap.family === "to-preserve") return ["fidelity"];
+  const criteria = trap.results.map(({ gate, name }) => {
+    const entry = table[gate]?.[name];
+    if (entry === undefined) throw new ScoreError(`Trap ${trap.id} cites ${gate} ${name}, which the criteria table does not file`);
+    return entry.criterion;
+  });
+  return [...new Set(criteria.filter((criterion): criterion is Criterion => criterion !== "run"))];
 }

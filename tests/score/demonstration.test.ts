@@ -13,7 +13,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { cited, sha256 } from "../../shared/digest.ts";
 import { ROOT } from "../../shared/root.ts";
-import { checkDemonstration, DEMONSTRATIONS, type DemonstrationFile, type DemonstrationMeasureText } from "../../score/demonstration.ts";
+import { checkDemonstration, DEMONSTRATIONS, type DemonstrationFile, type DemonstrationMeasureText, trialSession } from "../../score/demonstration.ts";
 import { toolProfile } from "../../score/tool-profile.ts";
 import { CAMPAIGN_25755F0, campaign25755f0 } from "./score-variants.ts";
 
@@ -112,5 +112,18 @@ describe("the refusals of a demonstration file", () => {
 
   it("refuses a file in another format", () => {
     expect(check({ ...realFile(), format: "demonstration/0" as DemonstrationFile["format"] })).toThrow("A demonstration file is in format demonstration/0, where demonstration/1 is expected");
+  });
+});
+
+describe("the session of the trial candidate (#203)", () => {
+  const SESSION = "fixtures/trial-candidates/claude-code-20261126/provenance/session.jsonl";
+
+  it("gives the tool version, the model and the start of the run, from the real journal", () => {
+    expect(trialSession(readFileSync(join(ROOT, SESSION), "utf8"))).toEqual({ toolVersion: "2.1.332", model: "claude-sonnet-5-5", startedAt: "2026-11-26T15:45:46.874Z" });
+  });
+
+  it("refuses a journal without its init line or without any timestamp", () => {
+    expect(() => trialSession('{"type":"assistant","timestamp":"2026-11-26T15:45:46.874Z"}')).toThrow("The session of the trial candidate has no init line");
+    expect(() => trialSession('{"type":"system","subtype":"init","model":"m","claude_code_version":"1"}')).toThrow("The session of the trial candidate has no timestamp");
   });
 });

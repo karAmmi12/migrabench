@@ -60,7 +60,7 @@ compté (ADR 0010), et la démonstration est annoncée en tête des deux pages.
 - `runner/cli.ts` : la commande `migrabench report`.
 - `site/public.html` et `site/technical.html` : les pages versionnées.
 - `tests/report/report.test.ts` : il régénère les pages et les compare aux
-  versions versionnées. Il vérifie aussi le bandeau, le verdict refusé,
+  versions versionnées. Il vérifie aussi le bandeau, l'absence de verdict,
   l'absence de ressource externe et les textes en clair.
   `tests/score/demonstration.test.ts` teste le contrôle de la démonstration.
 - Documentation : `README.md` (« Générer le rapport ») et `GLOSSARY.md`.
@@ -156,6 +156,50 @@ compté (ADR 0010), et la démonstration est annoncée en tête des deux pages.
   - accesseur `ciRunId` partagé (`score/input.ts`) au lieu de deux copies ;
   - mesures de démonstration lues une seule fois ;
   - libellés des pièges repris de `TRAP_STATE_WORDING`.
+- **Relecture de Karim, neuf corrections de la page publique** (PR de suite,
+  branche `fix/203-public-page-reading`) :
+  - « refusé » se lisait « hypothèse rejetée » : la page dit « Pas de
+    verdict : campagne de démonstration » ;
+  - la case Performance disait « pas de comparaison possible » quand
+    « Quelques chiffres » disait le candidat plus rapide : chaque case donne
+    maintenant le détail de ses parties, et la vitesse s'y juge sur les
+    relevés que montre « Quelques chiffres » ;
+  - « mieux que l'original » cachait d'où venait le mieux (fidélité) ou un
+    piège raté (accessibilité) : les parties et la nuance « mais … » le
+    disent ;
+  - ajouts : la table des failles connues des composants, l'outil et la date
+    du candidat d'essai (lus dans son journal au commit du banc), la note sur
+    100, la section « Traçabilité ».
+- **Relecture de Karim, un défaut du score** : la table des composants
+  restait vide de comparaison. Cause : `toolProfile` construisait chaque
+  profil de run sans l'audit Maven du legacy, et toutes les lignes d'audit
+  restaient « sans référence ». Corrigé par un test rouge
+  (`tests/score/tool-profile.test.ts`), puis le passage de
+  `campaign.legacyAudit`.
+- **Revue normes** :
+  - la correspondance entre pièges et critères était refaite dans le
+    rapport : elle passe dans `score/traps.ts` (`trapCriteria`), avec test ;
+  - le journal de l'agent était lu dans l'arbre de travail : il est lu au
+    commit du banc de la campagne ;
+  - témoins manquants : une table des composants sans audit du legacy, une
+    partie dont l'état diffère selon les runs, la note des dates, un nom pour
+    chaque outil et chaque catégorie d'audit ;
+  - `stateOfComparisons` prend des `LineComparison`, sans union redondante ;
+    erreur `ScoreError` ; regroupements et « dans k sur n » factorisés.
+- **Revue spec** :
+  - les dates des bases d'avis ne s'affichaient que si elles différaient :
+    elles s'affichent toujours, avec l'avertissement quand le score les dit
+    différentes ;
+  - la vitesse « plus rapide » agrégeait aussi des relevés que la page ne
+    montre pas : elle se juge sur la note et le temps d'affichage, détaillés
+    dans la case ;
+  - les cases Performance et Qualité du code commençaient par des liens sans
+    mot : « pas de comparaison d'ensemble » ;
+  - la prudence sur le seuil de vitesse avait disparu de la note : elle
+    revient (« plus rapide » veut dire « en dehors de la plage, même de
+    peu ») ;
+  - la nuance d'un piège raté était coupée par les liens, et le lien
+    « audit » se lisait « 7 audit » : corrigés.
 
 ## Leçons
 
@@ -169,6 +213,13 @@ compté (ADR 0010), et la démonstration est annoncée en tête des deux pages.
 - **Ne rien modifier pendant `npm test`.** Le banc refuse une pile qui ne
   vient pas de la copie, documentation comprise : douze échecs, qui
   n'étaient pas des régressions.
+- **Une case de tableau et un chiffre plus bas doivent dire la même chose.**
+  Un état d'ensemble (« pas de comparaison possible ») et un détail (« plus
+  rapide ») venaient de deux calculs différents du score : la page les
+  montrait sans dire lequel était lequel (relecture de Karim).
+- **Un profil d'outil se teste sur toutes ses comparaisons.** L'audit restait
+  sans référence au niveau de l'outil, et aucun test ne le voyait : seule la
+  lecture de la page l'a montré.
 - **Une colonne « original » doit dire de quelle mesure elle vient.** Le
   bandeau des références lit le relais Node, pas le legacy : pour les
   dépendances, la référence est l'audit Maven (revue spec).

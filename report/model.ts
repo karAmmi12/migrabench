@@ -10,6 +10,8 @@ import type { Campaign } from "../score/campaign-file.ts";
 import { type Interval, LIGHTHOUSE_METRICS, type LighthouseMetric, lighthouseIntervals } from "../score/campaign.ts";
 import type { Configuration } from "../score/configuration.ts";
 import { DemonstrationRefusal, type DeclarationFacts, type HypothesisFile, type HypothesisVerdict, hypothesisVerdict } from "../score/hypothesis.ts";
+import { npmDatabaseDay } from "../score/audit-comparison.ts";
+import type { TrialSession } from "../score/demonstration.ts";
 import { ciRunId, ScoreError, type ScoreInput } from "../score/input.ts";
 import { type Banner, benchCommit, blockingBanner } from "../score/profile.ts";
 import { type ToolProfile, toolProfile } from "../score/tool-profile.ts";
@@ -21,6 +23,13 @@ export interface ReportConfiguration {
   kind: "configuration" | "demonstration";
   label: string;
   configuration: Configuration;
+  // Outil qui a produit le candidat d'essai, et son journal (provenance/
+  // session.jsonl) : version, modèle, début du lancement.
+  producedBy?: ProducedBy;
+}
+
+export interface ProducedBy extends TrialSession {
+  tool: string;
 }
 
 export interface ReportInputs {
@@ -48,6 +57,10 @@ export interface ReferenceEntry extends MeasureEntry {
 export interface ReportSection {
   kind: ReportConfiguration["kind"];
   label: string;
+  producedBy?: ProducedBy;
+  // Jours des bases d'avis npm que citent les mesures (environment.gateTools),
+  // pour la table des failles connues des composants.
+  npmDatabaseDays: string[];
   // Une entrée par run (ou par mesure d'une démonstration), dans l'ordre du
   // profil.
   measures: MeasureEntry[];
@@ -92,10 +105,11 @@ export function reportModel({ campaign, configurations, declaration }: ReportInp
       ...(typeof summary?.passRate === "number" ? { passRate: summary.passRate } : {}),
     };
   });
-  const sections = configurations.map(({ kind, label, configuration }): ReportSection => {
+  const sections = configurations.map(({ kind, label, configuration, producedBy }): ReportSection => {
     if (configuration.campaignPath !== campaign.path) throw new ScoreError(`Configuration ${configuration.file.id} is of campaign ${configuration.campaignPath}, where the report is of ${campaign.path}`);
     if (kind === "demonstration" && file.demonstration !== true) throw new ScoreError(`Demonstration ${configuration.file.id} is in a report of ${campaign.path}, which is not a demonstration campaign`);
-    return { kind, label, measures: configuration.runs.map(({ input, measure }) => measureEntry(input, measure)), profile: toolProfile(configuration) };
+    const npmDatabaseDays = [...new Set(configuration.runs.flatMap(({ input }) => (citesNpmDatabase(input) ? [npmDatabaseDay(input.measure)] : [])))].sort();
+    return { kind, label, ...(producedBy === undefined ? {} : { producedBy }), npmDatabaseDays, measures: configuration.runs.map(({ input, measure }) => measureEntry(input, measure)), profile: toolProfile(configuration) };
   });
   const { legacyAudit } = campaign.campaign;
   return {
@@ -126,6 +140,11 @@ function hypothesisStatus({ hypothesis, facts }: ReportInputs["declaration"], pr
     if (error instanceof ScoreError) return { status: "refused", message: error.message };
     throw error;
   }
+}
+
+function citesNpmDatabase({ measure }: ScoreInput): boolean {
+  const tools = measure.environment["gateTools"] as Record<string, unknown> | undefined;
+  return tools?.["osv-npm"] !== undefined;
 }
 
 function measureEntry({ measure }: ScoreInput, path: string): MeasureEntry {
