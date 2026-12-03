@@ -12,7 +12,8 @@ import { CAMPAIGN_FORMAT, type CampaignFile, checkCampaign, type VersionedMeasur
 import { agentCost, journalName, runCost } from "../score/cost.ts";
 import { checkConfiguration, checkConfigurationHistory, checkSameKit, type Configuration, type ConfigurationFile } from "../score/configuration.ts";
 import { configurationHistory, configurationTree } from "../score/configuration-git.ts";
-import { checkCriteriaFreeze, type FreezeInputs, freezeHistory } from "../score/freeze.ts";
+import { checkCriteriaFreeze, type FreezeInputs } from "../score/freeze.ts";
+import { freezeHistory } from "../score/freeze-git.ts";
 import { candidateHistory, declarationFacts } from "../score/declaration-git.ts";
 import { checkDemonstration, DEMONSTRATIONS, type DemonstrationFile, type DemonstrationMeasureText, trialSession } from "../score/demonstration.ts";
 import { HYPOTHESIS_FILE, type HypothesisFile } from "../score/hypothesis.ts";

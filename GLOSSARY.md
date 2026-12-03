@@ -302,6 +302,22 @@ motif d'une liste fermée, avec son diagnostic versionné : relancée, hors de
 N, sans plafond (#233).
 _Éviter_ : run annulé, run avorté
 
+**Kit** :
+Ce que reçoit l'agent d'un run compté, identique pour toutes les
+configurations d'une campagne : le prompt, le brief et la copie expurgée du
+legacy, figés sous `prompts/as-is/` avec le plafond, N et l'ordre des
+lancements de la mesure. Chaque configuration déclare les empreintes du
+prompt, du brief et de la copie ; le relevé d'`agent-run` de chaque run les
+répète, et le score refuse un écart (#233).
+_Éviter_ : prompt seul, consignes
+
+**Modèle annexe** :
+Modèle qu'un outil emploie de lui-même hors du fil principal (sous-agent,
+tâche annexe). La configuration liste les modèles annexes permis, relevés
+sur le run de contrôle ; un autre rend le run **substitué**. La part des
+jetons de sortie des modèles annexes s'affiche dans le profil (#233).
+_Éviter_ : petit modèle, modèle secondaire
+
 **Gel des critères** :
 Commit, antérieur au premier run compté, qui fige le kit, les
 configurations et `score/hypothesis.json`. Après lui, `gates/`, `oracle/` et

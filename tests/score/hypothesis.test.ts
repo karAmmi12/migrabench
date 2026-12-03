@@ -249,6 +249,15 @@ describe("the refusals to decide (D2 to D5)", () => {
     expect(hypothesisVerdict(declaration, profiles(), { ...facts, candidates: facts.candidates.slice(0, 2) }).outcome).toBe("undecided");
   });
 
+  it("counts a substituted run of candidates/ as belonging to its configuration, out of N (review of #233)", () => {
+    const [a, b, c] = profiles();
+    const substituted = `candidates/${Y_WITH}/run-9`;
+    const withSubstitution = { ...c!, header: { ...c!.header!, substituted: [{ run: substituted, models: ["claude-haiku-5-5"] }] } };
+    const facts = { ...before, candidates: [`candidates/${X_WITH}/run-1`, substituted] };
+    expect(() => hypothesisVerdict(declaration, [a!, b!, c!], facts)).toThrow(`Runs of candidates/ are in no configuration given: ${substituted}`);
+    expect(hypothesisVerdict(declaration, [a!, b!, withSubstitution], facts).outcome).toBe("undecided");
+  });
+
   it("refuses a declaration that is not the file at the declaration commit", () => {
     const edited = { ...declaration, pairs: { framing: [X_WITHOUT, X_WITH], tool: [X_WITH, "codex-with-framing"] } } as HypothesisFile;
     expect(() => hypothesisVerdict(declaration, profiles(), { ...before, declared: edited })).toThrow(`The declaration given is not score/hypothesis.json at its commit ${DECLARATION_COMMIT}`);

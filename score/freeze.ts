@@ -16,9 +16,8 @@
 //   abandonnée : elle est listée, sinon recommencer la phase D en silence
 //   permettrait de choisir ses mesures.
 //
-// Fonction pure sur un historique donné ; freezeHistory le lit dans Git (il
-// faut l'historique complet : en CI, `fetch-depth: 0`).
-import { spawnSync } from "node:child_process";
+// Fonction pure sur un historique donné ; score/freeze-git.ts le lit dans
+// Git.
 import type { CampaignFile, VersionedMeasure } from "./campaign-file.ts";
 import { ScoreError } from "./input.ts";
 import { benchCommit, REFERENCE_CANDIDATE } from "./profile.ts";
@@ -99,33 +98,4 @@ export function checkCriteriaFreeze({ campaign, hypothesisCommit, configurations
     if (commit === bench || listed.has(path) || !history.isAncestor(freeze, commit)) continue;
     throw new ScoreError(`Measure ${path} is at bench commit ${commit}, after the criteria freeze, and is not listed as abandoned`);
   }
-}
-
-function git(root: string, args: readonly string[]): { status: number | null; stdout: string; stderr: string } {
-  const result = spawnSync("git", ["-C", root, ...args], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
-  if (result.error !== undefined) throw result.error;
-  return { status: result.status, stdout: result.stdout, stderr: result.stderr };
-}
-
-export function freezeHistory(root: string): FreezeHistory {
-  return {
-    isAncestor: (ancestor, descendant) => {
-      const { status, stderr } = git(root, ["merge-base", "--is-ancestor", ancestor, descendant]);
-      if (status === 0) return true;
-      if (status === 1) return false;
-      throw new ScoreError(`Git cannot tell whether ${ancestor} is an ancestor of ${descendant}: ${stderr.trim()}`);
-    },
-    changes: (from, to, paths) => {
-      // Un commit par bloc : « @<hash> », puis ses fichiers. Sans détection
-      // des déplacements : un fichier déplacé hors d'un chemin gelé y change.
-      const { status, stdout, stderr } = git(root, ["log", "--no-renames", "--format=@%H", "--name-only", `${from}..${to}`, "--", ...paths]);
-      if (status !== 0) throw new ScoreError(`git log ${from}..${to} failed: ${stderr.trim()}`);
-      const found: { commit: string; files: string[] }[] = [];
-      for (const line of stdout.split("\n")) {
-        if (line.startsWith("@")) found.push({ commit: line.slice(1), files: [] });
-        else if (line !== "") found.at(-1)?.files.push(line);
-      }
-      return found.reverse();
-    },
-  };
 }

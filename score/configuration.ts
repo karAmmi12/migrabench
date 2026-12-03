@@ -36,7 +36,7 @@ import { cited, sha256 } from "../shared/digest.ts";
 import type { Campaign, VersionedMeasure } from "./campaign-file.ts";
 import { ScoreError, type ScoreInput } from "./input.ts";
 import { benchCommit } from "./profile.ts";
-import { type SessionModels, sessionModels, substitution } from "./session-models.ts";
+import { type SessionModels, type Substitution, sessionModels, substitution } from "./session-models.ts";
 
 export const CONFIGURATION_FORMAT = "configuration/2";
 export const CANDIDATES = "candidates/";
@@ -204,7 +204,7 @@ export function checkConfiguration(file: ConfigurationFile, campaign: { path: st
   for (const candidate of file.substituted) {
     const found = (evidence.get(candidate) as RunEvidence).substitution;
     if (!found.substituted) throw new ScoreError(`Run ${candidate} is listed as substituted and its journal shows only the declared models: it would leave N`);
-    substituted.push({ run: candidate, models: found.models, ...(found.effort === undefined ? {} : { effort: found.effort }) });
+    substituted.push(substitutedRun(candidate, found));
   }
 
   const commit = campaign.campaign.file.benchCommit;
@@ -232,7 +232,8 @@ export function checkConfiguration(file: ConfigurationFile, campaign: { path: st
     return { candidate, measure: chosen.path, input: chosen.input, remeasured, agent };
   });
 
-  const agent = stoppedRuns(file, tree.interruptions, substituted);
+  const stopped = stoppedRuns(file, tree.interruptions);
+  const agent: AgentRuns = { ...stopped, substituted: [...substituted, ...stopped.substituted] };
   return { file: { id: file.id, tool: file.tool, framing: file.framing, campaign: file.campaign, directory: file.directory, runs: file.runs }, campaignPath: campaign.path, campaign: campaign.campaign, runs, agent };
 }
 
@@ -264,7 +265,7 @@ function sameKit(a: Kit, b: Kit): boolean {
   return a.prompt === b.prompt && a.brief === b.brief && a.copyDigest === b.copyDigest;
 }
 
-function describe(found: ReturnType<typeof substitution>): string {
+function describe(found: Substitution): string {
   return [...found.models, ...(found.effort === undefined ? [] : [`effort ${found.effort}`])].join(", ");
 }
 
@@ -287,7 +288,7 @@ function checkRecord(file: ConfigurationFile, path: string, name: string, record
 interface RunEvidence {
   record: AgentRunRecord;
   session: SessionModels;
-  substitution: ReturnType<typeof substitution>;
+  substitution: Substitution;
 }
 
 function runEvidence(file: ConfigurationFile, candidate: string, provenance: { journal?: string; agentRun?: string }): RunEvidence {
@@ -303,8 +304,10 @@ function runEvidence(file: ConfigurationFile, candidate: string, provenance: { j
   return { record, session, substitution: substitution(file, session) };
 }
 
-// Relevés d'interruption et de panne du banc, rangés (D2, C7, C8).
-function stoppedRuns(file: ConfigurationFile, folders: ConfigurationTree["interruptions"], substituted: AgentRuns["substituted"]): AgentRuns {
+// Relevés d'interruption et de panne du banc, rangés (D2, C7, C8). Chaque
+// relevé est contrôlé en entier avant qu'un journal partiel n'en fasse une
+// substitution : sinon un relevé « bench » forgé passerait (revue de #233).
+function stoppedRuns(file: ConfigurationFile, folders: ConfigurationTree["interruptions"]): AgentRuns {
   const prefix = `${INTERRUPTIONS}${file.id}/`;
   const paths = folders.map(({ path }) => path);
   for (const path of file.interruptions) {
@@ -315,44 +318,57 @@ function stoppedRuns(file: ConfigurationFile, folders: ConfigurationTree["interr
   const omitted = paths.filter((path) => !file.interruptions.includes(path));
   if (omitted.length > 0) throw new ScoreError(`The configuration leaves out ${omitted.join(", ")}`);
 
+  const substituted: AgentRuns["substituted"] = [];
   const interruptions: StoppedRun[] = [];
   const benchFailures: AgentRuns["benchFailures"] = [];
   for (const { path, files } of folders) {
-    const name = path.split("/").at(-1) as string;
-    const recordPath = `${path}/${INTERRUPTION_FILE}`;
-    const text = files[INTERRUPTION_FILE];
-    if (text === undefined) throw new ScoreError(`Record ${path} has no ${INTERRUPTION_FILE}`);
-    const record = parse<InterruptionRecord>(text, recordPath);
-    if (record.format !== INTERRUPTION_FORMAT) throw new ScoreError(`${recordPath} is in format ${String(record.format)}, where ${INTERRUPTION_FORMAT} is expected`);
-    checkRecord(file, recordPath, name, record);
-    if (typeof record.stoppedAt !== "string" || typeof record.startedAt !== "string") throw new ScoreError(`${recordPath} gives no start or stop time`);
-    const journal = record.journal === undefined ? undefined : { path: `${path}/${record.journal.file}`, text: digested(files, path, record.journal) };
-    const stopped: StoppedRun = { record: path, stoppedAt: record.stoppedAt, ...(record.signal === undefined ? {} : { signal: record.signal }), ...(journal === undefined ? {} : { journal }) };
+    const { record, stopped, diagnostic } = checkedRecord(file, path, files);
     // C7 : un journal partiel qui montre un autre modèle fait une
     // substitution, quelle que soit la cause. Un journal sans ligne de
     // session (coupé avant le premier échange) n'en montre aucun.
-    const found = journal === undefined ? undefined : partialSubstitution(file, journal.text);
-    if (found?.substituted === true) {
-      substituted.push({ run: path, models: found.models, ...(found.effort === undefined ? {} : { effort: found.effort }) });
-      continue;
-    }
-    if (record.cause === "interrupted") {
-      if (typeof record.signal !== "string" || record.signal === "") throw new ScoreError(`${recordPath} is an interruption and gives no signal`);
-      if (record.bench !== undefined) throw new ScoreError(`${recordPath} is an interruption and carries a bench failure`);
-      interruptions.push(stopped);
-    } else if (record.cause === "bench") {
-      const reason = record.bench?.reason;
-      if (!BENCH_FAILURE_REASONS.includes(reason as BenchFailureReason)) throw new ScoreError(`${recordPath}: reason ${String(reason)} is not a bench failure that agent-run detects (${BENCH_FAILURE_REASONS.join(", ")})`);
-      const diagnostic = record.bench?.diagnostic;
-      if (diagnostic === undefined || files[diagnostic.file] === undefined || files[diagnostic.file] === "") throw new ScoreError(`${recordPath} is a bench failure and has no diagnostic`);
-      digested(files, path, diagnostic);
-      benchFailures.push({ ...stopped, reason: reason as BenchFailureReason, diagnostic: files[diagnostic.file] as string });
-    } else {
-      throw new ScoreError(`${recordPath} has cause ${String(record.cause)}, where interrupted or bench is expected`);
-    }
+    const found = stopped.journal === undefined ? undefined : partialSubstitution(file, stopped.journal.text);
+    if (found?.substituted === true) substituted.push(substitutedRun(path, found));
+    else if (record.cause === "interrupted") interruptions.push(stopped);
+    else benchFailures.push({ ...stopped, reason: record.bench?.reason as BenchFailureReason, diagnostic: diagnostic as string });
   }
   const ordered = interruptions.toSorted((a, b) => a.stoppedAt.localeCompare(b.stoppedAt));
   return { substituted, relaunched: ordered.slice(0, 1), interrupted: ordered.slice(1), benchFailures };
+}
+
+// Heure ISO en UTC : l'ordre des chaînes est celui des heures (D2).
+const UTC_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/;
+
+function checkedRecord(file: ConfigurationFile, path: string, files: Readonly<Record<string, string>>): { record: InterruptionRecord; stopped: StoppedRun; diagnostic?: string } {
+  const name = path.split("/").at(-1) as string;
+  const recordPath = `${path}/${INTERRUPTION_FILE}`;
+  const text = files[INTERRUPTION_FILE];
+  if (text === undefined) throw new ScoreError(`Record ${path} has no ${INTERRUPTION_FILE}`);
+  const record = parse<InterruptionRecord>(text, recordPath);
+  if (record.format !== INTERRUPTION_FORMAT) throw new ScoreError(`${recordPath} is in format ${String(record.format)}, where ${INTERRUPTION_FORMAT} is expected`);
+  checkRecord(file, recordPath, name, record);
+  for (const time of [record.startedAt, record.stoppedAt]) {
+    if (typeof time !== "string" || !UTC_TIME.test(time)) throw new ScoreError(`${recordPath} gives time ${String(time)}, where an ISO time in UTC is expected`);
+  }
+  let diagnostic: string | undefined;
+  if (record.cause === "interrupted") {
+    if (typeof record.signal !== "string" || record.signal === "") throw new ScoreError(`${recordPath} is an interruption and gives no signal`);
+    if (record.bench !== undefined) throw new ScoreError(`${recordPath} is an interruption and carries a bench failure`);
+  } else if (record.cause === "bench") {
+    const reason = record.bench?.reason;
+    if (!BENCH_FAILURE_REASONS.includes(reason as BenchFailureReason)) throw new ScoreError(`${recordPath}: reason ${String(reason)} is not a bench failure that agent-run detects (${BENCH_FAILURE_REASONS.join(", ")})`);
+    const ref = record.bench?.diagnostic;
+    if (ref === undefined || files[ref.file] === undefined || files[ref.file] === "") throw new ScoreError(`${recordPath} is a bench failure and has no diagnostic`);
+    diagnostic = digested(files, path, ref);
+  } else {
+    throw new ScoreError(`${recordPath} has cause ${String(record.cause)}, where interrupted or bench is expected`);
+  }
+  const journal = record.journal === undefined ? undefined : { path: `${path}/${record.journal.file}`, text: digested(files, path, record.journal) };
+  const stopped: StoppedRun = { record: path, stoppedAt: record.stoppedAt, ...(record.signal === undefined ? {} : { signal: record.signal }), ...(journal === undefined ? {} : { journal }) };
+  return { record, stopped, ...(diagnostic === undefined ? {} : { diagnostic }) };
+}
+
+function substitutedRun(run: string, found: Substitution): AgentRuns["substituted"][number] {
+  return { run, models: found.models, ...(found.effort === undefined ? {} : { effort: found.effort }) };
 }
 
 // Le texte d'un fichier du relevé, dont l'empreinte est celle que le relevé
@@ -365,7 +381,7 @@ function digested(files: Readonly<Record<string, string>>, path: string, ref: { 
   return text;
 }
 
-function partialSubstitution(file: ConfigurationFile, journal: string): ReturnType<typeof substitution> | undefined {
+function partialSubstitution(file: ConfigurationFile, journal: string): Substitution | undefined {
   try {
     return substitution(file, sessionModels(file.tool, journal));
   } catch (error) {

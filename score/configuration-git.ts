@@ -6,24 +6,12 @@
 // humaines ne comptent pas, ADR 0010) ne se lit donc pas.
 //
 // Il faut l'historique complet : en CI, `fetch-depth: 0`.
-import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { AGENT_RUN_FILE, type ConfigurationFile, type ConfigurationHistory, type ConfigurationTree, INTERRUPTIONS } from "./configuration.ts";
 import { journalName } from "./cost.ts";
+import { git, gitOut, isAncestor } from "./git.ts";
 import { ScoreError } from "./input.ts";
-
-function git(root: string, args: readonly string[]): { status: number | null; stdout: string; stderr: string } {
-  const result = spawnSync("git", ["-C", root, ...args], { encoding: "utf8", maxBuffer: 512 * 1024 * 1024 });
-  if (result.error !== undefined) throw result.error;
-  return { status: result.status, stdout: result.stdout, stderr: result.stderr };
-}
-
-function gitOut(root: string, args: readonly string[]): string {
-  const result = git(root, args);
-  if (result.status !== 0) throw new ScoreError(`git ${args.join(" ")} failed: ${result.stderr.trim()}`);
-  return result.stdout;
-}
 
 function lines(text: string): string[] {
   return text.split("\n").filter((line) => line !== "");
@@ -55,12 +43,7 @@ export function configurationHistory(root: string, path: string, file: Configura
     modified,
     deleted,
     addedIn: (added) => addedIn(root, added),
-    isAncestor: (ancestor, descendant) => {
-      const { status, stderr } = git(root, ["merge-base", "--is-ancestor", ancestor, descendant]);
-      if (status === 0) return true;
-      if (status === 1) return false;
-      throw new ScoreError(`Git cannot tell whether ${ancestor} is an ancestor of ${descendant}: ${stderr.trim()}`);
-    },
+    isAncestor: (ancestor, descendant) => isAncestor(root, ancestor, descendant),
   };
 }
 

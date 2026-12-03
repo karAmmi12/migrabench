@@ -32,7 +32,7 @@
 //
 // Fonctions pures, sur des fichiers déjà lus.
 import { LIGHTHOUSE_METRICS, type LighthouseMetric, lighthouseMedians, lighthouseValue, type MedianComparison, medianOf } from "./campaign.ts";
-import type { Configuration } from "./configuration.ts";
+import type { AgentRuns, BenchFailureReason, Configuration } from "./configuration.ts";
 import { agentCost, COST_KEYS, type CostKey, type RunCost, runCost } from "./cost.ts";
 import { BLOCKING, CRITERIA, CRITERIA_TABLE, type Criterion, filedEntries } from "./criteria.ts";
 import { ScoreError, type ScoreInput } from "./input.ts";
@@ -149,12 +149,12 @@ export interface CostLine {
 // En tête du profil d'une configuration/2 (#233, point H). Les runs sont
 // désignés par l'identifiant de leur mesure, les autres par leur dossier.
 export interface ToolHeader {
-  substituted: { run: string; models: string[]; effort?: string }[];
+  substituted: AgentRuns["substituted"];
   interruptions: { relaunched: string[]; counted: string[] };
   stoppedAtCeiling: string[];
   // Mesures invalides des runs, remesurées.
   remeasured: string[];
-  benchFailures: { record: string; reason: string }[];
+  benchFailures: { record: string; reason: BenchFailureReason }[];
   effortNotChecked: string[];
   annexModels: { measureId: string; models: string[]; outputTokens?: { total: number; annex: number } }[];
 }

@@ -12,7 +12,8 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import type { CampaignFile, VersionedMeasure } from "../../score/campaign-file.ts";
-import { checkCriteriaFreeze, type FreezeHistory, freezeHistory } from "../../score/freeze.ts";
+import { checkCriteriaFreeze, type FreezeHistory } from "../../score/freeze.ts";
+import { freezeHistory } from "../../score/freeze-git.ts";
 import { FULL_REGISTRY_MEASURES, variant } from "../real-fixtures.ts";
 import { input } from "./score-variants.ts";
 
@@ -140,5 +141,15 @@ describe("the Git reader of the freeze, on a throwaway repository", () => {
     expect(found.changes(freeze, fix, ["gates/", "oracle/", "score/"])).toEqual([{ commit: fix, files: ["score/tool-profile.ts"] }]);
     expect(found.isAncestor(freeze, runner)).toBe(true);
     expect(found.isAncestor(fix, freeze)).toBe(false);
+  });
+
+  it("names the merge commit that brings a change of a frozen path to the main line (review of #233)", () => {
+    const main = git("rev-parse", "--abbrev-ref", "HEAD");
+    git("switch", "--quiet", "-c", "side");
+    commit({ "score/criteria.ts": "w" });
+    git("switch", "--quiet", main);
+    git("-c", "user.name=bench", "merge", "--quiet", "--no-ff", "-m", "merge side", "side");
+    const merge = git("rev-parse", "HEAD");
+    expect(freezeHistory(repo).changes(fix, merge, ["gates/", "oracle/", "score/"])).toEqual([{ commit: merge, files: ["score/criteria.ts"] }]);
   });
 });

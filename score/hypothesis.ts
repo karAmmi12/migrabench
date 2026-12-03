@@ -181,7 +181,10 @@ function checkComparable(profiles: readonly ToolProfile[], facts: DeclarationFac
     }
   }
   const owners = new Map<string, string[]>();
-  for (const profile of profiles) for (const { candidate } of profile.runs) owners.set(candidate, [...(owners.get(candidate) ?? []), profile.configuration.id]);
+  // Un run substitué (#233, C5) est un dossier de candidates/ de sa
+  // configuration, hors de N ; un relevé d'interruption n'en est pas un.
+  const owned = (profile: ToolProfile) => [...profile.runs.map(({ candidate }) => candidate), ...(profile.header?.substituted ?? []).map(({ run }) => run).filter((run) => run.startsWith(CANDIDATES))];
+  for (const profile of profiles) for (const candidate of owned(profile)) owners.set(candidate, [...(owners.get(candidate) ?? []), profile.configuration.id]);
   const shared = [...owners].filter(([, ids]) => ids.length > 1);
   if (shared.length > 0) throw new ScoreError(`Runs belong to several configurations: ${shared.map(([candidate, ids]) => `${candidate} (${ids.join(", ")})`).join(", ")}`);
   const orphans = facts.candidates.filter((candidate) => !owners.has(candidate));

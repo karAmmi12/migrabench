@@ -146,6 +146,10 @@ describe("interrupted runs (D1, D2, C7)", () => {
     expect(() => withInterruptions([interruptionFolder(ID, { name: "run-3", stoppedAt: "2026-12-10T09:00:00Z", overrides: { signal: "" } })])).toThrow("gives no signal");
   });
 
+  it("refuses a time that is not an ISO time in UTC: the order of the interruptions would be wrong", () => {
+    expect(() => withInterruptions([interruptionFolder(ID, { name: "run-3", stoppedAt: "2026-12-10T10:00:00+01:00" })])).toThrow("UTC");
+  });
+
   it("refuses a partial journal whose digest differs from the record", () => {
     const folder = interruptionFolder(ID, { name: "run-3", stoppedAt: "2026-12-10T09:00:00Z", journal: TRIAL_JOURNAL });
     expect(() => withInterruptions([{ ...folder, files: { ...folder.files, "session.jsonl": substitutedJournal() } }])).toThrow("digest");
@@ -168,6 +172,12 @@ describe("a bench failure during a run (C8 corrected)", () => {
     expect(() => withBench({ reason: "docker-unresponsive" })).toThrow("has no diagnostic");
     expect(() => withBench({ reason: "docker-unresponsive", diagnostic: "" })).toThrow("has no diagnostic");
     expect(() => withBench({ reason: "docker-unresponsive", diagnostic: DIAGNOSTIC }, (folder) => ({ ...folder, files: { ...folder.files, "diagnostic.txt": "edited" } }))).toThrow("digest");
+  });
+
+  it("checks the record before reading a substitution in its journal: a forged bench record does not pass (review of #233)", () => {
+    expect(() =>
+      check(configurationFile(ID, DIRECTORY, CAMPAIGN_25755F0, { runs: [run(1), run(2)], interruptions: [interruptionPath(ID, "run-3")] }), tree(ID, [run(1), run(2)], { interruptions: [interruptionFolder(ID, { name: "run-3", stoppedAt: "2026-12-10T09:00:00Z", cause: "bench", bench: { reason: "agent-was-bad" }, journal: substitutedJournal() })] })),
+    ).toThrow("reason agent-was-bad is not a bench failure");
   });
 
   it("refuses a reason outside the closed list: a label typed by hand", () => {
