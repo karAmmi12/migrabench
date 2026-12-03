@@ -8,10 +8,11 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { JSONReport } from "@playwright/test/reporter";
 import { cited, sha256 } from "../shared/digest.ts";
-import { type CampaignFile, checkCampaign, type VersionedMeasure } from "../score/campaign-file.ts";
+import { CAMPAIGN_FORMAT, type CampaignFile, checkCampaign, type VersionedMeasure } from "../score/campaign-file.ts";
 import { agentCost, journalName, runCost } from "../score/cost.ts";
 import { checkConfiguration, checkConfigurationHistory, checkSameKit, type Configuration, type ConfigurationFile } from "../score/configuration.ts";
 import { configurationHistory, configurationTree } from "../score/configuration-git.ts";
+import { checkCriteriaFreeze, type FreezeInputs, freezeHistory } from "../score/freeze.ts";
 import { candidateHistory, declarationFacts } from "../score/declaration-git.ts";
 import { checkDemonstration, DEMONSTRATIONS, type DemonstrationFile, type DemonstrationMeasureText, trialSession } from "../score/demonstration.ts";
 import { HYPOTHESIS_FILE, type HypothesisFile } from "../score/hypothesis.ts";
@@ -56,15 +57,22 @@ export function loadReportInputs(root: string): ReportInputs {
   // Un même kit pour toutes les configurations (#233, B1), dont les
   // déclarations ne changent plus après le premier run (A3, A4).
   checkSameKit(files.map(({ file }) => file));
+  const frozen: FreezeInputs["configurations"] = [];
   const configurations = files.map(({ path, file }): ReportConfiguration => {
-    checkConfigurationHistory(file, configurationHistory(root, path, file));
+    const history = configurationHistory(root, path, file);
+    const { declarationCommit } = checkConfigurationHistory(file, history);
+    const listed = [...file.runs, ...file.substituted];
+    frozen.push({ id: file.id, declarationCommit, added: [...listed, ...file.interruptions].map(history.addedIn), candidates: listed });
     const configuration = withCosts(root, checkConfiguration(file, campaign, counted, configurationTree(root, file)), (candidate) => `${candidate}/provenance`);
     return { kind: "configuration", label: `${file.tool}, ${file.framing}`, configuration };
   });
+  const facts = declarationFacts(root);
+  // Le gel des critères d'une campagne comptée (#233, G2 à G4).
+  if (campaignFile.format === CAMPAIGN_FORMAT) checkCriteriaFreeze({ campaign: campaignFile, hypothesisCommit: facts.commit, configurations: frozen, versioned: counted }, freezeHistory(root));
   return {
     campaign,
     configurations: [...demonstrations, ...configurations],
-    declaration: { hypothesis: readJson<HypothesisFile>(root, HYPOTHESIS_FILE), facts: declarationFacts(root) },
+    declaration: { hypothesis: readJson<HypothesisFile>(root, HYPOTHESIS_FILE), facts },
   };
 }
 

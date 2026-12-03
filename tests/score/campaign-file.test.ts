@@ -30,8 +30,14 @@ function counted(index: number, change: (measure: Input["measure"]) => void = ()
 }
 
 const five = () => [1, 2, 3, 4, 5].map((index) => counted(index));
+// Commit de gel des critères : son contrôle se fait sur l'historique Git
+// (tests/score/freeze.test.ts).
+const FREEZE = "f".repeat(40);
 const fileFor = (measures: readonly VersionedMeasure[], extra: Partial<CampaignFile> = {}): CampaignFile => ({
-  format: "campaign/1",
+  format: "campaign/2",
+  criteriaFreeze: FREEZE,
+  admittedFixes: [],
+  abandoned: [],
   benchCommit: COMMIT,
   calibration: CALIBRATION,
   references: measures.map(({ path }) => path),
@@ -238,5 +244,58 @@ describe("the legacy audit a campaign cites", () => {
     const measures = five();
     const file = fileFor(measures, { legacyAudit: citation, differingAuditDatabaseDates: true as unknown as "allowed" });
     expect(() => check(file, measures)).toThrow("differingAuditDatabaseDates");
+  });
+});
+
+// Format `campaign/2` (spec de l'étape 6, « Les quatre phases » ; revue de
+// conception de #233, point G1, validée par Karim le 04/12) : gel des
+// critères, corrections admises, relances de tous les lancements, mesures
+// abandonnées.
+describe("a campaign/2 file (G1)", () => {
+  const OTHER = "52303ae0f25774b3422c0fd7008e0f1e6a7f4c6c";
+  // Mesure d'un run, tirée de la même vraie mesure : seuls changent le
+  // chemin du candidat, l'identifiant et le champ que le test regarde.
+  const ofRun = (index: number, change: (measure: Input["measure"]) => void = () => {}) =>
+    counted(index, (measure) => {
+      measure.candidate.path = "candidates/claude-code-without-framing/run-1";
+      measure.measureId = `2026120${index}T000000Z-4658b8a-candidates-claude-code-without-framing-run-1`;
+      change(measure);
+    });
+  const relocated = (entry: VersionedMeasure): VersionedMeasure => ({ ...entry, path: `results/counted/${entry.input.measure.measureId}` });
+  const invalidRun = () => relocated(ofRun(7, (measure) => void (measure.verdict = { category: "invalid", reason: "docker-unresponsive" })));
+
+  it("reads campaign/1 only for a demonstration campaign", () => {
+    const measures = five();
+    expect(() => checkCampaign({ ...fileFor(measures), format: "campaign/1" }, measures)).toThrow("campaign/1 is read only for a demonstration campaign");
+    expect(() => checkCampaign({ ...fileFor(measures), format: "campaign/1", demonstration: true }, measures)).not.toThrow();
+  });
+
+  it("refuses a campaign/2 without the commit of the criteria freeze, or with an admitted fix without reason", () => {
+    const measures = five();
+    const { criteriaFreeze: _, ...noFreeze } = fileFor(measures);
+    expect(() => checkCampaign(noFreeze as CampaignFile, measures)).toThrow("criteria freeze");
+    expect(() => checkCampaign(fileFor(measures, { admittedFixes: [{ commit: OTHER, pr: 250, reason: "" }] }), measures)).toThrow("admitted fix");
+  });
+
+  it("lists the remeasures of the runs too, and refuses an invalid measure of its commit left out", () => {
+    const invalid = invalidRun();
+    const measures = [...five(), invalid];
+    const accepted = checkCampaign(fileFor(measures.slice(0, 5), { remeasured: [{ measure: invalid.path, reason: "docker-unresponsive" }] }), measures);
+    expect(accepted.remeasured).toEqual([{ measure: invalid.path, reason: "docker-unresponsive" }]);
+    expect(() => checkCampaign(fileFor(measures.slice(0, 5)), measures)).toThrow(`The campaign leaves out ${invalid.path}, an invalid counted measure of its commit`);
+  });
+
+  it("refuses an abandoned measure that is not versioned, not counted, or of the commit of the campaign (G4)", () => {
+    const old = relocated(ofRun(8, (measure) => void (measure.environment.benchCommit = OTHER)));
+    const measures = [...five(), old];
+    const group = (paths: string[], benchCommit = OTHER) => ({ abandoned: [{ benchCommit, measures: paths, reason: "bench fixed by #250", fix: "e".repeat(40) }] });
+    expect(checkCampaign(fileFor(measures.slice(0, 5), group([old.path])), measures).file.abandoned).toHaveLength(1);
+    expect(() => checkCampaign(fileFor(measures.slice(0, 5), group(["results/counted/nothing"])), measures)).toThrow("not a versioned measure");
+    expect(() => checkCampaign(fileFor(measures.slice(0, 5), group([old.path], COMMIT)), measures)).toThrow("is the commit of the campaign");
+    const diagnostic = relocated(ofRun(9, (measure) => {
+      measure.environment.benchCommit = OTHER;
+      measure.counted = false;
+    }));
+    expect(() => checkCampaign(fileFor(measures.slice(0, 5), group([diagnostic.path])), [...measures, diagnostic])).toThrow("is not counted");
   });
 });
