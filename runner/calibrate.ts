@@ -9,9 +9,13 @@
 // à réussir l'oracle, et relève le pic de mémoire et de CPU de tous ses
 // conteneurs : les limites du démarrage en sortent.
 //
-// En CI, le résultat va dans results/calibration/, pour être versionné ;
-// ailleurs, dans results/diagnostic/calibration/, ignoré par Git et jamais
-// appliqué à une mesure (runner/calibration.ts, chooseCalibration).
+// Plusieurs machines (#89, runner/calibration-assembly.ts) : en CI, chaque job
+// de la matrice fait une partie (`--part`), écrite sous
+// results/diagnostic/calibration-parts/, et `assembleCalibrationParts` les
+// réunit dans results/calibration/, pour être versionné. Sans `--part`,
+// l'étalonnage se fait sur une seule machine et va dans
+// results/diagnostic/calibration/, ignoré par Git et jamais appliqué à une
+// mesure (runner/calibration.ts, chooseCalibration), même en CI.
 //
 // Interruption (#108, comme la mesure, #71) : sur SIGINT ou SIGTERM, quel que
 // soit le relevé ou l'étape, les commandes en cours reçoivent le signal et
@@ -25,11 +29,11 @@
 // 5 000 ms après le premier signal ; un second signal abrège le rangement.
 import { randomBytes } from "node:crypto";
 import { renameSync, rmSync } from "node:fs";
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rename, writeFile } from "node:fs/promises";
 import { arch, cpus, platform, release, totalmem } from "node:os";
 import { join, relative } from "node:path";
 import { browserVersions } from "../oracle/browser-versions.ts";
-import { ciRunOf, resultFileName } from "../oracle/ci-run.ts";
+import { type CiRun, ciRunOf, resultFileName } from "../oracle/ci-run.ts";
 import { recreateStack, stackImages } from "../oracle/execute.ts";
 import type { StackContextDigests } from "../oracle/stack-images.ts";
 import { GIT_STATUS_ARGS, worktreeState } from "../oracle/worktree.ts";
@@ -38,7 +42,8 @@ import { citedFileSha256 as digestOf } from "../shared/digest.ts";
 import { interruptibleCommands, spawnCommand, stdoutOf } from "../shared/process.ts";
 import { ARTIFACTS_DIR_FROM_ROOT, readBenchEnv, ROOT } from "../shared/root.ts";
 import { buildCandidate, removeBuildContainers } from "./build.ts";
-import { CALIBRATION_READINGS, type CalibrationReading, calibrationSummary, DECLARED_MULTIPLES, readingValues, UNDER_LOAD_READINGS, type UnderLoadMeasure, underLoadValues } from "./calibration.ts";
+import { type CalibrationReading, DECLARED_MULTIPLES, readingValues, type UnderLoadMeasure, underLoadValues } from "./calibration.ts";
+import { assembleCalibration, CALIBRATION_FORMAT, CALIBRATION_PLAN, type CalibrationPart, type CalibrationPlan, underLoadReadingsOfPart } from "./calibration-assembly.ts";
 import { calibrationInputs } from "./calibration-inputs.ts";
 import { contentDigest } from "./candidate-content.ts";
 import {
@@ -62,20 +67,20 @@ import { contractPhase } from "./contract-phase.ts";
 import { measureLimits, SAFETY_CAP } from "./limits.ts";
 import { INTERRUPTED_WORK_GRACE_MS, type Interruption, watchInterruption } from "./interruption.ts";
 import { measureForCalibration } from "./measure.ts";
-import { CALIBRATION_DIR_FROM_ROOT, LOCAL_CALIBRATION_DIR_FROM_ROOT } from "./paths.ts";
+import { CALIBRATION_DIR_FROM_ROOT, CALIBRATION_PARTS_DIR_FROM_ROOT, LOCAL_CALIBRATION_DIR_FROM_ROOT } from "./paths.ts";
 import { cgroupUsage, type ResourceUsage } from "./resource-usage.ts";
 
 export const CALIBRATION_CANDIDATE = "fixtures/calibration-candidate";
-// Format 2 (#100) : relevés sous charge et limites du démarrage. Un résultat
-// de format 1 se relit toujours : sans limites du démarrage, une mesure
-// reprend celles de la construction, à titre provisoire (runner/limits.ts).
-export const CALIBRATION_FORMAT = 2;
 
 export interface CalibrateOptions {
   // Prise du verrou du banc, que tient `migrabench calibrate` : citée par les
   // mesures sous charge.
   lockTakenAt: string;
-  // Nombre de relevés ; défaut : les paramètres déclarés du banc.
+  // Partie du plan déclaré à faire (#89), de 1 à CALIBRATION_PLAN.parts.
+  // Absente : un étalonnage entier sur cette machine.
+  part?: number;
+  // Nombre de relevés d'un étalonnage sans partie ; défaut : les paramètres
+  // déclarés du banc.
   readings?: number;
   underLoadReadings?: number;
 }
@@ -126,7 +131,8 @@ export async function calibrateCandidate(options: CalibrateOptions): Promise<{ r
 }
 
 async function interruptibleCalibration(options: CalibrateOptions, interruption: Interruption): Promise<{ resultFile: string }> {
-  const { readings = CALIBRATION_READINGS, underLoadReadings = UNDER_LOAD_READINGS } = options;
+  const { plan, part } = planOf(options);
+  const [readings, underLoadReadings] = [plan.readingsPerPart, underLoadReadingsOfPart(plan, part)];
   const progress: Progress = { stage: "preparation", readings, underLoadReadings, completedReadings: 0, completedUnderLoadReadings: 0 };
   const cleanup: Cleanup = {};
   let completed: { resultFile: string } | undefined;
@@ -199,13 +205,23 @@ function interruptedAt({ stage, reading, readings, underLoadReadings }: Progress
   return `during ${stage}`;
 }
 
+// Plan suivi et partie faite : ceux du banc avec `--part`, sinon une seule
+// partie, qui porte tous les relevés.
+function planOf({ part, readings, underLoadReadings }: CalibrateOptions): { plan: CalibrationPlan; part: number } {
+  if (part !== undefined) return { plan: { ...CALIBRATION_PLAN }, part };
+  return { plan: { parts: 1, readingsPerPart: readings ?? CALIBRATION_PLAN.readingsPerPart, underLoadReadings: underLoadReadings ?? CALIBRATION_PLAN.underLoadReadings }, part: 1 };
+}
+
 interface Run {
   progress: Progress;
   cleanup: Cleanup;
   interruption: Interruption;
 }
 
-async function calibrate({ lockTakenAt, readings = CALIBRATION_READINGS, underLoadReadings = UNDER_LOAD_READINGS }: CalibrateOptions, { progress, cleanup, interruption }: Run): Promise<{ resultFile: string }> {
+async function calibrate(options: CalibrateOptions, { progress, cleanup, interruption }: Run): Promise<{ resultFile: string }> {
+  const { lockTakenAt } = options;
+  const { plan, part } = planOf(options);
+  const { readings, underLoadReadings } = progress;
   const calibratedAt = new Date();
   const ciRun = ciRunOf(process.env);
   const benchCommit = await stdoutOf("git", ["rev-parse", "HEAD"]);
@@ -214,8 +230,10 @@ async function calibrate({ lockTakenAt, readings = CALIBRATION_READINGS, underLo
   // l'arbre : sa validité se jugera sur elles.
   const inputs = await calibrationInputs();
   const name = resultFileName(calibratedAt, benchCommit, ciRun);
-  const id = `calibration-${name.replace(/\.json$/, "")}`;
-  const resultFile = join(ROOT, ciRun === undefined ? LOCAL_CALIBRATION_DIR_FROM_ROOT : CALIBRATION_DIR_FROM_ROOT, name);
+  // La partie distingue les fichiers de deux jobs partis la même seconde.
+  const partName = options.part === undefined ? name : name.replace(/\.json$/, `-part${part}.json`);
+  const id = `calibration-${partName.replace(/\.json$/, "")}`;
+  const resultFile = join(ROOT, options.part === undefined ? LOCAL_CALIBRATION_DIR_FROM_ROOT : CALIBRATION_PARTS_DIR_FROM_ROOT, partName);
   const artifacts = `${ARTIFACTS_DIR_FROM_ROOT}/${id}`;
   cleanup.artifacts = artifacts;
 
@@ -233,7 +251,7 @@ async function calibrate({ lockTakenAt, readings = CALIBRATION_READINGS, underLo
   // Sans autre délai que le plafond de sécurité.
   const { limits, record: limitsRecord } = measureLimits({ safetyCap: SAFETY_CAP });
 
-  const recorded = [];
+  const recorded: CalibrationPart["readings"] = [];
   // Empreintes des contextes de la pile, vérifiées à chaque recréation (#102).
   let imageContexts: StackContextDigests | undefined;
   // Jeton du navigateur de l'étalonnage, passé à chaque recréation de la pile :
@@ -296,7 +314,7 @@ async function calibrate({ lockTakenAt, readings = CALIBRATION_READINGS, underLo
 
   // Sous la charge de l'oracle et des portes (#100) : chaque relevé est une
   // mesure de diagnostic entière, sous le plafond de sécurité.
-  const underLoad = [];
+  const underLoad: CalibrationPart["underLoadReadings"] = [];
   for (let reading = 1; reading <= underLoadReadings; reading++) {
     console.log(`Calibration reading under load ${reading}/${underLoadReadings}`);
     progress.stage = "under-load";
@@ -321,19 +339,13 @@ async function calibrate({ lockTakenAt, readings = CALIBRATION_READINGS, underLo
     progress.completedUnderLoadReadings = reading;
   }
 
-  // La limite de CPU est bornée au nombre de CPU de la machine d'étalonnage.
   progress.stage = "result";
   progress.reading = undefined;
-  const host = await machine();
-  const summary = calibrationSummary(
-    recorded.map(({ values }) => values),
-    DECLARED_MULTIPLES,
-    host.cpus,
-    underLoad.map(({ values }) => values),
-  );
   const env = await readBenchEnv();
-  const record = {
-    format: CALIBRATION_FORMAT,
+  const calibrationPart: CalibrationPart = {
+    calibrationPart: CALIBRATION_FORMAT,
+    part,
+    plan,
     calibratedAt: calibratedAt.toISOString(),
     candidate: { path: CALIBRATION_CANDIDATE, contentDigest: contentDigest(files), contract: version, ...(buildCommand === undefined ? {} : { build: buildCommand }), start: startCommand },
     environment: {
@@ -353,16 +365,14 @@ async function calibrate({ lockTakenAt, readings = CALIBRATION_READINGS, underLo
       containerUser: user,
       port: CANDIDATE_PORT,
       limits: limitsRecord,
-      machine: host,
+      machine: await machine(),
     },
     multiples: DECLARED_MULTIPLES,
     readings: recorded,
     underLoadReadings: underLoad,
-    ...(summary.underLoad === undefined ? {} : { underLoad: summary.underLoad }),
-    minimum: summary.minimum,
-    maximum: summary.maximum,
-    limits: summary.limits,
   };
+  // Sans partie demandée, la seule partie fait le résultat.
+  const record = options.part === undefined ? assembleCalibration([calibrationPart], ciRun) : calibrationPart;
   await mkdir(join(resultFile, ".."), { recursive: true });
   await writeFile(`${resultFile}.partial`, `${JSON.stringify(record, null, 2)}\n`);
   // Sans `await` entre le contrôle et le renommage : aucun signal ne s'intercale.
@@ -373,6 +383,26 @@ async function calibrate({ lockTakenAt, readings = CALIBRATION_READINGS, underLo
     throw new Error("The calibration was interrupted before its result was written");
   }
   renameSync(`${resultFile}.partial`, resultFile);
+  return { resultFile: relative(ROOT, resultFile) };
+}
+
+// Réunit les parties d'un dossier, un fichier JSON chacune, en un résultat
+// (#89). En CI, il va dans results/calibration/ ; hors CI, il reste un
+// diagnostic. Un refus n'écrit rien.
+export async function assembleCalibrationParts(directory: string): Promise<{ resultFile: string }> {
+  const names = (await readdir(directory)).filter((name) => name.endsWith(".json")).sort();
+  const parts: CalibrationPart[] = [];
+  for (const name of names) parts.push(JSON.parse(await readFile(join(directory, name), "utf8")) as CalibrationPart);
+  const ciRun: CiRun | undefined = ciRunOf(process.env);
+  const record = assembleCalibration(parts, ciRun);
+  const benchCommit = String(record.environment["benchCommit"]);
+  if (ciRun !== undefined && benchCommit !== (await stdoutOf("git", ["rev-parse", "HEAD"]))) {
+    throw new Error(`The parts were read at ${benchCommit}, not at the commit that assembles them`);
+  }
+  const resultFile = join(ROOT, ciRun === undefined ? LOCAL_CALIBRATION_DIR_FROM_ROOT : CALIBRATION_DIR_FROM_ROOT, resultFileName(new Date(record.calibratedAt), benchCommit, ciRun));
+  await mkdir(join(resultFile, ".."), { recursive: true });
+  await writeFile(`${resultFile}.partial`, `${JSON.stringify(record, null, 2)}\n`);
+  await rename(`${resultFile}.partial`, resultFile);
   return { resultFile: relative(ROOT, resultFile) };
 }
 

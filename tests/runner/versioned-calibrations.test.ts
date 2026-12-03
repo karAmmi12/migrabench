@@ -17,6 +17,7 @@ import { describe, expect, it } from "vitest";
 import { FETCH_PULL_HEADS, repositoryEnvironment } from "../../oracle/repository.ts";
 import { checkCalibrationResult, formatViolation } from "../../oracle/result-check.ts";
 import { type CalibrationInputs, calibrationInputsAt } from "../../runner/calibration-inputs.ts";
+import { calibrationDefects } from "../../runner/calibration-assembly.ts";
 import { CALIBRATION_DIR_FROM_ROOT } from "../../runner/paths.ts";
 
 const ROOT = new URL("../../", import.meta.url);
@@ -55,6 +56,10 @@ describe("versioned calibration results", () => {
     const messages = violations.map((violation) => formatViolation(file, violation));
     expect(messages, `${messages.join("\n")}${hint}`).toEqual([]);
     expect(result.environment?.ciRun, `${file}: not a CI calibration`).toBeDefined();
+    // #89, cas 5 : un résultat de format 3 est complet, et ses limites se
+    // recalculent depuis ses relevés (calibration-assembly.test.ts en est le
+    // témoin).
+    expect(calibrationDefects(result), file).toEqual([]);
   });
 });
 
