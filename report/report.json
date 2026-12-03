@@ -1,0 +1,6 @@
+{
+  "format": "report/1",
+  "campaign": "results/campaigns/20261203-25755f0-reference.json",
+  "demonstrations": ["results/demonstrations/20261203-25755f0-trial-claude-code-20261126.json"],
+  "configurations": []
+}
