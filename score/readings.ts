@@ -178,7 +178,9 @@ function checkHarReference(legacy: GateResult, reference: MeasureRef): void {
 // références (#200, point C4), seuls les couples présents dans toutes se
 // comparent ; un couple présent dans certaines seulement est écarté de la
 // comparaison et listé (`unstable`), que le candidat l'ait ou non.
-export function axeComparison(candidate: JudgedResult, legacies: readonly JudgedResult[], run: MeasureRef, references: readonly MeasureRef[]): { line: AxeLine; defects: ReadingDefect[] } {
+// `severityUnstable` : couples dont la gravité varie d'une référence à
+// l'autre (axeSeverityUnstable), instables à toutes leurs gravités (C4).
+export function axeComparison(candidate: JudgedResult, legacies: readonly JudgedResult[], run: MeasureRef, references: readonly MeasureRef[], severityUnstable: readonly Couple[] = []): { line: AxeLine; defects: ReadingDefect[] } {
   const legacy = legacies[0] as JudgedResult;
   const { gate, name, outcome } = candidate;
   const toInterpret = Object.keys(candidate.values).filter((key) => key === "incomplete" || key.endsWith(".incomplete"));
@@ -200,14 +202,14 @@ export function axeComparison(candidate: JudgedResult, legacies: readonly Judged
   const referenceCouples = legacies.map((entry, index) => couplesOf(entry, references[index] as MeasureRef));
   const seen: Couple[] = [];
   for (const couples of referenceCouples) for (const couple of couples) if (!has(seen, couple)) seen.push(couple);
-  const legacyCouples = seen.filter((couple) => referenceCouples.every((couples) => has(couples, couple)));
-  const unstable = seen.filter((couple) => !has(legacyCouples, couple));
   const candidateCouples = couplesOf(candidate, run);
+  const legacyCouples = seen.filter((couple) => referenceCouples.every((couples) => has(couples, couple)) && !has(severityUnstable, couple));
+  const unstable = [...seen, ...candidateCouples.filter((couple) => !has(seen, couple) && has(severityUnstable, couple))].filter((couple) => !has(legacyCouples, couple));
   const truncated = candidate.findingsKept !== candidate.findingsTotal;
   // Point 9 : un couple du legacy peut être dans la partie coupée.
   const fixed = truncated ? [] : legacyCouples.filter((couple) => !has(candidateCouples, couple));
   const kept = legacyCouples.filter((couple) => has(candidateCouples, couple));
-  const introduced = candidateCouples.filter((couple) => !has(seen, couple));
+  const introduced = candidateCouples.filter((couple) => !has(seen, couple) && !has(severityUnstable, couple));
   const comparison = fixed.length > 0 && introduced.length > 0 ? "mixed" : fixed.length > 0 ? "better" : introduced.length > 0 ? "worse" : "equal";
   const defects = introduced.map((couple): AxeCoupleDefect => ({
     gate,
@@ -223,7 +225,38 @@ export function axeComparison(candidate: JudgedResult, legacies: readonly Judged
   return { line: { ...base, comparison, couples: { fixed, introduced, kept, unstable }, ...truncation(candidate) }, defects };
 }
 
-function concluded(result: JudgedResult): boolean {
+// Couples dont la gravité varie d'une référence à l'autre (#200, point C4) :
+// présents à une gravité dans certaines références et à une autre ailleurs.
+// `severities` : par gravité d'axe, son résultat dans chaque référence.
+export function axeSeverityUnstable(severities: readonly (readonly JudgedResult[])[], references: readonly MeasureRef[]): Couple[] {
+  const signatures = references.map((reference, index) => {
+    const byCouple = new Map<string, string[]>();
+    severities.forEach((results, severity) => {
+      const result = results[index] as JudgedResult;
+      if (!concluded(result)) return;
+      for (const couple of couplesOf(result, reference)) {
+        const key = JSON.stringify([couple.rule, couple.screen]);
+        byCouple.set(key, [...(byCouple.get(key) ?? []), String(severity)]);
+      }
+    });
+    return byCouple;
+  });
+  const keys = new Set(signatures.flatMap((byCouple) => [...byCouple.keys()]));
+  const unstable: Couple[] = [];
+  for (const key of keys) {
+    const seen = signatures.map((byCouple) => byCouple.get(key)?.join(","));
+    // Présent dans toutes les références à des gravités différentes. Absent
+    // de certaines : déjà instable à sa gravité, par axeComparison.
+    if (seen.every((entry) => entry !== undefined) && new Set(seen).size > 1) {
+      const [rule, screen] = JSON.parse(key) as [string, string];
+      unstable.push({ rule, screen });
+    }
+  }
+  return unstable;
+}
+
+// Un résultat jugé sur lequel la porte a conclu : réussi ou échoué.
+export function concluded(result: JudgedResult): boolean {
   return result.outcome === "failed" || gateResultPassed(result);
 }
 

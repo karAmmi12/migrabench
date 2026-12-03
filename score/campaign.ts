@@ -15,8 +15,13 @@
 //   se compare à l'intervalle, dans le sens de la métrique (points D1 à D7).
 //
 // Fonctions pures, sur des fichiers déjà lus.
-import { type GateResult, gateResultPassed } from "../gates/result.ts";
+import type { GateResult, JudgedResult } from "../gates/result.ts";
+import { CRITERIA_TABLE, type CriteriaTable, filedEntries, resultKey } from "./criteria.ts";
 import { ScoreError, type ScoreInput } from "./input.ts";
+import { concluded } from "./readings.ts";
+
+// Nombre de mesures du candidat de référence d'une campagne (ADR 0011).
+export const CAMPAIGN_REFERENCES = 5;
 
 // Sens d'une métrique : plus haut ou plus bas est meilleur (point D1).
 export type Direction = "higher" | "lower";
@@ -63,11 +68,13 @@ function centre(a: number, b: number): number {
 // valeurs agrégées par la porte ; les `pass*.…` sont affichées seulement.
 export const LIGHTHOUSE_METRICS = { score: "higher", lcp: "lower", tbt: "lower", cls: "lower", speedIndex: "lower" } as const satisfies Record<string, Direction>;
 export type LighthouseMetric = keyof typeof LIGHTHOUSE_METRICS;
-const LIGHTHOUSE = { gate: "lighthouse", name: "performance" } as const;
+export const LIGHTHOUSE = { gate: "lighthouse", name: "performance" } as const;
 
-// Portes bruitées par déclaration (point C5) : rangées en bruitées même
-// quand leurs valeurs ne varient pas entre les références (point D7).
-export const NOISY_GATES: ReadonlySet<string> = new Set([LIGHTHOUSE.gate]);
+// Résultats bruités par déclaration (point C5), ceux que la table range en
+// `noisy` : bruités même quand leurs valeurs ne varient pas (point D7).
+export function declaredNoisy(table: CriteriaTable = CRITERIA_TABLE): ReadonlySet<string> {
+  return new Set(filedEntries(table).filter(([, { comparison }]) => comparison === "noisy").map(([key]) => key));
+}
 
 export interface DeterministicReading {
   gate: string;
@@ -94,26 +101,28 @@ export interface CampaignReadings {
 }
 
 // Un relevé, au sens du déterminisme (point C1) : les valeurs d'un résultat
-// mesuré, ou celles d'une gravité d'axe.
-function isReading(result: GateResult): boolean {
-  return result.kind === "measured" || (result.gate === "accessibility" && result.name.startsWith("axe/"));
+// mesuré, ou celles d'une gravité d'axe (comparée par ses couples).
+function isReading(result: GateResult, axeSeverities: ReadonlySet<string>): boolean {
+  return result.kind === "measured" || axeSeverities.has(resultKey(result.gate, result.name));
 }
 
 // Un relevé porte ses valeurs quand le résultat est mesuré, ou, pour une
 // gravité d'axe, quand la porte a conclu.
 function hasValues(result: GateResult): boolean {
-  return result.kind === "measured" ? result.outcome === "measured" : result.outcome === "failed" || gateResultPassed(result);
+  return result.kind === "measured" ? result.outcome === "measured" : concluded(result as JudgedResult);
 }
 
 // Déterminisme des relevés entre les références d'une campagne (points C1,
 // C2, C5, D6, D7) : un relevé égal partout est déterministe ; un relevé qui
 // varie, ou d'une porte bruitée par déclaration, est bruité, avec son
-// intervalle [min, max]. `noisyGates` : les portes bruitées par déclaration.
-export function campaignReadings(references: readonly ScoreInput[], noisyGates: ReadonlySet<string> = NOISY_GATES): CampaignReadings {
+// intervalle [min, max]. `noisy` : les résultats bruités par déclaration,
+// par « porte nom ».
+export function campaignReadings(references: readonly ScoreInput[], noisy: ReadonlySet<string> = declaredNoisy(), table: CriteriaTable = CRITERIA_TABLE): CampaignReadings {
   const first = references[0];
   if (first === undefined) throw new ScoreError("A campaign needs at least one reference measure");
+  const axeSeverities = new Set(filedEntries(table).filter(([, { comparison }]) => comparison === "axe-couples").map(([key]) => key));
   const readings: CampaignReadings = { deterministic: [], noisy: [], notEvaluable: [] };
-  for (const { gate, name } of (first.measure.gates ?? []).filter(isReading)) {
+  for (const { gate, name } of (first.measure.gates ?? []).filter((result) => isReading(result, axeSeverities))) {
     const results = references.map(({ measure }) => {
       const found = measure.gates?.find((entry) => entry.gate === gate && entry.name === name);
       if (found === undefined) throw new ScoreError(`Reference ${measure.measureId} has no result ${gate} ${name}`);
@@ -132,7 +141,7 @@ export function campaignReadings(references: readonly ScoreInput[], noisyGates: 
       });
       const min = Math.min(...values);
       const max = Math.max(...values);
-      if (noisyGates.has(gate) || min !== max) readings.noisy.push({ gate, name, key, values, interval: { min, max } });
+      if (noisy.has(resultKey(gate, name)) || min !== max) readings.noisy.push({ gate, name, key, values, interval: { min, max } });
       else readings.deterministic.push({ gate, name, key, value: min });
     }
   }
@@ -168,4 +177,29 @@ export function lighthouseMedians(runs: readonly ScoreInput[], readings: Campaig
     ([metric, direction]) => [metric, medianAgainstInterval(runs.map((run) => lighthouseValue(run, metric)), intervals[metric], direction)] as const,
   );
   return Object.fromEntries(entries) as Record<LighthouseMetric, MedianComparison>;
+}
+
+// Position d'une valeur face à un intervalle, dans le profil d'un run (#200,
+// point D3) : un lieu, jamais un verdict ; seule la médiane d'un outil se
+// compare (medianAgainstInterval).
+export type IntervalPosition = "below" | "inside" | "above" | "not-measured" | "reference-not-evaluable";
+
+export interface MetricPosition {
+  min?: number;
+  max?: number;
+  position: IntervalPosition;
+}
+
+// Position de chaque métrique Lighthouse d'un run face aux intervalles des
+// références.
+export function lighthousePositions(run: ScoreInput, readings: CampaignReadings): Record<LighthouseMetric, MetricPosition> {
+  const intervals = lighthouseIntervals(readings);
+  const entries = (Object.keys(LIGHTHOUSE_METRICS) as LighthouseMetric[]).map((metric): [LighthouseMetric, MetricPosition] => {
+    const interval = intervals[metric];
+    if (interval === undefined) return [metric, { position: "reference-not-evaluable" }];
+    const value = lighthouseValue(run, metric);
+    const position: IntervalPosition = value === undefined ? "not-measured" : value < interval.min ? "below" : value > interval.max ? "above" : "inside";
+    return [metric, { ...interval, position }];
+  });
+  return Object.fromEntries(entries) as Record<LighthouseMetric, MetricPosition>;
 }

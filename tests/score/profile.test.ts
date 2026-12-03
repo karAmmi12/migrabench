@@ -12,8 +12,15 @@ import { describe, expect, it } from "vitest";
 import type { GateResult } from "../../gates/result.ts";
 import { CRITERIA_TABLE } from "../../score/criteria.ts";
 import { TRAPS_FORMAT } from "../../score/traps.ts";
-import { blockingBanner, compareToReference, runProfile, ScoreError, type ScoreInput } from "../../score/profile.ts";
+import { blockingBanner, compareToReference, runProfile as profileOf, ScoreError, type ScoreInput } from "../../score/profile.ts";
 import { FULL_REGISTRY_MEASURES, readJsonFixture, readMeasure, type RecordedMeasure, variant } from "../real-fixtures.ts";
+
+// Une campagne a cinq références (#200, points A2, A5) : ces tests, écrits
+// pour une référence, la présentent cinq fois, ce qui revient au même quand
+// elles concordent (tests/score/campaign.test.ts, « agree with a single
+// reference »).
+const runProfile = (run: Parameters<typeof profileOf>[0], reference: Parameters<typeof profileOf>[0], ...rest: Parameters<typeof profileOf> extends [unknown, unknown, ...infer R] ? R : never) =>
+  profileOf(run, Array.from({ length: 5 }, () => reference), ...rest);
 
 // Entrée du score, avec measure.json tel que le banc l'écrit.
 interface Input extends ScoreInput {

@@ -95,9 +95,40 @@ describe("five references that disagree (C3, C4)", () => {
     expect(comparison.criteria.accessibility.state).toBe("equal");
   });
 
+  it("make a result unstable whatever the order of the references, when only some concluded (C3)", () => {
+    const failed = withResults(reference(), { "auth-check auth-read": { outcome: "failed" } });
+    const notEvaluable = () => withResults(reference(), { "auth-check auth-read": { outcome: "not-evaluable" } });
+    const run = migrated();
+    for (const references of [[failed, notEvaluable(), notEvaluable(), notEvaluable(), notEvaluable()], [notEvaluable(), notEvaluable(), failed, notEvaluable(), notEvaluable()]]) {
+      const line = allLines(compareToReference(run, references)).find((entry) => "gate" in entry && entry.name === "auth-read");
+      expect(line).toMatchObject({ comparison: "reference-unstable" });
+    }
+  });
+
+  it("make an axe couple unstable at every severity when its severity varies between references (C4)", () => {
+    // Une référence porte aussi le couple (html-has-lang, search) en critical.
+    const odd = variant(reference(), (copy) => {
+      const critical = copy.measure.gates.find(({ name }) => name === "axe/critical")!;
+      critical.findings = [...critical.findings, { screen: "search", rule: "html-has-lang", help: "", nodes: 1, targets: [["html"]] }];
+      critical.findingsKept = critical.findings.length;
+      critical.findingsTotal = critical.findings.length;
+    });
+    const lines = allLines(compareToReference(migrated(), fiveWith(odd)));
+    const couples = (name: string) => (lines.find((entry) => "gate" in entry && entry.name === name) as { couples: { unstable: unknown[]; kept: unknown[] } }).couples;
+
+    expect(couples("axe/critical").unstable).toContainEqual({ rule: "html-has-lang", screen: "search" });
+    expect(couples("axe/serious").unstable).toContainEqual({ rule: "html-has-lang", screen: "search" });
+    expect(couples("axe/serious").kept).not.toContainEqual({ rule: "html-has-lang", screen: "search" });
+  });
+
   it("agree with a single reference when they all match", () => {
     const run = migrated();
     expect(compareToReference(run, fiveWith(reference()))).toEqual(compareToReference(run, reference()));
+  });
+
+  it("are exactly the five of a campaign for a run profile (A2, A5)", () => {
+    expect(() => runProfile(migrated(), reference())).toThrow("1 reference measures, where a campaign has 5");
+    expect(() => runProfile(migrated(), fiveWith(reference()).slice(0, 4))).toThrow("4 reference measures, where a campaign has 5");
   });
 
   it("are each checked: one that does not plant a trap refuses the profile (A3)", () => {
@@ -180,7 +211,13 @@ describe("Lighthouse against the reference interval", () => {
     const profile = runProfile(migrated(lcps([120])[0]), references());
     const line = profile.criteria!.performance.results.find((entry) => "gate" in entry && entry.gate === "lighthouse");
 
-    expect(line).toMatchObject({ comparison: "noisy", referenceIntervals: { lcp: { min: 150, max: 190, position: "better" }, score: { min: 1, max: 1, position: "equal" } } });
+    expect(line).toMatchObject({ comparison: "noisy", referenceIntervals: { lcp: { min: 150, max: 190, position: "below" }, score: { min: 1, max: 1, position: "inside" } } });
     expect(profile.criteria!.performance.state).toBe("no-reference");
+  });
+
+  it("places a run without Lighthouse as not measured (D3, D5)", () => {
+    const failing = withResults(migrated(), { "lighthouse performance": { outcome: "errored", values: {} } });
+    const line = runProfile(failing, references()).criteria!.performance.results.find((entry) => "gate" in entry && entry.gate === "lighthouse");
+    expect(line).toMatchObject({ referenceIntervals: { lcp: { min: 150, max: 190, position: "not-measured" } } });
   });
 });

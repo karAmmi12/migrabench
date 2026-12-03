@@ -10,10 +10,10 @@
 import { type GateResult, gateResultPassed, type JudgedResult } from "../gates/result.ts";
 import type { OracleSummary } from "../oracle/collect.ts";
 import type { CandidateUsage } from "../runner/candidate-usage.ts";
-import { CRITERIA, CRITERIA_TABLE, type CriteriaEntry, type CriteriaTable, type Criterion, isBlocking, resultKey } from "./criteria.ts";
+import { CRITERIA, CRITERIA_TABLE, type CriteriaEntry, type CriteriaTable, type Criterion, filedEntries, isBlocking, resultKey } from "./criteria.ts";
 import { type GateRef, gateResults, type ScenarioResult, type ScenarioStatus, ScoreError, type ScoreInput, type ScoreMeasure, scenarioStatuses } from "./input.ts";
-import { campaignReadings, type Direction, LIGHTHOUSE_METRICS, type LighthouseMetric, lighthouseIntervals, lighthouseValue, type MedianComparison, medianAgainstInterval } from "./campaign.ts";
-import { type AxeLine, axeComparison, harComparison, type HarLine, type ReadingDefect } from "./readings.ts";
+import { CAMPAIGN_REFERENCES, type CampaignReadings, campaignReadings, LIGHTHOUSE, lighthousePositions, type MetricPosition } from "./campaign.ts";
+import { type AxeLine, axeComparison, axeSeverityUnstable, harComparison, type HarLine, type ReadingDefect } from "./readings.ts";
 import { TRAPS, type TrapLine, type TrapsFile, trapStates, unplantedTraps } from "./traps.ts";
 
 export { ScoreError, type ScenarioStatus, type ScoreInput, type ScoreMeasure };
@@ -66,7 +66,7 @@ export interface GateLine {
   values: Record<string, number>;
   // Relevé bruité : intervalle des références et position de la valeur du
   // run, par métrique, affichés seulement (#200, point D3).
-  referenceIntervals?: Record<string, { min?: number; max?: number; position: MedianComparison["comparison"] }>;
+  referenceIntervals?: Record<string, MetricPosition>;
   // Freinage CPU du candidat, joint au résultat Lighthouse (ADR 0011).
   candidateCpuThrottling?: { throttledPeriods?: number; throttledUsec?: number };
 }
@@ -156,17 +156,18 @@ function referenceList(references: References): readonly ScoreInput[] {
 // Profil d'un run, comparé aux mesures du candidat de référence de la même
 // campagne. Refuse en erreur une mesure invalide, une référence d'une autre
 // campagne et toute mesure terminée qu'il ne peut pas lire entière. Chaque
-// référence est contrôlée (#200, point A3).
+// référence est contrôlée (#200, point A3). Les références sont les cinq
+// d'une campagne (points A2, A5) : moins, ce serait choisir sa référence ;
+// le fichier de campagne (score/campaign-file.ts) garantit qu'il n'y en a pas
+// d'autres.
 export function runProfile(run: ScoreInput, references: References, table: CriteriaTable = CRITERIA_TABLE, traps: TrapsFile = TRAPS): RunProfile {
   // La catégorie d'abord : une mesure invalide est refusée pour ce qu'elle
   // est, avant tout contrôle de la paire (revue de spec de #197).
   const category = runCategory(run.measure, table);
   const list = referenceList(references);
-  for (const reference of list) {
-    checkReference(reference, table);
-    checkSameCampaign(run.measure, reference.measure);
-    checkPlanted(reference, traps, table);
-  }
+  if (list.length !== CAMPAIGN_REFERENCES) throw new ScoreError(`A run profile is given ${list.length} reference measures, where a campaign has ${CAMPAIGN_REFERENCES}`);
+  checkEachReference(list, table, traps);
+  for (const reference of list) checkSameCampaign(run.measure, reference.measure);
   const { measure } = run;
   const head: RunProfile = {
     format: PROFILE_FORMAT,
@@ -215,6 +216,10 @@ export function compareToReference(run: ScoreInput, references: References, tabl
   const candidateResults = gateResults(run.measure, table);
   const referenceResults = list.map(({ measure }) => gateResults(measure, table));
   const referenceMeasures = list.map(({ measure }) => measure);
+  const severities = filedEntries(table).filter(([, { comparison }]) => comparison === "axe-couples").map(([key]) => referenceResults.map((results) => results.get(key) as JudgedResult));
+  const severityUnstable = axeSeverityUnstable(severities, referenceMeasures);
+  // Lus seulement si la table a un relevé bruité.
+  let readings: CampaignReadings | undefined;
   const lines = new Map<Criterion, ProfileLine[]>(CRITERIA.map((criterion) => [criterion, []]));
   const introducedDefects: IntroducedDefect[] = [];
 
@@ -233,18 +238,20 @@ export function compareToReference(run: ScoreInput, references: References, tabl
       }
       if (entry.comparison === "axe-couples") {
         // La table et gateResults garantissent deux résultats jugés.
-        const axe = axeComparison(candidate as JudgedResult, legacies as JudgedResult[], run.measure, referenceMeasures);
+        const axe = axeComparison(candidate as JudgedResult, legacies as JudgedResult[], run.measure, referenceMeasures, severityUnstable);
         lines.get(entry.criterion)?.push(axe.line);
         introducedDefects.push(...axe.defects);
         continue;
       }
-      // La table et gateResults garantissent des résultats jugés.
-      if (entry.comparison === "compared" && new Set(legacies.map((result) => gateResultPassed(result as JudgedResult))).size > 1) {
+      // Réussi, échoué ou non conclu : une seule de ces issues dans toutes les
+      // références, sinon l'ordre des références déciderait (#200, C3).
+      if (entry.comparison === "compared" && new Set(legacies.map((result) => issueOf(result as JudgedResult))).size > 1) {
         lines.get(entry.criterion)?.push({ gate, name, comparison: "reference-unstable", outcome: candidate.outcome, referenceOutcomes: legacies.map(({ outcome }) => outcome), values: candidate.values });
         continue;
       }
       if (entry.comparison === "noisy") {
-        lines.get(entry.criterion)?.push(noisyLine(gate, name, candidate, run, list));
+        readings ??= campaignReadings(list, undefined, table);
+        lines.get(entry.criterion)?.push(noisyLine(gate, name, candidate, run, readings));
         continue;
       }
       const line = gateLine(gate, name, entry, candidate, legacy, run.measure.candidateUsage);
@@ -293,7 +300,7 @@ export function blockingBanner(measure: ScoreMeasure): Banner {
 
 function gateLine(gate: string, name: string, entry: CriteriaEntry, candidate: GateResult, legacy: GateResult, usage: CandidateUsage | undefined): GateLine {
   const base = { gate, name, outcome: candidate.outcome, values: candidate.values };
-  const throttling = gate === "lighthouse" && usage !== undefined ? { candidateCpuThrottling: cpuThrottling(usage) } : {};
+  const throttling = gate === LIGHTHOUSE.gate && usage !== undefined ? { candidateCpuThrottling: cpuThrottling(usage) } : {};
   switch (entry.comparison) {
     case "compared": {
       // La table et gateResults garantissent deux résultats jugés.
@@ -318,22 +325,13 @@ function gateLine(gate: string, name: string, entry: CriteriaEntry, candidate: G
   }
 }
 
-// Ligne d'un relevé bruité (#200, point D3) : la valeur du run face à
-// l'intervalle des références, métrique par métrique, sans effet sur l'état ;
-// seule la médiane d'un outil se compare (score/campaign.ts). Un run sans la
-// valeur y est placé à la pire position (point D5).
-function noisyLine(gate: string, name: string, candidate: GateResult, run: ScoreInput, references: readonly ScoreInput[]): GateLine {
-  if (gate !== "lighthouse") throw new Error(`Result ${gate} ${name} is declared noisy, and only Lighthouse has metrics with a direction`);
-  const intervals = lighthouseIntervals(campaignReadings(references));
-  const referenceIntervals = Object.fromEntries(
-    (Object.entries(LIGHTHOUSE_METRICS) as [LighthouseMetric, Direction][]).map(([metric, direction]) => {
-      const interval = intervals[metric];
-      const { comparison: position } = medianAgainstInterval([lighthouseValue(run, metric)], interval, direction);
-      return [metric, { ...(interval ?? {}), position }];
-    }),
-  );
+// Ligne d'un relevé bruité (#200, point D3) : la position de la valeur du
+// run face à l'intervalle des références, métrique par métrique, sans effet
+// sur l'état ; seule la médiane d'un outil se compare (score/campaign.ts).
+function noisyLine(gate: string, name: string, candidate: GateResult, run: ScoreInput, readings: CampaignReadings): GateLine {
+  if (gate !== LIGHTHOUSE.gate) throw new Error(`Result ${gate} ${name} is declared noisy, and only Lighthouse has metrics with a direction`);
   const usage = run.measure.candidateUsage;
-  return { gate, name, outcome: candidate.outcome, values: candidate.values, comparison: "noisy", referenceIntervals, ...(usage === undefined ? {} : { candidateCpuThrottling: cpuThrottling(usage) }) };
+  return { gate, name, outcome: candidate.outcome, values: candidate.values, comparison: "noisy", referenceIntervals: lighthousePositions(run, readings), ...(usage === undefined ? {} : { candidateCpuThrottling: cpuThrottling(usage) }) };
 }
 
 function cpuThrottling({ throttledPeriods, throttledUsec }: CandidateUsage): { throttledPeriods?: number; throttledUsec?: number } {
@@ -416,11 +414,24 @@ function imageContexts(measure: ScoreMeasure): string {
 // terminée, lisible entière, plantant chaque piège, compteurs HAR qui jugent
 // à 0, constats d'axe entiers, mêmes scénarios.
 export function checkReferences(references: readonly ScoreInput[], table: CriteriaTable = CRITERIA_TABLE, traps: TrapsFile = TRAPS): void {
-  for (const reference of referenceList(references)) {
+  checkEachReference(references, table, traps);
+  // Les contrôles de la comparaison (HAR à 0, constats d'axe entiers, mêmes
+  // scénarios) portent sur les références : le legacy comparé à elles.
+  const comparedToItself = compareToReference(references[0] as ScoreInput, references, table);
+  void comparedToItself;
+}
+
+function checkEachReference(references: readonly ScoreInput[], table: CriteriaTable, traps: TrapsFile): void {
+  for (const reference of references) {
     checkReference(reference, table);
     checkPlanted(reference, traps, table);
   }
-  compareToReference(references[0] as ScoreInput, references, table);
+}
+
+// Issue d'un résultat jugé du legacy, au sens de la comparaison.
+function issueOf(result: JudgedResult): "passed" | "failed" | "not-concluded" {
+  if (gateResultPassed(result)) return "passed";
+  return result.outcome === "failed" ? "failed" : "not-concluded";
 }
 
 export function benchCommit(measure: ScoreMeasure): string {

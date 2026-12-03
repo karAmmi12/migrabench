@@ -7,16 +7,13 @@
 // mesures, et refuse une campagne incohérente plutôt que de la comparer.
 //
 // Fonctions pures, sur des fichiers déjà lus.
-import { type CampaignReadings, campaignReadings } from "./campaign.ts";
+import { CAMPAIGN_REFERENCES, type CampaignReadings, campaignReadings } from "./campaign.ts";
 import { CRITERIA_TABLE, type CriteriaTable } from "./criteria.ts";
 import { ScoreError, type ScoreInput } from "./input.ts";
 import { benchCommit, calibration, campaignDifferences, checkReferences, REFERENCE_CANDIDATE } from "./profile.ts";
 import { TRAPS, type TrapsFile } from "./traps.ts";
 
 export const CAMPAIGN_FORMAT = "campaign/1";
-
-// Nombre de mesures du candidat de référence d'une campagne (ADR 0011).
-export const CAMPAIGN_REFERENCES = 5;
 
 export interface CampaignFile {
   format: typeof CAMPAIGN_FORMAT;
@@ -78,7 +75,7 @@ export function checkCampaign(file: CampaignFile, versioned: readonly VersionedM
   const cited = new Set([...file.references, ...file.remeasured.map(({ measure }) => measure)]);
   for (const { path, input } of versioned) {
     const { measure } = input;
-    if (measure.counted && measure.candidate.path === REFERENCE_CANDIDATE && measure.environment["benchCommit"] === file.benchCommit && !cited.has(path)) {
+    if (measure.counted && measure.candidate.path === REFERENCE_CANDIDATE && benchCommit(measure) === file.benchCommit && !cited.has(path)) {
       throw new ScoreError(`The campaign leaves out ${path}, a counted reference measure of its commit`);
     }
   }
