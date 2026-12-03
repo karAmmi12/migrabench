@@ -17,14 +17,19 @@ function git(cwd: string, ...args: string[]): string {
   return execFileSync("git", args, { cwd, encoding: "utf8", env: GIT_ENV }).trim();
 }
 
+// Étalonnage de CI versionné avant #113, sans entrées.
+const VERSIONED = "results/calibration/20261202T032221Z-5e25353-ci46801879667.1-1.json";
+
 // Copie du banc tel qu'il est dans l'arbre de travail (fichiers suivis et
-// nouveaux fichiers non ignorés), publiée sur un `origin` local.
+// nouveaux fichiers non ignorés), publiée sur un `origin` local. De
+// results/calibration/, VERSIONED seul : un étalonnage versionné plus tard ne
+// doit pas changer celui que ces tests voient choisi.
 function publishedCopy(): string {
   const base = mkdtempSync(join(tmpdir(), "mb-counted-measure-"));
   const copy = join(base, "bench");
   const files = execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard", "-z"], { cwd: ROOT, encoding: "utf8" })
     .split("\0")
-    .filter((file) => file !== "" && existsSync(join(ROOT, file)));
+    .filter((file) => file !== "" && existsSync(join(ROOT, file)) && (!file.startsWith("results/calibration/") || file === VERSIONED));
   for (const file of files) {
     mkdirSync(dirname(join(copy, file)), { recursive: true });
     copyFileSync(join(ROOT, file), join(copy, file));
@@ -42,8 +47,6 @@ function publishedCopy(): string {
   return copy;
 }
 
-// Étalonnage de CI le plus récent versionné avant #113, sans entrées.
-const VERSIONED = "results/calibration/20261202T032221Z-5e25353-ci46801879667.1-1.json";
 const VALID = "results/calibration/20261203T000000Z-0000000-ci1.1-1.json";
 
 // Publie dans la copie un étalonnage valable pour elle : le vrai

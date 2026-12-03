@@ -938,7 +938,8 @@ le candidat tourne ensuite (voir les règles des issues).
   - `migrabench calibrate` les enregistre dans
     `environment.calibrationInputs` (`paths`, `files`, `digest`). Un test les
     recalcule depuis Git au `benchCommit` de chaque résultat versionné qui en
-    porte, et exige l'égalité ; un commit introuvable le fait échouer.
+    porte, et exige l'égalité ; un commit hors de l'historique de la branche
+    le fait échouer.
   - Est périmé : un résultat sans entrées (les quatre d'avant #113, sans
     recalcul après coup), relevé sur un arbre qui n'est pas `clean`, dont
     `digest` ne vaut pas sa liste, ou dont un fichier diffère, manque ou

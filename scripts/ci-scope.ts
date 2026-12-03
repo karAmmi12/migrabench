@@ -27,8 +27,10 @@ const JOB_PATHS: Partial<Record<HeavyJob, string[]>> = {
   // Ce qui fait les relevés de l'étalonnage (#72) : le candidat d'étalonnage,
   // l'image d'exécution, sa construction et son démarrage, son contrat, le
   // relevé des ressources, la mesure qui porte les relevés sous charge (#100)
-  // et le workflow lui-même. Pas gates/ ni oracle/ : ils changent la charge
-  // sans changer le relevé, et l'étape 6 réétalonne avant toute campagne. Pas results/calibration/ :
+  // et le workflow lui-même. Pas gates/ ni oracle/ : ils changent la charge et
+  // périment l'étalonnage (#113, runner/calibration-inputs.ts), mais le job ne
+  // se relance pas pour autant : le refus de `--counted` le dit, et le
+  // réétalonnage de campagne se lance à la main. Pas results/calibration/ :
   // versionner un résultat ne doit pas en produire un autre.
   calibration: [
     "fixtures/calibration-candidate/",
@@ -87,6 +89,7 @@ const JOB_PATHS: Partial<Record<HeavyJob, string[]>> = {
     "runner/build-outcome.ts",
     "runner/build.ts",
     "runner/calibration.ts",
+    "runner/calibration-inputs.ts",
     "runner/candidate-compose.ts",
     "runner/candidate-content.ts",
     "runner/candidate-runtime.ts",
