@@ -338,10 +338,17 @@ même jour, chacune par une nouvelle Release, et le legacy est remesuré
 différentes : le fichier de la campagne ne porte ni `demonstration` ni
 `differingAuditDatabaseDates`, que le contrôle n'accepte que sur une campagne
 de démonstration (étape 5).
-Avant la première mesure comptée de la campagne, les délais et les limites
-de ressources sont réétalonnés sur le candidat d'étalonnage seul, jamais sur
-les sorties des agents, dans l'environnement des mesures comptées, puis
-figés et versionnés. La déclaration des indicateurs principaux (ADR 0011)
+**Une campagne commence par un étalonnage au commit de la campagne, puis les
+mesures comptées** (#113). Dans l'ordre : les bases d'avis sont refigées et
+fusionnées (`gates/tools/osv/db.json` est une entrée de l'étalonnage) ; les
+délais et les limites de ressources sont réétalonnés sur `main`
+(`workflow_dispatch`), sur le candidat d'étalonnage seul, jamais sur les
+sorties des agents, dans l'environnement des mesures comptées ; le résultat
+est versionné par une PR qui ne touche aucune de ses entrées ; puis les
+mesures comptées sont lancées. Tout changement d'une entrée (le code du banc,
+les portes, l'oracle, le legacy, les versions) avant la dernière mesure
+périme l'étalonnage : `--counted` est refusé, et la campagne recommence par
+un étalonnage. La déclaration des indicateurs principaux (ADR 0011)
 est figée par un commit antérieur à la première mesure comptée. Les mesures
 comptées tournent en CI (#97). Le sel de la référence d'archivage ne fait
 jamais partie de l'environnement de la couche serveur du candidat. Les bruts

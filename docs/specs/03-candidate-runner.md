@@ -233,7 +233,7 @@ relever le journal d'accès et libérer le verrou du banc.
 | # | Phase | Issues possibles | Catégorie de la mesure |
 |---|---|---|---|
 | 0 | **Refus préalables** : options, `--counted`, verrou du banc | `refused-usage`, `refused-counted`, `refused-lock` | aucune mesure (rien n'est écrit) |
-| 1 | **Préparation** : verrou du banc pris, identifiant de la mesure, sel et marqueur tirés, environnement relevé, copie du candidat, images de la pile vérifiées | `ok`, `runner-error-before-candidate`, `stack-not-from-this-copy` | invalide |
+| 1 | **Préparation** : verrou du banc pris, identifiant de la mesure, sel et marqueur tirés, environnement relevé, copie du candidat, plateforme de construction comparée à celle de l'étalonnage, images de la pile vérifiées | `ok`, `runner-error-before-candidate`, `stack-not-from-this-copy`, `calibration-stale` | invalide |
 | 2 | **Contrat** : `candidate.json`, `package.json`, sources du `package-lock.json` | `ok`, `contract-invalid`, `runner-error-before-candidate` | échec au contrat ; invalide pour la dernière |
 | 3 | **Construction** : `npm ci` puis `build`, conteneur sans `mb-internal`, délai et limites | `ok`, `build-failed`, `build-timeout`, `build-resource-limit`, `registry-network-error`, `runner-error-before-candidate`, `stack-down-while-candidate` | échec du candidat ; invalide pour `registry-network-error` et `runner-error-before-candidate` ; panne de la pile pour la dernière |
 | 4 | **Pile et démarrage** : legacy et service d'archivage recréés et sains, requête témoin de début, service `candidate` recréé, attente de disponibilité | `ok`, `stack-failed-before-candidate`, `stack-not-from-this-copy`, `access-log-inactive`, `start-exited`, `start-not-ready`, `stack-down-while-candidate` | invalide pour les trois premières ; panne de la pile pour la dernière ; échec du candidat pour les autres |
@@ -424,7 +424,8 @@ Règles des issues :
   `runner-error-before-candidate` et `interrupted`, celles du glossaire. Le
   verdict refuse toute autre cause. L'étape 4 y ajoute `gate-error-before-candidate`
   (#124), et `bench-browser-unreachable` (#168), issue possible de la phase
-  `oracle` (spec de l'étape 4, « Navigateur du banc injoignable »).
+  `oracle` (spec de l'étape 4, « Navigateur du banc injoignable »), et #113
+  `calibration-stale`, en préparation (« Validité d'un étalonnage »).
 
 ### Contenu de `measure.json`
 
@@ -921,6 +922,45 @@ le candidat tourne ensuite (voir les règles des issues).
   n'en existe aucun. En diagnostic sans étalonnage, le runner applique le
   plafond de sécurité et l'écrit dans `environment.limits` comme provisoire.
 - L'étape 6 réétalonne avant la première mesure comptée de sa campagne.
+- **Validité d'un étalonnage** (#113, revue de conception validée par Karim
+  le 03/12) : un étalonnage vaut pour une copie du dépôt dont les **entrées**
+  sont celles qu'il déclare.
+  - Entrées : les fichiers suivis par Git de la liste de
+    `runner/calibration-inputs.ts` : le code du banc (`runner/`, `shared/`),
+    le candidat d'étalonnage, l'image d'exécution, et ce qui fait la charge
+    des relevés sous charge (portes, oracle, legacy, service d'archivage,
+    navigateur, pile), les versions (`.nvmrc`, `package.json`,
+    `package-lock.json`, `.env`) et le workflow d'étalonnage. Le fichier
+    entier compte : un commentaire périme l'étalonnage.
+  - Écartés : l'empreinte d'image, qui change à chaque construction (même le
+    manifeste de la plateforme sur un constructeur neuf, sonde du 03/12), et
+    `imageContexts`, dont le contexte est toute la racine du dépôt.
+  - `migrabench calibrate` les enregistre dans
+    `environment.calibrationInputs` (`paths`, `files`, `digest`). Un test les
+    recalcule depuis Git au `benchCommit` de chaque résultat versionné qui en
+    porte, et exige l'égalité ; un commit introuvable le fait échouer.
+  - Est périmé : un résultat sans entrées (les quatre d'avant #113, sans
+    recalcul après coup), relevé sur un arbre qui n'est pas `clean`, dont
+    `digest` ne vaut pas sa liste, ou dont un fichier diffère, manque ou
+    s'ajoute.
+  - Résultat appliqué : parmi les étalonnages de CI, le plus récent des
+    valables ; à défaut le plus récent, périmé.
+  - `--counted` refuse un étalonnage périmé (`refused-counted`, « the
+    calibration is stale », avec le fichier et la raison). Un diagnostic
+    garde les mêmes limites et le dit : `environment.limits.calibration`
+    porte `valid`, `calibrationInputsDigest`, `measureInputsDigest` et, périmé,
+    `stale`.
+  - Plateforme de construction (`os`, `arch`) : celle de l'étalonnage doit
+    être celle de la mesure. Sinon le diagnostic le dit, et la mesure prévue
+    pour compter est close en préparation, invalide, `calibration-stale`.
+  - La machine (nombre de CPU, modèle, mémoire, noyau, image du runner) ne
+    périme rien : elle reste enregistrée, `cpuShortfall` reste le garde-fou.
+    Limite : une machine de CI plus lente n'est couverte que par les multiples.
+  - Le job de CI `calibration` ne se relance pas à chaque changement d'une
+    entrée : la péremption se voit au refus de `--counted`, et le
+    réétalonnage se lance à la main (`workflow_dispatch`) sur `main`. Un
+    étalonnage fait sur une PR puis fusionné en squash cite un commit perdu :
+    il ne se versionne pas.
 - **Plafond des délais imposé** (précisé par #65) : `--timeout-cap-ms <ms>`
   abaisse les délais de construction et de disponibilité, jamais les limites
   de mémoire et de CPU, et ne peut pas les relever. Diagnostic seulement :
