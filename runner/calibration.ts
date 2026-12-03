@@ -2,6 +2,8 @@
 // fonctions pures qui tirent les valeurs de chaque relevé du candidat
 // d'étalonnage, leur dispersion et les limites d'une mesure.
 import type { BuildStep } from "./build-outcome.ts";
+import { type CalibrationInputs, differingInputs, inputsDigest } from "./calibration-inputs.ts";
+import type { BuildPlatform } from "./candidate-runtime.ts";
 import type { Limits, StartBound } from "./limits.ts";
 import type { ResourceUsage } from "./resource-usage.ts";
 
@@ -176,11 +178,41 @@ export interface CalibrationIdentity {
   environment: { ciRun?: unknown };
 }
 
-// Résultat que les mesures appliquent : le plus récent des étalonnages faits
-// en CI, l'environnement des mesures comptées. Un étalonnage local sert à la
-// mise au point : il n'est jamais choisi, même plus récent.
-export function chooseCalibration<R extends CalibrationIdentity>(files: readonly CalibrationFile<R>[]): CalibrationFile<R> | undefined {
-  return files
-    .filter(({ record }) => record.environment.ciRun !== undefined)
-    .reduce<CalibrationFile<R> | undefined>((latest, entry) => (latest === undefined || entry.record.calibratedAt > latest.record.calibratedAt ? entry : latest), undefined);
+// Ce que la validité d'un étalonnage lit de son résultat.
+export interface ValidityRecord {
+  environment: { ciRun?: unknown; worktree?: unknown; calibrationInputs?: Partial<CalibrationInputs> | undefined };
+}
+
+// Pourquoi un étalonnage est périmé pour une copie du dépôt, ou `undefined`
+// s'il est valable (#113 ; spec de l'étape 3, « Validité d'un étalonnage »).
+// La validité se juge sur le contenu : les entrées qu'il déclare, relevées
+// sur un arbre propre, sont celles de la copie. Les étalonnages d'avant #113
+// n'en déclarent pas : jamais valables, sans recalcul après coup.
+export function calibrationStaleness({ environment }: ValidityRecord, current: CalibrationInputs): string | undefined {
+  const { files, digest } = environment.calibrationInputs ?? {};
+  if (files === undefined || digest === undefined) return "it records no calibration inputs";
+  if (environment.worktree !== "clean") return `it was made on a worktree that is not clean (${String(environment.worktree)})`;
+  if (inputsDigest(files) !== digest) return "its inputs digest is not the one of the files it lists";
+  const differing = differingInputs(files, current.files);
+  return differing.length === 0 ? undefined : `its inputs differ from this copy: ${differing.join(", ")}`;
+}
+
+// Les limites d'un étalonnage valent pour sa plateforme de construction
+// (#179) : pourquoi il ne vaut pas pour celle de la mesure. La machine
+// elle-même (CPU, mémoire, noyau, image du runner) ne périme rien.
+export function platformStaleness(calibration: BuildPlatform | undefined, measure: BuildPlatform): string | undefined {
+  if (calibration?.os === measure.os && calibration.arch === measure.arch) return undefined;
+  const recorded = calibration === undefined ? "it records no build platform" : `its build platform is ${calibration.os}/${calibration.arch}`;
+  return `${recorded}, the one of this measure is ${measure.os}/${measure.arch}`;
+}
+
+// Résultat que les mesures appliquent, parmi les étalonnages faits en CI,
+// l'environnement des mesures comptées : le plus récent des valables pour la
+// copie ; à défaut le plus récent, périmé (une mesure prévue pour compter le
+// refuse, un diagnostic le dit). Un étalonnage local sert à la mise au
+// point : il n'est jamais choisi, même plus récent.
+export function chooseCalibration<R extends CalibrationIdentity & ValidityRecord>(files: readonly CalibrationFile<R>[], current: CalibrationInputs): CalibrationFile<R> | undefined {
+  const inCi = files.filter(({ record }) => record.environment.ciRun !== undefined);
+  const valid = inCi.filter(({ record }) => calibrationStaleness(record, current) === undefined);
+  return (valid.length > 0 ? valid : inCi).reduce<CalibrationFile<R> | undefined>((latest, entry) => (latest === undefined || entry.record.calibratedAt > latest.record.calibratedAt ? entry : latest), undefined);
 }

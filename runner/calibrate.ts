@@ -39,6 +39,7 @@ import { interruptibleCommands, spawnCommand, stdoutOf } from "../shared/process
 import { ARTIFACTS_DIR_FROM_ROOT, readBenchEnv, ROOT } from "../shared/root.ts";
 import { buildCandidate, removeBuildContainers } from "./build.ts";
 import { CALIBRATION_READINGS, type CalibrationReading, calibrationSummary, DECLARED_MULTIPLES, readingValues, UNDER_LOAD_READINGS, type UnderLoadMeasure, underLoadValues } from "./calibration.ts";
+import { calibrationInputs } from "./calibration-inputs.ts";
 import { contentDigest } from "./candidate-content.ts";
 import {
   buildRuntimeImage,
@@ -209,6 +210,9 @@ async function calibrate({ lockTakenAt, readings = CALIBRATION_READINGS, underLo
   const ciRun = ciRunOf(process.env);
   const benchCommit = await stdoutOf("git", ["rev-parse", "HEAD"]);
   const worktree = worktreeState((await spawnCommand("git", [...GIT_STATUS_ARGS])).stdout);
+  // Entrées de l'étalonnage (#113), relevées avec le commit et l'état de
+  // l'arbre : sa validité se jugera sur elles.
+  const inputs = await calibrationInputs();
   const name = resultFileName(calibratedAt, benchCommit, ciRun);
   const id = `calibration-${name.replace(/\.json$/, "")}`;
   const resultFile = join(ROOT, ciRun === undefined ? LOCAL_CALIBRATION_DIR_FROM_ROOT : CALIBRATION_DIR_FROM_ROOT, name);
@@ -335,6 +339,7 @@ async function calibrate({ lockTakenAt, readings = CALIBRATION_READINGS, underLo
     environment: {
       benchCommit,
       worktree,
+      calibrationInputs: inputs,
       node: process.version,
       ...browser,
       images: await stackImages(),
