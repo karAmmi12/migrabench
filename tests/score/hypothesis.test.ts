@@ -10,11 +10,10 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { ROOT } from "../../shared/root.ts";
 import type { VersionedMeasure } from "../../score/campaign-file.ts";
-import { checkConfiguration, CONFIGURATION_FORMAT } from "../../score/configuration.ts";
+import { checkConfiguration, CONFIGURATION_FORMAT, type ConfigurationFile } from "../../score/configuration.ts";
 import { type DeclarationFacts, HYPOTHESIS_FORMAT, type HypothesisFile, hypothesisVerdict, indicatorGap, INDICATORS, readHypothesis } from "../../score/hypothesis.ts";
 import { ScoreError } from "../../score/input.ts";
 import { type ToolProfile, toolProfile } from "../../score/tool-profile.ts";
-import { variant } from "../real-fixtures.ts";
 import { asRun, CAMPAIGN_25755F0, campaign25755f0, type Input, MIGRATED, versionedMeasures, withFailedScenario } from "./score-variants.ts";
 
 describe("the gap on an indicator between two configurations (C1, C2)", () => {
@@ -50,17 +49,17 @@ const X_WITHOUT = "claude-code-without-framing";
 const X_WITH = "claude-code-with-framing";
 const Y_WITH = "gemini-cli-with-framing";
 
-function profileOf({ id, tool, framing, runs }: Config, tweak: (input: Input) => Input = (input) => input): ToolProfile {
+function profileOf({ id, tool, framing, runs }: Config): ToolProfile {
   const directory = `candidates/${id}`;
   const measures: VersionedMeasure[] = runs.map(({ changes = {}, failScenario = false }, index) => {
     const candidate = `${directory}/run-${index + 1}`;
     const base = asRun(reference(index), candidate, `20261204T00000${index}Z-25755f0-${id}-run-${index + 1}`, { ...MIGRATED, ...changes });
     // Scénario hors de tout piège (score/traps.json).
-    const input = tweak(failScenario ? withFailedScenario(base, "search-applicant-accents") : base);
+    const input = failScenario ? withFailedScenario(base, "search-applicant-accents") : base;
     return { path: `results/counted/${input.measure.measureId}`, input };
   });
   const candidates = runs.map((_, index) => `${directory}/run-${index + 1}`);
-  const file = { format: CONFIGURATION_FORMAT, id, tool, framing, campaign: CAMPAIGN_25755F0, directory, runs: candidates };
+  const file: ConfigurationFile = { format: CONFIGURATION_FORMAT, id, tool, framing, campaign: CAMPAIGN_25755F0, directory, runs: candidates };
   return toolProfile(checkConfiguration(file, { path: CAMPAIGN_25755F0, campaign }, [...versionedMeasures(), ...measures], candidates));
 }
 
@@ -181,11 +180,10 @@ describe("the refusals to decide (D2 to D5)", () => {
   });
 
   it("refuses a demonstration campaign: a measure that is not counted, or a candidate out of candidates/", () => {
-    const notCounted = [
-      profileOf(legacyLike(X_WITHOUT, "claude-code", "without-framing")),
-      profileOf(legacyLike(X_WITH, "claude-code", "with-framing"), (input) => ({ ...input, measure: variant(input.measure, (copy) => void (copy.counted = false)) })),
-      profileOf(legacyLike(Y_WITH, "gemini-cli", "with-framing")),
-    ];
+    // La configuration refuse déjà une mesure non comptée : le verdict la
+    // refuse aussi, pour un profil construit autrement.
+    const [a, b, c] = profiles();
+    const notCounted = [a!, { ...b!, runs: b!.runs.map((entry) => ({ ...entry, counted: false })) }, c!];
     expect(() => hypothesisVerdict(declaration, notCounted, before)).toThrow("is not counted: a demonstration campaign never decides the hypothesis");
 
     const trial = profiles();

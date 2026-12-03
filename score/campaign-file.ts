@@ -38,7 +38,8 @@ export interface CampaignFile {
   // Mesure Maven du legacy (results/legacy-audit/) : son legacy-audit.json et
   // son empreinte. Absente, l'audit des runs est sans référence (#201).
   legacyAudit?: { file: string; digest: string };
-  // Campagne de démonstration : aucune conclusion ne s'en tire.
+  // Campagne de démonstration : aucune conclusion ne s'en tire, et elle ne
+  // tranche jamais l'hypothèse (#202, point D4).
   demonstration?: true;
   differingAuditDatabaseDates?: "allowed";
 }
