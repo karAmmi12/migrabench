@@ -84,7 +84,9 @@ function hypothesis(model: ReportModel): string {
   const verdict =
     status.status === "refused-demonstration"
       ? "<strong>Pas de verdict : campagne de démonstration.</strong>"
-      : status.status === "refused"
+      : status.status === "refused-no-run"
+        ? `<strong>Pas de verdict : une configuration comparée n'a aucun run.</strong> La raison est dans la ${link(TECHNICAL_PAGE, "page technique")}.`
+        : status.status === "refused"
         ? `<strong>Pas de verdict : le banc ne peut pas encore trancher.</strong> La raison est dans la ${link(TECHNICAL_PAGE, "page technique")}.`
         : `<strong>Verdict :</strong> <span class="${status.verdict.outcome === "undecided" ? "neutral" : "good"}">${escapeHtml(OUTCOME_WORDING[status.verdict.outcome])}</span>`;
   return [

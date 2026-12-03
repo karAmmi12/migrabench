@@ -12,11 +12,12 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { ROOT } from "../../shared/root.ts";
 import type { VersionedMeasure } from "../../score/campaign-file.ts";
-import { checkConfiguration, CONFIGURATION_FORMAT, type ConfigurationFile } from "../../score/configuration.ts";
+import { checkConfiguration, type ConfigurationFile } from "../../score/configuration.ts";
 import { agentCost, runCost } from "../../score/cost.ts";
 import { ScoreError } from "../../score/input.ts";
-import { TOOL_PROFILE_FORMAT, toolProfile } from "../../score/tool-profile.ts";
+import { runCountOf, TOOL_PROFILE_FORMAT, toolProfile } from "../../score/tool-profile.ts";
 import { variant } from "../real-fixtures.ts";
+import { agentRunText, configurationFile, interruptionFolder, interruptionPath, substitutedJournal, TRIAL_JOURNAL, tree } from "./agent-records.ts";
 import { asRun, CAMPAIGN_25755F0, campaign25755f0, type Input, MIGRATED, versionedMeasures, withFailedScenario } from "./score-variants.ts";
 
 const campaign = campaign25755f0();
@@ -26,8 +27,10 @@ const run = (n: number) => `${DIRECTORY}/run-${n}`;
 // Identifiants triés dans l'ordre des mesures, au commit de la campagne.
 const id = (n: number, suffix = "") => `20261204T00000${n}Z-25755f0-candidates-claude-code-run-${n}${suffix}`;
 
+const ID = "claude-code-without-framing";
+
 function file(runs: string[], overrides: Partial<ConfigurationFile> = {}): ConfigurationFile {
-  return { format: CONFIGURATION_FORMAT, id: "claude-code-without-framing", tool: "claude-code", framing: "without-framing", campaign: CAMPAIGN_25755F0, directory: DIRECTORY, runs, ...overrides };
+  return configurationFile(ID, DIRECTORY, CAMPAIGN_25755F0, { runs }, overrides);
 }
 
 const measured = (input: Input): VersionedMeasure => ({ path: `results/counted/${input.measure.measureId}`, input });
@@ -45,7 +48,7 @@ function threeRuns(): VersionedMeasure[] {
 }
 
 const configure = (measures: VersionedMeasure[], runs = [run(1), run(2), run(3)], dirs = runs, overrides: Partial<ConfigurationFile> = {}) =>
-  checkConfiguration(file(runs, overrides), { path: CAMPAIGN_25755F0, campaign }, [...versionedMeasures(), ...measures], dirs);
+  checkConfiguration(file(runs, overrides), { path: CAMPAIGN_25755F0, campaign }, [...versionedMeasures(), ...measures], tree(ID, dirs));
 
 describe("the runs of a configuration (A1, A2)", () => {
   it("takes N from the listed runs and one measure per run", () => {
@@ -90,13 +93,13 @@ describe("the runs of a configuration (A1, A2)", () => {
   });
 
   it("refuses a measure of another campaign file, and a measure that is not counted", () => {
-    expect(() => checkConfiguration(file([run(1)]), { path: "results/campaigns/other.json", campaign }, [], [run(1)])).toThrow(`The configuration names campaign ${CAMPAIGN_25755F0}, where results/campaigns/other.json is given`);
+    expect(() => checkConfiguration(file([run(1)]), { path: "results/campaigns/other.json", campaign }, [], tree(ID, [run(1)]))).toThrow(`The configuration names campaign ${CAMPAIGN_25755F0}, where results/campaigns/other.json is given`);
     const diagnostic = measured({ ...asRun(reference(0), run(1), id(1), MIGRATED), measure: variant(asRun(reference(0), run(1), id(1), MIGRATED).measure, (copy) => void (copy.counted = false)) });
     expect(() => configure([diagnostic], [run(1)])).toThrow(`Measure ${id(1)} of run ${run(1)} is not counted`);
   });
 
   it("refuses a file of another format", () => {
-    expect(() => configure(threeRuns(), undefined, undefined, { format: "configuration/0" as typeof CONFIGURATION_FORMAT })).toThrow(ScoreError);
+    expect(() => configure(threeRuns(), undefined, undefined, { format: "configuration/0" as ConfigurationFile["format"] })).toThrow(ScoreError);
   });
 });
 
@@ -122,7 +125,7 @@ describe("the profile of a tool over N runs", () => {
       [three, "not-a-migration"],
     ]);
     expect(profile.complete).toEqual([one, two]);
-    expect(profile.notComplete).toEqual({ contract: [], "build-or-start": [], "stack-down": [], "not-a-migration": [three] });
+    expect(profile.notComplete).toEqual({ contract: [], "build-or-start": [], "stack-down": [], "not-a-migration": [three], interrupted: [] });
   });
 
   it("counts a run that is not complete as not fixed at every trap to fix, and lost at every trap to preserve (witness of the issue)", () => {
@@ -252,8 +255,9 @@ describe("the cost over N runs (#225)", () => {
 describe("no global number in a tool profile", () => {
   // Chemins où un nombre peut figurer : les profils des runs (leur propre
   // garde-fou, tests/score/profile.test.ts), les valeurs agrégées, la médiane
-  // Lighthouse, les indicateurs principaux run par run.
-  const ALLOWED = new Set(["profiles", "numbers", "lighthouse", "indicators", "cost"]);
+  // Lighthouse, les indicateurs principaux run par run, et les jetons de
+  // sortie des modèles annexes, run par run (#233).
+  const ALLOWED = new Set(["profiles", "numbers", "lighthouse", "indicators", "cost", "annexModels"]);
 
   function numbersOutside(value: unknown, path: string[] = []): string[] {
     if (typeof value === "number") return path.some((key) => ALLOWED.has(key)) ? [] : [path.join(".")];
@@ -268,5 +272,68 @@ describe("no global number in a tool profile", () => {
 
   it("holds none outside the aggregated values", () => {
     expect(numbersOutside(JSON.parse(JSON.stringify(toolProfile(configure(threeRuns())))))).toEqual([]);
+  });
+});
+
+// Compteurs en tête du profil, et run interrompu compté dans N (spec de
+// l'étape 6 ; revue de conception de #233, points D3, E1 et H, validée par
+// Karim le 04/12). Relevés construits (agent-records.ts, point I).
+describe("the counters at the head of the profile of a configuration/2 (H)", () => {
+  const twoRuns = () => [measured(asRun(reference(0), run(1), id(1), MIGRATED)), measured(asRun(reference(1), run(2), id(2), MIGRATED))];
+  const records = [
+    interruptionFolder(ID, { name: "run-3", stoppedAt: "2026-12-10T09:00:00Z" }),
+    interruptionFolder(ID, { name: "run-4", stoppedAt: "2026-12-11T09:00:00Z", journal: TRIAL_JOURNAL.split("\n").slice(0, 20).join("\n") }),
+    interruptionFolder(ID, { name: "run-5", stoppedAt: "2026-12-12T09:00:00Z", cause: "bench", bench: { reason: "docker-unresponsive", diagnostic: "Cannot connect to the Docker daemon\n" } }),
+  ];
+  const configuration = checkConfiguration(
+    configurationFile(ID, DIRECTORY, CAMPAIGN_25755F0, { runs: [run(1), run(2)], substituted: [run(6)], interruptions: records.map(({ path }) => path) }),
+    { path: CAMPAIGN_25755F0, campaign },
+    [...versionedMeasures(), ...twoRuns(), measured(invalid(asRun(reference(2), run(2), "20261204T000001Z-25755f0-candidates-claude-code-run-2-invalid")))],
+    tree(ID, [run(1), run(2), run(6)], {
+      provenance: {
+        [run(2)]: { journal: TRIAL_JOURNAL, agentRun: agentRunText(ID, run(2), { stoppedAtCeiling: true }) },
+        [run(6)]: { journal: substitutedJournal(), agentRun: agentRunText(ID, run(6)) },
+      },
+      interruptions: records,
+    }),
+  );
+  const profile = toolProfile(configuration);
+  const counted = interruptionPath(ID, "run-4");
+
+  it("counts the second interruption in N, as a run that is not complete (witness of the issue)", () => {
+    expect(profile.format).toBe("tool-profile/3");
+    expect(runCountOf(profile)).toBe(3);
+    expect(profile.notComplete.interrupted).toEqual([counted]);
+    expect(profile.complete).toEqual([id(1), id(2)]);
+  });
+
+  it("counts the interrupted run as not fixed or lost at every trap, and as 0 on the indicator of traps (D3)", () => {
+    for (const trap of profile.traps) {
+      expect(trap.notFixedOrLost).toContain(counted);
+      expect(trap.notComplete).toContain(counted);
+    }
+    expect(profile.indicators["traps-fixed-or-kept"].runs.find(({ measureId }) => measureId === counted)).toEqual({ measureId: counted, value: 0 });
+    expect(profile.indicators["oracle-pass-rate"].runs.map(({ measureId }) => measureId)).toEqual([id(1), id(2)]);
+  });
+
+  it("reads the cost of the interrupted run in its partial journal: no result line, not measured", () => {
+    const launch = profile.cost.runs.find(({ candidate }) => candidate === counted);
+    expect(launch?.cost.notMeasured).toEqual(["no-result"]);
+    expect(profile.cost.lines.find(({ key }) => key === "durationMs")?.runs).toBe(3);
+  });
+
+  it("puts the substitutions, interruptions, stops at the ceiling, remeasures, bench failures and unchecked efforts at the head", () => {
+    expect(profile.header).toEqual({
+      substituted: [{ run: run(6), models: ["claude-haiku-5-5"] }],
+      interruptions: { relaunched: [interruptionPath(ID, "run-3")], counted: [counted] },
+      stoppedAtCeiling: [id(2)],
+      remeasured: ["results/counted/20261204T000001Z-25755f0-candidates-claude-code-run-2-invalid"],
+      benchFailures: [{ record: interruptionPath(ID, "run-5"), reason: "docker-unresponsive" }],
+      effortNotChecked: [id(1), id(2)],
+      annexModels: [
+        { measureId: id(1), models: [], outputTokens: { total: 49399, annex: 0 } },
+        { measureId: id(2), models: [], outputTokens: { total: 49399, annex: 0 } },
+      ],
+    });
   });
 });

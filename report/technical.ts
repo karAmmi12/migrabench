@@ -6,7 +6,7 @@
 import { CRITERIA } from "../score/criteria.ts";
 import type { CriterionProfile, ProfileLine, RunProfile } from "../score/profile.ts";
 import { COST_KEYS, type RunCost } from "../score/cost.ts";
-import type { ToolProfile } from "../score/tool-profile.ts";
+import { runCountOf, type ToolProfile } from "../score/tool-profile.ts";
 import { ciRunLink, commitLink, escapeHtml, fileLink, formatNumber, link, measureAnchor, page, PUBLIC_PAGE } from "./html.ts";
 import { LIGHTHOUSE_ORDER, type MeasureEntry, type ReferenceEntry, type ReportModel, type ReportSection } from "./model.ts";
 import { demonstrationBanner } from "./public.ts";
@@ -46,7 +46,7 @@ function hypothesis(model: ReportModel): string {
   if (status.status !== "decided") {
     return [
       "<h2>Hypothèse</h2>",
-      `<p><strong>Pas de verdict${status.status === "refused-demonstration" ? " : campagne de démonstration" : ""}.</strong> Le score refuse de trancher : <code>${escapeHtml(status.message)}</code></p>`,
+      `<p><strong>Pas de verdict${status.status === "refused-demonstration" ? " : campagne de démonstration" : status.status === "refused-no-run" ? " : configuration sans run" : ""}.</strong> Le score refuse de trancher : <code>${escapeHtml(status.message)}</code></p>`,
     ].join("\n");
   }
   const { verdict } = status;
@@ -97,7 +97,7 @@ function sectionHtml(section: ReportSection): string {
   return [
     `<h2>${escapeHtml(section.label)} : profil d'outil</h2>`,
     `<p>Configuration <code>${escapeHtml(profile.configuration.id)}</code>, outil <code>${escapeHtml(profile.configuration.tool)}</code>, cadrage <code>${escapeHtml(profile.configuration.framing)}</code>, répertoire <code>${escapeHtml(profile.configuration.directory)}</code>. Format <code>${escapeHtml(profile.format)}</code>.</p>`,
-    `<p>Complets : ${escapeHtml(`${profile.complete.length} sur ${profile.runs.length}`)}. Non complets : ${Object.entries(profile.notComplete)
+    `<p>Complets : ${escapeHtml(`${profile.complete.length} sur ${runCountOf(profile)}`)}. Non complets : ${Object.entries(profile.notComplete)
       .map(([category, ids]) => `<code>${escapeHtml(category)}</code> ${escapeHtml(String(ids.length))}`)
       .join(", ")}.</p>`,
     measuresTable(section),
@@ -177,7 +177,7 @@ function lighthouseTable(section: ReportSection): string {
 }
 
 function trapsTable(section: ReportSection): string {
-  const n = section.profile.runs.length;
+  const n = runCountOf(section.profile);
   const rows = section.profile.traps.map(
     (line) =>
       `<tr><th scope="row"><code>${escapeHtml(line.trap)}</code><br>${escapeHtml(line.title)}</th><td>${escapeHtml(line.family)}</td><td>${escapeHtml(`${line.fixedOrKept.length} / ${n}`)} ${idsLinks(section, line.fixedOrKept)}</td><td>${idsLinks(section, line.fidelityLoss)}</td><td>${escapeHtml(`${line.notFixedOrLost.length} / ${n}`)} ${idsLinks(section, line.notFixedOrLost)}</td><td>${idsLinks(section, line.notEvaluable)}</td><td>${idsLinks(section, line.notComplete)}</td></tr>`,

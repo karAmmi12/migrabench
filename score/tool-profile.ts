@@ -20,20 +20,28 @@
 // - Les trois indicateurs principaux, run par run, sur leur domaine (B1 à
 //   B3) ; l'hypothèse les compare (score/hypothesis.ts).
 //
+// - En tête aussi (`tool-profile/3`, #233, point H) : runs au modèle
+//   substitué, interruptions (relancée et comptées), runs arrêtés au plafond,
+//   remesures dues au banc, pannes du banc pendant un run, runs dont l'effort
+//   n'est pas vérifiable dans le journal, et modèles annexes avec leur part
+//   des jetons de sortie. Un run interrompu compté est un run non complet
+//   sans mesure (point D3) : N compte les runs mesurés et lui.
+//
 // Aucun « meilleur run » ni « pire run » : les classer supposerait un nombre
 // unique. Les comptes sont des listes de runs, dont la longueur est k.
 //
 // Fonctions pures, sur des fichiers déjà lus.
 import { LIGHTHOUSE_METRICS, type LighthouseMetric, lighthouseMedians, lighthouseValue, type MedianComparison, medianOf } from "./campaign.ts";
 import type { Configuration } from "./configuration.ts";
-import { COST_KEYS, type CostKey, type RunCost } from "./cost.ts";
+import { agentCost, COST_KEYS, type CostKey, type RunCost, runCost } from "./cost.ts";
 import { BLOCKING, CRITERIA, CRITERIA_TABLE, type Criterion, filedEntries } from "./criteria.ts";
 import { ScoreError, type ScoreInput } from "./input.ts";
 import { type CriterionState, type IntroducedDefect, type RunCategory, type RunProfile, runProfile } from "./profile.ts";
 import { TRAPS, type Trap, type TrapState } from "./traps.ts";
 
 // `tool-profile/1` : premier format (#202). `tool-profile/2` : le coût (#225).
-export const TOOL_PROFILE_FORMAT = "tool-profile/2";
+// `tool-profile/3` : N, les compteurs en tête et les runs interrompus (#233).
+export const TOOL_PROFILE_FORMAT = "tool-profile/3";
 
 // Indicateurs principaux de l'hypothèse (ADR 0011), dans l'ordre de la
 // déclaration : pièges corrigés ou conservés, failles non écartées
@@ -50,8 +58,9 @@ export const INDICATOR_DOMAINS: Record<IndicatorId, IndicatorDomain> = {
   "oracle-pass-rate": "complete-runs",
 };
 
-export type NotCompleteCategory = Exclude<RunCategory, "complete">;
-const NOT_COMPLETE: readonly NotCompleteCategory[] = ["contract", "build-or-start", "stack-down", "not-a-migration"];
+// Catégories mesurées, et le run interrompu compté, qui n'a pas de mesure.
+export type NotCompleteCategory = Exclude<RunCategory, "complete"> | "interrupted";
+const MEASURED_NOT_COMPLETE: readonly Exclude<RunCategory, "complete">[] = ["contract", "build-or-start", "stack-down", "not-a-migration"];
 
 export interface ToolRun {
   candidate: string;
@@ -137,11 +146,27 @@ export interface CostLine {
   max?: number;
 }
 
+// En tête du profil d'une configuration/2 (#233, point H). Les runs sont
+// désignés par l'identifiant de leur mesure, les autres par leur dossier.
+export interface ToolHeader {
+  substituted: { run: string; models: string[]; effort?: string }[];
+  interruptions: { relaunched: string[]; counted: string[] };
+  stoppedAtCeiling: string[];
+  // Mesures invalides des runs, remesurées.
+  remeasured: string[];
+  benchFailures: { record: string; reason: string }[];
+  effortNotChecked: string[];
+  annexModels: { measureId: string; models: string[]; outputTokens?: { total: number; annex: number } }[];
+}
+
 export interface ToolProfile {
   format: typeof TOOL_PROFILE_FORMAT;
   configuration: { id: string; tool: string; framing: string; directory: string };
   campaign: { file: string; benchCommit: string; references: string[]; demonstration: boolean };
-  // N = runs.length.
+  // Absent pour une démonstration.
+  header?: ToolHeader;
+  // Runs mesurés ; les runs interrompus comptés sont dans
+  // notComplete.interrupted. N = runCountOf(profile).
   runs: ToolRun[];
   complete: string[];
   notComplete: Record<NotCompleteCategory, string[]>;
@@ -161,6 +186,11 @@ export interface ToolProfile {
   indicators: Record<IndicatorId, IndicatorValues>;
 }
 
+// N d'un profil : les runs mesurés et les runs interrompus comptés.
+export function runCountOf(profile: ToolProfile): number {
+  return profile.runs.length + profile.notComplete.interrupted.length;
+}
+
 export function toolProfile(configuration: Configuration): ToolProfile {
   const { file, campaign } = configuration;
   // L'audit de chaque run se compare à la mesure Maven du legacy que cite la
@@ -178,37 +208,59 @@ export function toolProfile(configuration: Configuration): ToolProfile {
   const allProfiles = entries.map(({ profile }) => profile);
   const completeProfiles = completes.map(({ profile }) => profile);
   const complete = completeProfiles.map(({ run }) => run.measureId);
-  const notComplete = Object.fromEntries(NOT_COMPLETE.map((category) => [category, runs.filter((run) => run.category === category).map(({ measureId }) => measureId)])) as Record<NotCompleteCategory, string[]>;
+  const interrupted = configuration.agent?.interrupted ?? [];
+  const notComplete = {
+    ...Object.fromEntries(MEASURED_NOT_COMPLETE.map((category) => [category, runs.filter((run) => run.category === category).map(({ measureId }) => measureId)])),
+    interrupted: interrupted.map(({ record }) => record),
+  } as Record<NotCompleteCategory, string[]>;
+  const interruptedIds = interrupted.map(({ record }) => record);
 
   const completeInputs = completes.map(({ run }) => run.input);
   const profile: ToolProfile = {
     format: TOOL_PROFILE_FORMAT,
     configuration: { id: file.id, tool: file.tool, framing: file.framing, directory: file.directory },
     campaign: { file: configuration.campaignPath, benchCommit: campaign.file.benchCommit, references: campaign.references.map(({ measure }) => measure.measureId), demonstration: campaign.file.demonstration === true },
+    ...(configuration.agent === undefined ? {} : { header: header(configuration) }),
     runs,
     complete,
     notComplete,
     profiles: allProfiles,
     criteria: criteriaDistribution(completeProfiles),
     numbers: numberLines(completeInputs),
-    cost: cost(allProfiles),
-    traps: trapLines(allProfiles),
+    cost: cost(allProfiles, interrupted.map(({ record, journal }) => ({ candidate: record, measureIds: [], cost: runCost(agentCost(file.tool, journal ?? { path: `${record}/journal` })) }))),
+    traps: trapLines(allProfiles, interruptedIds),
     blocking: blockingLines(completeProfiles),
     introducedDefects: defectLines(completeProfiles),
-    indicators: indicators(entries.map(({ run, profile: entry }) => ({ input: run.input, profile: entry }))),
+    indicators: indicators(entries.map(({ run, profile: entry }) => ({ input: run.input, profile: entry })), interruptedIds),
   };
   if (completeInputs.length > 0) profile.lighthouse = lighthouse(completeInputs, campaign.readings);
   return profile;
 }
 
-function cost(profiles: readonly RunProfile[]): ToolProfile["cost"] {
+function header({ runs, agent }: Configuration): ToolHeader {
+  if (agent === undefined) throw new Error("A demonstration has no header of agent runs");
+  const measureId = (run: Configuration["runs"][number]) => run.input.measure.measureId;
+  return {
+    substituted: agent.substituted,
+    interruptions: { relaunched: agent.relaunched.map(({ record }) => record), counted: agent.interrupted.map(({ record }) => record) },
+    stoppedAtCeiling: runs.filter((run) => run.agent?.stoppedAtCeiling === true).map(measureId),
+    remeasured: runs.flatMap((run) => run.remeasured.map(({ measure }) => measure)),
+    benchFailures: agent.benchFailures.map(({ record, reason }) => ({ record, reason })),
+    effortNotChecked: runs.filter((run) => run.agent?.effortChecked === false).map(measureId),
+    annexModels: runs.map((run) => ({ measureId: measureId(run), models: run.agent?.annex ?? [], ...(run.agent?.outputTokens === undefined ? {} : { outputTokens: run.agent.outputTokens }) })),
+  };
+}
+
+// Coût sur les N runs : les lancements mesurés, et les runs interrompus
+// comptés, lus dans leur journal partiel.
+function cost(profiles: readonly RunProfile[], interrupted: readonly CostRun[] = []): ToolProfile["cost"] {
   const launches = new Map<string, CostRun>();
   for (const { run, cost } of profiles) {
     const launch = launches.get(run.candidate) ?? { candidate: run.candidate, measureIds: [], cost };
     launch.measureIds.push(run.measureId);
     launches.set(run.candidate, launch);
   }
-  const runs = [...launches.values()];
+  const runs = [...launches.values(), ...interrupted];
   const lines = COST_KEYS.map((key): CostLine => {
     const values = runs.flatMap((launch) => (launch.cost.values[key] === undefined ? [] : [launch.cost.values[key]]));
     return { key, runs: runs.length, measured: values.length, ...spread(values) };
@@ -295,7 +347,7 @@ function lighthouse(completes: readonly ScoreInput[], readings: Parameters<typeo
 }
 
 // Pièges sur N, dans l'ordre de score/traps.json.
-function trapLines(profiles: readonly RunProfile[]): ToolTrapLine[] {
+function trapLines(profiles: readonly RunProfile[], interrupted: readonly string[]): ToolTrapLine[] {
   return TRAPS.traps.map((trap): ToolTrapLine => {
     const line: ToolTrapLine = { trap: trap.id, title: trap.title, family: trap.family, fixedOrKept: [], fidelityLoss: [], notFixedOrLost: [], notEvaluable: [], notComplete: [] };
     for (const profile of profiles) {
@@ -315,6 +367,9 @@ function trapLines(profiles: readonly RunProfile[]): ToolTrapLine[] {
         if (state.notEvaluable === true) line.notEvaluable.push(id);
       }
     }
+    // Un run interrompu compté n'a rien livré : non corrigé ou perdu (D3).
+    line.notFixedOrLost.push(...interrupted);
+    line.notComplete.push(...interrupted);
     return line;
   });
 }
@@ -361,11 +416,13 @@ function defectLines(completes: readonly RunProfile[]): ToolProfile["introducedD
 // - taux de l'oracle sur tous les scénarios (`passRate`, un non atteint
 //   n'étant pas réussi), sur les runs complets : un run « pas une
 //   migration » rejoue le legacy et passerait l'oracle.
-function indicators(runs: readonly { input: ScoreInput; profile: RunProfile }[]): Record<IndicatorId, IndicatorValues> {
+// Un run interrompu compté vaut 0 sur l'indicateur des pièges, et n'est pas
+// dans le domaine des deux autres (D3).
+function indicators(runs: readonly { input: ScoreInput; profile: RunProfile }[], interrupted: readonly string[]): Record<IndicatorId, IndicatorValues> {
   const values = (id: IndicatorId, value: (profile: RunProfile, input: ScoreInput) => number): IndicatorValues => {
     const domain = INDICATOR_DOMAINS[id];
     const inDomain = runs.filter(({ profile }) => domain === "all-runs" || profile.category === "complete");
-    const list = inDomain.map(({ input, profile }) => ({ measureId: profile.run.measureId, value: value(profile, input) }));
+    const list = [...inDomain.map(({ input, profile }) => ({ measureId: profile.run.measureId, value: value(profile, input) })), ...(domain === "all-runs" ? interrupted.map((record) => ({ measureId: record, value: 0 })) : [])];
     return { domain, runs: list, ...spread(list.map(({ value: entry }) => entry)) };
   };
   return {
