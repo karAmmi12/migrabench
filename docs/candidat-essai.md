@@ -1,5 +1,9 @@
 # Procédure : produire un candidat d'essai
 
+> Pour un run compté de l'étape 6, cette procédure est remplacée par
+> `migrabench agent-run` (spec `docs/specs/06-campagne-as-is.md`), qui en
+> enchaîne les étapes pour les trois adaptateurs d'outil.
+
 Source : ADR 0010 et spec de l'étape 4 (« Candidat d'essai »). Un candidat
 d'essai n'est pas un run : le prompt n'est pas figé, et le candidat n'est
 jamais compté. L'agent ne doit rien savoir du banc. Toute fuite constatée à
