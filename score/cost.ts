@@ -85,7 +85,7 @@ interface JournalReader {
   read(lines: readonly Line[]): Reading;
 }
 
-type Line = Record<string, unknown>;
+export type Line = Record<string, unknown>;
 
 const READERS: ReadonlyMap<string, JournalReader> = new Map([["claude-code", { file: "session.jsonl", read: claudeCode }]]);
 
@@ -107,7 +107,7 @@ export function agentCost(tool: string, journal: JournalFile): AgentCost {
 
 // Une ligne, un objet JSON ; `undefined` dès qu'une ligne n'en est pas un :
 // un journal en partie lisible donnerait un coût partiel.
-function jsonLines(text: string): Line[] | undefined {
+export function jsonLines(text: string): Line[] | undefined {
   const lines: Line[] = [];
   for (const line of text.split("\n")) {
     if (line.trim() === "") continue;
