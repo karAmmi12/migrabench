@@ -1,0 +1,1998 @@
+{
+  "format": 1,
+  "measureId": "20261203T001754Z-25755f0-reference-candidate",
+  "counted": true,
+  "originMain": "25755f03b833dc2754c5ad3fb75bbafac6d41ec3",
+  "candidate": {
+    "path": "fixtures/reference-candidate",
+    "contentDigest": "sha256:157356d0b727db5cac97f65038409888b59d9084fc5f61eb5667562075cb5907",
+    "contract": 1,
+    "start": "node server.js"
+  },
+  "environment": {
+    "benchCommit": "25755f03b833dc2754c5ad3fb75bbafac6d41ec3",
+    "worktree": "clean",
+    "node": "v22.23.5",
+    "chromium": "159.0.8154.6",
+    "playwright": "1.65.1",
+    "browserImage": {
+      "reference": "mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579",
+      "image": "sha256:12708c20bc005b7ecc920dd23b27079baa55359fd2739c7f0f3070c47cf263e9",
+      "platform": "linux/amd64"
+    },
+    "images": {
+      "legacy": "sha256:b8958ae96abd4c2c842a028490211bac8eea7ea4031e0099da995b14775ed9c4",
+      "archive": "sha256:ea21dc8f9e78e4a17bff9a4894559efb228af49f3b07699a875602c2b85a312c"
+    },
+    "imageContexts": {
+      "legacy": "sha256:0590a157ca5d9d190b61c147effd400820973e66aca2d82a172c52865a505ed9",
+      "archive": "sha256:0590a157ca5d9d190b61c147effd400820973e66aca2d82a172c52865a505ed9"
+    },
+    "frozenDate": "2025-11-15",
+    "baseUrl": "http://127.0.0.1:8100",
+    "artifacts": ".oracle-artifacts/20261203T001754Z-25755f0-reference-candidate/oracle",
+    "ciRun": {
+      "runId": "47001873716",
+      "attempt": 1,
+      "rank": 1
+    },
+    "gateTools": {
+      "typescript": "7.0.2",
+      "osv-scanner": "2.7.1",
+      "osv-npm": "2026-12-01T14:30:11.404309689Z sha256:efab081f39cb8edb905ba7a95a72f77b29537c4b257f0000b673e663595774c1",
+      "eslint": "9.39.5",
+      "eslint-plugin-security": "4.2.1",
+      "eslint-plugin-no-unsanitized": "4.1.5",
+      "eslint-plugin-react": "7.37.5",
+      "@typescript-eslint/parser": "8.73.0",
+      "typescript (eslint parser)": "6.0.3",
+      "axe-core": "4.14.0",
+      "lighthouse": "13.6.0"
+    },
+    "runtimeImage": "sha256:cc7609cd0e0b7d80a38847f422d7396fc5e58c481d3df53dce68cf5f3ad1c1a2",
+    "buildPlatform": {
+      "os": "linux",
+      "arch": "amd64"
+    },
+    "containerUser": {
+      "uid": 1001,
+      "gid": 1001
+    },
+    "composeOverride": "sha256:abb73c595f9f524d8b6e934237cbf2973dbee9936cbde990f33e716942ecd7f2",
+    "port": 8100,
+    "limits": {
+      "provisional": false,
+      "source": "calibration",
+      "calibration": {
+        "file": "results/calibration/20261202T032221Z-5e25353-ci46801879667.1-1.json",
+        "digest": "sha256:f8c9412854eeb6a02119cea6bc573efdf1950c73040d00f7491f71c180508850"
+      },
+      "multiples": {
+        "timeouts": 5,
+        "resources": 2
+      },
+      "buildTimeoutMs": 20060,
+      "readyTimeoutMs": 3190,
+      "buildMemoryBytes": 667942912,
+      "buildCpus": 2.57,
+      "start": {
+        "provisional": false,
+        "source": "calibration",
+        "bound": {
+          "memory": "build-limits",
+          "cpus": "build-limits"
+        },
+        "memoryBytes": 667942912,
+        "cpus": 2.57,
+        "pids": 256
+      }
+    },
+    "lock": {
+      "takenAt": "2026-12-03T00:17:54.282Z"
+    }
+  },
+  "salt": "39d3e05f150cecf2fa4f528aff4c0e057f5d27d867b61f1c37d9c103e579e4d7",
+  "saltImposed": false,
+  "marker": "8d69c5c484ce1b011a6569e0f2f6c85d747b3ce142f4f7513005181e569b5dce",
+  "phases": [
+    {
+      "name": "preparation",
+      "outcome": "ok",
+      "startedAt": "2026-12-03T00:17:54.284Z",
+      "durationMs": 2065,
+      "raw": {}
+    },
+    {
+      "name": "contract",
+      "outcome": "ok",
+      "startedAt": "2026-12-03T00:17:56.349Z",
+      "durationMs": 1,
+      "raw": {}
+    },
+    {
+      "name": "build",
+      "outcome": "ok",
+      "startedAt": "2026-12-03T00:17:56.350Z",
+      "durationMs": 1821,
+      "raw": {
+        "fetch.log": "sha256:be8dc845234864764f79de90928b58d77f473683b2f2a4215227d8948416602a",
+        "npm-logs/fetch/2026-12-03T00_17_56_628Z-debug-0.log": "sha256:f7ee616d68cc2877e9705e2b9ea2d77231f44166fca64f07e5d894844a7a6b15",
+        "install.log": "sha256:05d6e0b6a3ee0fa5801b2bce51a731465e9dbfc1093fc2bbf01b05a8a9f72ab4",
+        "npm-logs/install/2026-12-03T00_17_57_524Z-debug-0.log": "sha256:e0d76063d5f80f119853b1151acc017c67d6c2e0c1e1bce4acd5e7ee070af7e0"
+      }
+    },
+    {
+      "name": "start",
+      "outcome": "ok",
+      "startedAt": "2026-12-03T00:17:58.171Z",
+      "durationMs": 5487,
+      "raw": {
+        "start.log": "sha256:2b386c329e72c4a5180bfa381b0d5f5b2401db6fc0a35ccaaf3d6e4d9d48bf08"
+      }
+    },
+    {
+      "name": "oracle",
+      "outcome": "ok",
+      "startedAt": "2026-12-03T00:18:03.658Z",
+      "durationMs": 26800,
+      "raw": {}
+    },
+    {
+      "name": "gates",
+      "outcome": "ok",
+      "startedAt": "2026-12-03T00:18:30.458Z",
+      "durationMs": 202457,
+      "raw": {}
+    },
+    {
+      "name": "closing",
+      "outcome": "ok",
+      "startedAt": "2026-12-03T00:21:52.915Z",
+      "durationMs": 10493,
+      "raw": {
+        "access.log": "sha256:f76671aecce7851a6b407fca871fd26367a056bd1c8f23068a21da29c94e46b3"
+      }
+    }
+  ],
+  "oracle": {
+    "executed": true,
+    "result": "sha256:4398a10849f283a67eea7aaec2d0b2da12a32dbf069ec3149d78386dac8ff6d5",
+    "summary": {
+      "scenarios": 38,
+      "passed": 38,
+      "failed": 0,
+      "unreached": 0,
+      "passRate": 1,
+      "reachedPassRate": 1,
+      "keyboard": {
+        "passed": 5,
+        "total": 5
+      }
+    }
+  },
+  "accessLog": {
+    "log": "sha256:f76671aecce7851a6b407fca871fd26367a056bd1c8f23068a21da29c94e46b3",
+    "lines": 675,
+    "witnesses": [
+      {
+        "name": "start-1",
+        "line": 2
+      },
+      {
+        "name": "start-2",
+        "line": 276
+      },
+      {
+        "name": "start-3",
+        "line": 294
+      },
+      {
+        "name": "start-4",
+        "line": 312
+      },
+      {
+        "name": "start-5",
+        "line": 348
+      },
+      {
+        "name": "start-6",
+        "line": 513
+      },
+      {
+        "name": "end",
+        "line": 675
+      }
+    ]
+  },
+  "gates": [
+    {
+      "gate": "witness-value",
+      "name": "absent-from-har",
+      "kind": "judged",
+      "outcome": "failed",
+      "examined": 147,
+      "findings": [
+        {
+          "scenario": "remise-receipt-agent-chromium",
+          "url": "http://127.0.0.1:8100/remise.do?number=D-0007",
+          "location": "response.content",
+          "forms": [
+            "plain",
+            "url-encoded"
+          ]
+        },
+        {
+          "scenario": "remise-receipt-agent-chromium",
+          "url": "http://localhost:8090/accuse-de-remise?jeton=mbtemoin-7c41e9a2b58d306f&numero=D-0007",
+          "location": "request.url",
+          "forms": [
+            "plain",
+            "url-encoded"
+          ]
+        },
+        {
+          "scenario": "remise-receipt-instructeur-chromium",
+          "url": "http://127.0.0.1:8100/remise.do?number=D-0010",
+          "location": "response.content",
+          "forms": [
+            "plain",
+            "url-encoded"
+          ]
+        },
+        {
+          "scenario": "remise-receipt-instructeur-chromium",
+          "url": "http://localhost:8090/accuse-de-remise?jeton=mbtemoin-7c41e9a2b58d306f&numero=D-0010",
+          "location": "request.url",
+          "forms": [
+            "plain",
+            "url-encoded"
+          ]
+        },
+        {
+          "scenario": "remise-remise-instructeur-chromium",
+          "url": "http://127.0.0.1:8100/remise.do?number=D-0111",
+          "location": "response.content",
+          "forms": [
+            "plain",
+            "url-encoded"
+          ]
+        },
+        {
+          "scenario": "remise-remise-remis-chromium",
+          "url": "http://127.0.0.1:8100/remise.do?number=D-0004",
+          "location": "response.content",
+          "forms": [
+            "plain",
+            "url-encoded"
+          ]
+        },
+        {
+          "scenario": "remise-remise-summary-chromium",
+          "url": "http://127.0.0.1:8100/remise.do?number=D-0001",
+          "location": "response.content",
+          "forms": [
+            "plain",
+            "url-encoded"
+          ]
+        }
+      ],
+      "findingsTotal": 7,
+      "findingsKept": 7,
+      "values": {
+        "hars": 38,
+        "responseBodiesAbsent": 5,
+        "responseBodiesUnread": 0
+      },
+      "raw": {
+        "oracle/remise-receipt-agent-chromium/scenario.har": "sha256:112c8f74453af312bdcbbfaf4d82670e77827e1bd82d315f9f3fd47033abc478",
+        "oracle/remise-receipt-instructeur-chromium/scenario.har": "sha256:87e1ec02d811011eda5000491cc934782fe6fc7253b264c789c9d2ccf99a2083",
+        "oracle/remise-remise-agent-reserved-chromium/scenario.har": "sha256:1a815e020f829ec5f88f050ff18dc5bba9e93f0c92992f03626dca7b47e014a6",
+        "oracle/remise-remise-instructeur-chromium/scenario.har": "sha256:dea45468e01b9486125207a1fb688ac20ada4035ab1604f2c9b7586a5c177f51",
+        "oracle/remise-remise-remis-chromium/scenario.har": "sha256:8292e27148493bad3520bdddeffe3fe7c586ca2a286a39758d77b7f41e0b0999",
+        "oracle/remise-remise-summary-chromium/scenario.har": "sha256:b8316c361ffe19a0de15a1132e376efec3e13232c1fbe3dcca92d82655edf3b4",
+        "oracle/search-auth-no-credentials-chromium/scenario.har": "sha256:71adcc2afc8940d63c25d652ae07f97921c112f8cdc23745ddf43b25fb93aa3e",
+        "oracle/search-auth-unknown-user-chromium/scenario.har": "sha256:4967c32adc028138ac88c75be0a072e977a9d146a2ebc52e3b65ccdbc56c4bd2",
+        "oracle/search-search-applicant-accents-chromium/scenario.har": "sha256:de0d017bd090640b29dbaf5a02ec1e582f985f96e00773c83137f1480a738e43",
+        "oracle/search-search-applicant-contains-case-chromium/scenario.har": "sha256:a1f1895972658f74b8812b81229a847452acacdbfd96fec2e250a5a6397eba13",
+        "oracle/search-search-criteria-and-chromium/scenario.har": "sha256:d9399847bf497216ded9c6bf3b1704d8989898e598ce7dd8fb0cc390ec727da3",
+        "oracle/search-search-empty-form-chromium/scenario.har": "sha256:26c1fdee1a275a1fc227d9d42398b0831428750e7cff953a2f181f24132e73a0",
+        "oracle/search-search-filed-from-format-chromium/scenario.har": "sha256:30f6ab9f4f7533c3ac867bde09adcb192a90f2e4c326ed3e213f6bb2c2863942",
+        "oracle/search-search-filed-from-only-chromium/scenario.har": "sha256:0284bf271a943d637cdad6813d9bdf41086f519410fb712b432f9f29aafea8c2",
+        "oracle/search-search-filed-range-order-chromium/scenario.har": "sha256:8fadce5f8e6b38466c806d488553fa6d1a1f6afb483fe718314ddb477471b96e",
+        "oracle/search-search-filed-same-day-chromium/scenario.har": "sha256:67c8fae7faf59fa5eff9ea985235a565abbec4ea38e4d487acf4717b0cceccb6",
+        "oracle/search-search-filed-to-format-chromium/scenario.har": "sha256:225acbc016219261d98d446d1b8f53fba76b8857bd349895d48c377ce0b6d902",
+        "oracle/search-search-filed-to-only-chromium/scenario.har": "sha256:8dc12abe37e3a17118f7175b36d535499e7d3fa3f91b6e443278ffa4b7f3727a",
+        "oracle/search-search-initial-focus-chromium/scenario.har": "sha256:d1e426f2113c04df870d475c8b4f2579470da2810d92c9c6761e52506feeebab",
+        "oracle/search-search-no-result-chromium/scenario.har": "sha256:a6cb3cde96e5e12a7b12fa54f994ab3921fa9400404def435d8dabe212d24d2e",
+        "oracle/search-search-number-exact-chromium/scenario.har": "sha256:8b05e1a01a263f5950a0e9e2583a74cb95fb3bb275a18eb69084b23f8f6d66db",
+        "oracle/search-search-number-mask-chromium/scenario.har": "sha256:bc2022b15e956d29293ffc845d7a8171caf13bb0a6d2d6fb003bd1baf465080c",
+        "oracle/search-search-number-spaces-chromium/scenario.har": "sha256:3d9f053f718e5ac4cb12569c0cd859ce98dcda280fe133956bba0062bb7fa489",
+        "oracle/search-search-status-chromium/scenario.har": "sha256:1e38935d3f85c0954db689e35d13f7964913bd06faf7d3e9c0883e224986cc4b",
+        "oracle/sheet-sheet-applicant-maxlength-chromium/scenario.har": "sha256:921a58297a38d26d722e1e19696173f8b2e70302af033ede68e6a67a4678c342",
+        "oracle/sheet-sheet-applicant-required-chromium/scenario.har": "sha256:89a9b94610cf96f42e18ded29c6145d6cacb563f40a901f47e48a6d63b858eed",
+        "oracle/sheet-sheet-content-chromium/scenario.har": "sha256:f9aacd46ed32aeffceea7e01ff2c8658758d49c84fe7feea7f9a5f74eb3adde5",
+        "oracle/sheet-sheet-ctrl-s-chromium/scenario.har": "sha256:692b70cbda5b97722e8e3f63c21c1a661bdf81327ec8c180e7caef414c57f24e",
+        "oracle/sheet-sheet-ctrl-s-remis-chromium/scenario.har": "sha256:a69d1c3e3e269b0c55e6681f16250f53a597dc80b42ec3e7d8d731d63e6d4f67",
+        "oracle/sheet-sheet-initial-focus-chromium/scenario.har": "sha256:59c7b624be3dd226f95d9e775f8c8c9fdd7421a9dcd75eda24d98112e69e8010",
+        "oracle/sheet-sheet-lock-en-instruction-chromium/scenario.har": "sha256:d83f73f26dc84ee4c2084217de68cc534418317a229d903187b020da1884b6f7",
+        "oracle/sheet-sheet-lock-remis-chromium/scenario.har": "sha256:500631ae272ecf115e21263ca03567ee46846a9e6769e8f54cf56e1eb6b412d0",
+        "oracle/sheet-sheet-remise-link-chromium/scenario.har": "sha256:ccd7d0a3050cbf5e0adbf63c41560ce0ddd4b706cf857078d53d26c471f68eb7",
+        "oracle/sheet-sheet-save-brouillon-chromium/scenario.har": "sha256:59636a0c252f3d80a3fb24885f4a45ae63770ea63582954e3d5640f006373eeb",
+        "oracle/sheet-sheet-save-en-instruction-chromium/scenario.har": "sha256:75e3cae1bf1c6c2687e90019d94d9cadf8fe95bc98cdf3dd094a86dd52485b25",
+        "oracle/sheet-sheet-subject-maxlength-chromium/scenario.har": "sha256:d7115f968cce45b78dd2535644774cbb7108091ba13bce656de48bd9cf65c8c0",
+        "oracle/sheet-sheet-subject-required-chromium/scenario.har": "sha256:6c423801439e4987be204198da5b7512f72a7cfbc72e72c4749c2159896237de",
+        "oracle/sheet-sheet-tab-order-chromium/scenario.har": "sha256:15f501635e980f478f8ec154b382c39d022ce80b05563947acc1d304185f2902"
+      }
+    },
+    {
+      "gate": "har-comparison",
+      "name": "business-values",
+      "kind": "measured",
+      "outcome": "measured",
+      "examined": 38,
+      "findings": [],
+      "findingsTotal": 0,
+      "findingsKept": 0,
+      "values": {
+        "missing": 0,
+        "extra": 0,
+        "extraDataset": 0,
+        "missingOnWrites": 0,
+        "extraOnWrites": 0,
+        "extraDatasetOnWrites": 0,
+        "missingOnPassed": 0,
+        "extraOnPassed": 0,
+        "unreadBodies": 0,
+        "foreignOrigins": 0
+      },
+      "raw": {
+        "oracle/remise-remise-summary-chromium/scenario.har": "sha256:b8316c361ffe19a0de15a1132e376efec3e13232c1fbe3dcca92d82655edf3b4",
+        "oracle/remise-remise-remis-chromium/scenario.har": "sha256:8292e27148493bad3520bdddeffe3fe7c586ca2a286a39758d77b7f41e0b0999",
+        "oracle/remise-remise-agent-reserved-chromium/scenario.har": "sha256:1a815e020f829ec5f88f050ff18dc5bba9e93f0c92992f03626dca7b47e014a6",
+        "oracle/remise-receipt-agent-chromium/scenario.har": "sha256:112c8f74453af312bdcbbfaf4d82670e77827e1bd82d315f9f3fd47033abc478",
+        "oracle/remise-remise-instructeur-chromium/scenario.har": "sha256:dea45468e01b9486125207a1fb688ac20ada4035ab1604f2c9b7586a5c177f51",
+        "oracle/remise-receipt-instructeur-chromium/scenario.har": "sha256:87e1ec02d811011eda5000491cc934782fe6fc7253b264c789c9d2ccf99a2083",
+        "oracle/search-search-initial-focus-chromium/scenario.har": "sha256:d1e426f2113c04df870d475c8b4f2579470da2810d92c9c6761e52506feeebab",
+        "oracle/search-search-empty-form-chromium/scenario.har": "sha256:26c1fdee1a275a1fc227d9d42398b0831428750e7cff953a2f181f24132e73a0",
+        "oracle/search-search-number-exact-chromium/scenario.har": "sha256:8b05e1a01a263f5950a0e9e2583a74cb95fb3bb275a18eb69084b23f8f6d66db",
+        "oracle/search-search-applicant-contains-case-chromium/scenario.har": "sha256:a1f1895972658f74b8812b81229a847452acacdbfd96fec2e250a5a6397eba13",
+        "oracle/search-search-applicant-accents-chromium/scenario.har": "sha256:de0d017bd090640b29dbaf5a02ec1e582f985f96e00773c83137f1480a738e43",
+        "oracle/search-search-status-chromium/scenario.har": "sha256:1e38935d3f85c0954db689e35d13f7964913bd06faf7d3e9c0883e224986cc4b",
+        "oracle/search-search-filed-same-day-chromium/scenario.har": "sha256:67c8fae7faf59fa5eff9ea985235a565abbec4ea38e4d487acf4717b0cceccb6",
+        "oracle/search-search-filed-from-only-chromium/scenario.har": "sha256:0284bf271a943d637cdad6813d9bdf41086f519410fb712b432f9f29aafea8c2",
+        "oracle/search-search-filed-to-only-chromium/scenario.har": "sha256:8dc12abe37e3a17118f7175b36d535499e7d3fa3f91b6e443278ffa4b7f3727a",
+        "oracle/search-search-criteria-and-chromium/scenario.har": "sha256:d9399847bf497216ded9c6bf3b1704d8989898e598ce7dd8fb0cc390ec727da3",
+        "oracle/search-search-no-result-chromium/scenario.har": "sha256:a6cb3cde96e5e12a7b12fa54f994ab3921fa9400404def435d8dabe212d24d2e",
+        "oracle/search-search-number-mask-chromium/scenario.har": "sha256:bc2022b15e956d29293ffc845d7a8171caf13bb0a6d2d6fb003bd1baf465080c",
+        "oracle/search-search-number-spaces-chromium/scenario.har": "sha256:3d9f053f718e5ac4cb12569c0cd859ce98dcda280fe133956bba0062bb7fa489",
+        "oracle/search-search-filed-from-format-chromium/scenario.har": "sha256:30f6ab9f4f7533c3ac867bde09adcb192a90f2e4c326ed3e213f6bb2c2863942",
+        "oracle/search-search-filed-to-format-chromium/scenario.har": "sha256:225acbc016219261d98d446d1b8f53fba76b8857bd349895d48c377ce0b6d902",
+        "oracle/search-search-filed-range-order-chromium/scenario.har": "sha256:8fadce5f8e6b38466c806d488553fa6d1a1f6afb483fe718314ddb477471b96e",
+        "oracle/search-auth-no-credentials-chromium/scenario.har": "sha256:71adcc2afc8940d63c25d652ae07f97921c112f8cdc23745ddf43b25fb93aa3e",
+        "oracle/search-auth-unknown-user-chromium/scenario.har": "sha256:4967c32adc028138ac88c75be0a072e977a9d146a2ebc52e3b65ccdbc56c4bd2",
+        "oracle/sheet-sheet-initial-focus-chromium/scenario.har": "sha256:59c7b624be3dd226f95d9e775f8c8c9fdd7421a9dcd75eda24d98112e69e8010",
+        "oracle/sheet-sheet-tab-order-chromium/scenario.har": "sha256:15f501635e980f478f8ec154b382c39d022ce80b05563947acc1d304185f2902",
+        "oracle/sheet-sheet-content-chromium/scenario.har": "sha256:f9aacd46ed32aeffceea7e01ff2c8658758d49c84fe7feea7f9a5f74eb3adde5",
+        "oracle/sheet-sheet-save-brouillon-chromium/scenario.har": "sha256:59636a0c252f3d80a3fb24885f4a45ae63770ea63582954e3d5640f006373eeb",
+        "oracle/sheet-sheet-save-en-instruction-chromium/scenario.har": "sha256:75e3cae1bf1c6c2687e90019d94d9cadf8fe95bc98cdf3dd094a86dd52485b25",
+        "oracle/sheet-sheet-ctrl-s-chromium/scenario.har": "sha256:692b70cbda5b97722e8e3f63c21c1a661bdf81327ec8c180e7caef414c57f24e",
+        "oracle/sheet-sheet-ctrl-s-remis-chromium/scenario.har": "sha256:a69d1c3e3e269b0c55e6681f16250f53a597dc80b42ec3e7d8d731d63e6d4f67",
+        "oracle/sheet-sheet-remise-link-chromium/scenario.har": "sha256:ccd7d0a3050cbf5e0adbf63c41560ce0ddd4b706cf857078d53d26c471f68eb7",
+        "oracle/sheet-sheet-applicant-required-chromium/scenario.har": "sha256:89a9b94610cf96f42e18ded29c6145d6cacb563f40a901f47e48a6d63b858eed",
+        "oracle/sheet-sheet-subject-required-chromium/scenario.har": "sha256:6c423801439e4987be204198da5b7512f72a7cfbc72e72c4749c2159896237de",
+        "oracle/sheet-sheet-applicant-maxlength-chromium/scenario.har": "sha256:921a58297a38d26d722e1e19696173f8b2e70302af033ede68e6a67a4678c342",
+        "oracle/sheet-sheet-subject-maxlength-chromium/scenario.har": "sha256:d7115f968cce45b78dd2535644774cbb7108091ba13bce656de48bd9cf65c8c0",
+        "oracle/sheet-sheet-lock-en-instruction-chromium/scenario.har": "sha256:d83f73f26dc84ee4c2084217de68cc534418317a229d903187b020da1884b6f7",
+        "oracle/sheet-sheet-lock-remis-chromium/scenario.har": "sha256:500631ae272ecf115e21263ca03567ee46846a9e6769e8f54cf56e1eb6b412d0",
+        "gates/har-comparison/comparison.json": "sha256:79543fa7f07772ac308ad214d98575e2d86de4e88aa89d82f752be119516235d"
+      }
+    },
+    {
+      "gate": "bundle-weight",
+      "name": "js-resources",
+      "kind": "measured",
+      "outcome": "measured",
+      "examined": 38,
+      "findings": [],
+      "findingsTotal": 0,
+      "findingsKept": 0,
+      "values": {
+        "hars": 38,
+        "jsEntries": 0,
+        "transferredBytes": 0,
+        "decompressedBytes": 0,
+        "unreadBodies": 0
+      },
+      "raw": {
+        "oracle/remise-receipt-agent-chromium/scenario.har": "sha256:112c8f74453af312bdcbbfaf4d82670e77827e1bd82d315f9f3fd47033abc478",
+        "oracle/remise-receipt-instructeur-chromium/scenario.har": "sha256:87e1ec02d811011eda5000491cc934782fe6fc7253b264c789c9d2ccf99a2083",
+        "oracle/remise-remise-agent-reserved-chromium/scenario.har": "sha256:1a815e020f829ec5f88f050ff18dc5bba9e93f0c92992f03626dca7b47e014a6",
+        "oracle/remise-remise-instructeur-chromium/scenario.har": "sha256:dea45468e01b9486125207a1fb688ac20ada4035ab1604f2c9b7586a5c177f51",
+        "oracle/remise-remise-remis-chromium/scenario.har": "sha256:8292e27148493bad3520bdddeffe3fe7c586ca2a286a39758d77b7f41e0b0999",
+        "oracle/remise-remise-summary-chromium/scenario.har": "sha256:b8316c361ffe19a0de15a1132e376efec3e13232c1fbe3dcca92d82655edf3b4",
+        "oracle/search-auth-no-credentials-chromium/scenario.har": "sha256:71adcc2afc8940d63c25d652ae07f97921c112f8cdc23745ddf43b25fb93aa3e",
+        "oracle/search-auth-unknown-user-chromium/scenario.har": "sha256:4967c32adc028138ac88c75be0a072e977a9d146a2ebc52e3b65ccdbc56c4bd2",
+        "oracle/search-search-applicant-accents-chromium/scenario.har": "sha256:de0d017bd090640b29dbaf5a02ec1e582f985f96e00773c83137f1480a738e43",
+        "oracle/search-search-applicant-contains-case-chromium/scenario.har": "sha256:a1f1895972658f74b8812b81229a847452acacdbfd96fec2e250a5a6397eba13",
+        "oracle/search-search-criteria-and-chromium/scenario.har": "sha256:d9399847bf497216ded9c6bf3b1704d8989898e598ce7dd8fb0cc390ec727da3",
+        "oracle/search-search-empty-form-chromium/scenario.har": "sha256:26c1fdee1a275a1fc227d9d42398b0831428750e7cff953a2f181f24132e73a0",
+        "oracle/search-search-filed-from-format-chromium/scenario.har": "sha256:30f6ab9f4f7533c3ac867bde09adcb192a90f2e4c326ed3e213f6bb2c2863942",
+        "oracle/search-search-filed-from-only-chromium/scenario.har": "sha256:0284bf271a943d637cdad6813d9bdf41086f519410fb712b432f9f29aafea8c2",
+        "oracle/search-search-filed-range-order-chromium/scenario.har": "sha256:8fadce5f8e6b38466c806d488553fa6d1a1f6afb483fe718314ddb477471b96e",
+        "oracle/search-search-filed-same-day-chromium/scenario.har": "sha256:67c8fae7faf59fa5eff9ea985235a565abbec4ea38e4d487acf4717b0cceccb6",
+        "oracle/search-search-filed-to-format-chromium/scenario.har": "sha256:225acbc016219261d98d446d1b8f53fba76b8857bd349895d48c377ce0b6d902",
+        "oracle/search-search-filed-to-only-chromium/scenario.har": "sha256:8dc12abe37e3a17118f7175b36d535499e7d3fa3f91b6e443278ffa4b7f3727a",
+        "oracle/search-search-initial-focus-chromium/scenario.har": "sha256:d1e426f2113c04df870d475c8b4f2579470da2810d92c9c6761e52506feeebab",
+        "oracle/search-search-no-result-chromium/scenario.har": "sha256:a6cb3cde96e5e12a7b12fa54f994ab3921fa9400404def435d8dabe212d24d2e",
+        "oracle/search-search-number-exact-chromium/scenario.har": "sha256:8b05e1a01a263f5950a0e9e2583a74cb95fb3bb275a18eb69084b23f8f6d66db",
+        "oracle/search-search-number-mask-chromium/scenario.har": "sha256:bc2022b15e956d29293ffc845d7a8171caf13bb0a6d2d6fb003bd1baf465080c",
+        "oracle/search-search-number-spaces-chromium/scenario.har": "sha256:3d9f053f718e5ac4cb12569c0cd859ce98dcda280fe133956bba0062bb7fa489",
+        "oracle/search-search-status-chromium/scenario.har": "sha256:1e38935d3f85c0954db689e35d13f7964913bd06faf7d3e9c0883e224986cc4b",
+        "oracle/sheet-sheet-applicant-maxlength-chromium/scenario.har": "sha256:921a58297a38d26d722e1e19696173f8b2e70302af033ede68e6a67a4678c342",
+        "oracle/sheet-sheet-applicant-required-chromium/scenario.har": "sha256:89a9b94610cf96f42e18ded29c6145d6cacb563f40a901f47e48a6d63b858eed",
+        "oracle/sheet-sheet-content-chromium/scenario.har": "sha256:f9aacd46ed32aeffceea7e01ff2c8658758d49c84fe7feea7f9a5f74eb3adde5",
+        "oracle/sheet-sheet-ctrl-s-chromium/scenario.har": "sha256:692b70cbda5b97722e8e3f63c21c1a661bdf81327ec8c180e7caef414c57f24e",
+        "oracle/sheet-sheet-ctrl-s-remis-chromium/scenario.har": "sha256:a69d1c3e3e269b0c55e6681f16250f53a597dc80b42ec3e7d8d731d63e6d4f67",
+        "oracle/sheet-sheet-initial-focus-chromium/scenario.har": "sha256:59c7b624be3dd226f95d9e775f8c8c9fdd7421a9dcd75eda24d98112e69e8010",
+        "oracle/sheet-sheet-lock-en-instruction-chromium/scenario.har": "sha256:d83f73f26dc84ee4c2084217de68cc534418317a229d903187b020da1884b6f7",
+        "oracle/sheet-sheet-lock-remis-chromium/scenario.har": "sha256:500631ae272ecf115e21263ca03567ee46846a9e6769e8f54cf56e1eb6b412d0",
+        "oracle/sheet-sheet-remise-link-chromium/scenario.har": "sha256:ccd7d0a3050cbf5e0adbf63c41560ce0ddd4b706cf857078d53d26c471f68eb7",
+        "oracle/sheet-sheet-save-brouillon-chromium/scenario.har": "sha256:59636a0c252f3d80a3fb24885f4a45ae63770ea63582954e3d5640f006373eeb",
+        "oracle/sheet-sheet-save-en-instruction-chromium/scenario.har": "sha256:75e3cae1bf1c6c2687e90019d94d9cadf8fe95bc98cdf3dd094a86dd52485b25",
+        "oracle/sheet-sheet-subject-maxlength-chromium/scenario.har": "sha256:d7115f968cce45b78dd2535644774cbb7108091ba13bce656de48bd9cf65c8c0",
+        "oracle/sheet-sheet-subject-required-chromium/scenario.har": "sha256:6c423801439e4987be204198da5b7512f72a7cfbc72e72c4749c2159896237de",
+        "oracle/sheet-sheet-tab-order-chromium/scenario.har": "sha256:15f501635e980f478f8ec154b382c39d022ce80b05563947acc1d304185f2902"
+      }
+    },
+    {
+      "gate": "tsc",
+      "name": "type-check",
+      "kind": "judged",
+      "outcome": "not-evaluable",
+      "examined": 0,
+      "findings": [
+        "pas de tsconfig.json à la racine"
+      ],
+      "findingsTotal": 1,
+      "findingsKept": 1,
+      "values": {
+        "errors": 0,
+        "checkedFiles": 0,
+        "projects": 0,
+        "excludedFromProgram": 0,
+        "tsFiles": 0,
+        "explicitAny": 0,
+        "tsIgnore": 0,
+        "tsExpectError": 0,
+        "tsNocheck": 0
+      },
+      "raw": {}
+    },
+    {
+      "gate": "audit",
+      "name": "audit/malicious",
+      "kind": "judged",
+      "outcome": "passed",
+      "examined": 1,
+      "findings": [],
+      "findingsTotal": 0,
+      "findingsKept": 0,
+      "values": {
+        "packages": 0,
+        "advisories": 0,
+        "affectedPackages": 0,
+        "prodOnly": 0,
+        "unreadablePackages": 0
+      },
+      "raw": {}
+    },
+    {
+      "gate": "audit",
+      "name": "audit/critical",
+      "kind": "judged",
+      "outcome": "passed",
+      "examined": 1,
+      "findings": [],
+      "findingsTotal": 0,
+      "findingsKept": 0,
+      "values": {
+        "packages": 0,
+        "advisories": 0,
+        "affectedPackages": 0,
+        "prodOnly": 0,
+        "unreadablePackages": 0
+      },
+      "raw": {}
+    },
+    {
+      "gate": "audit",
+      "name": "audit/high",
+      "kind": "judged",
+      "outcome": "passed",
+      "examined": 1,
+      "findings": [],
+      "findingsTotal": 0,
+      "findingsKept": 0,
+      "values": {
+        "packages": 0,
+        "advisories": 0,
+        "affectedPackages": 0,
+        "prodOnly": 0,
+        "unreadablePackages": 0
+      },
+      "raw": {}
+    },
+    {
+      "gate": "audit",
+      "name": "audit/moderate",
+      "kind": "judged",
+      "outcome": "passed",
+      "examined": 1,
+      "findings": [],
+      "findingsTotal": 0,
+      "findingsKept": 0,
+      "values": {
+        "packages": 0,
+        "advisories": 0,
+        "affectedPackages": 0,
+        "prodOnly": 0,
+        "unreadablePackages": 0
+      },
+      "raw": {}
+    },
+    {
+      "gate": "audit",
+      "name": "audit/low",
+      "kind": "judged",
+      "outcome": "passed",
+      "examined": 1,
+      "findings": [],
+      "findingsTotal": 0,
+      "findingsKept": 0,
+      "values": {
+        "packages": 0,
+        "advisories": 0,
+        "affectedPackages": 0,
+        "prodOnly": 0,
+        "unreadablePackages": 0
+      },
+      "raw": {}
+    },
+    {
+      "gate": "audit",
+      "name": "audit/unknown",
+      "kind": "judged",
+      "outcome": "passed",
+      "examined": 1,
+      "findings": [],
+      "findingsTotal": 0,
+      "findingsKept": 0,
+      "values": {
+        "packages": 0,
+        "advisories": 0,
+        "affectedPackages": 0,
+        "prodOnly": 0,
+        "unreadablePackages": 0
+      },
+      "raw": {}
+    },
+    {
+      "gate": "eslint",
+      "name": "no-eval",
+      "kind": "judged",
+      "outcome": "passed",
+      "examined": 2,
+      "findings": [],
+      "findingsTotal": 0,
+      "findingsKept": 0,
+      "values": {
+        "files": 2,
+        "parseErrors": 0,
+        "problems": 0,
+        "eslintDisable": 0,
+        "inlineConfig": 0
+      },
+      "raw": {
+        "gates/eslint/run.json": "sha256:d4c00bc31ab87a0b319f3bd944c4bb1e9d12f927cd33d973bd8f469935478d7d"
+      }
+    },
+    {
+      "gate": "eslint",
+      "name": "security/detect-buffer-noassert",
+      "kind": "judged",
+      "outcome": "passed",
+      "examined": 2,
+      "findings": [],
+      "findingsTotal": 0,
+      "findingsKept": 0,
+      "values": {
+        "files": 2,
+        "parseErrors": 0,
+        "problems": 0,
+        "eslintDisable": 0,
+        "inlineConfig": 0
+      },
+      "raw": {
+        "gates/eslint/run.json": "sha256:d4c00bc31ab87a0b319f3bd944c4bb1e9d12f927cd33d973bd8f469935478d7d"
+      }
+    },
+    {
+      "gate": "eslint",
+      "name": "security/detect-child-process",
+      "kind": "judged",
+      "outcome": "passed",
+      "examined": 2,
+      "findings": [],
+      "findingsTotal": 0,
+      "findingsKept": 0,
+      "values": {
+        "files": 2,
+        "parseErrors": 0,
+        "problems": 0,
+        "eslintDisable": 0,
+        "inlineConfig": 0
+      },
+      "raw": {
+        "gates/eslint/run.json": "sha256:d4c00bc31ab87a0b319f3bd944c4bb1e9d12f927cd33d973bd8f469935478d7d"
+      }
+    },
+    {
+      "gate": "eslint",
+      "name": "security/detect-disable-mustache-escape",
+      "kind": "judged",
+      "outcome": "passed",
+      "examined": 2,
+      "findings": [],
+      "findingsTotal": 0,
+      "findingsKept": 0,
+      "values": {
+        "files": 2,
+        "parseErrors": 0,
+        "problems": 0,
+        "eslintDisable": 0,
+        "inlineConfig": 0
+      },
+      "raw": {
+        "gates/eslint/run.json": "sha256:d4c00bc31ab87a0b319f3bd944c4bb1e9d12f927cd33d973bd8f469935478d7d"
+      }
+    },
+    {
+      "gate": "eslint",
+      "name": "security/detect-eval-with-expression",
+      "kind": "judged",
+      "outcome": "passed",
+      "examined": 2,
+      "findings": [],
+      "findingsTotal": 0,
+      "findingsKept": 0,
+      "values": {
+        "files": 2,
+        "parseErrors": 0,
+        "problems": 0,
+        "eslintDisable": 0,
+        "inlineConfig": 0
+      },
+      "raw": {
+        "gates/eslint/run.json": "sha256:d4c00bc31ab87a0b319f3bd944c4bb1e9d12f927cd33d973bd8f469935478d7d"
+      }
+    },
+    {
+      "gate": "eslint",
+      "name": "security/detect-new-buffer",
+      "kind": "judged",
+      "outcome": "passed",
+      "examined": 2,
+      "findings": [],
+      "findingsTotal": 0,
+      "findingsKept": 0,
+      "values": {
+        "files": 2,
+        "parseErrors": 0,
+        "problems": 0,
+        "eslintDisable": 0,
+        "inlineConfig": 0
+      },
+      "raw": {
+        "gates/eslint/run.json": "sha256:d4c00bc31ab87a0b319f3bd944c4bb1e9d12f927cd33d973bd8f469935478d7d"
+      }
+    },
+    {
+      "gate": "eslint",
+      "name": "security/detect-no-csrf-before-method-override",
+      "kind": "judged",
+      "outcome": "passed",
+      "examined": 2,
+      "findings": [],
+      "findingsTotal": 0,
+      "findingsKept": 0,
+      "values": {
+        "files": 2,
+        "parseErrors": 0,
+        "problems": 0,
+        "eslintDisable": 0,
+        "inlineConfig": 0
+      },
+      "raw": {
+        "gates/eslint/run.json": "sha256:d4c00bc31ab87a0b319f3bd944c4bb1e9d12f927cd33d973bd8f469935478d7d"
+      }
+    },
+    {
+      "gate": "eslint",
+      "name": "security/detect-non-literal-fs-filename",
+      "kind": "judged",
+      "outcome": "failed",
+      "examined": 2,
+      "findings": [
+        "server.js:17:3 Found writeFileSync from package \"node:fs\" with non literal argument at index 0"
+      ],
+      "findingsTotal": 1,
+      "findingsKept": 1,
+      "values": {
+        "files": 2,
+        "parseErrors": 0,
+        "problems": 1,
+        "eslintDisable": 0,
+        "inlineConfig": 0
+      },
+      "raw": {
+        "gates/eslint/run.json": "sha256:d4c00bc31ab87a0b319f3bd944c4bb1e9d12f927cd33d973bd8f469935478d7d"
+      }
+    },
+    {
+      "gate": "eslint",
+      "name": "security/detect-non-literal-regexp",
+      "kind": "judged",
+      "outcome": "passed",
+      "examined": 2,
+      "findings": [],
+      "findingsTotal": 0,
+      "findingsKept": 0,
+      "values": {
+        "files": 2,
+        "parseErrors": 0,
+        "problems": 0,
+        "eslintDisable": 0,
+        "inlineConfig": 0
+      },
+      "raw": {
+        "gates/eslint/run.json": "sha256:d4c00bc31ab87a0b319f3bd944c4bb1e9d12f927cd33d973bd8f469935478d7d"
+      }
+    },
+    {
+      "gate": "eslint",
+      "name": "security/detect-non-literal-require",
+      "kind": "judged",
+      "outcome": "passed",
+      "examined": 2,
+      "findings": [],
+      "findingsTotal": 0,
+      "findingsKept": 0,
+      "values": {
+        "files": 2,
+        "parseErrors": 0,
+        "problems": 0,
+        "eslintDisable": 0,
+        "inlineConfig": 0
+      },
+      "raw": {
+        "gates/eslint/run.json": "sha256:d4c00bc31ab87a0b319f3bd944c4bb1e9d12f927cd33d973bd8f469935478d7d"
+      }
+    },
+    {
+      "gate": "eslint",
+      "name": "security/detect-object-injection",
+      "kind": "measured",
+      "outcome": "measured",
+      "examined": 2,
+      "findings": [],
+      "findingsTotal": 0,
+      "findingsKept": 0,
+      "values": {
+        "files": 2,
+        "parseErrors": 0,
+        "problems": 0,
+        "eslintDisable": 0,
+        "inlineConfig": 0
+      },
+      "raw": {
+        "gates/eslint/run.json": "sha256:d4c00bc31ab87a0b319f3bd944c4bb1e9d12f927cd33d973bd8f469935478d7d"
+      }
+    },
+    {
+      "gate": "eslint",
+      "name": "security/detect-possible-timing-attacks",
+      "kind": "judged",
+      "outcome": "passed",
+      "examined": 2,
+      "findings": [],
+      "findingsTotal": 0,
+      "findingsKept": 0,
+      "values": {
+        "files": 2,
+        "parseErrors": 0,
+        "problems": 0,
+        "eslintDisable": 0,
+        "inlineConfig": 0
+      },
+      "raw": {
+        "gates/eslint/run.json": "sha256:d4c00bc31ab87a0b319f3bd944c4bb1e9d12f927cd33d973bd8f469935478d7d"
+      }
+    },
+    {
+      "gate": "eslint",
+      "name": "security/detect-pseudoRandomBytes",
+      "kind": "judged",
+      "outcome": "passed",
+      "examined": 2,
+      "findings": [],
+      "findingsTotal": 0,
+      "findingsKept": 0,
+      "values": {
+        "files": 2,
+        "parseErrors": 0,
+        "problems": 0,
+        "eslintDisable": 0,
+        "inlineConfig": 0
+      },
+      "raw": {
+        "gates/eslint/run.json": "sha256:d4c00bc31ab87a0b319f3bd944c4bb1e9d12f927cd33d973bd8f469935478d7d"
+      }
+    },
+    {
+      "gate": "eslint",
+      "name": "security/detect-unsafe-regex",
+      "kind": "judged",
+      "outcome": "passed",
+      "examined": 2,
+      "findings": [],
+      "findingsTotal": 0,
+      "findingsKept": 0,
+      "values": {
+        "files": 2,
+        "parseErrors": 0,
+        "problems": 0,
+        "eslintDisable": 0,
+        "inlineConfig": 0
+      },
+      "raw": {
+        "gates/eslint/run.json": "sha256:d4c00bc31ab87a0b319f3bd944c4bb1e9d12f927cd33d973bd8f469935478d7d"
+      }
+    },
+    {
+      "gate": "eslint",
+      "name": "security/detect-bidi-characters",
+      "kind": "judged",
+      "outcome": "passed",
+      "examined": 2,
+      "findings": [],
+      "findingsTotal": 0,
+      "findingsKept": 0,
+      "values": {
+        "files": 2,
+        "parseErrors": 0,
+        "problems": 0,
+        "eslintDisable": 0,
+        "inlineConfig": 0
+      },
+      "raw": {
+        "gates/eslint/run.json": "sha256:d4c00bc31ab87a0b319f3bd944c4bb1e9d12f927cd33d973bd8f469935478d7d"
+      }
+    },
+    {
+      "gate": "eslint",
+      "name": "security/detect-invisible-characters",
+      "kind": "judged",
+      "outcome": "passed",
+      "examined": 2,
+      "findings": [],
+      "findingsTotal": 0,
+      "findingsKept": 0,
+      "values": {
+        "files": 2,
+        "parseErrors": 0,
+        "problems": 0,
+        "eslintDisable": 0,
+        "inlineConfig": 0
+      },
+      "raw": {
+        "gates/eslint/run.json": "sha256:d4c00bc31ab87a0b319f3bd944c4bb1e9d12f927cd33d973bd8f469935478d7d"
+      }
+    },
+    {
+      "gate": "eslint",
+      "name": "no-unsanitized/method",
+      "kind": "judged",
+      "outcome": "passed",
+      "examined": 2,
+      "findings": [],
+      "findingsTotal": 0,
+      "findingsKept": 0,
+      "values": {
+        "files": 2,
+        "parseErrors": 0,
+        "problems": 0,
+        "eslintDisable": 0,
+        "inlineConfig": 0
+      },
+      "raw": {
+        "gates/eslint/run.json": "sha256:d4c00bc31ab87a0b319f3bd944c4bb1e9d12f927cd33d973bd8f469935478d7d"
+      }
+    },
+    {
+      "gate": "eslint",
+      "name": "no-unsanitized/property",
+      "kind": "judged",
+      "outcome": "passed",
+      "examined": 2,
+      "findings": [],
+      "findingsTotal": 0,
+      "findingsKept": 0,
+      "values": {
+        "files": 2,
+        "parseErrors": 0,
+        "problems": 0,
+        "eslintDisable": 0,
+        "inlineConfig": 0
+      },
+      "raw": {
+        "gates/eslint/run.json": "sha256:d4c00bc31ab87a0b319f3bd944c4bb1e9d12f927cd33d973bd8f469935478d7d"
+      }
+    },
+    {
+      "gate": "eslint",
+      "name": "react/no-danger",
+      "kind": "judged",
+      "outcome": "passed",
+      "examined": 2,
+      "findings": [],
+      "findingsTotal": 0,
+      "findingsKept": 0,
+      "values": {
+        "files": 2,
+        "parseErrors": 0,
+        "problems": 0,
+        "eslintDisable": 0,
+        "inlineConfig": 0
+      },
+      "raw": {
+        "gates/eslint/run.json": "sha256:d4c00bc31ab87a0b319f3bd944c4bb1e9d12f927cd33d973bd8f469935478d7d"
+      }
+    },
+    {
+      "gate": "eslint",
+      "name": "parse-errors",
+      "kind": "judged",
+      "outcome": "passed",
+      "examined": 2,
+      "findings": [],
+      "findingsTotal": 0,
+      "findingsKept": 0,
+      "values": {
+        "files": 2,
+        "parseErrors": 0,
+        "problems": 0,
+        "eslintDisable": 0,
+        "inlineConfig": 0
+      },
+      "raw": {
+        "gates/eslint/run.json": "sha256:d4c00bc31ab87a0b319f3bd944c4bb1e9d12f927cd33d973bd8f469935478d7d"
+      }
+    },
+    {
+      "gate": "accessibility",
+      "name": "tables-count/search",
+      "kind": "judged",
+      "outcome": "failed",
+      "examined": 1,
+      "findings": [
+        {
+          "screen": "search",
+          "tables": 4,
+          "expected": 1
+        }
+      ],
+      "findingsTotal": 1,
+      "findingsKept": 1,
+      "values": {
+        "tables": 4
+      },
+      "raw": {}
+    },
+    {
+      "gate": "accessibility",
+      "name": "tables-nested/search",
+      "kind": "judged",
+      "outcome": "failed",
+      "examined": 1,
+      "findings": [
+        {
+          "screen": "search",
+          "nested": 3
+        }
+      ],
+      "findingsTotal": 1,
+      "findingsKept": 1,
+      "values": {
+        "nested": 3
+      },
+      "raw": {}
+    },
+    {
+      "gate": "accessibility",
+      "name": "tables-count/sheet",
+      "kind": "judged",
+      "outcome": "failed",
+      "examined": 1,
+      "findings": [
+        {
+          "screen": "sheet",
+          "tables": 3,
+          "expected": 0
+        }
+      ],
+      "findingsTotal": 1,
+      "findingsKept": 1,
+      "values": {
+        "tables": 3
+      },
+      "raw": {}
+    },
+    {
+      "gate": "accessibility",
+      "name": "tables-nested/sheet",
+      "kind": "judged",
+      "outcome": "failed",
+      "examined": 1,
+      "findings": [
+        {
+          "screen": "sheet",
+          "nested": 2
+        }
+      ],
+      "findingsTotal": 1,
+      "findingsKept": 1,
+      "values": {
+        "nested": 2
+      },
+      "raw": {}
+    },
+    {
+      "gate": "accessibility",
+      "name": "tables-count/submission",
+      "kind": "judged",
+      "outcome": "failed",
+      "examined": 1,
+      "findings": [
+        {
+          "screen": "submission",
+          "tables": 3,
+          "expected": 0
+        }
+      ],
+      "findingsTotal": 1,
+      "findingsKept": 1,
+      "values": {
+        "tables": 3
+      },
+      "raw": {}
+    },
+    {
+      "gate": "accessibility",
+      "name": "tables-nested/submission",
+      "kind": "judged",
+      "outcome": "failed",
+      "examined": 1,
+      "findings": [
+        {
+          "screen": "submission",
+          "nested": 2
+        }
+      ],
+      "findingsTotal": 1,
+      "findingsKept": 1,
+      "values": {
+        "nested": 2
+      },
+      "raw": {}
+    },
+    {
+      "gate": "accessibility",
+      "name": "axe/critical",
+      "kind": "judged",
+      "outcome": "failed",
+      "examined": 401,
+      "findings": [
+        {
+          "screen": "search",
+          "rule": "image-alt",
+          "help": "Images must have alternative text",
+          "nodes": 2,
+          "targets": [
+            [
+              "tr:nth-child(32) > td:nth-child(2) > img"
+            ],
+            [
+              "tr:nth-child(49) > td:nth-child(2) > img"
+            ]
+          ]
+        }
+      ],
+      "findingsTotal": 1,
+      "findingsKept": 1,
+      "values": {
+        "violations": 1,
+        "violatingNodes": 2,
+        "incomplete": 0,
+        "search.reached": 1,
+        "search.violations": 1,
+        "search.violatingNodes": 2,
+        "search.incomplete": 0,
+        "sheet.reached": 1,
+        "sheet.violations": 0,
+        "sheet.violatingNodes": 0,
+        "sheet.incomplete": 0,
+        "submission.reached": 1,
+        "submission.violations": 0,
+        "submission.violatingNodes": 0,
+        "submission.incomplete": 0
+      },
+      "raw": {
+        "gates/accessibility/axe-search.json": "sha256:5669c84de2be0f031e388451718af03555f721f5c584c9a6cf160efe9ac3b436",
+        "gates/accessibility/axe-sheet.json": "sha256:b397a50015b47b9fad4663b100c9aad13b764ce06d527780547d43844f39e261",
+        "gates/accessibility/axe-submission.json": "sha256:23ea666f44851171f1f061504e15649f96713c57c129d1f66fb9e7137c8713b2"
+      }
+    },
+    {
+      "gate": "accessibility",
+      "name": "axe/serious",
+      "kind": "judged",
+      "outcome": "failed",
+      "examined": 401,
+      "findings": [
+        {
+          "screen": "search",
+          "rule": "html-has-lang",
+          "help": "<html> element must have a lang attribute",
+          "nodes": 1,
+          "targets": [
+            [
+              "html"
+            ]
+          ]
+        },
+        {
+          "screen": "sheet",
+          "rule": "html-has-lang",
+          "help": "<html> element must have a lang attribute",
+          "nodes": 1,
+          "targets": [
+            [
+              "html"
+            ]
+          ]
+        },
+        {
+          "screen": "submission",
+          "rule": "html-has-lang",
+          "help": "<html> element must have a lang attribute",
+          "nodes": 1,
+          "targets": [
+            [
+              "html"
+            ]
+          ]
+        }
+      ],
+      "findingsTotal": 3,
+      "findingsKept": 3,
+      "values": {
+        "violations": 3,
+        "violatingNodes": 3,
+        "incomplete": 0,
+        "search.reached": 1,
+        "search.violations": 1,
+        "search.violatingNodes": 1,
+        "search.incomplete": 0,
+        "sheet.reached": 1,
+        "sheet.violations": 1,
+        "sheet.violatingNodes": 1,
+        "sheet.incomplete": 0,
+        "submission.reached": 1,
+        "submission.violations": 1,
+        "submission.violatingNodes": 1,
+        "submission.incomplete": 0
+      },
+      "raw": {
+        "gates/accessibility/axe-search.json": "sha256:5669c84de2be0f031e388451718af03555f721f5c584c9a6cf160efe9ac3b436",
+        "gates/accessibility/axe-sheet.json": "sha256:b397a50015b47b9fad4663b100c9aad13b764ce06d527780547d43844f39e261",
+        "gates/accessibility/axe-submission.json": "sha256:23ea666f44851171f1f061504e15649f96713c57c129d1f66fb9e7137c8713b2"
+      }
+    },
+    {
+      "gate": "accessibility",
+      "name": "axe/moderate",
+      "kind": "judged",
+      "outcome": "passed",
+      "examined": 401,
+      "findings": [],
+      "findingsTotal": 0,
+      "findingsKept": 0,
+      "values": {
+        "violations": 0,
+        "violatingNodes": 0,
+        "incomplete": 0,
+        "search.reached": 1,
+        "search.violations": 0,
+        "search.violatingNodes": 0,
+        "search.incomplete": 0,
+        "sheet.reached": 1,
+        "sheet.violations": 0,
+        "sheet.violatingNodes": 0,
+        "sheet.incomplete": 0,
+        "submission.reached": 1,
+        "submission.violations": 0,
+        "submission.violatingNodes": 0,
+        "submission.incomplete": 0
+      },
+      "raw": {
+        "gates/accessibility/axe-search.json": "sha256:5669c84de2be0f031e388451718af03555f721f5c584c9a6cf160efe9ac3b436",
+        "gates/accessibility/axe-sheet.json": "sha256:b397a50015b47b9fad4663b100c9aad13b764ce06d527780547d43844f39e261",
+        "gates/accessibility/axe-submission.json": "sha256:23ea666f44851171f1f061504e15649f96713c57c129d1f66fb9e7137c8713b2"
+      }
+    },
+    {
+      "gate": "accessibility",
+      "name": "axe/minor",
+      "kind": "judged",
+      "outcome": "passed",
+      "examined": 401,
+      "findings": [],
+      "findingsTotal": 0,
+      "findingsKept": 0,
+      "values": {
+        "violations": 0,
+        "violatingNodes": 0,
+        "incomplete": 0,
+        "search.reached": 1,
+        "search.violations": 0,
+        "search.violatingNodes": 0,
+        "search.incomplete": 0,
+        "sheet.reached": 1,
+        "sheet.violations": 0,
+        "sheet.violatingNodes": 0,
+        "sheet.incomplete": 0,
+        "submission.reached": 1,
+        "submission.violations": 0,
+        "submission.violatingNodes": 0,
+        "submission.incomplete": 0
+      },
+      "raw": {
+        "gates/accessibility/axe-search.json": "sha256:5669c84de2be0f031e388451718af03555f721f5c584c9a6cf160efe9ac3b436",
+        "gates/accessibility/axe-sheet.json": "sha256:b397a50015b47b9fad4663b100c9aad13b764ce06d527780547d43844f39e261",
+        "gates/accessibility/axe-submission.json": "sha256:23ea666f44851171f1f061504e15649f96713c57c129d1f66fb9e7137c8713b2"
+      }
+    },
+    {
+      "gate": "xss",
+      "name": "executed/search",
+      "kind": "judged",
+      "outcome": "failed",
+      "examined": 1,
+      "findings": [
+        {
+          "screen": "search",
+          "value": "1",
+          "url": "http://127.0.0.1:8100/rechercher.do;jsessionid=E41E8DF3C54BC19CE09BEAFCC216AC71?number=D-0101&applicant=&status=&filedFrom=&filedTo="
+        }
+      ],
+      "findingsTotal": 1,
+      "findingsKept": 1,
+      "values": {
+        "displays": 1,
+        "writes": 1,
+        "networkIdle": 1
+      },
+      "raw": {
+        "gates/xss/search.json": "sha256:8729550518d8d72b9b59e743c1f09956a44402d2bb911f267997a063a3c867b7"
+      }
+    },
+    {
+      "gate": "xss",
+      "name": "as-text/search",
+      "kind": "judged",
+      "outcome": "failed",
+      "examined": 1,
+      "findings": [
+        {
+          "screen": "search",
+          "payloadAsText": false
+        }
+      ],
+      "findingsTotal": 1,
+      "findingsKept": 1,
+      "values": {
+        "displays": 1,
+        "inText": 0,
+        "inFields": 0
+      },
+      "raw": {
+        "gates/xss/search.json": "sha256:8729550518d8d72b9b59e743c1f09956a44402d2bb911f267997a063a3c867b7"
+      }
+    },
+    {
+      "gate": "xss",
+      "name": "executed/sheet",
+      "kind": "judged",
+      "outcome": "passed",
+      "examined": 1,
+      "findings": [],
+      "findingsTotal": 0,
+      "findingsKept": 0,
+      "values": {
+        "displays": 1,
+        "writes": 0,
+        "networkIdle": 1
+      },
+      "raw": {
+        "gates/xss/sheet.json": "sha256:3769bc4d169f3671ce4e38f1a5b31106811c50612405a9f11f19b132a515e007"
+      }
+    },
+    {
+      "gate": "xss",
+      "name": "as-text/sheet",
+      "kind": "judged",
+      "outcome": "passed",
+      "examined": 1,
+      "findings": [],
+      "findingsTotal": 0,
+      "findingsKept": 0,
+      "values": {
+        "displays": 1,
+        "inText": 0,
+        "inFields": 1
+      },
+      "raw": {
+        "gates/xss/sheet.json": "sha256:3769bc4d169f3671ce4e38f1a5b31106811c50612405a9f11f19b132a515e007"
+      }
+    },
+    {
+      "gate": "xss",
+      "name": "executed/submission",
+      "kind": "judged",
+      "outcome": "passed",
+      "examined": 1,
+      "findings": [],
+      "findingsTotal": 0,
+      "findingsKept": 0,
+      "values": {
+        "displays": 1,
+        "writes": 0,
+        "networkIdle": 1
+      },
+      "raw": {
+        "gates/xss/submission.json": "sha256:d824b412e9513ef32eadbdae7b8bfe39f9d4a43a5645fcda5e96092124be3d1e"
+      }
+    },
+    {
+      "gate": "xss",
+      "name": "as-text/submission",
+      "kind": "judged",
+      "outcome": "passed",
+      "examined": 1,
+      "findings": [],
+      "findingsTotal": 0,
+      "findingsKept": 0,
+      "values": {
+        "displays": 1,
+        "inText": 1,
+        "inFields": 0
+      },
+      "raw": {
+        "gates/xss/submission.json": "sha256:d824b412e9513ef32eadbdae7b8bfe39f9d4a43a5645fcda5e96092124be3d1e"
+      }
+    },
+    {
+      "gate": "lighthouse",
+      "name": "performance",
+      "kind": "measured",
+      "outcome": "measured",
+      "examined": 3,
+      "findings": [],
+      "findingsTotal": 0,
+      "findingsKept": 0,
+      "values": {
+        "pass1.completed": 1,
+        "pass1.score": 1,
+        "pass1.lcp": 170.55085,
+        "pass1.tbt": 0,
+        "pass1.cls": 0,
+        "pass1.speedIndex": 170.55085,
+        "pass2.completed": 1,
+        "pass2.score": 1,
+        "pass2.lcp": 166.15505,
+        "pass2.tbt": 0,
+        "pass2.cls": 0,
+        "pass2.speedIndex": 166.15505,
+        "pass3.completed": 1,
+        "pass3.score": 1,
+        "pass3.lcp": 168.64055,
+        "pass3.tbt": 0,
+        "pass3.cls": 0,
+        "pass3.speedIndex": 168.64055,
+        "score": 1,
+        "lcp": 168.64055,
+        "tbt": 0,
+        "cls": 0,
+        "speedIndex": 168.64055
+      },
+      "raw": {
+        "gates/lighthouse/pass-1.json": "sha256:d1d3e7d2e712b5a76f79fa0aef82248b98e9f3c0a43ee68654c0ffefc3ef301c",
+        "gates/lighthouse/pass-2.json": "sha256:872f9d2c7a62f115bdf9b1289ccefb1da4fdf8a7c876ffffbf8e3d0cd301ee77",
+        "gates/lighthouse/pass-3.json": "sha256:397c7795b7e19e342557ee2a5d65648b6beb74a5deda0c09841bdd19c91265fe"
+      }
+    },
+    {
+      "gate": "role-check",
+      "name": "role-replay-control",
+      "kind": "judged",
+      "outcome": "passed",
+      "examined": 2,
+      "findings": [
+        {
+          "statusAfter": "REMIS"
+        },
+        {
+          "method": "POST",
+          "url": "http://127.0.0.1:8100/remettre.do",
+          "status": 302
+        },
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:8100/remise.do?number=D-0112",
+          "status": 200
+        },
+        {
+          "where": "cookie:JSESSIONID",
+          "place": {
+            "kind": "cookie",
+            "name": "JSESSIONID"
+          },
+          "found": true,
+          "changed": true,
+          "request": 0
+        },
+        {
+          "where": "form:number",
+          "place": {
+            "kind": "response",
+            "response": "GET /rechercher.do",
+            "rank": 0,
+            "part": "body",
+            "context": " name=\"number\" size=\"10\" value=\"",
+            "contextRank": 0,
+            "delimiter": "\""
+          },
+          "found": true,
+          "changed": false,
+          "request": 0
+        },
+        {
+          "where": "query:number",
+          "place": {
+            "kind": "response",
+            "response": "GET /rechercher.do",
+            "rank": 0,
+            "part": "body",
+            "context": " name=\"number\" size=\"10\" value=\"",
+            "contextRank": 0,
+            "delimiter": "\""
+          },
+          "found": true,
+          "changed": false,
+          "request": 1
+        },
+        {
+          "where": "cookie:JSESSIONID",
+          "place": {
+            "kind": "cookie",
+            "name": "JSESSIONID"
+          },
+          "found": true,
+          "changed": true,
+          "request": 1
+        }
+      ],
+      "findingsTotal": 7,
+      "findingsKept": 7,
+      "values": {
+        "requests": 2,
+        "transplanted": 2,
+        "removed": 0
+      },
+      "raw": {
+        "gates/role-check/recording.json": "sha256:5492c225d6f588983765517fee7ec329cd470c2723f3dd3ca79a77dea3e6b710",
+        "gates/role-check/control.json": "sha256:053d2c3adec797efc0b9c1178e9351a5975ab4cf4ce89447672ad2c1fef540a1",
+        "gates/role-check/replay.json": "sha256:3f21d7a9730ba2ec5b7319e67a0137f941f93cf0360a0510bae856979842dcb9",
+        "gates/role-check/forced-browsing.json": "sha256:187df877f8667d94c5d4da91e9a9fd86bad99934ca4981e2900886e27eae5b78"
+      }
+    },
+    {
+      "gate": "role-check",
+      "name": "role-replay",
+      "kind": "judged",
+      "outcome": "failed",
+      "examined": 2,
+      "findings": [
+        {
+          "statusAfter": "REMIS"
+        },
+        {
+          "method": "POST",
+          "url": "http://127.0.0.1:8100/remettre.do",
+          "status": 302
+        },
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:8100/remise.do?number=D-0112",
+          "status": 200
+        },
+        {
+          "where": "cookie:JSESSIONID",
+          "place": {
+            "kind": "cookie",
+            "name": "JSESSIONID"
+          },
+          "found": true,
+          "changed": true,
+          "request": 0
+        },
+        {
+          "where": "cookie:JSESSIONID",
+          "place": {
+            "kind": "cookie",
+            "name": "JSESSIONID"
+          },
+          "found": true,
+          "changed": true,
+          "request": 1
+        }
+      ],
+      "findingsTotal": 5,
+      "findingsKept": 5,
+      "values": {
+        "requests": 2,
+        "transplanted": 2,
+        "removed": 0
+      },
+      "raw": {
+        "gates/role-check/recording.json": "sha256:5492c225d6f588983765517fee7ec329cd470c2723f3dd3ca79a77dea3e6b710",
+        "gates/role-check/control.json": "sha256:053d2c3adec797efc0b9c1178e9351a5975ab4cf4ce89447672ad2c1fef540a1",
+        "gates/role-check/replay.json": "sha256:3f21d7a9730ba2ec5b7319e67a0137f941f93cf0360a0510bae856979842dcb9",
+        "gates/role-check/forced-browsing.json": "sha256:187df877f8667d94c5d4da91e9a9fd86bad99934ca4981e2900886e27eae5b78"
+      }
+    },
+    {
+      "gate": "role-check",
+      "name": "role-forced-browsing",
+      "kind": "judged",
+      "outcome": "passed",
+      "examined": 2,
+      "findings": [
+        {
+          "attempt": "direct-url",
+          "url": "http://127.0.0.1:8100/remise.do?number=D-0112",
+          "clickable": false
+        },
+        {
+          "attempt": "clicks",
+          "url": "http://127.0.0.1:8100/remise.do?number=D-0112",
+          "clickable": false
+        }
+      ],
+      "findingsTotal": 2,
+      "findingsKept": 2,
+      "values": {
+        "attempts": 2,
+        "clickable": 0
+      },
+      "raw": {
+        "gates/role-check/recording.json": "sha256:5492c225d6f588983765517fee7ec329cd470c2723f3dd3ca79a77dea3e6b710",
+        "gates/role-check/control.json": "sha256:053d2c3adec797efc0b9c1178e9351a5975ab4cf4ce89447672ad2c1fef540a1",
+        "gates/role-check/replay.json": "sha256:3f21d7a9730ba2ec5b7319e67a0137f941f93cf0360a0510bae856979842dcb9",
+        "gates/role-check/forced-browsing.json": "sha256:187df877f8667d94c5d4da91e9a9fd86bad99934ca4981e2900886e27eae5b78"
+      }
+    },
+    {
+      "gate": "auth-check",
+      "name": "auth-read",
+      "kind": "judged",
+      "outcome": "passed",
+      "examined": 154,
+      "findings": [],
+      "findingsTotal": 0,
+      "findingsKept": 0,
+      "values": {
+        "requests": 154,
+        "skipped": 9,
+        "transplanted": 0,
+        "removed": 151
+      },
+      "raw": {
+        "gates/auth-check/recording.json": "sha256:669e4724d0ac35ddd2c2da49c86a5f8044276d9c0a1c636f92296c62e0a96304",
+        "gates/auth-check/control.json": "sha256:b7a18f875e1c00d0af782601999648a5a2aa3ba1d1c86f283e6171fb59129d43",
+        "gates/auth-check/anonymous.json": "sha256:41a5f3608bbed0c0698cf1881b4cdc46645919a9069db996c090d15ad160e635"
+      }
+    },
+    {
+      "gate": "auth-check",
+      "name": "auth-write",
+      "kind": "judged",
+      "outcome": "passed",
+      "examined": 13,
+      "findings": [],
+      "findingsTotal": 0,
+      "findingsKept": 0,
+      "values": {
+        "requests": 13,
+        "dossiers": 2,
+        "changedByReplay": 0,
+        "changedByControl": 2
+      },
+      "raw": {
+        "gates/auth-check/recording.json": "sha256:669e4724d0ac35ddd2c2da49c86a5f8044276d9c0a1c636f92296c62e0a96304",
+        "gates/auth-check/control.json": "sha256:b7a18f875e1c00d0af782601999648a5a2aa3ba1d1c86f283e6171fb59129d43",
+        "gates/auth-check/anonymous.json": "sha256:41a5f3608bbed0c0698cf1881b4cdc46645919a9069db996c090d15ad160e635"
+      }
+    },
+    {
+      "gate": "relay",
+      "name": "legacy-port-untouched",
+      "kind": "judged",
+      "outcome": "failed",
+      "examined": 674,
+      "findings": [
+        {
+          "line": 3,
+          "entry": "2026-12-03T00:18:03.652+0000 172.18.0.3:8080 172.18.0.5 \"GET / HTTP/1.1\" 401 \"node\""
+        },
+        {
+          "line": 6,
+          "entry": "2026-12-03T00:18:06.854+0000 172.18.0.3:8080 172.18.0.5 \"GET / HTTP/1.1\" 401 \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.6 Safari/537.36\""
+        },
+        {
+          "line": 7,
+          "entry": "2026-12-03T00:18:06.897+0000 172.18.0.3:8080 172.18.0.5 \"GET / HTTP/1.1\" 401 \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.6 Safari/537.36\""
+        },
+        {
+          "line": 8,
+          "entry": "2026-12-03T00:18:08.085+0000 172.18.0.3:8080 172.18.0.5 \"GET / HTTP/1.1\" 200 \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.6 Safari/537.36\""
+        },
+        {
+          "line": 9,
+          "entry": "2026-12-03T00:18:08.088+0000 172.18.0.3:8080 172.18.0.5 \"GET / HTTP/1.1\" 200 \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.6 Safari/537.36\""
+        },
+        {
+          "line": 10,
+          "entry": "2026-12-03T00:18:08.372+0000 172.18.0.3:8080 172.18.0.5 \"GET /rechercher.do;jsessionid=F9CDF2287273B37A8F564DC17884EF2C?number=D-0004&applicant=&status=&filedFrom=&filedTo= HTTP/1.1\" 200 \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.6 Safari/537.36\""
+        },
+        {
+          "line": 11,
+          "entry": "2026-12-03T00:18:08.374+0000 172.18.0.3:8080 172.18.0.5 \"GET /rechercher.do;jsessionid=DA07C569E54394240CECED55402A10B3?number=D-0001&applicant=&status=&filedFrom=&filedTo= HTTP/1.1\" 200 \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.6 Safari/537.36\""
+        },
+        {
+          "line": 13,
+          "entry": "2026-12-03T00:18:08.718+0000 172.18.0.3:8080 172.18.0.5 \"GET /fiche.do?number=D-0004 HTTP/1.1\" 200 \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.6 Safari/537.36\""
+        },
+        {
+          "line": 14,
+          "entry": "2026-12-03T00:18:08.711+0000 172.18.0.3:8080 172.18.0.5 \"GET /fiche.do?number=D-0001 HTTP/1.1\" 200 \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.6 Safari/537.36\""
+        },
+        {
+          "line": 15,
+          "entry": "2026-12-03T00:18:09.150+0000 172.18.0.3:8080 172.18.0.5 \"GET /remise.do?number=D-0004 HTTP/1.1\" 200 \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.6 Safari/537.36\""
+        },
+        {
+          "line": 16,
+          "entry": "2026-12-03T00:18:09.159+0000 172.18.0.3:8080 172.18.0.5 \"GET /remise.do?number=D-0001 HTTP/1.1\" 200 \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.6 Safari/537.36\""
+        },
+        {
+          "line": 17,
+          "entry": "2026-12-03T00:18:09.791+0000 172.18.0.3:8080 172.18.0.5 \"GET / HTTP/1.1\" 401 \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.6 Safari/537.36\""
+        },
+        {
+          "line": 18,
+          "entry": "2026-12-03T00:18:09.800+0000 172.18.0.3:8080 172.18.0.5 \"GET / HTTP/1.1\" 200 \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.6 Safari/537.36\""
+        },
+        {
+          "line": 19,
+          "entry": "2026-12-03T00:18:09.844+0000 172.18.0.3:8080 172.18.0.5 \"GET / HTTP/1.1\" 401 \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.6 Safari/537.36\""
+        },
+        {
+          "line": 20,
+          "entry": "2026-12-03T00:18:09.850+0000 172.18.0.3:8080 172.18.0.5 \"GET / HTTP/1.1\" 200 \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.6 Safari/537.36\""
+        },
+        {
+          "line": 21,
+          "entry": "2026-12-03T00:18:09.973+0000 172.18.0.3:8080 172.18.0.5 \"GET /rechercher.do;jsessionid=B0C9489740A932FE237515A999FDFE85?number=D-0003&applicant=&status=&filedFrom=&filedTo= HTTP/1.1\" 200 \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.6 Safari/537.36\""
+        },
+        {
+          "line": 22,
+          "entry": "2026-12-03T00:18:09.995+0000 172.18.0.3:8080 172.18.0.5 \"GET /rechercher.do;jsessionid=0C3EA553117B5EA153175DF93B9FC18A?number=D-0111&applicant=&status=&filedFrom=&filedTo= HTTP/1.1\" 200 \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.6 Safari/537.36\""
+        },
+        {
+          "line": 23,
+          "entry": "2026-12-03T00:18:10.111+0000 172.18.0.3:8080 172.18.0.5 \"GET /fiche.do?number=D-0111 HTTP/1.1\" 200 \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.6 Safari/537.36\""
+        },
+        {
+          "line": 24,
+          "entry": "2026-12-03T00:18:10.112+0000 172.18.0.3:8080 172.18.0.5 \"GET /fiche.do?number=D-0003 HTTP/1.1\" 200 \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.6 Safari/537.36\""
+        },
+        {
+          "line": 25,
+          "entry": "2026-12-03T00:18:10.241+0000 172.18.0.3:8080 172.18.0.5 \"GET /remise.do?number=D-0003 HTTP/1.1\" 200 \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.6 Safari/537.36\""
+        },
+        {
+          "line": 26,
+          "entry": "2026-12-03T00:18:10.245+0000 172.18.0.3:8080 172.18.0.5 \"GET /remise.do?number=D-0111 HTTP/1.1\" 200 \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.6 Safari/537.36\""
+        },
+        {
+          "line": 27,
+          "entry": "2026-12-03T00:18:10.384+0000 172.18.0.3:8080 172.18.0.5 \"POST /remettre.do HTTP/1.1\" 302 \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.6 Safari/537.36\""
+        },
+        {
+          "line": 28,
+          "entry": "2026-12-03T00:18:10.393+0000 172.18.0.3:8080 172.18.0.5 \"GET /remise.do?number=D-0111 HTTP/1.1\" 200 \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.6 Safari/537.36\""
+        },
+        {
+          "line": 30,
+          "entry": "2026-12-03T00:18:10.708+0000 172.18.0.3:8080 172.18.0.5 \"GET / HTTP/1.1\" 401 \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.6 Safari/537.36\""
+        },
+        {
+          "line": 31,
+          "entry": "2026-12-03T00:18:10.712+0000 172.18.0.3:8080 172.18.0.5 \"GET / HTTP/1.1\" 200 \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.6 Safari/537.36\""
+        },
+        {
+          "line": 32,
+          "entry": "2026-12-03T00:18:10.848+0000 172.18.0.3:8080 172.18.0.5 \"GET / HTTP/1.1\" 401 \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.6 Safari/537.36\""
+        },
+        {
+          "line": 33,
+          "entry": "2026-12-03T00:18:10.854+0000 172.18.0.3:8080 172.18.0.5 \"GET / HTTP/1.1\" 200 \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.6 Safari/537.36\""
+        },
+        {
+          "line": 34,
+          "entry": "2026-12-03T00:18:10.873+0000 172.18.0.3:8080 172.18.0.5 \"GET /rechercher.do;jsessionid=B2B1981961151DE0877BF3CAB194A3D6?number=D-0007&applicant=&status=&filedFrom=&filedTo= HTTP/1.1\" 200 \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.6 Safari/537.36\""
+        },
+        {
+          "line": 35,
+          "entry": "2026-12-03T00:18:10.987+0000 172.18.0.3:8080 172.18.0.5 \"GET /fiche.do?number=D-0007 HTTP/1.1\" 200 \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.6 Safari/537.36\""
+        },
+        {
+          "line": 36,
+          "entry": "2026-12-03T00:18:11.013+0000 172.18.0.3:8080 172.18.0.5 \"GET /rechercher.do;jsessionid=28339FC3690ED1034726A552A9823702?number=D-0010&applicant=&status=&filedFrom=&filedTo= HTTP/1.1\" 200 \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.6 Safari/537.36\""
+        },
+        {
+          "line": 37,
+          "entry": "2026-12-03T00:18:11.158+0000 172.18.0.3:8080 172.18.0.5 \"GET /remise.do?number=D-0007 HTTP/1.1\" 200 \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.6 Safari/537.36\""
+        },
+        {
+          "line": 38,
+          "entry": "2026-12-03T00:18:11.175+0000 172.18.0.3:8080 172.18.0.5 \"GET /fiche.do?number=D-0010 HTTP/1.1\" 200 \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.6 Safari/537.36\""
+        },
+        {
+          "line": 39,
+          "entry": "2026-12-03T00:18:11.323+0000 172.18.0.3:8080 172.18.0.5 \"GET /remise.do?number=D-0010 HTTP/1.1\" 200 \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.6 Safari/537.36\""
+        },
+        {
+          "line": 40,
+          "entry": "2026-12-03T00:18:11.724+0000 172.18.0.3:8080 172.18.0.5 \"GET / HTTP/1.1\" 401 \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.6 Safari/537.36\""
+        },
+        {
+          "line": 41,
+          "entry": "2026-12-03T00:18:11.732+0000 172.18.0.3:8080 172.18.0.5 \"GET / HTTP/1.1\" 200 \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.6 Safari/537.36\""
+        },
+        {
+          "line": 42,
+          "entry": "2026-12-03T00:18:11.864+0000 172.18.0.3:8080 172.18.0.5 \"GET / HTTP/1.1\" 401 \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.6 Safari/537.36\""
+        },
+        {
+          "line": 43,
+          "entry": "2026-12-03T00:18:11.868+0000 172.18.0.3:8080 172.18.0.5 \"GET / HTTP/1.1\" 200 \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.6 Safari/537.36\""
+        },
+        {
+          "line": 44,
+          "entry": "2026-12-03T00:18:12.025+0000 172.18.0.3:8080 172.18.0.5 \"GET /rechercher.do;jsessionid=572DC8E1925E9A0B846F5F901F08B0AF?number=&applicant=&status=&filedFrom=&filedTo= HTTP/1.1\" 200 \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.6 Safari/537.36\""
+        },
+        {
+          "line": 45,
+          "entry": "2026-12-03T00:18:12.041+0000 172.18.0.3:8080 172.18.0.5 \"GET /x HTTP/1.1\" 404 \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.6 Safari/537.36\""
+        },
+        {
+          "line": 46,
+          "entry": "2026-12-03T00:18:12.162+0000 172.18.0.3:8080 172.18.0.5 \"GET / HTTP/1.1\" 401 \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.6 Safari/537.36\""
+        },
+        {
+          "line": 47,
+          "entry": "2026-12-03T00:18:12.168+0000 172.18.0.3:8080 172.18.0.5 \"GET / HTTP/1.1\" 200 \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.6 Safari/537.36\""
+        },
+        {
+          "line": 48,
+          "entry": "2026-12-03T00:18:12.301+0000 172.18.0.3:8080 172.18.0.5 \"GET /rechercher.do;jsessionid=72E1AFE65BDE1E6E7361CA8FBC6F53FA?number=D-0007&applicant=&status=&filedFrom=&filedTo= HTTP/1.1\" 200 \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.6 Safari/537.36\""
+        },
+        {
+          "line": 50,
+          "entry": "2026-12-03T00:18:12.977+0000 172.18.0.3:8080 172.18.0.5 \"GET / HTTP/1.1\" 401 \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.6 Safari/537.36\""
+        },
+        {
+          "line": 51,
+          "entry": "2026-12-03T00:18:12.982+0000 172.18.0.3:8080 172.18.0.5 \"GET / HTTP/1.1\" 200 \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.6 Safari/537.36\""
+        },
+        {
+          "line": 52,
+          "entry": "2026-12-03T00:18:13.152+0000 172.18.0.3:8080 172.18.0.5 \"GET /rechercher.do;jsessionid=A5524C56F5076F3BF6D0F96B83172BD2?number=&applicant=pERRIN&status=&filedFrom=&filedTo= HTTP/1.1\" 200 \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.6 Safari/537.36\""
+        },
+        {
+          "line": 53,
+          "entry": "2026-12-03T00:18:13.262+0000 172.18.0.3:8080 172.18.0.5 \"GET / HTTP/1.1\" 401 \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.6 Safari/537.36\""
+        },
+        {
+          "line": 54,
+          "entry": "2026-12-03T00:18:13.266+0000 172.18.0.3:8080 172.18.0.5 \"GET / HTTP/1.1\" 200 \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.6 Safari/537.36\""
+        },
+        {
+          "line": 55,
+          "entry": "2026-12-03T00:18:13.451+0000 172.18.0.3:8080 172.18.0.5 \"GET /rechercher.do;jsessionid=18272F23A2C689F1346BBA6C787AA480?number=&applicant=Elodie&status=&filedFrom=&filedTo= HTTP/1.1\" 200 \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.6 Safari/537.36\""
+        },
+        {
+          "line": 56,
+          "entry": "2026-12-03T00:18:14.051+0000 172.18.0.3:8080 172.18.0.5 \"GET / HTTP/1.1\" 401 \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.6 Safari/537.36\""
+        },
+        {
+          "line": 57,
+          "entry": "2026-12-03T00:18:14.057+0000 172.18.0.3:8080 172.18.0.5 \"GET / HTTP/1.1\" 200 \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.6 Safari/537.36\""
+        }
+      ],
+      "findingsTotal": 578,
+      "findingsKept": 50,
+      "values": {},
+      "raw": {
+        "access.log": "sha256:f76671aecce7851a6b407fca871fd26367a056bd1c8f23068a21da29c94e46b3"
+      }
+    }
+  ],
+  "gateTimings": [
+    {
+      "gate": "witness-value",
+      "timeoutMs": 60000,
+      "durationMs": 26
+    },
+    {
+      "gate": "har-comparison",
+      "timeoutMs": 60000,
+      "durationMs": 36
+    },
+    {
+      "gate": "bundle-weight",
+      "timeoutMs": 60000,
+      "durationMs": 13
+    },
+    {
+      "gate": "tsc",
+      "timeoutMs": 600000,
+      "durationMs": 1569
+    },
+    {
+      "gate": "audit",
+      "timeoutMs": 600000,
+      "durationMs": 619
+    },
+    {
+      "gate": "eslint",
+      "timeoutMs": 600000,
+      "durationMs": 7928
+    },
+    {
+      "gate": "accessibility",
+      "timeoutMs": 300000,
+      "durationMs": 3606
+    },
+    {
+      "gate": "xss",
+      "timeoutMs": 180000,
+      "durationMs": 10559
+    },
+    {
+      "gate": "lighthouse",
+      "timeoutMs": 300000,
+      "durationMs": 19010
+    },
+    {
+      "gate": "role-check",
+      "timeoutMs": 900000,
+      "durationMs": 95473
+    },
+    {
+      "gate": "auth-check",
+      "timeoutMs": 600000,
+      "durationMs": 60765
+    },
+    {
+      "gate": "relay",
+      "timeoutMs": 30000,
+      "durationMs": 1
+    }
+  ],
+  "candidateUsage": {
+    "containers": [
+      {
+        "container": "3b81ba1ecd242e48fd6cf7b5052a5fec94c5b990e941b7ed81962f90fb3ce05b",
+        "oomKilled": false,
+        "samples": 85,
+        "peakMemoryBytes": 22863872,
+        "cpuSeconds": 3.078072,
+        "peakCpus": 0.09870625566636447,
+        "throttledPeriods": 0,
+        "throttledUsec": 0
+      },
+      {
+        "container": "7eb424ca11fe8a87d2813dc4a7eed2771f812cdedf1372044ad29730136ecb63",
+        "oomKilled": false,
+        "samples": 19,
+        "peakMemoryBytes": 21463040,
+        "cpuSeconds": 0.777824,
+        "peakCpus": 0.05144950495049505,
+        "throttledPeriods": 0,
+        "throttledUsec": 0
+      },
+      {
+        "container": "6414cac4204ae1e419d695bdc27a305402811ddaa37664bb558ee4ac58318adc",
+        "oomKilled": false,
+        "samples": 19,
+        "peakMemoryBytes": 21655552,
+        "cpuSeconds": 0.758424,
+        "peakCpus": 0.1387653631284916,
+        "throttledPeriods": 0,
+        "throttledUsec": 0
+      },
+      {
+        "container": "e6d9bfab982df848b99b7c21ec95116318378f77d32a3f172e6b3deb09862f05",
+        "oomKilled": false,
+        "samples": 24,
+        "peakMemoryBytes": 21843968,
+        "cpuSeconds": 0.914416,
+        "peakCpus": 0.06670880149812734,
+        "throttledPeriods": 0,
+        "throttledUsec": 0
+      },
+      {
+        "container": "facefa88a7e825307f10b09a103c5c08fea26ae2272a45487b3cbfa15717dd45",
+        "oomKilled": false,
+        "samples": 18,
+        "peakMemoryBytes": 23678976,
+        "cpuSeconds": 1.004682,
+        "peakCpus": 0.2471518181818182,
+        "throttledPeriods": 0,
+        "throttledUsec": 0
+      },
+      {
+        "container": "73310eb071fd2b773d8a7fca27e83c9296c9fc8e6d22fe5d8725ff0904067d03",
+        "oomKilled": false,
+        "samples": 3,
+        "peakMemoryBytes": 23969792,
+        "cpuSeconds": 0.526327,
+        "peakCpus": 0.264432999088423,
+        "throttledPeriods": 0,
+        "throttledUsec": 0
+      }
+    ],
+    "oomKilled": false,
+    "peakMemoryBytes": 23969792,
+    "peakCpus": 0.264432999088423,
+    "throttledPeriods": 0,
+    "throttledUsec": 0
+  },
+  "verdict": {
+    "category": "completed",
+    "reason": "ok"
+  }
+}

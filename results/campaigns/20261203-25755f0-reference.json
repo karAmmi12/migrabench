@@ -1,0 +1,16 @@
+{
+  "format": "campaign/1",
+  "benchCommit": "25755f03b833dc2754c5ad3fb75bbafac6d41ec3",
+  "calibration": {
+    "file": "results/calibration/20261202T032221Z-5e25353-ci46801879667.1-1.json",
+    "digest": "sha256:f8c9412854eeb6a02119cea6bc573efdf1950c73040d00f7491f71c180508850"
+  },
+  "references": [
+    "results/counted/20261203T001754Z-25755f0-reference-candidate",
+    "results/counted/20261203T001904Z-25755f0-reference-candidate",
+    "results/counted/20261203T002001Z-25755f0-reference-candidate",
+    "results/counted/20261203T002113Z-25755f0-reference-candidate",
+    "results/counted/20261203T002234Z-25755f0-reference-candidate"
+  ],
+  "remeasured": []
+}
