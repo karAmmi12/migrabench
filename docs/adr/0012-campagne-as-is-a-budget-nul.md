@@ -80,10 +80,11 @@ compare donc des couples outil, modèle et accès, pas des fournisseurs.
 
 ## Conséquences
 
-- `score/hypothesis.json` nomme `antigravity-cli-with-framing` dans la paire
-  « outil ». La déclaration est revue à la fin de la phase de contrôle, avant
-  le premier run compté : l'outil de Google effectivement retenu, ou, s'il
-  est branché sans run, `codex-cli-with-framing`. Une paire qui nomme une
+- `score/hypothesis.json` nomme encore `gemini-cli-with-framing` dans la
+  paire « outil ». La déclaration n'est modifiée qu'une fois, dans le commit
+  de gel de la fin de la phase de contrôle, avant le premier run compté
+  (#237) : l'outil de Google effectivement retenu, ou, s'il est branché sans
+  run, `codex-cli-with-framing`. Une paire qui nomme une
   configuration sans run fait refuser le verdict, jamais « non tranchée ».
 - Si un outil finit branché, la campagne compte deux outils, avec le même N.
 - Le critère E6, « coût nul pour la campagne de Karim », est ajouté à

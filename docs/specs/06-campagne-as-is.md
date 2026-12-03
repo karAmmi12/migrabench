@@ -298,7 +298,11 @@ La phase B se termine par **un commit de gel**, antérieur au premier run
 compté, qui contient : le kit (`prompts/as-is/`, plafond, N, ordre de la
 phase D) ; les configurations `configuration/2` ; `score/hypothesis.json`
 dans sa forme finale (paire « outil » = Claude Code et l'outil de Google
-retenu, ou Codex si l'outil de Google est branché). **À partir de ce commit,
+retenu, ou Codex si l'outil de Google est branché). Piège connu : les
+pages de `site/` citent le dernier commit qui a modifié `hypothesis.json`, et
+une fusion en squash change ce SHA ; #237 choisit comment garder les pages
+justes sur `main` (régénération après la fusion, ou merge commit), sans
+jamais laisser `main` rouge. **À partir de ce commit,
 les critères sont gelés** : `gates/`, `oracle/` et `score/` ne changent
 plus, sauf pour une correction de bug qui ne s'appuie sur aucun candidat.
 Chaque PR de ce type le dit dans sa description, et le fichier de campagne
