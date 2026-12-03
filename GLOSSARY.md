@@ -263,6 +263,22 @@ Campagne qui compare des mesures non comptées ou des candidats hors de
 tranche jamais l'hypothèse (spec de l'étape 5, #202).
 _Éviter_ : campagne de test, campagne factice
 
+**Démonstration** :
+Les mesures de diagnostic du candidat d'essai faites au commit d'une campagne
+de démonstration, copiées des artefacts de CI sous `results/demonstrations/`
+et citées par un fichier du même dossier avec leur exécution et leurs
+empreintes. Le score les présente au profil d'outil comme N mesures du même
+candidat, jamais comme N runs d'un outil (#203).
+_Éviter_ : runs d'essai
+
+**Rapport** :
+Les deux pages HTML autonomes que `migrabench report` écrit sous `site/`
+depuis les seuls fichiers versionnés : la page technique et la page
+publique, en clair pour un lecteur non technique. Ce que le rapport publie
+est décrit par `report/report.json` ; un test régénère les pages et échoue si
+elles diffèrent des versions versionnées (#203).
+_Éviter_ : tableau de bord, dashboard
+
 ## Domaine du legacy
 
 **Dossier** :
