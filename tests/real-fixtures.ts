@@ -149,6 +149,11 @@ export const FULL_REGISTRY_MEASURES = {
   relayUntouched: { results: `${FULL_REGISTRY_RUN}/20261202T013806Z-4658b8a-conforming-candidates-relay-untouched` },
 };
 
+// Mesure de diagnostic locale de #113, commit 90b91a8, arbre propre : la
+// première dont la citation de l'étalonnage dit sa validité
+// (tests/fixtures/local-90b91a8/PROVENANCE.md).
+export const STALE_CALIBRATION_MEASURE = "local-90b91a8/results/diagnostic/20261203T152809Z-90b91a8-reference-candidate/measure.json";
+
 // Mesures locales de #133, commit a841fed, arbre propre, même étalonnage
 // (tests/fixtures/local-a841fed/PROVENANCE.md) : le legacy, deux candidats
 // défectueux de la comparaison HAR et le candidat d'essai. Les relevés

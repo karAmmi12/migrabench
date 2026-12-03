@@ -7,6 +7,7 @@
 // bornent un candidat qui ne termine pas ou qui épuise la machine.
 // `migrabench calibrate` mesure sous ce même plafond, sans autre délai.
 import type { Multiples } from "./calibration.ts";
+import type { BuildPlatform } from "./candidate-runtime.ts";
 
 const GIB = 1024 ** 3;
 
@@ -42,12 +43,49 @@ export interface StartBound {
 }
 
 // Résultat d'étalonnage appliqué à une mesure : son chemin depuis la racine
-// du dépôt, son empreinte, ses multiples et les limites qui en sortent.
+// du dépôt, son empreinte, ses multiples et les limites qui en sortent, et sa
+// validité pour la copie du dépôt (#113, runner/calibration.ts).
 export interface AppliedCalibration {
   file: string;
   digest: string;
   multiples: Multiples;
   limits: Limits;
+  // Empreinte des entrées que l'étalonnage déclare, absente avant #113.
+  calibrationInputsDigest?: string;
+  // Empreinte des entrées de la copie du dépôt qui mesure.
+  measureInputsDigest: string;
+  // Pourquoi il est périmé ; absent s'il est valable.
+  stale?: string;
+  // Plateforme de construction de l'étalonnage (#179).
+  buildPlatform?: BuildPlatform;
+}
+
+// L'étalonnage cité dans `environment.limits.calibration`.
+export interface CalibrationCitation {
+  file: string;
+  digest: string;
+  valid: boolean;
+  calibrationInputsDigest?: string;
+  measureInputsDigest: string;
+  stale?: string;
+}
+
+function citationOf({ file, digest, calibrationInputsDigest, measureInputsDigest, stale }: AppliedCalibration): CalibrationCitation {
+  return {
+    file,
+    digest,
+    valid: stale === undefined,
+    ...(calibrationInputsDigest === undefined ? {} : { calibrationInputsDigest }),
+    measureInputsDigest,
+    ...(stale === undefined ? {} : { stale }),
+  };
+}
+
+// Péremption relevée en cours de préparation (plateforme de construction),
+// ajoutée à la citation déjà faite.
+export function markStale(citation: CalibrationCitation, reason: string): void {
+  citation.valid = false;
+  citation.stale = citation.stale === undefined ? reason : `${citation.stale}; ${reason}`;
 }
 
 export interface MeasureLimitsInput {
@@ -70,7 +108,7 @@ export function measureLimits({ safetyCap, calibration, timeoutCapMs }: MeasureL
   const source =
     calibration === undefined
       ? { provisional: true, source: "safety-cap" }
-      : { provisional: false, source: "calibration", calibration: { file: calibration.file, digest: calibration.digest }, multiples: calibration.multiples };
+      : { provisional: false, source: "calibration", calibration: citationOf(calibration), multiples: calibration.multiples };
   if (timeoutCapMs === undefined) return { limits: base, record: { ...source, ...buildFields(base), start: startRecord(base) } };
   if (!Number.isInteger(timeoutCapMs) || timeoutCapMs <= 0) {
     throw new Error("--timeout-cap-ms must be a positive whole number of milliseconds");

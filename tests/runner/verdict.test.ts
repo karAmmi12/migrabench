@@ -42,6 +42,7 @@ describe("verdict", () => {
     // Images de la pile construites depuis une autre copie du dépôt (#102) :
     // vues à la préparation, ou sur les conteneurs à la recréation de la pile.
     ["preparation", "stack-not-from-this-copy"],
+    ["preparation", "calibration-stale"],
     ["start", "stack-not-from-this-copy"],
     ["contract", "runner-error-before-candidate"],
     ["build", "registry-network-error"],

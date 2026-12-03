@@ -188,7 +188,10 @@ résultats relevés et des non évaluables, gravités d'axe,
 - Une campagne est décrite par un fichier versionné qui liste ses mesures
   comptées : un seul commit du banc, un seul étalonnage, cinq mesures du
   candidat de référence. Le score refuse une campagne dont les mesures
-  divergent sur ces points.
+  divergent sur ces points, et toute mesure comptée dont l'empreinte des
+  entrées de l'étalonnage cité diffère de la sienne, ou n'y est qu'à moitié
+  (spec de l'étape 3, « Validité d'un étalonnage », #113). Une mesure d'avant
+  #113, qui n'en porte aucune, reste lisible.
 - Les cinq mesures de référence sont lancées en CI, mesures comptées
   versionnées. Leur durée réelle en CI est relevée dans la fiche du ticket.
 - Déterminisme : tout relevé qui varie entre les cinq mesures passe dans la

@@ -21,7 +21,7 @@ import { CAMPAIGN_REFERENCES, type CampaignReadings, campaignReadings } from "./
 import { CRITERIA_TABLE, type CriteriaTable } from "./criteria.ts";
 import { ScoreError, type ScoreInput } from "./input.ts";
 import { checkLegacyAudit, type LegacyAudit, type VersionedLegacyAudit } from "./legacy-audit.ts";
-import { benchCommit, calibration, campaignDifferences, checkReferences, REFERENCE_CANDIDATE } from "./profile.ts";
+import { benchCommit, calibration, campaignDifferences, checkCalibrationInputs, checkReferences, REFERENCE_CANDIDATE } from "./profile.ts";
 import { TRAPS, type TrapsFile } from "./traps.ts";
 
 export const CAMPAIGN_FORMAT = "campaign/1";
@@ -94,6 +94,7 @@ export function checkCampaign(file: CampaignFile, versioned: readonly VersionedM
     if (cited?.digest !== file.calibration.digest || cited.file !== file.calibration.file) {
       throw new ScoreError(`Measure ${measure.measureId} cites calibration ${String(cited?.file)} ${String(cited?.digest)}, where the campaign declares ${file.calibration.file} ${file.calibration.digest}`);
     }
+    checkCalibrationInputs(measure);
     const differences = campaignDifferences(first.measure, measure);
     if (differences.length > 0) throw new ScoreError(`Measure ${measure.measureId} is not of the campaign of ${first.measure.measureId}: ${differences.join(", ")}`);
   }

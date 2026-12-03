@@ -253,6 +253,9 @@ Le vocabulaire du domaine du legacy et les termes dérivés sont définis dans
   atteints en cliquant ne sont pas mesurés. Ses scores dépendent de la limite
   de CPU du candidat, étalonnée sous charge depuis #100, et de la contention
   de la machine. Aucun seuil n'est posé avant l'étape 5.
+- Un étalonnage reste valable tant que ses entrées ne changent pas (#113),
+  quelle que soit la machine de CI : une machine plus lente que celle de
+  l'étalonnage n'est couverte que par les multiples déclarés.
 - Les limites de mémoire et de CPU du candidat au démarrage valent au moins
   celles de sa construction (#100) : le candidat d'étalonnage est minimal,
   et un vrai candidat avec framework ne doit pas être tué pour autant. Un

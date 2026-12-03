@@ -10,6 +10,8 @@ const CAP = { buildTimeoutMs: 600_000, readyTimeoutMs: 60_000, buildMemoryBytes:
 const CALIBRATION = {
   file: "results/calibration/20261124T100000Z-bbbbbbb-ci2.1-1.json",
   digest: "sha256:3f1c",
+  calibrationInputsDigest: "sha256:c1c1",
+  measureInputsDigest: "sha256:c1c1",
   multiples: { timeouts: 5, resources: 2 },
   limits: { buildTimeoutMs: 150_000, readyTimeoutMs: 4_000, buildMemoryBytes: 1_048_576_000, buildCpus: 3.6 },
 };
@@ -29,7 +31,7 @@ describe("measureLimits", () => {
     expect(record).toEqual({
       provisional: false,
       source: "calibration",
-      calibration: { file: "results/calibration/20261124T100000Z-bbbbbbb-ci2.1-1.json", digest: "sha256:3f1c" },
+      calibration: { file: "results/calibration/20261124T100000Z-bbbbbbb-ci2.1-1.json", digest: "sha256:3f1c", valid: true, calibrationInputsDigest: "sha256:c1c1", measureInputsDigest: "sha256:c1c1" },
       multiples: { timeouts: 5, resources: 2 },
       buildTimeoutMs: 150_000,
       readyTimeoutMs: 4_000,
@@ -37,6 +39,16 @@ describe("measureLimits", () => {
       buildCpus: 3.6,
       start: { provisional: true, source: "build-limits", memoryBytes: 1_048_576_000, cpus: 3.6, pids: 256 },
     });
+  });
+
+  // Mesure de diagnostic sous un étalonnage périmé (#113, cas 7 et 10) : mêmes
+  // limites, la péremption et les deux empreintes enregistrées.
+  it("applies the same limits of a stale calibration, and records why it is stale", () => {
+    const { calibrationInputsDigest: _none, ...unrecorded } = CALIBRATION;
+    const { limits, record } = measureLimits({ safetyCap: CAP, calibration: { ...unrecorded, stale: "it records no calibration inputs" } });
+
+    expect(limits).toEqual(CALIBRATION.limits);
+    expect(record.calibration).toEqual({ file: CALIBRATION.file, digest: "sha256:3f1c", valid: false, measureInputsDigest: "sha256:c1c1", stale: "it records no calibration inputs" });
   });
 
   it("lowers both timeouts to an imposed timeout cap and records it as imposed, without touching memory and CPU", () => {
@@ -112,7 +124,7 @@ describe("start limits of a calibration under load (#100)", () => {
     expect(record).toEqual({
       provisional: false,
       source: "calibration",
-      calibration: { file: CALIBRATION.file, digest: "sha256:3f1c" },
+      calibration: { file: CALIBRATION.file, digest: "sha256:3f1c", valid: true, calibrationInputsDigest: "sha256:c1c1", measureInputsDigest: "sha256:c1c1" },
       multiples: { timeouts: 5, resources: 2 },
       buildTimeoutMs: 150_000,
       readyTimeoutMs: 4_000,

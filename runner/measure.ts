@@ -53,6 +53,7 @@ import { type CountedRecord, countedPreconditions } from "./counted.ts";
 import { countedGitFacts } from "./counted-facts.ts";
 import { buildCandidate, removeBuildContainers } from "./build.ts";
 import { INTERRUPTED_WORK_GRACE_MS, type Interruption, interruptionDetail, watchInterruption } from "./interruption.ts";
+import { platformStaleness } from "./calibration.ts";
 import { appliedCalibration } from "./calibration-results.ts";
 import {
   type BuildPlatform,
@@ -70,7 +71,7 @@ import {
   stopCandidate,
 } from "./candidate-runtime.ts";
 import { type ContainerUser, containerUser } from "./container-user.ts";
-import { cpuShortfall, type Limits, measureLimits, SAFETY_CAP } from "./limits.ts";
+import { type AppliedCalibration, cpuShortfall, type Limits, markStale, measureLimits, SAFETY_CAP } from "./limits.ts";
 import { DIAGNOSTIC_DIR_FROM_ROOT } from "./paths.ts";
 
 export interface MeasureOptions {
@@ -128,6 +129,7 @@ export async function measureCandidate({ candidate, counted = false, salt, timeo
       saltImposed: salt !== undefined,
       timeoutCapImposed: timeoutCapMs !== undefined,
       calibrationVersioned: calibration !== undefined,
+      staleCalibration: calibration?.stale === undefined ? undefined : `${calibration.file}: ${calibration.stale}`,
       inCi: process.env.GITHUB_ACTIONS === "true",
     });
     if (!preconditions.ok) return refused(preconditions.message, "refused-counted");
@@ -143,7 +145,7 @@ export async function measureCandidate({ candidate, counted = false, salt, timeo
   // lieu d'arrêter le processus (#71).
   const interruption = watchInterruption();
   try {
-    return await measure({ candidate, candidateDir, salt, limits, limitsRecord, startedAt, benchCommit, id, lockRecord: lockRecord(lock.holder.takenAt, lock.takenOver), counted: countedRecord, interruption });
+    return await measure({ candidate, candidateDir, salt, limits, limitsRecord, calibration, startedAt, benchCommit, id, lockRecord: lockRecord(lock.holder.takenAt, lock.takenOver), counted: countedRecord, interruption });
   } finally {
     interruption.dispose();
     lock.release();
@@ -162,7 +164,7 @@ export async function measureForCalibration({ candidate, lockTakenAt }: { candid
   const id = measureIdOf(startedAt, benchCommit, candidate);
   const interruption = watchInterruption();
   try {
-    const result = await measure({ candidate, candidateDir: join(ROOT, candidate), salt: undefined, limits, limitsRecord, startedAt, benchCommit, id, lockRecord: lockRecord(lockTakenAt, undefined), counted: undefined, interruption });
+    const result = await measure({ candidate, candidateDir: join(ROOT, candidate), salt: undefined, limits, limitsRecord, calibration: undefined, startedAt, benchCommit, id, lockRecord: lockRecord(lockTakenAt, undefined), counted: undefined, interruption });
     if (!result.written) throw new Error(`The calibration measure was not written: ${result.message}`);
     return result;
   } finally {
@@ -182,6 +184,8 @@ interface MeasureContext {
   salt: string | undefined;
   limits: Limits;
   limitsRecord: ReturnType<typeof measureLimits>["record"];
+  // Étalonnage appliqué, cité dans limitsRecord.
+  calibration: AppliedCalibration | undefined;
   startedAt: Date;
   benchCommit: string;
   id: string;
@@ -220,7 +224,7 @@ const COLLECTED_RESULT = "oracle-result.json";
 // lancer ; les conteneurs de la construction sont supprimés, puis la clôture
 // tourne comme toujours et arrête le candidat. Un signal reçu entre les
 // phases ou pendant la clôture est rangé dans la clôture.
-async function measure({ candidate, candidateDir, salt, limits, limitsRecord, startedAt, benchCommit, id, lockRecord, counted, interruption }: MeasureContext): Promise<MeasureResult> {
+async function measure({ candidate, candidateDir, salt, limits, limitsRecord, calibration, startedAt, benchCommit, id, lockRecord, counted, interruption }: MeasureContext): Promise<MeasureResult> {
   const phases: PhaseRecord[] = [];
   const tracker = startPhases(phases);
   const phase = tracker.open;
@@ -276,6 +280,13 @@ async function measure({ candidate, candidateDir, salt, limits, limitsRecord, st
     await copyCandidate(candidateDir, files, copyDir);
     runtimeImage = await buildRuntimeImage();
     buildPlatform = await runtimePlatform();
+    // Étalonnage d'une autre plateforme de construction (#113, cas 4) : dit
+    // dans sa citation ; une mesure prévue pour compter s'arrête là, invalide.
+    const offPlatform = calibration === undefined ? undefined : platformStaleness(calibration.buildPlatform, buildPlatform);
+    if (offPlatform !== undefined) {
+      if ("calibration" in limitsRecord) markStale(limitsRecord.calibration, offPlatform);
+      if (counted !== undefined) return void closePreparation("calibration-stale", {}, `${calibration!.file}: ${offPlatform}`);
+    }
     const containerUserOfRunner = containerUser(process.getuid?.(), process.getgid?.());
     user = containerUserOfRunner;
     // Garde-fou : une limite de CPU que Docker refuserait sur cette machine

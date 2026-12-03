@@ -51,6 +51,14 @@ fixent les délais et les limites de ressources appliqués aux autres
 candidats. Jamais une sortie d'agent.
 _Éviter_ : candidat de calibration, benchmark
 
+**Étalonnage périmé** :
+Étalonnage dont les entrées déclarées (les fichiers qui font ses relevés,
+charge comprise) ne sont pas celles de la copie du dépôt qui mesure, ou qui
+n'en déclare pas, ou relevé sur un arbre modifié, ou sur une autre
+plateforme de construction. Une mesure prévue pour compter ne s'en sert pas
+(#113).
+_Éviter_ : étalonnage invalide, étalonnage obsolète
+
 **Candidat défectueux** :
 Candidat écrit par le banc pour une porte ou une phase de la mesure, qui
 enfreint volontairement sa règle et doit la faire échouer. C'est le témoin
@@ -95,7 +103,8 @@ Mesure écartée pour une erreur du banc vérifiable, que le candidat ne peut
 ni recevoir ni fabriquer (règle 7 de `PROTOCOL.md`) : pile du banc en échec
 avant le démarrage du candidat, ou pendant un redémarrage où il est arrêté ;
 images de la pile construites depuis une autre copie du dépôt (remède :
-`npm run stack:up`) ; erreur de l'oracle hors scénario ; erreur réseau sur une requête précise
+`npm run stack:up`) ; étalonnage d'une autre plateforme de construction
+(`calibration-stale`, #113) ; erreur de l'oracle hors scénario ; erreur réseau sur une requête précise
 vers le registre imposé de l'installation des dépendances ; marqueur du banc
 hors de son moment prévu dans le journal d'accès du legacy, ou requête
 témoin absente de ce journal ; erreur imprévue du runner avant le lancement

@@ -12,6 +12,7 @@ export const INVALIDITY_CAUSES = [
   "registry-network-error",
   "stack-failed-before-candidate",
   "stack-not-from-this-copy",
+  "calibration-stale",
   "access-log-inactive",
   "oracle-error",
   "marker-out-of-place",
@@ -49,7 +50,7 @@ type FailureOutcome = (typeof FAILURES)[FailureCategory][number];
 // (`bench-browser-unreachable`, #168) : dans l'oracle et dans les portes,
 // les seules phases qui s'y connectent.
 export const PHASE_OUTCOMES = {
-  preparation: ["ok", "runner-error-before-candidate", "stack-not-from-this-copy", "interrupted"],
+  preparation: ["ok", "runner-error-before-candidate", "stack-not-from-this-copy", "calibration-stale", "interrupted"],
   contract: ["ok", "contract-invalid", "runner-error-before-candidate", "interrupted"],
   build: ["ok", "build-failed", "build-timeout", "build-resource-limit", "registry-network-error", "runner-error-before-candidate", "stack-down-while-candidate", "interrupted"],
   start: ["ok", "stack-failed-before-candidate", "stack-not-from-this-copy", "access-log-inactive", "start-exited", "start-not-ready", "stack-down-while-candidate", "interrupted"],

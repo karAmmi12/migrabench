@@ -417,8 +417,25 @@ function checkPlanted(reference: ScoreInput, traps: TrapsFile, table: CriteriaTa
 // la version de Chromium sont fixées par le commit (image épinglée par
 // empreinte) : une différence y est une anomalie du banc.
 function checkSameCampaign(run: ScoreMeasure, reference: ScoreMeasure): void {
+  checkCalibrationInputs(run);
+  checkCalibrationInputs(reference);
   const differences = campaignDifferences(run, reference);
   if (differences.length > 0) throw new ScoreError(`Reference ${reference.measureId} is not of the same campaign as ${run.measureId}: ${differences.join(", ")}`);
+}
+
+// Une mesure comptée s'est faite sous un étalonnage valable (#113, cas 10) :
+// l'empreinte de ses entrées est celle des entrées de l'étalonnage qu'elle
+// cite. Une mesure d'avant #113, qui n'en porte aucune, reste lisible : une
+// mesure comptée ne se retire jamais. La validité d'un diagnostic est libre.
+export function checkCalibrationInputs(measure: ScoreMeasure): void {
+  if (!measure.counted) return;
+  const cited = asRecord(calibration(measure));
+  const own = cited?.["measureInputsDigest"];
+  const theirs = cited?.["calibrationInputsDigest"];
+  if (own === undefined && theirs === undefined) return;
+  if (typeof own !== "string" || own !== theirs) {
+    throw new ScoreError(`Measure ${measure.measureId} is counted and its calibration inputs differ: measure ${String(own)}, calibration ${String(theirs)}`);
+  }
 }
 
 // Écarts de campagne entre deux mesures ; vide si aucun. Refuse une mesure
