@@ -113,7 +113,7 @@ describe("a campaign file", () => {
 describe("the legacy audit a campaign cites", () => {
   const files = probeFiles();
   const citation = { file: AUDIT_PATH, digest: cited(sha256(files.text)) };
-  const citing = (measures: readonly VersionedMeasure[], extra: Partial<CampaignFile> = {}) => fileFor(measures, { legacyAudit: citation, differingAuditDatabaseDates: "allowed", ...extra });
+  const citing = (measures: readonly VersionedMeasure[], extra: Partial<CampaignFile> = {}) => fileFor(measures, { legacyAudit: citation, demonstration: true, differingAuditDatabaseDates: "allowed", ...extra });
   const check = (file: CampaignFile, measures: readonly VersionedMeasure[], audits = [files], legacyPom: string = PROBE_LEGACY_POM) => checkCampaign(file, measures, { legacy: { audits, legacyPomSha256: legacyPom } });
 
   it("is read and joined to the profile of a run of the campaign", () => {
@@ -160,6 +160,20 @@ describe("the legacy audit a campaign cites", () => {
   it("is accepted without any indicator when both databases are of the same day", () => {
     const measures = [1, 2, 3, 4, 5].map((index) => counted(index, (measure) => void ((measure.environment.gateTools as Record<string, string>)["osv-npm"] = "2026-12-02T01:00:00Z sha256:0000")));
     expect(check(fileFor(measures, { legacyAudit: citation }), measures).legacyAudit).toBeDefined();
+  });
+
+  // L'indicateur est réservé à la campagne de démonstration (limite de #201).
+  it("refuses the indicator on a campaign that is not a demonstration campaign", () => {
+    const measures = five();
+    const file = fileFor(measures, { legacyAudit: citation, differingAuditDatabaseDates: "allowed" });
+    expect(() => check(file, measures)).toThrow("demonstration campaign");
+    expect(() => checkCampaign(fileFor(measures, { differingAuditDatabaseDates: "allowed" }), measures)).toThrow("demonstration campaign");
+  });
+
+  it("refuses a demonstration marker other than true", () => {
+    const measures = five();
+    const file = fileFor(measures, { demonstration: "yes" as unknown as true });
+    expect(() => check(file, measures)).toThrow("demonstration yes");
   });
 
   it("refuses an indicator other than allowed", () => {
