@@ -66,6 +66,16 @@ connaître, ce qui a été construit et comment le vérifier soi-même.
 - [#169 · Le JavaScript d'une page du candidat ne joint pas run-server (127.0.0.1:3001) dans le conteneur browser](journal/169-page-ne-joint-pas-run-server.md) : retirer de la boucle locale du conteneur `browser` tout ce qui sert le banc sans jeton, pour qu'une page du candidat ne puisse pas rendre la mesure invalide.
 - [#180 · Analyse statique : extensions sans casse et scripts node sans extension](journal/180-extensions-sans-casse-scripts-node.md) : faire lire à la porte ESLint les extensions quelle que soit leur casse et les scripts `node` sans extension, pour qu'un renommage ne lui échappe plus.
 
+### Étape 5 · Score et rapport
+
+- [#197 · Étape 5 · S1. Profil d'un run (fil traceur)](journal/197-profil-run-fil-traceur.md) : construire le profil d'un run, qui range chaque résultat dans un critère et le compare au legacy de la même campagne, avec l'état de chaque critère, le bandeau des défauts bloquants, les défauts introduits et la catégorie du run, sans aucun nombre global.
+- [#198 · Étape 5 · S2. Pièges : correspondance et états](journal/198-pieges-correspondance-etats.md) : ajouter une correspondance versionnée entre pièges et résultats ou scénarios, et calculer dans le profil l'état de chaque piège : corrigé ou non, conservé ou perdu, ou corrigé avec perte de fidélité.
+- [#199 · Étape 5 · S3. Relevés déterministes : HAR et axe](journal/199-releves-deterministes-har-axe.md) : comparer au legacy la comparaison HAR, dont deux compteurs jugent, et l'accessibilité en ensembles de couples (règle, écran) par gravité.
+- [#200 · Étape 5 · S4. Campagne et relevés bruités](journal/200-campagne-releves-bruites.md) : réunir dans une campagne versionnée cinq mesures comptées du candidat de référence au même commit, qui vérifient le déterminisme des relevés et donnent aux relevés bruités leur intervalle.
+- [#201 · Étape 5 · S5. Audit Maven du legacy](journal/201-audit-maven-legacy.md) : mesurer les dépendances Maven du legacy sur une base OSV figée, faire citer cette mesure par la campagne et y comparer l'audit d'un candidat, gravité par gravité.
+- [#202 · Étape 5 · S6. Profil d'outil et hypothèse](journal/202-profil-outil-hypothese.md) : agréger les runs d'une configuration en profil d'outil, calculer les trois indicateurs principaux run par run et trancher l'hypothèse à partir d'une déclaration figée par un commit avant les runs.
+- [#203 · Étape 5 · S7. migrabench report : pages technique et publique](journal/203-migrabench-report-pages.md) : générer depuis les seuls résultats versionnés une page technique et une page publique, prouvées sur une campagne de démonstration annoncée comme telle.
+
 ### Hors étape
 
 - [#10 · CI : figer l'environnement d'exécution](journal/10-ci-figer-environnement-execution.md) : figer le runner et les actions de la CI pour qu'elle parte du même état à chaque exécution.
@@ -84,9 +94,12 @@ connaître, ce qui a été construit et comment le vérifier soi-même.
 - [#92 · Verrou du banc : un verrou pris dans un worktree n'est pas vu depuis un autre](journal/92-verrou-banc-commun-worktrees.md) : placer le verrou du banc dans le dossier d'état de l'utilisateur, commun à toutes les copies du dépôt, comme l'est la pile.
 - [#94 · Verrou du banc : npm test ne le tient pas pendant qu'il utilise la pile](journal/94-npm-test-tient-verrou.md) : faire tenir le verrou du banc à `npm test` du début à la fin, y compris sur échec et sur interruption.
 - [#96 · Contrôle des preuves du plan de test : reconnaître un SHA par l'existence du commit, pas par son mélange de lettres et de chiffres](journal/96-sha-reconnu-existence-commit.md) : reconnaître un SHA cité dans le plan de test en vérifiant avec Git qu'il désigne un commit réel du dépôt.
+- [#97 · Provenance des mesures comptées](journal/97-provenance-mesures-comptees.md) : faire citer par une mesure comptée l'exécution de CI qui l'a produite, la vérifier par l'API GitHub quand une PR l'ajoute, et refuser `--counted` hors CI.
 - [#102 · La mesure doit tourner contre une pile construite depuis son propre commit](journal/102-pile-construite-propre-commit.md) : faire refuser à la mesure, à l'oracle et à l'étalonnage une pile dont les images ne viennent pas de leur propre copie du dépôt.
 - [#100 · Étalonner le démarrage sous la charge de l'oracle](journal/100-etalonner-demarrage-sous-charge.md) : tirer les limites de mémoire et de CPU du démarrage du candidat d'un relevé fait pendant l'oracle et les portes, et ajouter `candidateUsage` à `measure.json` pour qu'un candidat tué par sa limite se voie.
+- [#108 · migrabench calibrate : interruption propre comme la mesure (#71)](journal/108-calibrate-interruption-propre.md) : faire arrêter proprement `migrabench calibrate` sur un signal, comme la mesure, sans verrou orphelin ni résultat écrit, et ajouter la plateforme de construction à chaque étalonnage.
 - [#112 · Délai de construction : le client docker run peut rester bloqué après le délai](journal/112-client-docker-run-bloque.md) : faire tuer par le banc le client `docker run` qui ne rend pas la main après le délai de construction, et garder dans les bruts chaque essai de `docker kill`.
+- [#113 · Validité d'un étalonnage jugée sur le contenu, pas sur l'identifiant d'image](journal/113-validite-etalonnage-contenu.md) : juger un étalonnage encore valable sur l'empreinte de ses entrées, et non sur l'identifiant d'image qui change à chaque construction, pour qu'un étalonnage périmé ne fixe pas une limite trop basse.
 - [#115 · Convertir les fixtures écrites à la main en copies de vrais fichiers produits](journal/115-fixtures-copiees-de-vrais-fichiers.md) : remplacer les quatorze fixtures écrites de mémoire par des copies de vrais fichiers produits par le banc, avec leur provenance, avant l'expiration des artefacts de CI.
 - [#149 · CI · Cache du dépôt Maven pour la construction du legacy](journal/149-cache-depot-maven.md) : garder le dépôt Maven d'une exécution de CI à l'autre sous l'empreinte du `pom.xml`, pour que la construction du legacy ne dépende plus de Maven Central.
 - [#156 · Exclure .claude/ du contexte de construction de la pile](journal/156-exclure-claude-contexte-pile.md) : exclure `.claude/` de `.dockerignore`, pour qu'un fichier d'état de Claude Code ne change plus l'empreinte de la pile et ne fasse plus refuser les mesures.
@@ -97,6 +110,13 @@ connaître, ce qui a été construit et comment le vérifier soi-même.
 - [#184 · CI · Mesures se lance quand gates/ change, fiche #166 sur les mesures de 71d7dcf](journal/184-mesures-sur-gates-fiche-166.md) : lancer le job « Mesures » quand `gates/` ou ce que les portes importent change, et corriger la fiche de #166, qui citait un commit disparu.
 - [#187 · ci(scope): measures also runs when the data read by gates and oracle changes](journal/187-mesures-sur-donnees-des-portes.md) : lancer aussi « Mesures » quand change une donnée que les portes et l'oracle lisent à l'exécution, relevée dans le code par un test.
 - [#189 · ci(scope): measures also runs when the oracle code changes](journal/189-mesures-sur-code-oracle.md) : lancer aussi « Mesures » quand change le code de l'oracle, `oracle/` en entier et ce qu'il importe hors de lui.
+- [#195 · auth-read : un numéro posté puis recopié par une page de refus ne doit pas faire échouer](journal/195-numero-poste-recopie-pas-fuite.md) : étendre au corps de la requête envoyée la règle de #172, pour qu'un numéro posté puis recopié par une page de refus ne soit pas compté comme une fuite.
+- [#205 · Étape 5 bis · S8. État de l'art et choix du troisième outil](journal/205-etat-art-troisieme-outil.md) : écrire les critères du choix avant d'examiner les outils, dresser le panorama sourcé des outils de migration et nommer le troisième outil de la campagne AS-IS.
+- [#209 · Outillage · npm test ne prend la pile et le verrou du banc que pour les tests qui la touchent](journal/209-npm-test-pile-seulement-si-besoin.md) : réserver la pile et le verrou du banc aux fichiers de test qui en ont besoin, et faire échouer tout test « pur » qui la toucherait.
+- [#214 · Porte de la valeur témoin : zéro corps de réponse lu doit donner not-evaluable](journal/214-valeur-temoin-corps-lus.md) : rendre la valeur témoin non évaluable quand aucun corps de réponse n'a été lu, au lieu de la faire réussir sur un candidat qui ne sert aucune page.
+- [#216 · auth-read : toute valeur de la requête rejouée est un reflet, pas seulement le numéro](journal/216-valeur-requete-reflet.md) : étendre le reflet à toute valeur de la requête rejouée, pour qu'une page de refus qui réaffiche le formulaire saisi ne fasse pas échouer `auth-read`.
+- [#217 · measureId non unique entre deux exécutions de CI lancées dans la même seconde](journal/217-measureid-unique-en-ci.md) : rendre unique l'identifiant d'une mesure de CI, en y mettant l'exécution, pour que deux mesures lancées dans la même seconde au même commit ne portent plus le même nom.
+- [#225 · Coût d'un run (durée, tokens) dans les mesures, depuis le journal de l'agent](journal/225-cout-run-journal-agent.md) : relever le coût d'un run dans le journal de l'agent versionné avec le candidat, l'agréger sur les runs et l'afficher dans le rapport, comme un résultat relevé sans verdict.
 
 ## Parcours de lecture
 
@@ -379,6 +399,84 @@ les lire après l'étape 3.
     introduit `memory.peak`, les limites de Docker et
     `docker inspect --format`.
 
+### Entre les étapes 4 et 5 · Mesures comptées et étalonnage interrompu
+
+1. **[#97](journal/97-provenance-mesures-comptees.md).** Elle reprend la
+   mesure comptée et son contrôle (#73, #74) et la matrice des mesures
+   (#163). Elle introduit l'exécution et la tentative d'un workflow, les jobs
+   et les artefacts vus par l'API REST de GitHub, et `gh api`. La campagne de
+   #200 s'appuie dessus.
+2. **[#108](journal/108-calibrate-interruption-propre.md).** Elle applique à
+   l'étalonnage l'interruption propre de la mesure (#71). Elle introduit
+   `AsyncLocalStorage` et l'échéance de l'annulation d'un job, et reprend
+   l'écriture atomique et la plateforme d'une image (#179).
+
+### Étape 5 · Score et rapport
+
+1. **[#197](journal/197-profil-run-fil-traceur.md), seule et en premier.**
+   Elle pose le socle du score : profil par critère sans nombre global
+   (ADR 0011), comparaison au legacy de la même campagne, cinq issues d'un
+   résultat (#124), statut d'un test Playwright, variante d'une vraie fixture
+   (#115). Elle reprend le contexte de construction Docker (#102).
+2. **[#214](journal/214-valeur-temoin-corps-lus.md) (hors étape).** Elle naît
+   d'une limite de #197 : la valeur témoin réussissait sur un candidat qui ne
+   sert aucune page. Elle reprend la porte (#130, #153, #158), le HAR et
+   `examined`.
+3. **[#198](journal/198-pieges-correspondance-etats.md).** Elle ajoute les
+   pièges au profil. Elle reprend les pièges à corriger et à préserver (#2,
+   ADR 0001), la copie expurgée (#125) et le non évaluable de #214, et
+   introduit la face à préserver d'un piège à corriger.
+4. **[#195](journal/195-numero-poste-recopie-pas-fuite.md) puis
+   [#216](journal/216-valeur-requete-reflet.md), ensemble (hors étape).**
+   Elles prolongent #172 sur la porte d'authentification (#132). #195 ajoute
+   le corps d'un `POST` et `decodeURIComponent`. #216 étend le reflet à toute
+   valeur de la requête, avec `URLSearchParams` et l'assertion arrière.
+5. **[#209](journal/209-npm-test-pile-seulement-si-besoin.md) (hors
+   étape).** Les tests du score sont des fonctions pures : elle réserve la
+   pile et le verrou aux tests qui la touchent. Elle reprend le verrou du banc
+   (#94, #163) et #179, et introduit les projets Vitest, `vitest list` et
+   `net.Socket.connect`.
+6. **[#199](journal/199-releves-deterministes-har-axe.md).** Elle reprend la
+   comparaison HAR (#133) et axe (#128), et introduit les constats tronqués et
+   la comparaison en ensembles de couples.
+7. **[#200](journal/200-campagne-releves-bruites.md) puis
+   [#217](journal/217-measureid-unique-en-ci.md) (hors étape),
+   ensemble.** #200 introduit la campagne, le relevé bruité, la référence
+   instable, le LCP de Lighthouse (#134) et l'empreinte de contexte des
+   images. Elle reprend la mesure comptée (#97) et `workflow_dispatch`. #217
+   corrige l'identifiant de mesure que deux lancements de #200 ont partagé,
+   avec `GITHUB_RUN_ID` et `GITHUB_RUN_ATTEMPT`.
+8. **[#201](journal/201-audit-maven-legacy.md).** Elle reprend l'audit
+   d'osv-scanner hors ligne (#137) et la campagne (#200). Elle introduit la
+   résolution transitive d'un `pom.xml`, les portées Maven et
+   `mvn dependency:list`.
+9. **[#202](journal/202-profil-outil-hypothese.md).** Elle agrège les runs
+   (#197 à #201) en profil d'outil et tranche l'hypothèse. Elle introduit la
+   configuration, la faille non écartée, la campagne de démonstration,
+   `git merge-base --is-ancestor`, le pathspec d'exclusion, la détection des
+   déplacements et le chevauchement d'intervalles. Elle reprend le merge
+   commit d'un candidat d'essai (#126, ADR 0010).
+10. **[#203](journal/203-migrabench-report-pages.md), en dernier.** Elle
+    montre tout le score dans deux pages. Elle introduit le rapport, la CSP
+    et l'événement `request` de Playwright.
+
+### Entre les étapes 5 et 6 · Préparer la campagne AS-IS
+
+1. **[#113](journal/113-validite-etalonnage-contenu.md).** Elle reprend
+   l'étalonnage (#72, #100) et l'empreinte de contexte (#102, #200), et
+   introduit l'index d'image OCI, les attestations de BuildKit,
+   `git ls-files` et `git merge-base --is-ancestor` (#202). Elle conditionne
+   les mesures comptées de l'étape 6.
+2. **[#205](journal/205-etat-art-troisieme-outil.md).** Elle se lit avant
+   l'étape 6, qui fait tourner les trois outils. Elle introduit le mode non
+   interactif, les conditions d'utilisation et les skills, et reprend le
+   candidat d'essai (#126).
+3. **[#225](journal/225-cout-run-journal-agent.md).** Elle ajoute le coût au
+   profil d'un run et d'outil (#197, #202) et au rapport (#203). Elle
+   introduit le flux `stream-json` de Claude Code, `usage` et `modelUsage`,
+   JSON Lines et `maxBuffer`, et reprend le journal de l'agent du candidat
+   d'essai (#126).
+
 ## Rétros
 
 - **Étape 1 · Application legacy de test** : pas de rétro écrite.
@@ -387,3 +485,4 @@ les lire après l'étape 3.
 - **Étape 3 · Contrat de candidat et runner** :
   [`retros/etape-3.md`](retros/etape-3.md).
 - **Étape 4 · Portes** : [`retros/etape-4.md`](retros/etape-4.md).
+- **Étape 5 · Score et rapport** : [`retros/etape-5.md`](retros/etape-5.md).
