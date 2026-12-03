@@ -67,7 +67,7 @@ const LIGHTHOUSE = { gate: "lighthouse", name: "performance" } as const;
 
 // Portes bruitées par déclaration (point C5) : rangées en bruitées même
 // quand leurs valeurs ne varient pas entre les références (point D7).
-const NOISY_GATES: ReadonlySet<string> = new Set([LIGHTHOUSE.gate]);
+export const NOISY_GATES: ReadonlySet<string> = new Set([LIGHTHOUSE.gate]);
 
 export interface DeterministicReading {
   gate: string;
@@ -108,8 +108,8 @@ function hasValues(result: GateResult): boolean {
 // Déterminisme des relevés entre les références d'une campagne (points C1,
 // C2, C5, D6, D7) : un relevé égal partout est déterministe ; un relevé qui
 // varie, ou d'une porte bruitée par déclaration, est bruité, avec son
-// intervalle [min, max].
-export function campaignReadings(references: readonly ScoreInput[]): CampaignReadings {
+// intervalle [min, max]. `noisyGates` : les portes bruitées par déclaration.
+export function campaignReadings(references: readonly ScoreInput[], noisyGates: ReadonlySet<string> = NOISY_GATES): CampaignReadings {
   const first = references[0];
   if (first === undefined) throw new ScoreError("A campaign needs at least one reference measure");
   const readings: CampaignReadings = { deterministic: [], noisy: [], notEvaluable: [] };
@@ -132,7 +132,7 @@ export function campaignReadings(references: readonly ScoreInput[]): CampaignRea
       });
       const min = Math.min(...values);
       const max = Math.max(...values);
-      if (NOISY_GATES.has(gate) || min !== max) readings.noisy.push({ gate, name, key, values, interval: { min, max } });
+      if (noisyGates.has(gate) || min !== max) readings.noisy.push({ gate, name, key, values, interval: { min, max } });
       else readings.deterministic.push({ gate, name, key, value: min });
     }
   }
