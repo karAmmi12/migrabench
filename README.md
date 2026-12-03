@@ -284,3 +284,22 @@ CI, `worktree: clean`, `saltImposed: false`, 38 scénarios réussis sur 38,
 mêmes commit, Node, Chromium, `@playwright/test`, horloge figée et images
 `legacy` et `archive`, 5 sels différents. Le job `proof` la lance avant de
 publier.
+
+## Générer le rapport
+
+Sans pile ni verrou du banc :
+
+```sh
+npm run migrabench -- report
+```
+
+La commande écrit sous `site/` la page technique (`technical.html`) et la
+page publique (`public.html`), et une page par fichier Markdown de
+`docs/guide/` quand il existe. Chaque page est un fichier HTML autonome :
+ni script, ni ressource externe, lisible hors ligne. Ce qu'elle publie est
+décrit par `report/report.json` (une campagne, ses démonstrations et ses
+configurations) ; tout chiffre vient de `score/`. Les pages sont versionnées
+et `tests/report/report.test.ts` échoue si elles diffèrent de ce que la
+commande produit : après tout changement d'un résultat versionné ou du
+score, relancer la commande et versionner les pages. Pas de publication sur
+GitHub Pages avant le jalon 6 bis.

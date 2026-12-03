@@ -1,0 +1,139 @@
+// Modèle du rapport (spec de l'étape 5, « `migrabench report` », #203) : tout
+// ce que montrent les deux pages, calculé par score/ depuis les seuls
+// résultats versionnés. Le rendu (report/technical.ts, report/public.ts) ne
+// calcule rien : il met en forme ce modèle. Aucun chiffre n'est écrit à la
+// main ; tests/report/ régénère les pages et les compare aux versions
+// versionnées.
+//
+// Fonction pure, sur des entrées déjà lues (report/load.ts).
+import type { Campaign } from "../score/campaign-file.ts";
+import { type Interval, LIGHTHOUSE_METRICS, type LighthouseMetric, lighthouseIntervals } from "../score/campaign.ts";
+import type { Configuration } from "../score/configuration.ts";
+import { DemonstrationRefusal, type DeclarationFacts, type HypothesisFile, type HypothesisVerdict, hypothesisVerdict } from "../score/hypothesis.ts";
+import { ciRunId, ScoreError, type ScoreInput } from "../score/input.ts";
+import { type Banner, benchCommit, blockingBanner } from "../score/profile.ts";
+import { type ToolProfile, toolProfile } from "../score/tool-profile.ts";
+import { TRAPS, type TrapLine, trapStates } from "../score/traps.ts";
+
+// Une configuration du rapport : un outil et son cadrage (étape 6), ou la
+// démonstration du candidat d'essai (#203).
+export interface ReportConfiguration {
+  kind: "configuration" | "demonstration";
+  label: string;
+  configuration: Configuration;
+}
+
+export interface ReportInputs {
+  campaign: { path: string; campaign: Campaign };
+  configurations: ReportConfiguration[];
+  declaration: { hypothesis: HypothesisFile; facts: DeclarationFacts };
+}
+
+// Une mesure, désignée dans les pages : son identifiant, son dossier versionné
+// et l'exécution de CI qui l'a produite.
+export interface MeasureEntry {
+  measureId: string;
+  path: string;
+  ciRun?: string;
+}
+
+export interface ReferenceEntry extends MeasureEntry {
+  banner: Banner;
+  traps: TrapLine[];
+  passRate?: number;
+  scenarios?: number;
+  passed?: number;
+}
+
+export interface ReportSection {
+  kind: ReportConfiguration["kind"];
+  label: string;
+  // Une entrée par run (ou par mesure d'une démonstration), dans l'ordre du
+  // profil.
+  measures: MeasureEntry[];
+  profile: ToolProfile;
+}
+
+export type HypothesisStatus =
+  | { status: "decided"; verdict: HypothesisVerdict }
+  | { status: "refused-demonstration"; message: string }
+  | { status: "refused"; message: string };
+
+export interface ReportModel {
+  benchCommit: string;
+  demonstration: boolean;
+  declaration: { file: string; commit: string };
+  campaign: {
+    path: string;
+    calibration: { file: string; digest: string };
+    references: ReferenceEntry[];
+    lighthouse: Partial<Record<LighthouseMetric, Interval>>;
+    // `malicious` : avis malveillants de la mesure Maven, la colonne « original »
+    // de `audit/malicious` (le bandeau des références lit le relais Node).
+    legacyAudit?: { file: string; measureId: string; databaseDate: string; malicious: number };
+    remeasured: { measure: string; reason: string }[];
+  };
+  traps: { id: string; title: string; family: string }[];
+  sections: ReportSection[];
+  hypothesis: HypothesisStatus;
+}
+
+export function reportModel({ campaign, configurations, declaration }: ReportInputs): ReportModel {
+  const { file } = campaign.campaign;
+  const references = campaign.campaign.references.map((input, index): ReferenceEntry => {
+    const path = file.references[index];
+    if (path === undefined) throw new ScoreError(`Campaign ${campaign.path} has no path for reference ${input.measure.measureId}`);
+    const summary = input.measure.oracle.summary;
+    return {
+      ...measureEntry(input, path),
+      banner: blockingBanner(input.measure),
+      traps: trapStates(input),
+      ...(summary === undefined ? {} : { scenarios: summary.scenarios, passed: summary.passed }),
+      ...(typeof summary?.passRate === "number" ? { passRate: summary.passRate } : {}),
+    };
+  });
+  const sections = configurations.map(({ kind, label, configuration }): ReportSection => {
+    if (configuration.campaignPath !== campaign.path) throw new ScoreError(`Configuration ${configuration.file.id} is of campaign ${configuration.campaignPath}, where the report is of ${campaign.path}`);
+    if (kind === "demonstration" && file.demonstration !== true) throw new ScoreError(`Demonstration ${configuration.file.id} is in a report of ${campaign.path}, which is not a demonstration campaign`);
+    return { kind, label, measures: configuration.runs.map(({ input, measure }) => measureEntry(input, measure)), profile: toolProfile(configuration) };
+  });
+  const { legacyAudit } = campaign.campaign;
+  return {
+    benchCommit: file.benchCommit,
+    demonstration: file.demonstration === true,
+    declaration: { file: declaration.facts.file, commit: declaration.facts.commit },
+    campaign: {
+      path: campaign.path,
+      calibration: file.calibration,
+      references,
+      lighthouse: lighthouseIntervals(campaign.campaign.readings),
+      ...(legacyAudit === undefined || file.legacyAudit === undefined ? {} : { legacyAudit: { file: file.legacyAudit.file, measureId: legacyAudit.measureId, databaseDate: legacyAudit.database.date, malicious: legacyAudit.counts.malicious } }),
+      remeasured: campaign.campaign.remeasured,
+    },
+    traps: TRAPS.traps.map(({ id, title, family }) => ({ id, title, family })),
+    sections,
+    hypothesis: hypothesisStatus(declaration, sections.map(({ profile }) => profile)),
+  };
+}
+
+// Le verdict de l'hypothèse, ou son refus : toujours celui de
+// score/hypothesis.ts, jamais décidé par le rapport.
+function hypothesisStatus({ hypothesis, facts }: ReportInputs["declaration"], profiles: readonly ToolProfile[]): HypothesisStatus {
+  try {
+    return { status: "decided", verdict: hypothesisVerdict(hypothesis, profiles, facts) };
+  } catch (error) {
+    if (error instanceof DemonstrationRefusal) return { status: "refused-demonstration", message: error.message };
+    if (error instanceof ScoreError) return { status: "refused", message: error.message };
+    throw error;
+  }
+}
+
+function measureEntry({ measure }: ScoreInput, path: string): MeasureEntry {
+  const runId = ciRunId(measure);
+  // Vérifie au passage que la mesure cite son commit.
+  benchCommit(measure);
+  return { measureId: measure.measureId, path, ...(runId === undefined ? {} : { ciRun: runId }) };
+}
+
+// Métriques Lighthouse, dans l'ordre de score/campaign.ts.
+export const LIGHTHOUSE_ORDER = Object.keys(LIGHTHOUSE_METRICS) as LighthouseMetric[];

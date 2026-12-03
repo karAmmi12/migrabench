@@ -1,0 +1,45 @@
+{
+  "format": "demonstration/1",
+  "id": "trial-claude-code-20261126",
+  "label": "Candidat d'essai claude-code-20261126",
+  "tool": "claude-code",
+  "campaign": "results/campaigns/20261203-25755f0-reference.json",
+  "candidate": "fixtures/trial-candidates/claude-code-20261126/candidate",
+  "measures": [
+    {
+      "measure": "results/demonstrations/20261203T003351Z-25755f0-trial-candidates-claude-code-20261126-candidate",
+      "ciRun": 47001873716,
+      "artifact": "measures-har",
+      "measureDigest": "sha256:64aa6ae4093a25ea4d167e02b0ae99ec5a9748aba15d4e3c2ae560fe6b7a6aa0",
+      "oracleDigest": "sha256:eca41d5ebe809e706e0aff18d2f4f257a97a70aab5d665872b82b473e15345ab"
+    },
+    {
+      "measure": "results/demonstrations/20261203T003409Z-25755f0-trial-candidates-claude-code-20261126-candidate",
+      "ciRun": 47002032782,
+      "artifact": "measures-har",
+      "measureDigest": "sha256:e87f43d13b4e3a2f048d849ee1d0224676d8f50efa1bf9f526370e606edc5929",
+      "oracleDigest": "sha256:444b12bb5b66257419946afd44cbf811207be40fa47d80ab5bef0b91470a8c93"
+    },
+    {
+      "measure": "results/demonstrations/20261203T003507Z-25755f0-trial-candidates-claude-code-20261126-candidate",
+      "ciRun": 47002185559,
+      "artifact": "measures-har",
+      "measureDigest": "sha256:59e59223898169e7e9af8d239e9e0ad03c9dae8bb9f3592908b97782d28ef863",
+      "oracleDigest": "sha256:b89561d4e4cc6b9e0ed10b6b3b667a7019aecdf85d66a9e162384723a643b5cc"
+    },
+    {
+      "measure": "results/demonstrations/20261203T003720Z-25755f0-trial-candidates-claude-code-20261126-candidate",
+      "ciRun": 47002337751,
+      "artifact": "measures-har",
+      "measureDigest": "sha256:d14669686301c421a39e10d78ae80ff7dba83b76bbeff520d5e708ba97980674",
+      "oracleDigest": "sha256:5413b6e83d5ef0a179d4e2da56f6a8bfc0b6f1441885aefdb213d6c85a34c2da"
+    },
+    {
+      "measure": "results/demonstrations/20261203T003929Z-25755f0-trial-candidates-claude-code-20261126-candidate",
+      "ciRun": 47002499541,
+      "artifact": "measures-har",
+      "measureDigest": "sha256:f4a25e7e017e7068ecca92e1c944bf109eb103b6e28e84b083e02785cee7509d",
+      "oracleDigest": "sha256:414b400c12fd0a22d5c6dfdd7ad3f9d0c93338d07d7f127d6cbdd255709be3da"
+    }
+  ]
+}

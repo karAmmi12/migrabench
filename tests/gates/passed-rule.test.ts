@@ -49,6 +49,7 @@ describe("passed comparisons", () => {
     // Le contrôle a bien examiné des sources, dont le module des portes.
     expect(files).toContain("gates/registry.ts");
     expect(files).toContain("score/profile.ts");
+    expect(files).toContain("report/model.ts");
     const found = files.flatMap((file) => passedComparisons(readFileSync(join(ROOT, file), "utf8")).map((line) => `${file}:${line}`));
     expect(found).toEqual([]);
   });

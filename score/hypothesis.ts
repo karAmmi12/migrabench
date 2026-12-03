@@ -27,6 +27,12 @@ import { ScoreError } from "./input.ts";
 import { INDICATOR_DOMAINS, INDICATORS, type IndicatorDomain, type IndicatorId, type ToolProfile } from "./tool-profile.ts";
 
 export const HYPOTHESIS_FORMAT = "hypothesis/1";
+
+// Refus de trancher sur une campagne de démonstration (D4) : une erreur à
+// part, que le rapport affiche « refusé : campagne de démonstration » (#203).
+export class DemonstrationRefusal extends ScoreError {
+  override name = "DemonstrationRefusal";
+}
 export const HYPOTHESIS_FILE = "score/hypothesis.json";
 
 export interface HypothesisFile {
@@ -93,6 +99,11 @@ export function indicatorGap(first: Interval | undefined, second: Interval | und
 
 export function hypothesisVerdict(declaration: HypothesisFile, profiles: readonly ToolProfile[], facts: DeclarationFacts): HypothesisVerdict {
   checkDeclaration(declaration);
+  // La démonstration d'abord : son rapport n'a que des configurations hors
+  // de la déclaration (#203).
+  for (const profile of profiles) {
+    if (profile.campaign.demonstration) throw new DemonstrationRefusal(`Campaign ${profile.campaign.file} of configuration ${profile.configuration.id} is a demonstration campaign: it never decides the hypothesis`);
+  }
   if (JSON.stringify(declaration) !== JSON.stringify(facts.declared)) throw new ScoreError(`The declaration given is not ${facts.file} at its commit ${facts.commit}`);
   const byId = new Map(profiles.map((profile) => [profile.configuration.id, profile]));
   const find = (id: string): ToolProfile => {
@@ -150,7 +161,6 @@ function checkComparable(profiles: readonly ToolProfile[], facts: DeclarationFac
   for (const profile of profiles) {
     const { id } = profile.configuration;
     if (campaignOf(profile) !== campaignOf(first)) throw new ScoreError(`Configuration ${id} is not of the campaign of ${first.configuration.id}`);
-    if (profile.campaign.demonstration) throw new ScoreError(`Campaign ${profile.campaign.file} of configuration ${id} is a demonstration campaign: it never decides the hypothesis`);
     for (const run of profile.runs) {
       if (!run.counted) throw new ScoreError(`Measure ${run.measureId} of configuration ${id} is not counted: only counted measures decide the hypothesis`);
       if (!run.candidate.startsWith(CANDIDATES) || run.candidate.split("/").includes("..")) throw new ScoreError(`Candidate ${run.candidate} of configuration ${id} is not under ${CANDIDATES}: only the runs of candidates/ decide the hypothesis`);

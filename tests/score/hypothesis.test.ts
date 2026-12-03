@@ -11,7 +11,7 @@ import { describe, expect, it } from "vitest";
 import { ROOT } from "../../shared/root.ts";
 import type { VersionedMeasure } from "../../score/campaign-file.ts";
 import { checkConfiguration, CONFIGURATION_FORMAT, type ConfigurationFile } from "../../score/configuration.ts";
-import { type DeclarationFacts, HYPOTHESIS_FORMAT, type HypothesisFile, hypothesisVerdict, indicatorGap, readHypothesis } from "../../score/hypothesis.ts";
+import { type DeclarationFacts, DemonstrationRefusal, HYPOTHESIS_FORMAT, type HypothesisFile, hypothesisVerdict, indicatorGap, readHypothesis } from "../../score/hypothesis.ts";
 import { ScoreError } from "../../score/input.ts";
 import { INDICATOR_DOMAINS, INDICATORS, type ToolProfile, toolProfile } from "../../score/tool-profile.ts";
 import { asRun, CAMPAIGN_25755F0, campaign25755f0, type Input, MIGRATED, versionedMeasures, withFailedScenario } from "./score-variants.ts";
@@ -212,6 +212,29 @@ describe("the refusals to decide (D2 to D5)", () => {
     // La vraie campagne, marquée démonstration par #223.
     const real = [legacyLike(X_WITHOUT, "claude-code", "without-framing"), legacyLike(X_WITH, "claude-code", "with-framing"), legacyLike(Y_WITH, "gemini-cli", "with-framing")].map(realProfileOf);
     expect(() => hypothesisVerdict(declaration, real, before)).toThrow(`Campaign ${CAMPAIGN_25755F0} of configuration ${X_WITHOUT} is a demonstration campaign: it never decides the hypothesis`);
+  });
+
+  it("refuses a demonstration campaign before anything else, with an error of its own (#203)", () => {
+    // Le rapport d'une campagne de démonstration n'a qu'une configuration,
+    // hors de la déclaration : le refus de la démonstration passe d'abord, et
+    // le rapport l'affiche « refusé : campagne de démonstration ».
+    const demonstration = realProfileOf(legacyLike("trial-demonstration", "claude-code", "trial"));
+    const refusal = (() => {
+      try {
+        hypothesisVerdict(declaration, [demonstration], before);
+      } catch (error) {
+        return error;
+      }
+      return undefined;
+    })();
+    expect(refusal).toBeInstanceOf(DemonstrationRefusal);
+    expect(refusal).toBeInstanceOf(ScoreError);
+    expect((refusal as Error).message).toBe(`Campaign ${CAMPAIGN_25755F0} of configuration trial-demonstration is a demonstration campaign: it never decides the hypothesis`);
+    // Témoin : hors démonstration, la même configuration est refusée pour une
+    // autre raison, qui n'est pas un refus de démonstration.
+    const outside = { ...demonstration, campaign: { ...demonstration.campaign, demonstration: false } };
+    expect(() => hypothesisVerdict(declaration, [outside], before)).toThrow(`The declaration names configuration ${X_WITHOUT}, which has no profile`);
+    expect(() => hypothesisVerdict(declaration, [outside], before)).not.toThrow(DemonstrationRefusal);
   });
 
   it("refuses a run of candidates/ left out of every configuration: it would leave N (spec review)", () => {

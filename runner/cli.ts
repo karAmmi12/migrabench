@@ -14,6 +14,11 @@
 // fichier du résultat d'étalonnage. SIGINT ou SIGTERM pendant l'étalonnage
 // l'interrompt : aucun résultat écrit, `interrupted: <signal> during reading
 // <n>/<total>` sur la sortie d'erreur, code 3 comme une mesure invalide (#108).
+//
+// `migrabench report` : écrit sous site/ la page technique, la page publique
+// et les pages du guide, depuis les seuls fichiers versionnés (#203,
+// report/generate.ts). Sans pile ni verrou du banc. Code 0, ou 1 si le score
+// refuse une entrée.
 import { relative } from "node:path";
 import { parseArgs } from "node:util";
 import { acquireBenchLockOrExit } from "../shared/bench-lock.ts";
@@ -23,6 +28,7 @@ import { measureCandidate } from "./measure.ts";
 const USAGE = [
   "Usage: migrabench measure --candidate <directory> [--counted] [--timeout-cap-ms <milliseconds>]",
   "       migrabench calibrate [--readings <count>] [--under-load-readings <count>]",
+  "       migrabench report",
 ].join("\n");
 
 function refuse(message: string): never {
@@ -38,6 +44,14 @@ try {
   refuse((error as Error).message);
 }
 const { positionals, values } = parsed;
+
+if (positionals.length === 1 && positionals[0] === "report") {
+  if (Object.keys(values).length > 0) refuse("report takes no option");
+  const { writePages } = await import("../report/generate.ts");
+  const { ROOT } = await import("../shared/root.ts");
+  for (const path of writePages(ROOT)) console.log(path);
+  process.exit(0);
+}
 
 if (positionals.length === 1 && positionals[0] === "calibrate") {
   if (values.candidate !== undefined || values["timeout-cap-ms"] !== undefined || values.counted !== undefined) {

@@ -1,0 +1,161 @@
+// Mise en forme commune des pages du rapport (#203) : une page HTML autonome,
+// sans script, sans feuille de style ni police externe, sans image : rien ne
+// se charge à l'ouverture, la page se lit hors ligne. Les liens (commits,
+// exécutions de CI) ne sont suivis que si le lecteur clique.
+//
+// Le rendu du guide (docs/guide/, jalon 6 bis) passe par la même page :
+// `renderGuide` met en forme un sous-ensemble de Markdown, sans dépendance.
+
+export const REPOSITORY = "https://github.com/karAmmi12/migrabench";
+
+// Pages produites, relatives au dossier de sortie.
+export const TECHNICAL_PAGE = "technical.html";
+export const PUBLIC_PAGE = "public.html";
+export const GUIDE_DIRECTORY = "guide";
+
+const STYLE = `
+:root { color-scheme: light; --ink: #1d1d1f; --muted: #5a5a60; --line: #d8d8de; --soft: #f4f4f7; --good: #17663a; --bad: #a51d24; --warn: #8a5a00; --accent: #1f4e9c; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: #fff; }
+main { max-width: 72rem; margin: 0 auto; padding: 1.5rem 1.25rem 4rem; }
+h1 { font-size: 1.9rem; line-height: 1.2; margin: 1.2rem 0 .4rem; }
+h2 { font-size: 1.4rem; margin: 2.4rem 0 .6rem; padding-top: .6rem; border-top: 2px solid var(--line); }
+h3 { font-size: 1.12rem; margin: 1.6rem 0 .5rem; }
+p, li { max-width: 52rem; }
+a { color: var(--accent); }
+code { font: .88em/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--soft); padding: .05em .3em; border-radius: 3px; overflow-wrap: anywhere; }
+table { border-collapse: collapse; width: 100%; margin: .6rem 0 1.2rem; font-size: .95rem; }
+th, td { border: 1px solid var(--line); padding: .45rem .6rem; text-align: left; vertical-align: top; }
+th { background: var(--soft); font-weight: 600; }
+caption { text-align: left; font-weight: 600; padding: .3rem 0; }
+.banner { border: 2px solid var(--warn); background: #fff7e6; padding: .9rem 1.1rem; border-radius: 6px; margin: 1rem 0 1.4rem; }
+.banner strong { color: var(--warn); }
+.meta { color: var(--muted); font-size: .92rem; }
+.good { color: var(--good); font-weight: 600; }
+.bad { color: var(--bad); font-weight: 600; }
+.neutral { color: var(--muted); font-weight: 600; }
+.runs { white-space: nowrap; font-size: .85rem; }
+.runs a { margin-right: .25rem; }
+.box { border: 1px solid var(--line); background: var(--soft); padding: .8rem 1rem; border-radius: 6px; margin: .8rem 0; }
+.small { font-size: .88rem; }
+dl { display: grid; grid-template-columns: max-content 1fr; gap: .3rem 1rem; }
+dt { font-weight: 600; }
+dd { margin: 0; }
+@media print { a { color: inherit; } .banner { break-inside: avoid; } }
+`;
+
+export function escapeHtml(text: string): string {
+  return text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;");
+}
+
+// Une page autonome. `body` est déjà du HTML échappé.
+export function page(title: string, body: string): string {
+  return [
+    "<!DOCTYPE html>",
+    '<html lang="fr">',
+    "<head>",
+    '<meta charset="utf-8">',
+    '<meta name="viewport" content="width=device-width, initial-scale=1">',
+    // Aucune ressource externe : la politique de sécurité de la page l'interdit
+    // aussi au navigateur.
+    `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">`,
+    '<meta name="referrer" content="no-referrer">',
+    `<title>${escapeHtml(title)}</title>`,
+    `<style>${STYLE}</style>`,
+    "</head>",
+    "<body>",
+    "<main>",
+    body,
+    "</main>",
+    "</body>",
+    "</html>",
+    "",
+  ].join("\n");
+}
+
+// Nombre en français : virgule décimale, au plus `decimals` chiffres après
+// la virgule, sans zéro final. Infini : la pire valeur d'un relevé absent
+// (score/campaign.ts, point D5).
+export function formatNumber(value: number, decimals = 3): string {
+  if (value === Infinity) return "+∞";
+  if (value === -Infinity) return "−∞";
+  const rounded = Number(value.toFixed(decimals));
+  const text = String(Object.is(rounded, -0) ? 0 : rounded).replace(".", ",");
+  return text.startsWith("-") ? `−${text.slice(1)}` : text;
+}
+
+// Proportion (0 à 1) en pourcentage arrondi à l'unité.
+export function formatPercent(rate: number): string {
+  return `${formatNumber(Math.round(rate * 100), 0)} %`;
+}
+
+export function link(href: string, text: string): string {
+  return `<a href="${escapeHtml(href)}">${escapeHtml(text)}</a>`;
+}
+
+export function commitLink(commit: string): string {
+  return `<a href="${escapeHtml(`${REPOSITORY}/commit/${commit}`)}"><code>${escapeHtml(commit.slice(0, 7))}</code></a>`;
+}
+
+export function ciRunLink(runId: string): string {
+  return link(`${REPOSITORY}/actions/runs/${runId}`, `exécution ${runId}`);
+}
+
+export function fileLink(path: string): string {
+  return `<a href="${escapeHtml(`${REPOSITORY}/blob/main/${path}`)}"><code>${escapeHtml(path)}</code></a>`;
+}
+
+// Ancre d'une mesure dans la page technique.
+export function measureAnchor(measureId: string): string {
+  return `mesure-${measureId}`;
+}
+
+// Sous-ensemble de Markdown du guide : titres `#` à `###`, paragraphes,
+// listes à puces `-`, code en ligne, gras, liens. Tout le reste est du texte.
+export function renderGuide(markdown: string, fallbackTitle: string): { title: string; html: string } {
+  const blocks = markdown.replaceAll("\r\n", "\n").split(/\n{2,}/);
+  let title = fallbackTitle;
+  const html = blocks
+    .map((block) => block.trim())
+    .filter((block) => block !== "")
+    .map((block) => {
+      const heading = /^(#{1,3}) (.+)$/.exec(block);
+      if (heading !== null && !block.includes("\n")) {
+        const level = (heading[1] as string).length;
+        if (level === 1 && title === fallbackTitle) title = heading[2] as string;
+        return `<h${level}>${inline(heading[2] as string)}</h${level}>`;
+      }
+      const lines = block.split("\n");
+      if (lines.every((line) => line.startsWith("- "))) return `<ul>\n${lines.map((line) => `<li>${inline(line.slice(2))}</li>`).join("\n")}\n</ul>`;
+      return `<p>${inline(lines.join(" "))}</p>`;
+    })
+    .join("\n");
+  return { title, html };
+}
+
+function inline(text: string): string {
+  // Le code d'abord, échappé tel quel ; puis le gras et les liens du reste.
+  return text
+    .split(/(`[^`]+`)/)
+    .map((part) => {
+      if (part.startsWith("`") && part.endsWith("`") && part.length > 1) return `<code>${escapeHtml(part.slice(1, -1))}</code>`;
+      return escapeHtml(part)
+        .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+        .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, label: string, href: string) => `<a href="${guideHref(href)}">${label}</a>`);
+    })
+    .join("");
+}
+
+// Un lien du guide vers un autre fichier Markdown du guide pointe vers sa page.
+function guideHref(href: string): string {
+  return /^[\w-]+\.md(#[\w-]*)?$/.test(href) ? href.replace(".md", ".html") : href;
+}
+
+// Ce qui ferait charger quelque chose à l'ouverture d'une page : script,
+// feuille de style ou image externe, cadre, objet, `src`, `srcset`, `url(` ou
+// `@import` dans le style. Vide pour une page autonome. Les liens `<a href>`
+// ne chargent rien tant qu'on ne clique pas.
+export function externalResources(html: string): string[] {
+  const patterns = [/<script\b/gi, /<link\b/gi, /<img\b/gi, /<iframe\b/gi, /<object\b/gi, /<embed\b/gi, /<video\b/gi, /<audio\b/gi, /<source\b/gi, /\ssrc\s*=/gi, /\ssrcset\s*=/gi, /url\(/gi, /@import\b/gi, /<meta[^>]+http-equiv\s*=\s*["']?refresh/gi];
+  return patterns.flatMap((pattern) => [...html.matchAll(pattern)].map((match) => match[0].trim()));
+}
