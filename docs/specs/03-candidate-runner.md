@@ -942,7 +942,8 @@ le candidat tourne ensuite (voir les règles des issues).
 - **Limites du démarrage : écart à la formule ci-dessus** (décision de
   Karim du 02/12, #100). Limite du démarrage = max(pic sous charge ×
   multiple, limite de la construction), pour la mémoire comme pour le CPU,
-  le CPU plafonné au nombre de CPU de la machine d'étalonnage. L'étalonnage
+  le CPU plafonné au nombre de CPU de la machine d'étalonnage (depuis #89, de
+  la plus petite machine relevée). L'étalonnage
   sous charge relève donc les limites du démarrage, jamais ne les abaisse.
   Raison : le candidat d'étalonnage est minimal (une couche serveur sans
   dépendance), et un vrai candidat avec framework ne doit pas être tué parce
@@ -982,8 +983,9 @@ le candidat tourne ensuite (voir les règles des issues).
     écrit sous `results/calibration/` ;
   - **aucun résultat** si une partie ou un relevé prévu manque, ou si les
     parties ne sont pas de la même exécution **et de la même tentative** que
-    l'assemblage (« Re-run failed jobs » n'en donne pas : seule « Re-run all
-    jobs » refait un étalonnage), ou diffèrent sur le commit du banc, les
+    l'assemblage (une relance qui ne refait qu'une partie des jobs n'en donne
+    pas : « Re-run all jobs » refait un étalonnage ; « Re-run failed jobs »
+    n'en donne un que si tous les relevés ont été refaits), ou diffèrent sur le commit du banc, les
     entrées de l'étalonnage, l'état de l'arbre (propre exigé), le candidat
     d'étalonnage, Node, les versions et l'image du navigateur, la date figée,
     l'adresse et le port du candidat, la plateforme de construction, le plan,
@@ -999,14 +1001,20 @@ le candidat tourne ensuite (voir les règles des issues).
   - **format 3** : `plan`, `environment.machines` (une par partie), `parts`
     (heure, exécution de CI, images, dossier des bruts de chacune), et le
     numéro de partie de chaque relevé. Le contrôle des résultats versionnés
-    refuse un résultat de format 3 incomplet, d'un autre plan en CI, ou dont
-    les valeurs, les maxima ou les limites ne se recalculent pas depuis ses
-    relevés. Les formats 1 et 2 se relisent ; leur validité (#113) ne change
-    pas ;
+    refuse une partie, un format inconnu, un résultat de format 3 incomplet
+    (relevés numérotés de 1 à leur nombre dans chaque partie), d'un autre plan
+    en CI, ou dont les valeurs, les pics sous charge (comparés au
+    `candidateUsage` de leur mesure), les maxima ou les limites ne se
+    recalculent pas depuis ses relevés. Les formats 1 et 2 se relisent ; leur
+    validité (#113) ne change pas, et aucun résultat de ces formats ne
+    s'ajoute aux quatre versionnés avant #89 ;
   - sans `--part`, l'étalonnage reste sur une seule machine, écrit sous
     `results/diagnostic/calibration/` (même en CI) et n'est jamais appliqué.
-  - **Limite** : GitHub ne garantit pas des machines différentes, et une
+  - **Limites** : GitHub ne garantit pas des machines différentes, et une
     mesure peut tomber sur une machine plus lente que toutes celles relevées.
+    Rien n'empêche de lancer deux étalonnages au même commit et de versionner
+    le plus favorable ; les deux exécutions restent visibles dans GitHub
+    Actions.
 - Chaque mesure enregistre dans `environment.machineCpus` les CPU vus par
   Docker, à côté des limites appliquées (`environment.limits`) : on y vérifie
   que la limite de CPU tenait sur sa machine (#89).

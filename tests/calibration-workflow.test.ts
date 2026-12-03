@@ -44,6 +44,14 @@ describe("calibration workflow", () => {
     expect(job("calibration-part")).toContain("name: calibration-part-${{ matrix.part }}-${{ github.run_attempt }}");
   });
 
+  // Revue de #89 : les noms d'artefacts d'une exécution sont uniques, une
+  // nouvelle tentative a donc les siens.
+  it("names every artifact with the attempt", () => {
+    const names = [...workflow.matchAll(/^ {10}name: (calibration\S*.*)$/gm)].map((match) => match[1]!);
+    expect(names).toHaveLength(3);
+    for (const name of names) expect(name).toContain("${{ github.run_attempt }}");
+  });
+
   // Une partie seule n'a pas à pouvoir être versionnée (cas 5).
   it("publishes from a part job nothing under results/calibration/", () => {
     expect(job("calibration-part")).not.toContain("results/calibration/");

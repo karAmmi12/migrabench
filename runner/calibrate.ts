@@ -43,7 +43,7 @@ import { interruptibleCommands, spawnCommand, stdoutOf } from "../shared/process
 import { ARTIFACTS_DIR_FROM_ROOT, readBenchEnv, ROOT } from "../shared/root.ts";
 import { buildCandidate, removeBuildContainers } from "./build.ts";
 import { type CalibrationReading, DECLARED_MULTIPLES, readingValues, type UnderLoadMeasure, underLoadValues } from "./calibration.ts";
-import { assembleCalibration, CALIBRATION_FORMAT, CALIBRATION_PLAN, type CalibrationPart, type CalibrationPlan, underLoadReadingsOfPart } from "./calibration-assembly.ts";
+import { assembleCalibration, assembleSingleMachine, CALIBRATION_FORMAT, CALIBRATION_PLAN, type CalibrationPart, type CalibrationPlan, underLoadReadingsOfPart } from "./calibration-assembly.ts";
 import { calibrationInputs } from "./calibration-inputs.ts";
 import { contentDigest } from "./candidate-content.ts";
 import {
@@ -343,7 +343,7 @@ async function calibrate(options: CalibrateOptions, { progress, cleanup, interru
   progress.reading = undefined;
   const env = await readBenchEnv();
   const calibrationPart: CalibrationPart = {
-    calibrationPart: CALIBRATION_FORMAT,
+    partFormat: CALIBRATION_FORMAT,
     part,
     plan,
     calibratedAt: calibratedAt.toISOString(),
@@ -372,7 +372,7 @@ async function calibrate(options: CalibrateOptions, { progress, cleanup, interru
     underLoadReadings: underLoad,
   };
   // Sans partie demandée, la seule partie fait le résultat.
-  const record = options.part === undefined ? assembleCalibration([calibrationPart], ciRun) : calibrationPart;
+  const record = options.part === undefined ? assembleSingleMachine(calibrationPart) : calibrationPart;
   await mkdir(join(resultFile, ".."), { recursive: true });
   await writeFile(`${resultFile}.partial`, `${JSON.stringify(record, null, 2)}\n`);
   // Sans `await` entre le contrôle et le renommage : aucun signal ne s'intercale.
@@ -390,7 +390,12 @@ async function calibrate(options: CalibrateOptions, { progress, cleanup, interru
 // (#89). En CI, il va dans results/calibration/ ; hors CI, il reste un
 // diagnostic. Un refus n'écrit rien.
 export async function assembleCalibrationParts(directory: string): Promise<{ resultFile: string }> {
-  const names = (await readdir(directory)).filter((name) => name.endsWith(".json")).sort();
+  // Aucune partie téléchargée : le dossier n'existe pas.
+  const entries = await readdir(directory).catch((error: NodeJS.ErrnoException) => {
+    if (error.code === "ENOENT") return [];
+    throw error;
+  });
+  const names = entries.filter((name) => name.endsWith(".json")).sort();
   const parts: CalibrationPart[] = [];
   for (const name of names) parts.push(JSON.parse(await readFile(join(directory, name), "utf8")) as CalibrationPart);
   const ciRun: CiRun | undefined = ciRunOf(process.env);

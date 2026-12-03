@@ -46,6 +46,20 @@ describe("versioned calibration results", () => {
     expect(files.length).toBeGreaterThan(0);
   });
 
+  // Revue de #89 : les formats 1 et 2, d'une seule machine, sont ceux des
+  // résultats versionnés avant #89. Aucun autre ne s'ajoute : rétrograder le
+  // format ôterait le contrôle de complétude.
+  it("holds no new result of a format before 3", () => {
+    const earlier = files.filter((name) => (JSON.parse(readFileSync(new URL(`${CALIBRATION_DIR_FROM_ROOT}/${name}`, ROOT), "utf8")) as { format: number }).format < 3);
+
+    expect(earlier).toEqual([
+      "20261123T215140Z-344b70c-ci45273672040.1-1.json",
+      "20261123T225559Z-6a135fe-ci45284030833.1-1.json",
+      "20261124T232316Z-aeb3037-ci45509307133.1-1.json",
+      "20261202T032221Z-5e25353-ci46801879667.1-1.json",
+    ]);
+  });
+
   it.each(files)("%s passes the calibration result check and cites its CI run", (name) => {
     const file = `${CALIBRATION_DIR_FROM_ROOT}/${name}`;
     const result = JSON.parse(readFileSync(new URL(file, ROOT), "utf8")) as { environment?: { ciRun?: unknown } };

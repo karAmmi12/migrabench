@@ -51,7 +51,8 @@ export type PartUnderLoadReading = { reading: number; values: UnderLoadValues } 
 // Ce qu'un job de la matrice écrit. Il n'a pas la forme d'un résultat : ni
 // maximum ni limites, et jamais sous results/calibration/.
 export interface CalibrationPart {
-  calibrationPart: number;
+  // Format de la partie : ce champ la distingue d'un résultat, qui a `format`.
+  partFormat: number;
   part: number;
   plan: CalibrationPlan;
   calibratedAt: string;
@@ -80,55 +81,83 @@ export interface AssembledCalibration extends CalibrationSummary {
   underLoadReadings: (PartUnderLoadReading & { part: number })[];
 }
 
+type Unsummarized = Omit<AssembledCalibration, keyof CalibrationSummary>;
+
 // `ciRun` : l'exécution de CI qui assemble, absente hors CI. Les parties sont
 // les siennes, de la même tentative : « Re-run failed jobs » mélangerait des
 // tirages de deux tentatives, et des artefacts téléchargés ne se réunissent
 // pas à la main.
 export function assembleCalibration(parts: readonly CalibrationPart[], ciRun: CiRun | undefined): AssembledCalibration {
+  return assemble(parts, ciRun, ciRun !== undefined);
+}
+
+// Étalonnage entier d'une seule machine (sans `--part`), en CI aussi : sa seule
+// partie fait le résultat. Il n'est pas versionnable : le plan déclaré et
+// l'arbre propre n'y sont pas exigés ici, et le contrôle des résultats
+// versionnés le refuse.
+export function assembleSingleMachine(part: CalibrationPart): AssembledCalibration {
+  return assemble([part], part.environment.ciRun, false);
+}
+
+function assemble(parts: readonly CalibrationPart[], ciRun: CiRun | undefined, versionable: boolean): AssembledCalibration {
   const sorted = parts.toSorted((a, b) => a.part - b.part);
   const [first] = sorted;
   if (first === undefined) throw new Error("no calibration part to assemble");
-  if (first.calibrationPart !== CALIBRATION_FORMAT) throw new Error(`Part ${first.part} is not a calibration part of format ${CALIBRATION_FORMAT}`);
+  if (first.partFormat !== CALIBRATION_FORMAT) throw new Error(`Part ${first.part} is not a calibration part of format ${CALIBRATION_FORMAT}`);
   const differences = sorted.slice(1).flatMap((part) => differingFields(first, part).map((field) => `part ${part.part} differs from part ${first.part} on ${field}`));
   if (differences.length > 0) throw new Error(differences.join("; "));
 
-  const result = combine(sorted, ciRun);
-  const defects = shapeDefects(result);
+  const result = merge(sorted, ciRun);
+  const defects = [...shapeDefects(result, versionable), ...readingDefects(result)];
   if (defects.length > 0) throw new Error(defects.join("; "));
-  const values = result.readings.map((reading) => reading.values);
-  const summary = summaryOf(result, values);
-  return { ...result, ...summary };
+  return { ...result, ...summaryOf(result) };
 }
 
-// Ce qui dément un résultat de format 3, vide sinon : parties ou relevés qui
+// Ce qui dément un résultat versionné, vide sinon : parties ou relevés qui
 // manquent, tentatives mêlées, valeurs, maxima ou limites qui ne se
-// recalculent pas depuis les relevés. Un résultat d'un format antérieur n'a
-// rien à dire ici.
+// recalculent pas depuis les relevés. Les formats 1 et 2, d'une seule machine,
+// n'ont rien à dire ici (le contrôle des résultats versionnés en fixe la
+// liste). Une partie, sans `format`, n'est pas un résultat.
 export function calibrationDefects(record: object): string[] {
   const result = record as AssembledCalibration;
-  if (!(result.format >= CALIBRATION_FORMAT)) return [];
-  const shape = shapeDefects(result);
-  if (shape.length > 0) return shape;
-  const recomputed = result.readings.flatMap((reading) =>
+  if (result.format === 1 || result.format === 2) return [];
+  if (result.format !== CALIBRATION_FORMAT) return [`not a calibration result: format ${JSON.stringify(result.format)}`];
+  const defects = [...shapeDefects(result, result.environment.ciRun !== undefined), ...readingDefects(result)];
+  if (defects.length > 0) return defects;
+  const summary = summaryOf(result);
+  return (["minimum", "maximum", "underLoad", "limits"] as const).filter((field) => !isDeepStrictEqual(result[field], summary[field])).map((field) => `${field} cannot be recomputed from the readings`);
+}
+
+// Les valeurs de chaque relevé sortent de ce qu'il a relevé : sa construction
+// et son démarrage, ou, sous charge, les pics du candidat de sa mesure, les
+// seuls qui fixent des limites.
+function readingDefects({ readings, underLoadReadings }: Unsummarized): string[] {
+  const edited = readings.flatMap((reading) =>
     isDeepStrictEqual(readingValues(reading), reading.values) ? [] : [`the values of reading ${reading.part}.${reading.reading} are not those of its build and start`],
   );
-  const summary = summaryOf(result, result.readings.map(readingValues));
-  const edited = (["minimum", "maximum", "underLoad", "limits"] as const).filter((field) => !isDeepStrictEqual(result[field], summary[field]));
-  return [...recomputed, ...edited.map((field) => `${field} cannot be recomputed from the readings`)];
+  const peaks = underLoadReadings.flatMap(({ part, reading, values, candidateUsage }) => {
+    const usage = candidateUsage as Partial<UnderLoadValues> | undefined;
+    return usage?.peakMemoryBytes === values.peakMemoryBytes && usage.peakCpus === values.peakCpus ? [] : [`the peaks of reading under load ${part}.${reading} are not those of its candidate usage`];
+  });
+  return [...edited, ...peaks];
 }
 
 function differingFields(a: CalibrationPart, b: CalibrationPart): string[] {
   const fields: [string, (part: CalibrationPart) => unknown][] = [
-    ["calibrationPart", (part) => part.calibrationPart],
+    ["partFormat", (part) => part.partFormat],
     ["plan", (part) => part.plan],
     ["candidate", (part) => part.candidate],
     ["multiples", (part) => part.multiples],
     ...SHARED_ENVIRONMENT.map((key): [string, (part: CalibrationPart) => unknown] => [key, (part) => part.environment[key]]),
   ];
-  return fields.filter(([, read]) => !isDeepStrictEqual(read(a), read(b))).map(([name]) => name);
+  // Un champ que l'assemblage ne connaît pas disparaîtrait du résultat sans
+  // avoir été comparé : il est refusé.
+  const known: readonly string[] = [...SHARED_ENVIRONMENT, ...OWN_ENVIRONMENT, "machine"];
+  const unknown = Object.keys(b.environment).filter((key) => !known.includes(key));
+  return [...fields.filter(([, read]) => !isDeepStrictEqual(read(a), read(b))).map(([name]) => name), ...unknown.map((key) => `environment.${key}`)];
 }
 
-function combine(parts: readonly CalibrationPart[], ciRun: CiRun | undefined): Omit<AssembledCalibration, keyof CalibrationSummary> {
+function merge(parts: readonly CalibrationPart[], ciRun: CiRun | undefined): Unsummarized {
   const first = parts[0]!;
   const shared = Object.fromEntries(SHARED_ENVIRONMENT.flatMap((key) => (first.environment[key] === undefined ? [] : [[key, first.environment[key]]])));
   return {
@@ -148,11 +177,11 @@ function combine(parts: readonly CalibrationPart[], ciRun: CiRun | undefined): O
   };
 }
 
-function shapeDefects(result: Omit<AssembledCalibration, keyof CalibrationSummary>): string[] {
+function shapeDefects(result: Unsummarized, versionable: boolean): string[] {
   const { plan, parts, environment, readings, underLoadReadings } = result;
   const { ciRun } = environment;
   const defects: string[] = [];
-  if (ciRun !== undefined) {
+  if (versionable) {
     if (environment["worktree"] !== "clean") defects.push(`the worktree is ${JSON.stringify(environment["worktree"])}, a calibration of CI needs a clean one`);
     if (!isDeepStrictEqual(plan, CALIBRATION_PLAN)) defects.push(`the plan ${JSON.stringify(plan)} is not the declared plan ${JSON.stringify(CALIBRATION_PLAN)}`);
   }
@@ -173,12 +202,23 @@ function shapeDefects(result: Omit<AssembledCalibration, keyof CalibrationSummar
       defects.push(`part ${part} appears ${times} times`);
       continue;
     }
-    if (count(readings, part) !== plan.readingsPerPart) defects.push(`part ${part} has ${count(readings, part)} readings, ${plan.readingsPerPart} planned`);
-    const underLoad = underLoadReadingsOfPart(plan, part);
-    if (count(underLoadReadings, part) !== underLoad) defects.push(`part ${part} has ${count(underLoadReadings, part)} readings under load, ${underLoad} planned`);
+    defects.push(...numberingDefects(part, "readings", readings, plan.readingsPerPart));
+    defects.push(...numberingDefects(part, "readings under load", underLoadReadings, underLoadReadingsOfPart(plan, part)));
+  }
+  for (const { part } of [...readings, ...underLoadReadings]) {
+    if (!numbers.includes(part)) defects.push(`a reading is of part ${part}, not one of the ${plan.parts} planned`);
   }
   if (!isDeepStrictEqual(environment.machines?.map(({ part }) => part), parts.map(({ part }) => part))) defects.push("the machines are not one per part");
   return defects;
+}
+
+// Les relevés d'une partie sont ceux prévus, numérotés de 1 à leur nombre : un
+// relevé copié à la place d'un autre en laisse manquer un.
+function numberingDefects(part: number, what: string, list: readonly { part: number; reading: number }[], planned: number): string[] {
+  const numbers = list.filter((entry) => entry.part === part).map((entry) => entry.reading);
+  if (numbers.length !== planned) return [`part ${part} has ${numbers.length} ${what}, ${planned} planned`];
+  if (numbers.toSorted((a, b) => a - b).every((number, index) => number === index + 1)) return [];
+  return [`part ${part} has ${what} ${numbers.join(", ")}, where 1 to ${planned} are planned`];
 }
 
 function describeRun(ciRun: CiRun | undefined): string {
@@ -189,7 +229,7 @@ function describeRun(ciRun: CiRun | undefined): string {
 // Karim) : une limite que toute machine relevée sait appliquer donne les mêmes
 // ressources à chaque mesure. Le maximum rendrait invalide une mesure tombée
 // sur la plus petite (runner/limits.ts, cpuShortfall).
-function summaryOf(result: Omit<AssembledCalibration, keyof CalibrationSummary>, values: readonly ReadingValues[]): CalibrationSummary {
+function summaryOf(result: Unsummarized): CalibrationSummary {
   const cpus = result.environment.machines.flatMap(({ cpus, docker }) => (typeof docker.cpus === "number" ? [cpus, docker.cpus] : [cpus]));
-  return calibrationSummary(values, result.multiples, Math.min(...cpus), result.underLoadReadings.map((reading) => reading.values));
+  return calibrationSummary(result.readings.map(({ values }) => values), result.multiples, Math.min(...cpus), result.underLoadReadings.map(({ values }) => values));
 }

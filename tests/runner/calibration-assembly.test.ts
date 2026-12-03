@@ -12,7 +12,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { type AssembledCalibration, assembleCalibration, CALIBRATION_PLAN, calibrationDefects, type CalibrationPart, underLoadReadingsOfPart } from "../../runner/calibration-assembly.ts";
+import { type AssembledCalibration, assembleCalibration, assembleSingleMachine, CALIBRATION_PLAN, calibrationDefects, type CalibrationPart, underLoadReadingsOfPart } from "../../runner/calibration-assembly.ts";
 import { LOCAL_CALIBRATION_DIR_FROM_ROOT } from "../../runner/paths.ts";
 import { ROOT } from "../../shared/root.ts";
 import { variant } from "../real-fixtures.ts";
@@ -24,7 +24,7 @@ const RUN = { runId: "46801879667", attempt: 1, rank: 1 };
 function part(number: number): CalibrationPart {
   const { machine, artifacts, images, imageContexts, runtimeImage, containerUser, ciRun: _ciRun, ...shared } = structuredClone(RECORD.environment);
   return {
-    calibrationPart: 3,
+    partFormat: 3,
     part: number,
     plan: { ...CALIBRATION_PLAN },
     calibratedAt: RECORD.calibratedAt,
@@ -100,6 +100,7 @@ describe("assembleCalibration", () => {
   it("says the smallest machine bounded the start, when the peak under load asks for more", () => {
     const busy = changed(1, (copy) => {
       copy.underLoadReadings[0]!.values.peakCpus = 1.9;
+      (copy.underLoadReadings[0]!["candidateUsage"] as { peakCpus: number }).peakCpus = 1.9;
       copy.environment.machine = { ...copy.environment.machine, cpus: 2 };
     });
 
@@ -166,6 +167,32 @@ describe("assembleCalibration", () => {
     expect(assemble(rebuilt).parts[3]).toMatchObject({ runtimeImage: "sha256:other", artifacts: ".oracle-artifacts/other" });
   });
 
+  // Revue de #89 : un nombre juste de relevés ne suffit pas, un relevé copié
+  // à la place d'un autre est un relevé qui manque.
+  it.each<[string, (copy: CalibrationPart) => void, string]>([
+    ["a reading copied in place of another", (copy) => (copy.readings[4] = structuredClone(copy.readings[0]!)), "part 2 has readings 1, 2, 3, 4, 1, where 1 to 5 are planned"],
+    ["a reading under load of another number", (copy) => (copy.underLoadReadings[0]!.reading = 2), "part 2 has readings under load 2, where 1 to 1 are planned"],
+    ["values that are not those of the build and start", (copy) => (copy.readings[1]!.values.buildDurationMs = 1), "the values of reading 2.2"],
+    ["a peak under load that its measure did not record", (copy) => (copy.underLoadReadings[0]!.values.peakCpus = 1.9), "the peaks of reading under load 2.1"],
+    ["a field of the environment that the assembly does not know", (copy) => (copy.environment["added"] = 1), "part 2 differs from part 1 on environment.added"],
+  ])("refuses %s", (_name, change, message) => {
+    expect(() => assemble(changed(2, change))).toThrow(message);
+  });
+
+  // Revue de #89 : sans `--part`, l'étalonnage d'une seule machine se fait
+  // aussi en CI, sans jamais être un résultat versionnable.
+  it("assembles a single machine in CI, a result that the versioned check refuses", () => {
+    const single = variant(part(1), (copy) => {
+      copy.plan = { parts: 1, readingsPerPart: 5, underLoadReadings: 3 };
+      copy.underLoadReadings = RECORD.underLoadReadings.map((reading: object) => structuredClone(reading));
+    });
+
+    const result = assembleSingleMachine(single);
+
+    expect(result.limits).toEqual(RECORD.limits);
+    expect(calibrationDefects(result).join("; ")).toContain("is not the declared plan");
+  });
+
   it("refuses in CI a worktree that is not clean, and a plan that is not the declared one", () => {
     expect(() => assemble(parts().map((entry) => variant(entry, (copy) => (copy.environment.worktree = "dirty"))))).toThrow('the worktree is "dirty"');
     const short = parts().map((entry) => variant(entry, (copy) => (copy.plan = { ...CALIBRATION_PLAN, parts: 4 })));
@@ -183,10 +210,23 @@ describe("calibrationDefects", () => {
     expect(calibrationDefects(RECORD)).toEqual([]);
   });
 
+  // Revue de #89 : une partie seule, versionnée à la main, laisserait choisir
+  // sa machine.
+  it.each([
+    ["a part alone", part(1)],
+    ["a record without a format", {}],
+    ["a record of an unknown format", { ...RECORD, format: 4 }],
+  ])("refuses %s", (_name, record) => {
+    expect(calibrationDefects(record)).toEqual([expect.stringContaining("not a calibration result")]);
+  });
+
   it.each<[string, (copy: AssembledCalibration) => void, string]>([
     ["a reading removed", (copy) => void copy.readings.pop(), "part 5 has 4 readings, 5 planned"],
     ["a reading under load removed", (copy) => void copy.underLoadReadings.pop(), "part 3 has 0 readings under load, 1 planned"],
     ["a machine removed", (copy) => void copy.environment.machines.pop(), "machines"],
+    ["a reading copied in place of another", (copy) => (copy.readings[24] = structuredClone(copy.readings[20]!)), "part 5 has readings 1, 2, 3, 4, 1"],
+    ["a reading of a part outside the plan", (copy) => void copy.readings.push({ ...structuredClone(copy.readings[0]!), part: 9 }), "a reading is of part 9"],
+    ["a peak under load edited", (copy) => (copy.underLoadReadings[0]!.values.peakMemoryBytes = 1), "the peaks of reading under load 1.1"],
     ["a part removed", (copy) => void copy.parts.pop(), "parts 5 missing"],
     ["a part of another attempt", (copy) => (copy.parts[1]!.ciRun = { ...RUN, attempt: 2, rank: 2 }), "part 2 is of CI run 46801879667 attempt 2"],
     ["a smaller plan in CI", (copy) => (copy.plan = { ...CALIBRATION_PLAN, parts: 4 }), "is not the declared plan"],
@@ -233,6 +273,13 @@ describe("migrabench calibrate --assemble", () => {
     expect(run.status).toBe(4);
     expect(run.stderr).toContain("refused-assembly: parts 1 missing");
     expect(run.stdout).toBe("");
+  });
+
+  it("refuses with exit code 4 a directory that no download created", () => {
+    const run = cli("--assemble", join(tmpdir(), "mb-no-such-parts"));
+
+    expect(run.status).toBe(4);
+    expect(run.stderr).toContain("refused-assembly: no calibration part to assemble");
   });
 
   it.each([
