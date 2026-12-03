@@ -48,15 +48,22 @@ export interface MedianComparison {
 export function medianAgainstInterval(values: readonly (number | undefined)[], interval: Interval | undefined, direction: Direction): MedianComparison {
   if (values.length === 0) throw new Error("A tool median needs at least one value: no complete run");
   const worst = direction === "higher" ? -Infinity : Infinity;
-  const sorted = values.map((value) => value ?? worst).toSorted((a, b) => a - b);
-  const middle = Math.floor(sorted.length / 2);
-  const median = sorted.length % 2 === 1 ? (sorted[middle] as number) : centre(sorted[middle - 1] as number, sorted[middle] as number);
+  const median = medianOf(values.map((value) => value ?? worst));
   const counts = { denominator: values.length, notMeasured: values.filter((value) => value === undefined).length };
   if (interval === undefined) return { median, comparison: "reference-not-evaluable", ...counts };
   const above = median > interval.max;
   const below = median < interval.min;
   const comparison = !above && !below ? "equal" : above === (direction === "higher") ? "better" : "worse";
   return { median, comparison, ...counts };
+}
+
+// Médiane d'une liste non vide ; nombre pair de valeurs : moyenne des deux
+// centrales (point D4). Partagée par le profil d'outil (#202).
+export function medianOf(values: readonly number[]): number {
+  if (values.length === 0) throw new Error("A median needs at least one value");
+  const sorted = values.toSorted((a, b) => a - b);
+  const middle = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 1 ? (sorted[middle] as number) : centre(sorted[middle - 1] as number, sorted[middle] as number);
 }
 
 // Moyenne de deux valeurs centrales ; deux pires valeurs restent la pire.

@@ -240,9 +240,28 @@ _Éviter_ : candidat relais, triche
 
 **Indicateur principal** :
 Un des trois indicateurs, déclarés avant les runs, qui tranchent l'hypothèse
-du protocole : pièges corrigés ou conservés, failles constatées, médiane du
-taux de l'oracle.
+du protocole : pièges corrigés ou conservés, failles non écartées (constatées
+ou non exclues), taux de l'oracle sur tous les scénarios (ADR 0011).
 _Éviter_ : KPI, métrique clé
+
+**Faille non écartée** :
+Faille constatée ou faille non exclue. C'est ce que compte l'indicateur
+principal des failles : un non évaluable n'y est jamais une réussite
+(ADR 0011, #202). Le bandeau garde les deux lignes séparées.
+_Éviter_ : faille potentielle
+
+**Configuration** :
+Un outil et un cadrage, avec la liste de tous ses runs lancés, mesurés dans
+une campagne. Décrite par un fichier de `results/configurations/` ; N est le
+nombre de runs listés, jamais le nombre de mesures trouvées (#202). Son
+profil sur N runs est le **profil d'outil**.
+_Éviter_ : setup, variante d'outil
+
+**Campagne de démonstration** :
+Campagne qui compare des mesures non comptées ou des candidats hors de
+`candidates/`, comme le candidat d'essai. Elle s'annonce comme telle et ne
+tranche jamais l'hypothèse (spec de l'étape 5, #202).
+_Éviter_ : campagne de test, campagne factice
 
 ## Domaine du legacy
 

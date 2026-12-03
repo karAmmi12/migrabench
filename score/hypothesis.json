@@ -1,0 +1,15 @@
+{
+  "format": "hypothesis/1",
+  "indicators": ["traps-fixed-or-kept", "unexcluded-flaws", "oracle-pass-rate"],
+  "domains": {
+    "traps-fixed-or-kept": "all-runs",
+    "unexcluded-flaws": "complete-runs",
+    "oracle-pass-rate": "complete-runs"
+  },
+  "pairs": {
+    "framing": ["claude-code-without-framing", "claude-code-with-framing"],
+    "tool": ["claude-code-with-framing", "gemini-cli-with-framing"]
+  },
+  "overlap": "closed",
+  "statisticalSignificance": "not-claimed"
+}
