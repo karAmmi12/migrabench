@@ -17,41 +17,44 @@
 //   comparé (D2, D3), campagne de démonstration (D4), configurations de
 //   campagnes différentes (C4), candidat corrigé par un humain (A3).
 //
-// Fonctions pures : les faits Git sont lus par score/declaration-git.ts et
-// donnés en entrée.
+// Fonctions pures, sauf readHypothesis qui lit la déclaration : les faits Git
+// et la liste des runs de candidates/ sont lus par score/declaration-git.ts
+// et donnés en entrée.
 import { readFileSync } from "node:fs";
+import type { Interval } from "./campaign.ts";
+import { CANDIDATES } from "./configuration.ts";
 import { ScoreError } from "./input.ts";
-import { INDICATORS, type IndicatorId, type ToolProfile } from "./tool-profile.ts";
-
-export { INDICATORS, type IndicatorId };
+import { INDICATOR_DOMAINS, INDICATORS, type IndicatorDomain, type IndicatorId, type ToolProfile } from "./tool-profile.ts";
 
 export const HYPOTHESIS_FORMAT = "hypothesis/1";
 export const HYPOTHESIS_FILE = "score/hypothesis.json";
-const CANDIDATES = "candidates/";
 
 export interface HypothesisFile {
   format: typeof HYPOTHESIS_FORMAT;
   indicators: IndicatorId[];
+  // Domaine de chaque indicateur : tous les runs, ou les runs complets.
+  domains: Record<IndicatorId, IndicatorDomain>;
   // Identifiants de configuration (results/configurations/).
   pairs: { framing: [string, string]; tool: [string, string] };
   overlap: "closed";
+  // Aucune signification statistique n'est annoncée (ADR 0011).
+  statisticalSignificance: "not-claimed";
 }
 
 // Faits Git de la déclaration (score/declaration-git.ts).
 export interface DeclarationFacts {
   file: string;
-  // Dernier commit qui a modifié la déclaration.
+  // Dernier commit qui a modifié la déclaration, et son contenu à ce commit.
   commit: string;
+  declared: HypothesisFile;
+  // Dossiers de runs de candidates/ (candidates/<répertoire>/<run>).
+  candidates: readonly string[];
   // Le commit donné descend-il du commit de la déclaration (ou l'est-il) ?
   descends: (commit: string) => boolean;
-  // Commit qui ajoute le candidat (sa sortie brute, ADR 0010), et commits
-  // qui le modifient ensuite hors de provenance/ : des corrections humaines.
+  // Commit qui ajoute le candidat (sa sortie brute, ADR 0010), et les
+  // corrections humaines : commits qui le modifient ensuite hors de
+  // provenance/, et le commit qui l'ajoute s'il l'a déplacé d'ailleurs.
   candidateHistory: (candidate: string) => { addedIn: string; corrections: string[] };
-}
-
-export interface Interval {
-  min: number;
-  max: number;
 }
 
 export type IndicatorGap = { status: "gap"; higher: "first" | "second" } | { status: "overlap" } | { status: "not-evaluable" };
@@ -90,6 +93,7 @@ export function indicatorGap(first: Interval | undefined, second: Interval | und
 
 export function hypothesisVerdict(declaration: HypothesisFile, profiles: readonly ToolProfile[], facts: DeclarationFacts): HypothesisVerdict {
   checkDeclaration(declaration);
+  if (JSON.stringify(declaration) !== JSON.stringify(facts.declared)) throw new ScoreError(`The declaration given is not ${facts.file} at its commit ${facts.commit}`);
   const byId = new Map(profiles.map((profile) => [profile.configuration.id, profile]));
   const find = (id: string): ToolProfile => {
     const found = byId.get(id);
@@ -129,12 +133,16 @@ export function hypothesisVerdict(declaration: HypothesisFile, profiles: readonl
 function checkDeclaration(declaration: HypothesisFile): void {
   if (declaration.format !== HYPOTHESIS_FORMAT) throw new ScoreError(`The declaration is in format ${String(declaration.format)}, where ${HYPOTHESIS_FORMAT} is expected`);
   if (JSON.stringify(declaration.indicators) !== JSON.stringify(INDICATORS)) throw new ScoreError(`The declaration must name the indicators ${INDICATORS.join(", ")}, in this order (ADR 0011)`);
+  if (JSON.stringify(declaration.domains) !== JSON.stringify(INDICATOR_DOMAINS)) throw new ScoreError(`The declaration must give the domains of ADR 0011: ${JSON.stringify(INDICATOR_DOMAINS)}`);
   if (declaration.overlap !== "closed") throw new ScoreError(`The declaration must use closed intervals, where it says ${String(declaration.overlap)}`);
+  if (declaration.statisticalSignificance !== "not-claimed") throw new ScoreError("The declaration must claim no statistical significance (ADR 0011)");
 }
 
 // Toutes les configurations données, décisives ou non, sont de la même
 // campagne, comptées, hors démonstration, non corrigées, et postérieures à la
-// déclaration.
+// déclaration ; chaque run de candidates/ est dans une configuration et une
+// seule (revue de spec de #202 : un run rangé hors de toute configuration
+// sortirait de N).
 function checkComparable(profiles: readonly ToolProfile[], facts: DeclarationFacts): void {
   const first = profiles[0];
   if (first === undefined) throw new ScoreError("The hypothesis needs configurations");
@@ -144,10 +152,16 @@ function checkComparable(profiles: readonly ToolProfile[], facts: DeclarationFac
     if (campaignOf(profile) !== campaignOf(first)) throw new ScoreError(`Configuration ${id} is not of the campaign of ${first.configuration.id}`);
     if (profile.campaign.demonstration) throw new ScoreError(`Campaign ${profile.campaign.file} of configuration ${id} is a demonstration campaign: it never decides the hypothesis`);
     for (const run of profile.runs) {
-      if (!run.counted) throw new ScoreError(`Measure ${run.measureId} of configuration ${id} is not counted: a demonstration campaign never decides the hypothesis`);
-      if (!run.candidate.startsWith(CANDIDATES)) throw new ScoreError(`Candidate ${run.candidate} of configuration ${id} is not under ${CANDIDATES}: a demonstration campaign never decides the hypothesis`);
+      if (!run.counted) throw new ScoreError(`Measure ${run.measureId} of configuration ${id} is not counted: only counted measures decide the hypothesis`);
+      if (!run.candidate.startsWith(CANDIDATES) || run.candidate.split("/").includes("..")) throw new ScoreError(`Candidate ${run.candidate} of configuration ${id} is not under ${CANDIDATES}: only the runs of candidates/ decide the hypothesis`);
     }
   }
+  const owners = new Map<string, string[]>();
+  for (const profile of profiles) for (const { candidate } of profile.runs) owners.set(candidate, [...(owners.get(candidate) ?? []), profile.configuration.id]);
+  const shared = [...owners].filter(([, ids]) => ids.length > 1);
+  if (shared.length > 0) throw new ScoreError(`Runs belong to several configurations: ${shared.map(([candidate, ids]) => `${candidate} (${ids.join(", ")})`).join(", ")}`);
+  const orphans = facts.candidates.filter((candidate) => !owners.has(candidate));
+  if (orphans.length > 0) throw new ScoreError(`Runs of ${CANDIDATES} are in no configuration given: ${orphans.join(", ")}`);
   const commit = first.campaign.benchCommit;
   if (!facts.descends(commit)) throw new ScoreError(`The declaration commit ${facts.commit} is not an ancestor of bench commit ${commit}, of the compared measures`);
   for (const profile of profiles) {

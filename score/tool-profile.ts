@@ -20,12 +20,12 @@
 // unique. Les comptes sont des listes de runs, dont la longueur est k.
 //
 // Fonctions pures, sur des fichiers déjà lus.
-import { LIGHTHOUSE_METRICS, type LighthouseMetric, lighthouseMedians, lighthouseValue, type MedianComparison } from "./campaign.ts";
+import { LIGHTHOUSE_METRICS, type LighthouseMetric, lighthouseMedians, lighthouseValue, type MedianComparison, medianOf } from "./campaign.ts";
 import type { Configuration } from "./configuration.ts";
 import { BLOCKING, CRITERIA, CRITERIA_TABLE, type Criterion, filedEntries } from "./criteria.ts";
 import { ScoreError, type ScoreInput } from "./input.ts";
 import { type CriterionState, type IntroducedDefect, type RunCategory, type RunProfile, runProfile } from "./profile.ts";
-import { TRAPS, type Trap } from "./traps.ts";
+import { TRAPS, type Trap, type TrapState } from "./traps.ts";
 
 // `tool-profile/1` : premier format (#202).
 export const TOOL_PROFILE_FORMAT = "tool-profile/1";
@@ -149,7 +149,9 @@ export function toolProfile(configuration: Configuration): ToolProfile {
     remeasured: run.remeasured,
   }));
   const completes = entries.filter(({ profile }) => profile.category === "complete");
-  const complete = completes.map(({ profile }) => profile.run.measureId);
+  const allProfiles = entries.map(({ profile }) => profile);
+  const completeProfiles = completes.map(({ profile }) => profile);
+  const complete = completeProfiles.map(({ run }) => run.measureId);
   const notComplete = Object.fromEntries(NOT_COMPLETE.map((category) => [category, runs.filter((run) => run.category === category).map(({ measureId }) => measureId)])) as Record<NotCompleteCategory, string[]>;
 
   const completeInputs = completes.map(({ run }) => run.input);
@@ -160,12 +162,12 @@ export function toolProfile(configuration: Configuration): ToolProfile {
     runs,
     complete,
     notComplete,
-    profiles: entries.map(({ profile: entry }) => entry),
-    criteria: criteriaDistribution(completes.map(({ profile: entry }) => entry)),
+    profiles: allProfiles,
+    criteria: criteriaDistribution(completeProfiles),
     numbers: numberLines(completeInputs),
-    traps: trapLines(entries.map(({ profile: entry }) => entry)),
-    blocking: blockingLines(completes.map(({ profile: entry }) => entry)),
-    introducedDefects: defectLines(completes.map(({ profile: entry }) => entry)),
+    traps: trapLines(allProfiles),
+    blocking: blockingLines(completeProfiles),
+    introducedDefects: defectLines(completeProfiles),
     indicators: indicators(entries.map(({ run, profile: entry }) => ({ input: run.input, profile: entry }))),
   };
   if (completeInputs.length > 0) profile.lighthouse = lighthouse(completeInputs, campaign.readings);
@@ -191,17 +193,14 @@ function completeOnly<T>(value: T | undefined, profile: RunProfile): T {
   return value;
 }
 
-// Médiane d'une liste non vide ; nombre pair : moyenne des deux centrales,
-// comme la médiane d'un outil face à l'intervalle (#200, point D4).
-export function median(values: readonly number[]): number {
-  const sorted = values.toSorted((a, b) => a - b);
-  const middle = Math.floor(sorted.length / 2);
-  if (sorted.length === 0) throw new Error("A median needs at least one value");
-  return sorted.length % 2 === 1 ? (sorted[middle] as number) : ((sorted[middle - 1] as number) + (sorted[middle] as number)) / 2;
+// Corrigé, avec ou sans perte de fidélité, ou conservé : la règle des
+// pièges sur N et de l'indicateur des pièges (ADR 0011).
+function fixedOrKept(state: TrapState): boolean {
+  return state === "fixed" || state === "fixed-with-fidelity-loss" || state === "kept";
 }
 
 function spread(values: readonly number[]): { min?: number; median?: number; max?: number } {
-  return values.length === 0 ? {} : { min: Math.min(...values), median: median(values), max: Math.max(...values) };
+  return values.length === 0 ? {} : { min: Math.min(...values), median: medianOf(values), max: Math.max(...values) };
 }
 
 function numberLine(source: string, key: string, runs: RunValue[]): NumberLine {
@@ -266,7 +265,7 @@ function trapLines(profiles: readonly RunProfile[]): ToolTrapLine[] {
       }
       const state = completeOnly(profile.traps, profile).find((entry) => entry.trap === trap.id);
       if (state === undefined) throw new Error(`Run ${id} has no state for trap ${trap.id}`);
-      if (state.state === "fixed" || state.state === "fixed-with-fidelity-loss" || state.state === "kept") {
+      if (fixedOrKept(state.state)) {
         line.fixedOrKept.push(id);
         if (state.state === "fixed-with-fidelity-loss") line.fidelityLoss.push(id);
       } else {
@@ -329,7 +328,7 @@ function indicators(runs: readonly { input: ScoreInput; profile: RunProfile }[])
   };
   return {
     "traps-fixed-or-kept": values("traps-fixed-or-kept", (profile) =>
-      profile.category === "complete" ? completeOnly(profile.traps, profile).filter(({ state }) => state === "fixed" || state === "fixed-with-fidelity-loss" || state === "kept").length : 0,
+      profile.category === "complete" ? completeOnly(profile.traps, profile).filter(({ state }) => fixedOrKept(state)).length : 0,
     ),
     "unexcluded-flaws": values("unexcluded-flaws", (profile) => {
       const banner = completeOnly(profile.banner, profile);

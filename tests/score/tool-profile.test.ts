@@ -62,6 +62,13 @@ describe("the runs of a configuration (A1, A2)", () => {
     expect(() => configure(threeRuns(), [run(1), "candidates/gemini-cli/run-1"], [run(1), "candidates/gemini-cli/run-1"])).toThrow("is not inside candidates/claude-code");
   });
 
+  it("refuses a directory outside candidates/, and a path that climbs out of it", () => {
+    expect(() => configure(threeRuns(), undefined, undefined, { directory: "fixtures/trial-candidates" })).toThrow("Directory fixtures/trial-candidates is not a folder of candidates/");
+    expect(() => configure(threeRuns(), undefined, undefined, { directory: "candidates/.." })).toThrow("is not a folder of candidates/");
+    const climbing = `${DIRECTORY}/..`;
+    expect(() => configure(threeRuns(), [climbing], [climbing])).toThrow(`Run ${climbing} is not inside ${DIRECTORY}`);
+  });
+
   it("refuses a listed run without any measure in the campaign", () => {
     expect(() => configure(threeRuns(), [run(1), run(2), run(3), run(4)])).toThrow(`Run ${run(4)} has no counted measure in the campaign`);
   });

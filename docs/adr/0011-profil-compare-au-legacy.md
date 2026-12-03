@@ -152,8 +152,9 @@ du banc de chaque mesure comparée et du commit qui ajoute chaque candidat
 comparé (sa sortie brute, ADR 0010). Toute retouche de la déclaration crée
 un commit postérieur, et le score refuse alors de trancher. Il refuse aussi
 sur une campagne de démonstration (mesure non comptée, candidat hors de
-`candidates/`, ou campagne déclarée comme telle) et sur un candidat corrigé
-par un humain. Un refus est une erreur, jamais « non tranchée ». Le rapport
+`candidates/`, ou campagne déclarée comme telle), sur un candidat corrigé
+par un humain (déplacé d'ailleurs compris), et sur un run de `candidates/`
+qui n'est dans aucune configuration comparée : il sortirait de N. Un refus est une erreur, jamais « non tranchée ». Le rapport
 cite le commit de la déclaration.
 
 ## Options écartées

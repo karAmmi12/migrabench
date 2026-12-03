@@ -11,9 +11,9 @@ import { describe, expect, it } from "vitest";
 import { ROOT } from "../../shared/root.ts";
 import type { VersionedMeasure } from "../../score/campaign-file.ts";
 import { checkConfiguration, CONFIGURATION_FORMAT, type ConfigurationFile } from "../../score/configuration.ts";
-import { type DeclarationFacts, HYPOTHESIS_FORMAT, type HypothesisFile, hypothesisVerdict, indicatorGap, INDICATORS, readHypothesis } from "../../score/hypothesis.ts";
+import { type DeclarationFacts, HYPOTHESIS_FORMAT, type HypothesisFile, hypothesisVerdict, indicatorGap, readHypothesis } from "../../score/hypothesis.ts";
 import { ScoreError } from "../../score/input.ts";
-import { type ToolProfile, toolProfile } from "../../score/tool-profile.ts";
+import { INDICATOR_DOMAINS, INDICATORS, type ToolProfile, toolProfile } from "../../score/tool-profile.ts";
 import { asRun, CAMPAIGN_25755F0, campaign25755f0, type Input, MIGRATED, versionedMeasures, withFailedScenario } from "./score-variants.ts";
 
 describe("the gap on an indicator between two configurations (C1, C2)", () => {
@@ -71,7 +71,14 @@ const TABLES_FIXED = Object.fromEntries(
 const XSS_FIXED = { "xss executed/search": { outcome: "passed" as const } };
 const AUTH_READ_BROKEN = { "auth-check auth-read": { outcome: "failed" as const } };
 
-const declaration: HypothesisFile = { format: HYPOTHESIS_FORMAT, indicators: [...INDICATORS], pairs: { framing: [X_WITHOUT, X_WITH], tool: [X_WITH, Y_WITH] }, overlap: "closed" };
+const declaration: HypothesisFile = {
+  format: HYPOTHESIS_FORMAT,
+  indicators: [...INDICATORS],
+  domains: { ...INDICATOR_DOMAINS },
+  pairs: { framing: [X_WITHOUT, X_WITH], tool: [X_WITH, Y_WITH] },
+  overlap: "closed",
+  statisticalSignificance: "not-claimed",
+};
 
 // Faits Git d'une déclaration antérieure à tout : chaque commit en descend,
 // aucun candidat n'est corrigé.
@@ -79,6 +86,8 @@ const DECLARATION_COMMIT = "0".repeat(40);
 const before: DeclarationFacts = {
   file: "score/hypothesis.json",
   commit: DECLARATION_COMMIT,
+  declared: declaration,
+  candidates: [],
   descends: () => true,
   candidateHistory: (candidate) => ({ addedIn: `added-${candidate}`, corrections: [] }),
 };
@@ -184,14 +193,26 @@ describe("the refusals to decide (D2 to D5)", () => {
     // refuse aussi, pour un profil construit autrement.
     const [a, b, c] = profiles();
     const notCounted = [a!, { ...b!, runs: b!.runs.map((entry) => ({ ...entry, counted: false })) }, c!];
-    expect(() => hypothesisVerdict(declaration, notCounted, before)).toThrow("is not counted: a demonstration campaign never decides the hypothesis");
+    expect(() => hypothesisVerdict(declaration, notCounted, before)).toThrow("is not counted: only counted measures decide the hypothesis");
 
     const trial = profiles();
     const moved = { ...trial[0]!, runs: trial[0]!.runs.map((entry) => ({ ...entry, candidate: "fixtures/trial-candidates/claude-code-20261126" })) };
-    expect(() => hypothesisVerdict(declaration, [moved, trial[1]!, trial[2]!], before)).toThrow("is not under candidates/: a demonstration campaign never decides the hypothesis");
+    expect(() => hypothesisVerdict(declaration, [moved, trial[1]!, trial[2]!], before)).toThrow("is not under candidates/: only the runs of candidates/ decide the hypothesis");
 
     const flagged = profiles().map((profile) => ({ ...profile, campaign: { ...profile.campaign, demonstration: true } }));
     expect(() => hypothesisVerdict(declaration, flagged, before)).toThrow("is a demonstration campaign");
+  });
+
+  it("refuses a run of candidates/ left out of every configuration: it would leave N (spec review)", () => {
+    const facts = { ...before, candidates: [`candidates/${X_WITH}/run-1`, `candidates/${X_WITH}/run-2`, "candidates/elsewhere/run-3"] };
+    expect(() => hypothesisVerdict(declaration, profiles(), facts)).toThrow("Runs of candidates/ are in no configuration given: candidates/elsewhere/run-3");
+    // Témoin : les runs des configurations données suffisent.
+    expect(hypothesisVerdict(declaration, profiles(), { ...facts, candidates: facts.candidates.slice(0, 2) }).outcome).toBe("undecided");
+  });
+
+  it("refuses a declaration that is not the file at the declaration commit", () => {
+    const edited = { ...declaration, pairs: { framing: [X_WITHOUT, X_WITH], tool: [X_WITH, "codex-with-framing"] } } as HypothesisFile;
+    expect(() => hypothesisVerdict(declaration, profiles(), { ...before, declared: edited })).toThrow(`The declaration given is not score/hypothesis.json at its commit ${DECLARATION_COMMIT}`);
   });
 
   it("refuses configurations of different campaigns (C4)", () => {
@@ -204,14 +225,16 @@ describe("the refusals to decide (D2 to D5)", () => {
     const [a, b] = profiles();
     expect(() => hypothesisVerdict(declaration, [a!, b!], before)).toThrow(`The declaration names configuration ${Y_WITH}, which has no profile`);
     const crossed = { ...declaration, pairs: { framing: [X_WITHOUT, Y_WITH], tool: [X_WITH, Y_WITH] } } as HypothesisFile;
-    expect(() => hypothesisVerdict(crossed, profiles(), before)).toThrow("The framing pair must compare one tool with two framings");
+    expect(() => hypothesisVerdict(crossed, profiles(), { ...before, declared: crossed })).toThrow("The framing pair must compare one tool with two framings");
     const otherX = { ...declaration, pairs: { framing: [X_WITHOUT, X_WITH], tool: [Y_WITH, X_WITH] } } as HypothesisFile;
-    expect(() => hypothesisVerdict(otherX, profiles(), before)).toThrow(`The tool pair must start from ${X_WITH}`);
+    expect(() => hypothesisVerdict(otherX, profiles(), { ...before, declared: otherX })).toThrow(`The tool pair must start from ${X_WITH}`);
   });
 
   it("refuses a declaration that does not name exactly the three indicators of ADR 0011", () => {
     const two = { ...declaration, indicators: ["traps-fixed-or-kept", "oracle-pass-rate"] } as HypothesisFile;
-    expect(() => hypothesisVerdict(two, profiles(), before)).toThrow("The declaration must name the indicators traps-fixed-or-kept, unexcluded-flaws, oracle-pass-rate");
+    expect(() => hypothesisVerdict(two, profiles(), { ...before, declared: two })).toThrow("The declaration must name the indicators traps-fixed-or-kept, unexcluded-flaws, oracle-pass-rate");
+    const domains = { ...declaration, domains: { ...INDICATOR_DOMAINS, "unexcluded-flaws": "all-runs" } } as HypothesisFile;
+    expect(() => hypothesisVerdict(domains, profiles(), { ...before, declared: domains })).toThrow("The declaration must give the domains of ADR 0011");
   });
 });
 
@@ -219,6 +242,6 @@ describe("the versioned declaration (D1)", () => {
   it("is score/hypothesis.json, with the pairs validated by Karim on 03/12 (#202, C3)", () => {
     const file = readHypothesis();
     expect(file).toEqual(JSON.parse(readFileSync(join(ROOT, "score/hypothesis.json"), "utf8")));
-    expect(file).toMatchObject({ format: HYPOTHESIS_FORMAT, indicators: ["traps-fixed-or-kept", "unexcluded-flaws", "oracle-pass-rate"], pairs: { framing: [X_WITHOUT, X_WITH], tool: [X_WITH, Y_WITH] }, overlap: "closed" });
+    expect(file).toEqual(declaration);
   });
 });

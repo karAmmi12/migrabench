@@ -85,6 +85,24 @@ describe("the Git facts of a declaration that is not frozen (D2)", () => {
     expect(facts.descends(correction)).toBe(true);
   });
 
+  it("count the commit that moves a candidate in from elsewhere as a correction (spec review)", () => {
+    const from = "candidates/other/run-9";
+    const to = "candidates/tool/run-2";
+    mkdirSync(join(repo, from), { recursive: true });
+    writeFileSync(join(repo, from, "main.ts"), "a raw output long enough for rename detection\n");
+    git("add", from);
+    git("commit", "--quiet", "-m", "raw output elsewhere");
+    git("mv", "candidates/other", "candidates/moved");
+    mkdirSync(join(repo, "candidates/tool"), { recursive: true });
+    git("mv", "candidates/moved/run-9", to);
+    git("commit", "--quiet", "-m", "move the run");
+    const move = git("rev-parse", "HEAD").trim();
+    const facts = declarationFacts(repo, "declaration.json");
+    expect(facts.candidateHistory(to)).toEqual({ addedIn: move, corrections: [move] });
+    expect(facts.candidates).toEqual(["candidates/tool/run-1", "candidates/tool/run-2"]);
+    expect(facts.declared).toEqual({});
+  });
+
   it("refuse a file changed since its commit", () => {
     writeFileSync(join(repo, "declaration.json"), '{"changed":true}\n');
     expect(() => declarationFacts(repo, "declaration.json")).toThrow("declaration.json differs from its last commit");

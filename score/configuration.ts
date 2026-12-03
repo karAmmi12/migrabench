@@ -17,6 +17,13 @@ import { ScoreError, type ScoreInput } from "./input.ts";
 import { benchCommit } from "./profile.ts";
 
 export const CONFIGURATION_FORMAT = "configuration/1";
+export const CANDIDATES = "candidates/";
+
+// Chemin relatif de `segments` noms, sans `.` ni `..` ni segment vide.
+function isPlainPath(path: string, segments: number): boolean {
+  const parts = path.split("/");
+  return parts.length === segments && parts.every((part) => part !== "" && part !== "." && part !== "..");
+}
 
 export interface ConfigurationFile {
   format: typeof CONFIGURATION_FORMAT;
@@ -54,11 +61,14 @@ export interface Configuration {
 export function checkConfiguration(file: ConfigurationFile, campaign: { path: string; campaign: Campaign }, versioned: readonly VersionedMeasure[], candidateDirs: readonly string[]): Configuration {
   if (file.format !== CONFIGURATION_FORMAT) throw new ScoreError(`A configuration file is in format ${String(file.format)}, where ${CONFIGURATION_FORMAT} is expected`);
   if (file.campaign !== campaign.path) throw new ScoreError(`The configuration names campaign ${file.campaign}, where ${campaign.path} is given`);
+  // Le répertoire est un dossier de candidates/ : un run rangé ailleurs ne
+  // compte jamais pour un outil (revue de spec de #202).
+  if (!isPlainPath(file.directory, 2) || !file.directory.startsWith(CANDIDATES)) throw new ScoreError(`Directory ${file.directory} is not a folder of ${CANDIDATES}`);
   const prefix = `${file.directory}/`;
   const twice = file.runs.find((run, index) => file.runs.indexOf(run) !== index);
   if (twice !== undefined) throw new ScoreError(`The configuration lists run ${twice} twice`);
   for (const run of file.runs) {
-    if (!run.startsWith(prefix) || run.slice(prefix.length).includes("/")) throw new ScoreError(`Run ${run} is not inside ${file.directory}`);
+    if (!run.startsWith(prefix) || !isPlainPath(run, 3)) throw new ScoreError(`Run ${run} is not inside ${file.directory}`);
     if (!candidateDirs.includes(run)) throw new ScoreError(`Run ${run} is not a directory of ${file.directory}`);
   }
   const omitted = candidateDirs.filter((dir) => !file.runs.includes(dir));
