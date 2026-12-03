@@ -25,6 +25,7 @@ export const STACK_TESTS: string[] = [
   "tests/oracle/lock.test.ts",
   "tests/oracle/occurrences.test.ts",
   "tests/oracle/receipt.test.ts",
+  "tests/score/legacy-audit-stack.test.ts",
   "tests/runner/candidate-usage-probe.test.ts",
 ];
 
