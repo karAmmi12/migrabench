@@ -15,7 +15,7 @@
 //   se compare à l'intervalle, dans le sens de la métrique (points D1 à D7).
 //
 // Fonctions pures, sur des fichiers déjà lus.
-import type { GateResult } from "../gates/result.ts";
+import { type GateResult, gateResultPassed } from "../gates/result.ts";
 import { ScoreError, type ScoreInput } from "./input.ts";
 
 // Sens d'une métrique : plus haut ou plus bas est meilleur (point D1).
@@ -102,7 +102,7 @@ function isReading(result: GateResult): boolean {
 // Un relevé porte ses valeurs quand le résultat est mesuré, ou, pour une
 // gravité d'axe, quand la porte a conclu.
 function hasValues(result: GateResult): boolean {
-  return result.kind === "measured" ? result.outcome === "measured" : result.outcome === "passed" || result.outcome === "failed";
+  return result.kind === "measured" ? result.outcome === "measured" : result.outcome === "failed" || gateResultPassed(result);
 }
 
 // Déterminisme des relevés entre les références d'une campagne (points C1,

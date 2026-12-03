@@ -238,9 +238,9 @@ export function compareToReference(run: ScoreInput, references: References, tabl
         introducedDefects.push(...axe.defects);
         continue;
       }
-      const outcomes = legacies.map(({ outcome }) => outcome);
-      if (entry.comparison === "compared" && new Set(outcomes.map((outcome) => outcome === "passed")).size > 1) {
-        lines.get(entry.criterion)?.push({ gate, name, comparison: "reference-unstable", outcome: candidate.outcome, referenceOutcomes: outcomes, values: candidate.values });
+      // La table et gateResults garantissent des résultats jugés.
+      if (entry.comparison === "compared" && new Set(legacies.map((result) => gateResultPassed(result as JudgedResult))).size > 1) {
+        lines.get(entry.criterion)?.push({ gate, name, comparison: "reference-unstable", outcome: candidate.outcome, referenceOutcomes: legacies.map(({ outcome }) => outcome), values: candidate.values });
         continue;
       }
       if (entry.comparison === "noisy") {
