@@ -89,6 +89,18 @@ export function formatPercent(rate: number): string {
   return `${formatNumber(Math.round(rate * 100), 0)} %`;
 }
 
+// Entier avec les milliers séparés par une espace fine insécable.
+export function formatCount(value: number): string {
+  return formatNumber(value, 0).replace(/\B(?=(\d{3})+(?!\d))/g, "\u202f");
+}
+
+// Millisecondes en « 5 min 32 s », ou « 1,3 s » sous la minute.
+export function formatDuration(milliseconds: number): string {
+  if (milliseconds < 59_950) return `${formatNumber(milliseconds / 1000, 1)} s`;
+  const seconds = Math.round(milliseconds / 1000);
+  return `${Math.floor(seconds / 60)} min ${seconds % 60} s`;
+}
+
 export function link(href: string, text: string): string {
   return `<a href="${escapeHtml(href)}">${escapeHtml(text)}</a>`;
 }

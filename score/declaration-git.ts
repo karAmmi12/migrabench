@@ -53,18 +53,23 @@ export function declarationFacts(root: string, file: string = HYPOTHESIS_FILE): 
       if (status === 1) return false;
       throw new ScoreError(`Git cannot tell whether ${descendant} descends from ${commit}: ${stderr.trim()}`);
     },
-    candidateHistory: (candidate) => {
-      const all = gitOut(root, ["log", "--format=%H", "--", candidate]).split("\n").filter((line) => line !== "");
-      const addedIn = all.at(-1);
-      if (addedIn === undefined) throw new ScoreError(`Candidate ${candidate} has no commit`);
-      const outside = gitOut(root, ["log", "--format=%H", "--", candidate, `:(exclude)${candidate}/provenance`]).split("\n").filter((line) => line !== "");
-      // Sans filtre de chemin, Git voit les deux côtés d'un déplacement.
-      const moved = gitOut(root, ["show", "--format=", "--name-status", "--find-renames", addedIn])
-        .split("\n")
-        .some((line) => line.startsWith("R") && (line.split("\t")[2] ?? "").startsWith(`${candidate}/`));
-      return { addedIn, corrections: [...(moved ? [addedIn] : []), ...outside.filter((hash) => hash !== addedIn)] };
-    },
+    candidateHistory: (candidate) => candidateHistory(root, candidate),
   };
+}
+
+// Commit qui ajoute un candidat et ses corrections humaines, dans
+// l'historique de `revision` : pour le coût d'un run (#225), le commit du
+// banc de ses mesures, qui fige le candidat mesuré.
+export function candidateHistory(root: string, candidate: string, revision = "HEAD"): { addedIn: string; corrections: string[] } {
+  const all = gitOut(root, ["log", "--format=%H", revision, "--", candidate]).split("\n").filter((line) => line !== "");
+  const addedIn = all.at(-1);
+  if (addedIn === undefined) throw new ScoreError(`Candidate ${candidate} has no commit`);
+  const outside = gitOut(root, ["log", "--format=%H", revision, "--", candidate, `:(exclude)${candidate}/provenance`]).split("\n").filter((line) => line !== "");
+  // Sans filtre de chemin, Git voit les deux côtés d'un déplacement.
+  const moved = gitOut(root, ["show", "--format=", "--name-status", "--find-renames", addedIn])
+    .split("\n")
+    .some((line) => line.startsWith("R") && (line.split("\t")[2] ?? "").startsWith(`${candidate}/`));
+  return { addedIn, corrections: [...(moved ? [addedIn] : []), ...outside.filter((hash) => hash !== addedIn)] };
 }
 
 // Contenu de la déclaration à son commit ; un fichier qui n'est pas du JSON

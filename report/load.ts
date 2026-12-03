@@ -9,8 +9,9 @@ import { dirname, join } from "node:path";
 import type { JSONReport } from "@playwright/test/reporter";
 import { cited, sha256 } from "../shared/digest.ts";
 import { type CampaignFile, checkCampaign, type VersionedMeasure } from "../score/campaign-file.ts";
-import { CANDIDATES, checkConfiguration, type ConfigurationFile } from "../score/configuration.ts";
-import { declarationFacts } from "../score/declaration-git.ts";
+import { agentCost, journalName, runCost } from "../score/cost.ts";
+import { CANDIDATES, checkConfiguration, type Configuration, type ConfigurationFile } from "../score/configuration.ts";
+import { candidateHistory, declarationFacts } from "../score/declaration-git.ts";
 import { checkDemonstration, DEMONSTRATIONS, type DemonstrationFile, type DemonstrationMeasureText, trialSession } from "../score/demonstration.ts";
 import { HYPOTHESIS_FILE, type HypothesisFile } from "../score/hypothesis.ts";
 import { ScoreError, type ScoreMeasure } from "../score/input.ts";
@@ -47,17 +48,36 @@ export function loadReportInputs(root: string): ReportInputs {
     // lu au commit du banc de la campagne, celui des mesures : l'outil et la
     // date affichés sont ceux du candidat mesuré, pas de l'arbre de travail.
     const session = trialSession(gitShow(root, campaignFile.benchCommit, `${dirname(file.candidate)}/provenance/session.jsonl`).toString("utf8"));
-    return { kind: "demonstration", label: file.label, configuration: checkDemonstration(file, campaign, versionedDemonstrations), producedBy: { tool: file.tool, ...session } };
+    const configuration = withCosts(root, checkDemonstration(file, campaign, versionedDemonstrations), (candidate) => `${dirname(candidate)}/provenance`);
+    return { kind: "demonstration", label: file.label, configuration, producedBy: { tool: file.tool, ...session } };
   });
   const configurations = report.configurations.map((path): ReportConfiguration => {
     const file = readJson<ConfigurationFile>(root, path);
-    return { kind: "configuration", label: `${file.tool}, ${file.framing}`, configuration: checkConfiguration(file, campaign, counted, candidateRuns(root, file.directory)) };
+    const configuration = withCosts(root, checkConfiguration(file, campaign, counted, candidateRuns(root, file.directory)), (candidate) => `${candidate}/provenance`);
+    return { kind: "configuration", label: `${file.tool}, ${file.framing}`, configuration };
   });
   return {
     campaign,
     configurations: [...demonstrations, ...configurations],
     declaration: { hypothesis: readJson<HypothesisFile>(root, HYPOTHESIS_FILE), facts: declarationFacts(root) },
   };
+}
+
+// Le coût de chaque run (#225) : le journal de l'agent dans la provenance du
+// candidat et les corrections de son historique Git, tous deux au commit du
+// banc de la campagne, celui de ses mesures. Un journal ajouté ou changé
+// après la mesure ne se lit pas.
+function withCosts(root: string, configuration: Configuration, provenance: (candidate: string) => string): Configuration {
+  const commit = configuration.campaign.file.benchCommit;
+  const { tool } = configuration.file;
+  const runs = configuration.runs.map((run) => {
+    const name = journalName(tool);
+    const path = `${provenance(run.candidate)}/${name ?? ""}`;
+    const text = name !== undefined && committed(root, commit, path) ? gitShow(root, commit, path).toString("utf8") : undefined;
+    const cost = runCost(agentCost(tool, { path, ...(text === undefined ? {} : { text }) }), candidateHistory(root, run.candidate, commit).corrections);
+    return { ...run, input: { ...run.input, cost } };
+  });
+  return { ...configuration, runs };
 }
 
 function readJson<T>(root: string, path: string): T {
@@ -101,4 +121,9 @@ function candidateRuns(root: string, directory: string): string[] {
 // de la campagne, auquel la mesure Maven se rapporte (#201).
 function gitShow(root: string, commit: string, path: string): Buffer {
   return execFileSync("git", ["-C", root, "show", `${commit}:${path}`]);
+}
+
+// Le fichier est-il dans ce commit ? Un commit inconnu reste une erreur.
+function committed(root: string, commit: string, path: string): boolean {
+  return execFileSync("git", ["-C", root, "ls-tree", "--name-only", commit, "--", path]).length > 0;
 }

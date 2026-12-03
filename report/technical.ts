@@ -5,6 +5,7 @@
 // (report/model.ts), donc de score/.
 import { CRITERIA } from "../score/criteria.ts";
 import type { CriterionProfile, ProfileLine, RunProfile } from "../score/profile.ts";
+import { COST_KEYS, type RunCost } from "../score/cost.ts";
 import type { ToolProfile } from "../score/tool-profile.ts";
 import { ciRunLink, commitLink, escapeHtml, fileLink, formatNumber, link, measureAnchor, page, PUBLIC_PAGE } from "./html.ts";
 import { LIGHTHOUSE_ORDER, type MeasureEntry, type ReferenceEntry, type ReportModel, type ReportSection } from "./model.ts";
@@ -102,6 +103,8 @@ function sectionHtml(section: ReportSection): string {
     measuresTable(section),
     criteriaTable(section),
     indicatorsTable(section),
+    costTable(section),
+    journalsTable(section),
     lighthouseTable(section),
     trapsTable(section),
     blockingTable(section),
@@ -130,6 +133,37 @@ function indicatorsTable(section: ReportSection): string {
       `<tr><th scope="row"><code>${escapeHtml(id)}</code></th><td>${escapeHtml(values.domain)}</td><td>${spread(values)}</td><td>${values.runs.map(({ measureId, value }) => `${measureLink(section, measureId)} ${escapeHtml(formatNumber(value))}`).join(", ")}</td></tr>`,
   );
   return ['<table><caption>Indicateurs principaux</caption><thead><tr><th scope="col">Indicateur</th><th scope="col">Domaine</th><th scope="col">min / médiane / max</th><th scope="col">Par run</th></tr></thead><tbody>', ...rows, "</tbody></table>"].join("\n");
+}
+
+function costTable(section: ReportSection): string {
+  const { runs, lines } = section.profile.cost;
+  const rows = lines.map(
+    (line) =>
+      `<tr><th scope="row"><code>${escapeHtml(line.key)}</code></th><td>${escapeHtml(`${line.measured} / ${line.runs}`)}</td><td>${spread(line)}</td><td>${runs.map(({ measureIds, cost }) => `${idsLinks(section, measureIds)} ${escapeHtml(cost.values[line.key] === undefined ? "non mesuré" : formatNumber(cost.values[line.key] as number, 4))}`).join("<br>")}</td></tr>`,
+  );
+  return ['<table><caption>Coût : tous les lancements de l\'agent, sans référence</caption><thead><tr><th scope="col">Valeur</th><th scope="col">Mesurée / lancements</th><th scope="col">min / médiane / max</th><th scope="col">Par lancement</th></tr></thead><tbody>', ...rows, "</tbody></table>"].join("\n");
+}
+
+function journalsTable(section: ReportSection): string {
+  const rows = section.profile.cost.runs.map(({ candidate, measureIds, cost }) => `<tr><td><code>${escapeHtml(candidate)}</code><br>${idsLinks(section, measureIds)}</td><td>${toolText(cost)}</td><td>${journalText(cost)}</td><td>${correctionsText(cost)}</td><td>${cost.notMeasured.map((reason) => `<code>${escapeHtml(reason)}</code>`).join(", ") || "—"}</td></tr>`);
+  return ['<table><caption>Journaux de l\'agent, lus au commit du banc</caption><thead><tr><th scope="col">Candidat</th><th scope="col">Outil</th><th scope="col">Journal</th><th scope="col">Corrections humaines</th><th scope="col">Non mesuré</th></tr></thead><tbody>', ...rows, "</tbody></table>"].join("\n");
+}
+
+function toolText({ tool, toolVersion, costBasis }: RunCost): string {
+  return `<code>${escapeHtml(tool)}</code>${toolVersion === undefined ? "" : ` ${escapeHtml(toolVersion)}`}${costBasis === undefined ? "" : `<br>base de prix : <code>${escapeHtml(costBasis.join(", "))}</code>`}`;
+}
+
+function journalText({ journal }: RunCost): string {
+  return journal === undefined ? "—" : `${fileLink(journal.path)}<br><code>${escapeHtml(journal.digest)}</code>`;
+}
+
+function correctionsText({ corrections }: RunCost): string {
+  if (corrections === undefined) return "non lues";
+  return corrections.length === 0 ? "aucune" : corrections.map((commit) => commitLink(commit)).join(" ");
+}
+
+function runCostText(cost: RunCost): string {
+  return COST_KEYS.map((key) => `<code>${key}</code>&nbsp;=&nbsp;${escapeHtml(cost.values[key] === undefined ? "non mesuré" : formatNumber(cost.values[key] as number, 4))}`).join(", ");
 }
 
 function lighthouseTable(section: ReportSection): string {
@@ -181,6 +215,7 @@ function runProfileHtml(section: ReportSection, run: RunProfile, entry: MeasureE
     `<dt>Mémoire</dt><dd><code>${escapeHtml(JSON.stringify(run.memoryLimit))}</code></dd>`,
     `<dt>Oracle</dt><dd>${run.oracleSummary === undefined ? "—" : `<code>${escapeHtml(JSON.stringify(run.oracleSummary))}</code>`}</dd>`,
     `<dt>Format</dt><dd><code>${escapeHtml(run.format)}</code>, références : ${run.reference.measureIds.map((id) => `<code>${escapeHtml(id)}</code>`).join(", ")}</dd>`,
+    `<dt>Coût</dt><dd>${runCostText(run.cost)}</dd>`,
     "</dl>",
   ];
   if (run.banner !== undefined) parts.push(`<p>Bandeau des défauts bloquants : ${bannerText({ banner: run.banner })}</p>`);
@@ -192,7 +227,8 @@ function runProfileHtml(section: ReportSection, run: RunProfile, entry: MeasureE
     );
   }
   if (run.criteria !== undefined) {
-    for (const criterion of CRITERIA) parts.push(criterionHtml(criterion, run.criteria[criterion]));
+    // Le coût, hors portes, est donné plus haut pour tout run.
+    for (const criterion of CRITERIA) if (criterion !== "cost") parts.push(criterionHtml(criterion, run.criteria[criterion]));
   }
   if (run.introducedDefects !== undefined) {
     parts.push(run.introducedDefects.length === 0 ? "<p>Défauts introduits : aucun.</p>" : `<p>Défauts introduits :</p><ul>${run.introducedDefects.map((defect) => `<li><code>${escapeHtml(JSON.stringify(defect))}</code></li>`).join("")}</ul>`);

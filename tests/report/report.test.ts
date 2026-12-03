@@ -19,7 +19,8 @@ import { loadReportInputs } from "../../report/load.ts";
 import { type ReportModel, reportModel } from "../../report/model.ts";
 import { frenchDate, rangeOf, renderPublic } from "../../report/public.ts";
 import { renderTechnical } from "../../report/technical.ts";
-import { ASPECTS, aspectOf, AUDIT_CATEGORY_WORDING, BLOCKING_WORDING, CRITERION_WORDING, LIGHTHOUSE_WORDING, TOOL_WORDING, TRAP_WORDING } from "../../report/wording.ts";
+import { COST_KEYS } from "../../score/cost.ts";
+import { ASPECTS, aspectOf, AUDIT_CATEGORY_WORDING, BLOCKING_WORDING, COST_REASON_WORDING, COST_WORDING, CRITERION_WORDING, LIGHTHOUSE_WORDING, TOOL_WORDING, TRAP_WORDING } from "../../report/wording.ts";
 import { CRITERIA_TABLE, filedEntries } from "../../score/criteria.ts";
 
 const pages = generatePages(ROOT);
@@ -131,6 +132,8 @@ describe("the plain wording of the public page", () => {
       ...ASPECTS.flatMap(({ name, texts: phrases }) => [name, ...Object.values(phrases ?? {})]),
       ...Object.values(AUDIT_CATEGORY_WORDING),
       ...Object.values(TOOL_WORDING),
+      ...Object.values(COST_WORDING),
+      ...Object.values(COST_REASON_WORDING),
     ];
     // Seule l'échelle de la note de performance (sur 100) porte des chiffres.
     texts.push(...Object.values(LIGHTHOUSE_WORDING).map(({ name }) => name));
@@ -218,6 +221,61 @@ describe("the cells of the comparison table (reading of Karim)", () => {
     const body = text.slice(0, text.indexOf("<h2>Lexique</h2>"));
     expect(body).not.toContain("Lighthouse");
     expect(body).not.toContain("plus grand élément");
+  });
+});
+
+// Coût (#225) : relevé dans provenance/session.jsonl du candidat d'essai au
+// commit du banc de la campagne, et corrections dans son historique Git ; les
+// valeurs attendues sont celles de PROVENANCE.md (#126).
+describe("the cost on the pages (#225)", () => {
+  const text = pages.get(`${SITE}/public.html`) as string;
+  const cell = () => text.slice(text.indexOf('<th scope="row">Coût</th>'), text.indexOf("</table>", text.indexOf('<th scope="row">Coût</th>')));
+  const plain = (html: string) => html.replace(/<[^>]*>/g, " ").replace(/&#39;/g, "'").replace(/\u202f/g, " ").replace(/\s+/g, " ");
+
+  it("comes from the journal of the trial candidate and its Git history, for one launch of the agent", () => {
+    const { cost } = model.sections[0]!.profile;
+    expect(cost.runs).toHaveLength(1);
+    expect(cost.runs[0]!.cost).toMatchObject({
+      tool: "claude-code",
+      journal: { path: "fixtures/trial-candidates/claude-code-20261126/provenance/session.jsonl", digest: "sha256:a19dc7eb172e52fd91a9c5c5f9cb0807a2f5234d309aac8a9bd47d431c74aee3" },
+      values: { durationMs: 332462, outputTokens: 49399, declaredCostUsd: 0.9500074000000001, humanCorrections: 0 },
+      corrections: [],
+      notMeasured: [],
+    });
+  });
+
+  it("takes the place of « pas encore mesuré par le banc » in the public page", () => {
+    expect(text).not.toContain("pas encore mesuré par le banc");
+    const shown = plain(cell());
+    expect(shown).toContain("5 min 32 s");
+    expect(shown).toContain("1 230 614");
+    expect(shown).toContain("49 399");
+    expect(shown).toContain("0,95 dollar américain");
+    expect(shown).toContain("un seul lancement de l'agent");
+    expect(cell()).toContain('class="runs"');
+  });
+
+  it("is in the technical page, with its journal and its digest", () => {
+    const technical = pages.get(`${SITE}/technical.html`) as string;
+    expect(technical).toContain("sha256:a19dc7eb172e52fd91a9c5c5f9cb0807a2f5234d309aac8a9bd47d431c74aee3");
+    expect(technical).toContain("<code>durationMs</code>");
+    expect(technical).toContain("332462");
+  });
+
+  it("says a value is not measured, with its reason, never 0 (witness)", () => {
+    const silent = structuredClone(model);
+    const { profile } = silent.sections[0]!;
+    profile.cost.runs[0]!.cost = { tool: "codex-cli", values: {}, notMeasured: ["unknown-format"] };
+    profile.cost.lines = profile.cost.lines.map(({ key, runs }) => ({ key, runs, measured: 0 }));
+    const page = renderPublic(silent);
+    const shown = plain(page.slice(page.indexOf('<th scope="row">Coût</th>'), page.indexOf("</table>", page.indexOf('<th scope="row">Coût</th>'))));
+    expect(shown).toContain("non mesuré");
+    expect(shown).toContain(COST_REASON_WORDING["unknown-format"]);
+    expect(shown).not.toContain("min ");
+  });
+
+  it("has a text for every value and every reason", () => {
+    expect(Object.keys(COST_WORDING).toSorted()).toEqual([...COST_KEYS].toSorted());
   });
 });
 

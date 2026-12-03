@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { ROOT } from "../../shared/root.ts";
-import { declarationFacts } from "../../score/declaration-git.ts";
+import { candidateHistory, declarationFacts } from "../../score/declaration-git.ts";
 
 // Commits relevés sur `main` le 03/12 (git rev-parse, git log) : cbaf6bd
 // (#126) ajoute la sortie brute du candidat d'essai, dont les commits
@@ -42,6 +42,11 @@ describe("the Git facts of a declaration, on the history of the repository", () 
 
   it("give the commit that adds a candidate and its corrections outside provenance/ (A3)", () => {
     expect(facts.candidateHistory(TRIAL)).toEqual({ addedIn: TRIAL_RAW, corrections: [] });
+  });
+
+  it("read the history of a candidate up to a given commit (#225)", () => {
+    expect(candidateHistory(ROOT, TRIAL, AFTER)).toEqual({ addedIn: TRIAL_RAW, corrections: [] });
+    expect(() => candidateHistory(ROOT, TRIAL, BEFORE)).toThrow(`Candidate ${TRIAL} has no commit`);
   });
 
   it("refuse a candidate that Git does not know", () => {

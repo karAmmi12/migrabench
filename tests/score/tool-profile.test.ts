@@ -7,9 +7,13 @@
 // 47002185559, 47002337751 et 47002499541), et des variantes de ces mesures
 // présentées comme runs, dont seuls changent le chemin du candidat,
 // l'identifiant de la mesure et les issues nommées (score-variants.ts).
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { ROOT } from "../../shared/root.ts";
 import type { VersionedMeasure } from "../../score/campaign-file.ts";
 import { checkConfiguration, CONFIGURATION_FORMAT, type ConfigurationFile } from "../../score/configuration.ts";
+import { agentCost, runCost } from "../../score/cost.ts";
 import { ScoreError } from "../../score/input.ts";
 import { TOOL_PROFILE_FORMAT, toolProfile } from "../../score/tool-profile.ts";
 import { variant } from "../real-fixtures.ts";
@@ -206,11 +210,50 @@ describe("a value that a complete run did not measure (A4)", () => {
   });
 });
 
+// Coût (#225) : le vrai journal du candidat d'essai (provenance/session.jsonl,
+// 26/11/2026) et celui de sa sonde (probe.jsonl), prêtés aux runs.
+describe("the cost over N runs (#225)", () => {
+  const provenance = "fixtures/trial-candidates/claude-code-20261126/provenance";
+  const journal = (name: string) => ({ path: `${provenance}/${name}`, text: readFileSync(join(ROOT, provenance, name), "utf8") });
+  const session = runCost(agentCost("claude-code", journal("session.jsonl")), []);
+  const probe = runCost(agentCost("claude-code", journal("probe.jsonl")), ["cbaf6bd"]);
+  const unread = runCost(agentCost("claude-code", { path: `${provenance}/session.jsonl` }), []);
+  const [first, second, third] = threeRuns() as [VersionedMeasure, VersionedMeasure, VersionedMeasure];
+  const withCost = (entry: VersionedMeasure, cost: typeof session): VersionedMeasure => ({ ...entry, input: { ...entry.input, cost } });
+  const profile = toolProfile(configure([withCost(first, session), withCost(second, unread), withCost(third, probe)]));
+  const line = (key: string) => profile.cost.lines.find((entry) => entry.key === key);
+
+  it("gives min, median and max over the N runs, the runs that are not complete included", () => {
+    expect(line("durationMs")).toEqual({ key: "durationMs", runs: 3, measured: 2, min: 1260, median: (1260 + 332462) / 2, max: 332462 });
+    expect(line("outputTokens")).toMatchObject({ min: 10, max: 49399 });
+    expect(line("declaredCostUsd")).toMatchObject({ min: 0.023807699999999998, max: 0.9500074000000001 });
+  });
+
+  it("counts the human corrections of each run from its Git history", () => {
+    expect(line("humanCorrections")).toEqual({ key: "humanCorrections", runs: 3, measured: 3, min: 0, median: 0, max: 1 });
+  });
+
+  it("keeps a run without a journal as not measured, never 0", () => {
+    expect(profile.cost.runs[1]).toMatchObject({ candidate: run(2), measureIds: [id(2)], cost: { values: { humanCorrections: 0 }, notMeasured: ["no-journal"] } });
+    expect(profile.cost.runs[1]!.cost.values).not.toHaveProperty("durationMs");
+  });
+
+  it("is carried by the profile of each run, complete or not", () => {
+    expect(profile.profiles.map(({ cost }) => cost.values.durationMs)).toEqual([332462, undefined, 1260]);
+  });
+
+  it("is not measured for runs given without a cost", () => {
+    const bare = toolProfile(configure(threeRuns()));
+    expect(bare.cost.lines.every(({ measured, min }) => measured === 0 && min === undefined)).toBe(true);
+    expect(bare.profiles[0]!.cost).toEqual({ tool: "unread", values: {}, notMeasured: ["no-journal"] });
+  });
+});
+
 describe("no global number in a tool profile", () => {
   // Chemins où un nombre peut figurer : les profils des runs (leur propre
   // garde-fou, tests/score/profile.test.ts), les valeurs agrégées, la médiane
   // Lighthouse, les indicateurs principaux run par run.
-  const ALLOWED = new Set(["profiles", "numbers", "lighthouse", "indicators"]);
+  const ALLOWED = new Set(["profiles", "numbers", "lighthouse", "indicators", "cost"]);
 
   function numbersOutside(value: unknown, path: string[] = []): string[] {
     if (typeof value === "number") return path.some((key) => ALLOWED.has(key)) ? [] : [path.join(".")];

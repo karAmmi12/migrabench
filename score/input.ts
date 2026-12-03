@@ -9,6 +9,7 @@ import type { GateResult } from "../gates/result.ts";
 import { type OracleSummary, REACH_ANNOTATION } from "../oracle/collect.ts";
 import type { CandidateUsage } from "../runner/candidate-usage.ts";
 import type { Verdict } from "../runner/verdict.ts";
+import type { RunCost } from "./cost.ts";
 import { type CriteriaTable, filedEntries, resultKey } from "./criteria.ts";
 
 // Erreur du score : une entrée qu'il refuse, jamais un profil dégradé.
@@ -46,6 +47,9 @@ export interface GateRef {
 export interface ScoreInput {
   measure: ScoreMeasure;
   oracle?: JSONReport;
+  // Coût du run (score/cost.ts, #225), lu hors de la mesure : dans le journal
+  // de l'agent et l'historique Git du candidat. N'entre dans aucun verdict.
+  cost?: RunCost;
 }
 
 export type ScenarioStatus = "passed" | "failed" | "unreached";
