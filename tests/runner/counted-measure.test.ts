@@ -180,6 +180,10 @@ describe("migrabench measure --counted", { timeout: 60_000 }, () => {
     expect(record.verdict).toMatchObject({ category: "invalid", reason: "calibration-stale", evidence: `${VALID}: its build platform is linux/amd64, the one of this measure is linux/arm64` });
     expect(record.phases.map(({ name, outcome }: { name: string; outcome: string }) => `${name}:${outcome}`).slice(0, 3)).toEqual(["preparation:calibration-stale", "contract:not-run", "build:not-run"]);
     expect(record.environment.limits.calibration).toMatchObject({ file: VALID, valid: false });
+    // #89 : la provenance dit les CPU vus par Docker (le faux en rend 8), à
+    // côté des limites appliquées : on vérifie qu'elles tenaient sur la machine.
+    expect(record.environment.machineCpus).toBe(8);
+    expect(record.environment.limits).toMatchObject({ buildCpus: expect.any(Number), start: { cpus: expect.any(Number) } });
     expect(result.dockerCalls.filter((call) => /^(run|compose|create|start) /.test(call))).toEqual([]);
   });
 
