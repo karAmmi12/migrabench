@@ -431,6 +431,10 @@ Règles des issues :
 Un dossier par mesure, nommé par l'identifiant de la mesure :
 `<horodatage>-<commit court>-<nom du candidat>`, le nom étant le chemin du
 candidat sous `candidates/` ou `fixtures/`, barres remplacées par des tirets.
+En CI, l'identifiant se termine par `-ci<runId>.<attempt>-<rank>`, comme le
+nom d'un résultat d'oracle : sans lui, deux exécutions démarrées dans la même
+seconde se donnaient le même nom (#217). Les mesures versionnées avant gardent
+leur nom.
 Une mesure de diagnostic l'écrit sous `results/diagnostic/`, ignoré par Git ;
 une mesure prévue pour compter, sous `results/counted/`, versionné (#73).
 Il contient `measure.json` et, si l'oracle a été lancé, `oracle.json` au
