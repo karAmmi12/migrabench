@@ -261,11 +261,52 @@ principal des failles : un non évaluable n'y est jamais une réussite
 _Éviter_ : faille potentielle
 
 **Configuration** :
-Un outil et un cadrage, avec la liste de tous ses runs lancés, mesurés dans
-une campagne. Décrite par un fichier de `results/configurations/` ; N est le
-nombre de runs listés, jamais le nombre de mesures trouvées (#202). Son
-profil sur N runs est le **profil d'outil**.
+Un outil, un modèle, un mode d'accès et un cadrage, avec la liste de tous ses
+runs lancés, mesurés dans une campagne. Décrite par un fichier de
+`results/configurations/`, commité avant son premier run ; N est le nombre de
+runs listés, jamais le nombre de mesures trouvées (#202). Un autre modèle ou
+un autre mode d'accès fait une autre configuration. Son profil sur N runs est
+le **profil d'outil**.
 _Éviter_ : setup, variante d'outil
+
+**Mode d'accès** :
+La façon dont un outil joint son modèle : un abonnement ou une clé d'API,
+avec le libellé de l'offre (« AI Studio, offre gratuite », par exemple).
+Déclaré par la configuration, jamais écrit dans le code d'un adaptateur. Il
+fixe les conditions d'utilisation applicables et le coût réellement payé.
+_Éviter_ : authentification, compte
+
+**Modèle substitué** :
+Run dont le journal de l'agent montre un autre modèle que celui déclaré par
+sa configuration. Il ne mesure pas cette configuration : il n'entre pas dans
+N, il est listé à part avec le modèle réellement utilisé, et il est relancé,
+comme une mesure invalide est remesurée. Le constat se fait sur le journal,
+jamais sur le résultat. Le nombre de substitutions s'affiche en tête du
+profil d'outil.
+_Éviter_ : repli, fallback, run raté
+
+**Run interrompu** :
+Run arrêté de l'extérieur avant la fin de l'agent (Ctrl-C, terminal fermé),
+sans sortie brute. Son journal partiel est versionné et le nombre
+d'interruptions s'affiche en tête du profil d'outil. La première
+interruption d'une configuration se relance, comme une panne du banc ; à
+partir de la deuxième, le run compte dans N comme run non complet
+« interrompu », sans relance. Ne pas confondre avec un run arrêté au
+plafond de durée, qui garde sa sortie brute et sa mesure.
+_Éviter_ : run annulé, run avorté
+
+**Adaptateur d'outil** :
+Ce qu'il faut au banc pour lancer un outil agentique dans le conteneur isolé
+de l'agent : son image, son authentification dans les deux modes d'accès,
+son lecteur de journal et sa sonde. Il prend le modèle et le mode d'accès
+dans la configuration.
+_Éviter_ : driver, plugin, connecteur
+
+**Outil branché** :
+Outil dont l'adaptateur est écrit et testé, mais qui n'a aucun run dans la
+campagne, faute d'accès gratuit par exemple. Quelqu'un qui a l'accès peut le
+lancer sans modifier le code.
+_Éviter_ : branché mais non lancé, outil inactif
 
 **Campagne de démonstration** :
 Campagne qui compare des mesures non comptées ou des candidats hors de
