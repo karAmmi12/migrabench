@@ -1,14 +1,16 @@
 // Page publique du rapport (#203) : pour un lecteur non technique, lisible
-// sans explication orale. Elle porte le commit du banc et celui de la
-// déclaration des indicateurs principaux, et chaque valeur renvoie à sa
-// mesure dans la page technique. Une campagne de démonstration est annoncée
-// en tête. Mise en forme seulement : tout vient du modèle (report/model.ts).
-import { CRITERIA } from "../score/criteria.ts";
-import type { CriterionState } from "../score/profile.ts";
+// sans explication orale. Chaque valeur renvoie à sa mesure dans la page
+// technique ; le commit du banc et celui de la déclaration des indicateurs
+// principaux sont dans la section « Traçabilité », en bas de page. Une
+// campagne de démonstration est annoncée en tête. Mise en forme seulement :
+// tout vient du modèle (report/model.ts), donc de score/.
+import { CRITERIA, CRITERIA_TABLE, type Criterion } from "../score/criteria.ts";
+import { type AuditLine, type CriterionState, type ProfileLine, type RunProfile, stateOfComparisons } from "../score/profile.ts";
 import type { IndicatorId } from "../score/tool-profile.ts";
+import { TRAPS } from "../score/traps.ts";
 import { commitLink, escapeHtml, fileLink, formatNumber, formatPercent, link, measureAnchor, page, TECHNICAL_PAGE } from "./html.ts";
 import { LIGHTHOUSE_ORDER, type MeasureEntry, type ReferenceEntry, type ReportModel, type ReportSection } from "./model.ts";
-import { BLOCKING_WORDING, CRITERION_WORDING, LIGHTHOUSE_COMPARISON_WORDING, LIGHTHOUSE_WORDING, STATE_WORDING, TRAP_FAMILY_WORDING, TRAP_STATE_WORDING, TRAP_WORDING } from "./wording.ts";
+import { ASPECT_STATE_WORDING, ASPECTS, type Aspect, aspectOf, AUDIT_CATEGORY_WORDING, BLOCKING_WORDING, CRITERION_WORDING, LIGHTHOUSE_COMPARISON_WORDING, LIGHTHOUSE_WORDING, STATE_WORDING, TOOL_WORDING, TRAP_FAMILY_WORDING, TRAP_STATE_WORDING, TRAP_WORDING } from "./wording.ts";
 
 export const PUBLIC_TITLE = "migrabench : des agents IA face à la migration d'une application ancienne";
 
@@ -16,17 +18,17 @@ export function renderPublic(model: ReportModel): string {
   const parts = [
     `<h1>${escapeHtml(PUBLIC_TITLE)}</h1>`,
     ...(model.demonstration ? [demonstrationBanner(model)] : []),
-    provenance(model),
     introduction(model),
     hypothesis(model),
     ...model.sections.map((section) => sectionHtml(model, section)),
     lexicon(),
+    traceability(model),
   ];
   return page(PUBLIC_TITLE, parts.join("\n"));
 }
 
 export function demonstrationBanner(model: ReportModel): string {
-  const measured = model.sections.map((section) => `${escapeHtml(section.label)} a été mesuré ${escapeHtml(count(section.measures.length, "fois", "fois"))}`).join(" ; ");
+  const measured = model.sections.map((section) => `${subject(section)} a été mesuré ${escapeHtml(count(section.measures.length, "fois", "fois"))}`).join(" ; ");
   return [
     '<div class="banner" role="note">',
     "<p><strong>Campagne de démonstration : mesures de diagnostic, aucune conclusion.</strong></p>",
@@ -35,12 +37,27 @@ export function demonstrationBanner(model: ReportModel): string {
   ].join("\n");
 }
 
-function provenance(model: ReportModel): string {
+// « Le candidat d'essai X, produit par Claude Code (Anthropic) le 26/11/2026, ».
+function subject(section: ReportSection): string {
+  const label = `${section.label.charAt(0).toLowerCase()}${section.label.slice(1)}`;
+  const { producedBy } = section;
+  if (producedBy === undefined) return `Le ${escapeHtml(label)}`;
+  return `Le ${escapeHtml(label)}, produit par ${escapeHtml(TOOL_WORDING[producedBy.tool] ?? producedBy.tool)} le ${escapeHtml(frenchDate(producedBy.startedAt))},`;
+}
+
+// « 2026-11-26T15:45:46Z » → « 26/11/2026 » (jour UTC).
+export function frenchDate(iso: string): string {
+  const [year, month, day] = new Date(iso).toISOString().slice(0, 10).split("-");
+  return `${day}/${month}/${year}`;
+}
+
+function traceability(model: ReportModel): string {
   return [
+    "<h2>Traçabilité</h2>",
     '<p class="meta">',
     `Commit du banc de mesure : ${commitLink(model.benchCommit)}. `,
     `Indicateurs principaux déclarés dans ${fileLink(model.declaration.file)}, au commit ${commitLink(model.declaration.commit)}. `,
-    `Chaque valeur renvoie à sa mesure dans la ${link(TECHNICAL_PAGE, "page technique")}.`,
+    `Chaque valeur de cette page renvoie à sa mesure dans la ${link(TECHNICAL_PAGE, "page technique")}, qui donne aussi la campagne, l'étalonnage et l'exécution de chaque mesure.`,
     "</p>",
   ].join("");
 }
@@ -58,17 +75,19 @@ function introduction(model: ReportModel): string {
 
 function hypothesis(model: ReportModel): string {
   const status = model.hypothesis;
+  // « Pas de verdict » plutôt que « refusé », qui se lirait « hypothèse
+  // rejetée » (relecture de Karim, point 1).
   const verdict =
     status.status === "refused-demonstration"
-      ? '<span class="neutral">refusé : campagne de démonstration</span>'
+      ? "<strong>Pas de verdict : campagne de démonstration.</strong>"
       : status.status === "refused"
-        ? `<span class="neutral">refusé : le banc ne peut pas encore trancher</span> (la raison est dans la ${link(TECHNICAL_PAGE, "page technique")})`
-        : `<span class="${status.verdict.outcome === "undecided" ? "neutral" : "good"}">${escapeHtml(OUTCOME_WORDING[status.verdict.outcome])}</span>`;
+        ? `<strong>Pas de verdict : le banc ne peut pas encore trancher.</strong> La raison est dans la ${link(TECHNICAL_PAGE, "page technique")}.`
+        : `<strong>Verdict :</strong> <span class="${status.verdict.outcome === "undecided" ? "neutral" : "good"}">${escapeHtml(OUTCOME_WORDING[status.verdict.outcome])}</span>`;
   return [
     "<h2>L'hypothèse testée</h2>",
     '<div class="box">',
     "<p><strong>Hypothèse :</strong> pour réussir une migration, la façon de cadrer l'agent (les consignes et outils qu'on lui donne) compte plus que le choix de l'outil.</p>",
-    `<p><strong>Verdict :</strong> ${verdict}</p>`,
+    `<p>${verdict}</p>`,
     status.status === "refused-demonstration" ? "<p class=\"small\">Une campagne de démonstration ne tranche jamais l'hypothèse : le banc refuse de calculer un verdict sur elle.</p>" : "",
     "</div>",
   ].join("\n");
@@ -86,6 +105,7 @@ function sectionHtml(model: ReportModel, section: ReportSection): string {
     `<p>${escapeHtml(count(n, unit.one, unit.many))} ; ${escapeHtml(count(profile.complete.length, completeWord(section, 1), completeWord(section, 2)))} : l'application a été construite, a démarré et a pu être jugée${notComplete.length === 0 ? "" : ` (non complètes : ${runLinks(section, notComplete)})`}.</p>`,
     comparisonTable(section),
     flawsTable(model, section),
+    componentsTable(section),
     trapsTable(model, section),
     keyNumbers(model, section),
     introducedDefects(section),
@@ -93,26 +113,125 @@ function sectionHtml(model: ReportModel, section: ReportSection): string {
 }
 
 function comparisonTable(section: ReportSection): string {
-  const { profile } = section;
-  const k = profile.complete.length;
   const rows = CRITERIA.map((criterion) => {
-    const distribution = profile.criteria[criterion];
-    const cells = (Object.entries(distribution) as [CriterionState, string[]][])
-      .filter(([, ids]) => ids.length > 0)
-      .map(([state, ids]) => `<span class="${STATE_WORDING[state].tone}">${escapeHtml(STATE_WORDING[state].text)}</span> dans ${escapeHtml(`${ids.length} sur ${k}`)} <span class="runs">${runLinks(section, ids)}</span>`);
     const wording = CRITERION_WORDING[criterion];
-    // Aucun résultat rangé dans le critère, dans aucun run complet : il n'est
-    // pas encore mesuré par le banc (le coût, #225).
-    const empty = profile.profiles.filter(({ category }) => category === "complete").every(({ criteria }) => (criteria?.[criterion].results.length ?? 0) === 0);
-    const result = cells.length === 0 ? '<span class="neutral">aucune mesure complète</span>' : empty ? '<span class="neutral">pas encore mesuré par le banc</span>' : cells.join("<br>");
-    return `<tr><th scope="row">${escapeHtml(wording.name)}</th><td>${escapeHtml(wording.question)}</td><td>${result}</td></tr>`;
+    return `<tr><th scope="row">${escapeHtml(wording.name)}</th><td>${escapeHtml(wording.question)}</td><td>${criterionCell(section, criterion)}</td></tr>`;
   });
   return [
     "<h3>Tableau comparatif : le candidat face à l'original</h3>",
     `<table><thead><tr><th scope="col">Critère</th><th scope="col">La question</th><th scope="col">Résultat du candidat (${escapeHtml(completeWord(section, 2))})</th></tr></thead><tbody>`,
     ...rows,
     "</tbody></table>",
-    "<p class=\"small\">« Pas de comparaison possible » : soit l'original ne peut pas être mesuré de la même façon (le poids du code envoyé au navigateur et la vérification des types ne s'appliquent qu'au code JavaScript du candidat), soit le banc n'a pas encore fixé le seuil qui fait d'un écart un progrès ou un recul : c'est le cas de la vitesse d'affichage, dont la valeur est placée dans la plage de l'original plus bas, dans « Quelques chiffres ». Un critère « mieux que l'original » peut aller avec un piège raté : les pièges sont détaillés plus bas.</p>",
+    "<p class=\"small\">Chaque case donne l'état du critère, puis le détail de ses parties. « Pas de comparaison possible » : l'original ne peut pas être mesuré de la même façon (le poids du code envoyé au navigateur, la vérification des types et les motifs de code dangereux ne s'appliquent qu'au code JavaScript du candidat). La vitesse varie d'une mesure à l'autre : celle du candidat est sa médiane, comparée à la plage des mesures de l'original.</p>",
+  ].join("\n");
+}
+
+// Case d'un critère : son état (score/), avec la nuance d'un piège raté
+// quand il est « mieux » (point 8), puis l'état de chacune de ses parties
+// (points 2 et 3). Un critère sans aucun résultat n'est pas encore mesuré.
+function criterionCell(section: ReportSection, criterion: Criterion): string {
+  const { profile } = section;
+  const completes = profile.profiles.filter(({ category }) => category === "complete");
+  if (completes.length === 0) return '<span class="neutral">aucune mesure complète</span>';
+  const k = completes.length;
+  if (completes.every((run) => criterionOf(run, criterion).results.length === 0)) return `<span class="neutral">pas encore mesuré par le banc</span> <span class="runs">${runLinks(section, profile.complete)}</span>`;
+  const headline = (Object.entries(profile.criteria[criterion]) as [CriterionState, string[]][])
+    .filter(([state, ids]) => ids.length > 0 && state !== "no-reference")
+    .map(([state, ids]) => `<span class="${STATE_WORDING[state].tone}">${escapeHtml(STATE_WORDING[state].text)}</span> dans ${escapeHtml(`${ids.length} sur ${k}`)} <span class="runs">${runLinks(section, ids)}</span>${state === "better" || state === "mixed" ? missedTraps(section, criterion, ids) : ""}`);
+  const aspects = ASPECTS.filter((aspect) => aspect.criterion === criterion)
+    .map((aspect) => aspectText(section, aspect, completes))
+    .filter((text) => text !== undefined);
+  const parts = [...headline, ...(headline.length === 0 ? [`<span class="runs">${runLinks(section, profile.complete)}</span>`] : [])];
+  return [parts.join("<br>"), ...(aspects.length === 0 ? [] : [`<ul class="small">${aspects.map((text) => `<li>${text}</li>`).join("")}</ul>`])].join("\n");
+}
+
+function criterionOf(run: RunProfile, criterion: Criterion) {
+  const criteria = run.criteria;
+  if (criteria === undefined) throw new Error(`Run ${run.run.measureId} is complete and has no criteria`);
+  return criteria[criterion];
+}
+
+// « , mais les tableaux de mise en page restent » : un piège du critère raté
+// dans ces runs (score/traps.json, critères de score/criteria.ts).
+function missedTraps(section: ReportSection, criterion: Criterion, ids: readonly string[]): string {
+  const missed = section.profile.traps.flatMap((line) => {
+    if (!trapCriteria(line.trap).includes(criterion)) return [];
+    const inGroup = line.notFixedOrLost.filter((id) => ids.includes(id));
+    if (inGroup.length === 0) return [];
+    const text = TRAP_WORDING[line.trap]?.missed ?? line.title;
+    return [inGroup.length === ids.length ? text : `${text} dans ${inGroup.length} sur ${ids.length}`];
+  });
+  return missed.length === 0 ? "" : escapeHtml(`, mais ${missed.join(", et ")}`);
+}
+
+// Critères d'un piège : ceux de ses résultats, la fidélité pour un piège à
+// préserver (ses scénarios).
+function trapCriteria(id: string): Criterion[] {
+  const trap = TRAPS.traps.find((entry) => entry.id === id);
+  if (trap === undefined) return [];
+  if (trap.family === "to-preserve") return ["fidelity"];
+  return [...new Set(trap.results.flatMap(({ gate, name }) => {
+    const criterion = CRITERIA_TABLE[gate]?.[name]?.criterion;
+    return criterion === undefined || criterion === "run" ? [] : [criterion];
+  }))];
+}
+
+function lineKey(line: ProfileLine): string {
+  return "scenario" in line ? "scenario" : `${line.gate} ${line.name}`;
+}
+
+// État d'une partie dans chaque run complet, par la règle d'un critère
+// (score/profile.ts). La vitesse se compare au niveau de l'outil : médiane
+// des runs face à la plage de l'original (score/campaign.ts).
+function aspectText(section: ReportSection, aspect: Aspect, completes: readonly RunProfile[]): string | undefined {
+  const states = completes.map((run): [string, CriterionState] | undefined => {
+    const lines = criterionOf(run, aspect.criterion).results.filter((line) => aspectOf(lineKey(line))?.id === aspect.id);
+    if (lines.length === 0) return undefined;
+    if (aspect.id === "speed") {
+      const lighthouse = section.profile.lighthouse;
+      return [run.run.measureId, lighthouse === undefined ? "no-reference" : stateOfComparisons(Object.values(lighthouse).map(({ comparison }) => comparison))];
+    }
+    return [run.run.measureId, stateOfComparisons(lines.map(({ comparison }) => comparison))];
+  });
+  const present = states.filter((entry) => entry !== undefined);
+  if (present.length === 0) return undefined;
+  const groups = new Map<CriterionState, string[]>();
+  for (const [id, state] of present) groups.set(state, [...(groups.get(state) ?? []), id]);
+  const textOf = (state: CriterionState) => aspect.texts?.[state] ?? `${aspect.name} : ${ASPECT_STATE_WORDING[state]}`;
+  if (groups.size === 1) return escapeHtml(textOf([...groups.keys()][0] as CriterionState));
+  return [...groups].map(([state, ids]) => `${escapeHtml(textOf(state))} dans ${escapeHtml(`${ids.length} sur ${completes.length}`)} <span class="runs">${runLinks(section, ids)}</span>`).join(" ; ");
+}
+
+// Failles connues des composants (point 4) : avis de l'original (jars Java,
+// mesure Maven du legacy) et du candidat (arbre npm), par catégorie, avec la
+// comparaison du score et la mention des dates des bases.
+function componentsTable(section: ReportSection): string {
+  const completes = section.profile.profiles.filter(({ category }) => category === "complete");
+  const auditLines = completes.map((run) => ({ id: run.run.measureId, lines: criterionOf(run, "security").results.filter((line): line is AuditLine => "audit" in line) }));
+  const intro = "<h3>Failles connues des composants</h3>\n<p>Les composants sont les bibliothèques de code que l'application réutilise : des bibliothèques Java pour l'original, des paquets npm pour le candidat. Une base publique recense leurs failles connues, sous forme d'avis classés par gravité.</p>";
+  if (completes.length === 0 || auditLines.every(({ lines }) => lines.length === 0)) return `${intro}\n<p><span class="neutral">Pas de comparaison possible</span> : les composants de l'original n'ont pas été audités dans cette campagne.</p>`;
+  const names = [...new Set(auditLines.flatMap(({ lines }) => lines.map(({ name }) => name)))];
+  const rows = names.map((name) => {
+    const perRun = auditLines.flatMap(({ id, lines }) => lines.filter((line) => line.name === name).map((line) => ({ id, line })));
+    const legacy = rangeOf(perRun.map(({ line }) => line.audit.legacyAdvisories), (value) => formatNumber(value));
+    const counted = perRun.filter(({ line }) => line.audit.candidateAdvisories !== null);
+    const candidate = counted.length === 0 ? "non conclu" : rangeOf(counted.map(({ line }) => line.audit.candidateAdvisories as number), (value) => formatNumber(value));
+    const groups = new Map<string, string[]>();
+    for (const { id, line } of perRun) groups.set(line.comparison, [...(groups.get(line.comparison) ?? []), id]);
+    const comparison = [...groups].map(([state, ids]) => {
+      const wording = STATE_WORDING[state as CriterionState] ?? { text: state, tone: "neutral" };
+      return `<span class="${wording.tone}">${escapeHtml(wording.text)}</span> dans ${escapeHtml(`${ids.length} sur ${completes.length}`)} <span class="runs">${runLinks(section, ids)}</span>`;
+    });
+    return `<tr><th scope="row">${escapeHtml(AUDIT_CATEGORY_WORDING[name] ?? name)}</th><td>${escapeHtml(legacy)} <span class="runs">${link(`${TECHNICAL_PAGE}#provenance`, "audit")}</span></td><td>${escapeHtml(candidate)}${counted.length < perRun.length ? escapeHtml(` (non conclu dans ${perRun.length - counted.length})`) : ""}</td><td>${comparison.join("<br>")}</td></tr>`;
+  });
+  const dates = [...new Set(auditLines.flatMap(({ lines }) => lines.flatMap(({ audit }) => (audit.databaseDates === undefined ? [] : [audit.databaseDates]))))];
+  return [
+    intro,
+    `<table><thead><tr><th scope="col">Avis</th><th scope="col">Original (bibliothèques Java)</th><th scope="col">Candidat (paquets npm)</th><th scope="col">Comparaison</th></tr></thead><tbody>`,
+    ...rows,
+    "</tbody></table>",
+    ...dates.map((text) => `<p class="small"><strong>Attention :</strong> ${escapeHtml(text)}. Les deux bases n'ont pas été relevées le même jour : un avis publié entre les deux dates peut manquer d'un côté.</p>`),
+    "<p class=\"small\">L'original reste installé derrière le candidat : « moins d'avis » veut dire que le code livré par le candidat embarque moins de failles connues, pas que celles de l'original ont disparu du système.</p>",
   ].join("\n");
 }
 
@@ -197,8 +316,9 @@ function keyNumbers(model: ReportModel, section: ReportSection): string {
         const wording = LIGHTHOUSE_WORDING[metric];
         const interval = model.campaign.lighthouse[metric];
         const comparison = LIGHTHOUSE_COMPARISON_WORDING[lighthouse[metric].comparison];
-        const legacyText = interval === undefined ? "non mesuré" : rangeOf([interval.min, interval.max], (value) => `${formatNumber(value, 2)}${wording.unit}`);
-        return `<tr><th scope="row">${escapeHtml(wording.name)}</th><td>${escapeHtml(legacyText)} <span class="runs">${referenceLinks(references, references)}</span></td><td>médiane ${escapeHtml(`${formatNumber(lighthouse[metric].median, 2)}${wording.unit}`)} : <span class="${comparison.tone}">${escapeHtml(comparison.text)}</span> <span class="runs">${runLinks(section, lighthouse[metric].runs.map(({ measureId }) => measureId))}</span></td></tr>`;
+        const shown = (value: number) => `${formatNumber(value * wording.scale, 2)}${wording.unit}`;
+        const legacyText = interval === undefined ? "non mesuré" : rangeOf([interval.min, interval.max], shown);
+        return `<tr><th scope="row">${escapeHtml(wording.name)}</th><td>${escapeHtml(legacyText)} <span class="runs">${referenceLinks(references, references)}</span></td><td>médiane ${escapeHtml(shown(lighthouse[metric].median))} : <span class="${comparison.tone}">${escapeHtml(comparison.text)}</span> <span class="runs">${runLinks(section, lighthouse[metric].runs.map(({ measureId }) => measureId))}</span></td></tr>`;
       });
   return [
     "<h3>Quelques chiffres</h3>",
@@ -232,6 +352,9 @@ function lexicon(): string {
     "<dt>Scénario d'usage</dt><dd>Une suite d'actions d'un utilisateur (chercher un dossier, remplir une fiche…), rejouée par un robot sur l'original et sur le candidat.</dd>",
     "<dt>Piège</dt><dd>Un défaut ou un comportement discret posé exprès dans l'original, pour voir si la migration le repère.</dd>",
     "<dt>Faille</dt><dd>Un défaut de sécurité grave. Il s'affiche toujours, quelle que soit la qualité du reste.</dd>",
+    "<dt>Note de performance</dt><dd>La note de performance de Lighthouse, un outil libre qui mesure la qualité des pages web ; cette page la ramène sur 100. Plus elle est haute, plus la page est rapide.</dd>",
+    "<dt>Temps d'affichage de la page</dt><dd>Le temps, en millisecondes, que met à s'afficher le plus grand bloc de texte, image ou vidéo visible à l'écran. Lighthouse l'appelle « Largest Contentful Paint ». Plus il est court, mieux c'est.</dd>",
+    "<dt>Composant</dt><dd>Une bibliothèque de code écrite par d'autres et réutilisée par l'application.</dd>",
     "</dl>",
   ].join("\n");
 }

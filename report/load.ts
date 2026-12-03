@@ -5,13 +5,13 @@
 // avec ses faits Git. Tous les contrôles sont ceux de score/.
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import type { JSONReport } from "@playwright/test/reporter";
 import { cited, sha256 } from "../shared/digest.ts";
 import { type CampaignFile, checkCampaign, type VersionedMeasure } from "../score/campaign-file.ts";
 import { CANDIDATES, checkConfiguration, type ConfigurationFile } from "../score/configuration.ts";
 import { declarationFacts } from "../score/declaration-git.ts";
-import { checkDemonstration, DEMONSTRATIONS, type DemonstrationFile, type DemonstrationMeasureText } from "../score/demonstration.ts";
+import { checkDemonstration, DEMONSTRATIONS, type DemonstrationFile, type DemonstrationMeasureText, trialSession } from "../score/demonstration.ts";
 import { HYPOTHESIS_FILE, type HypothesisFile } from "../score/hypothesis.ts";
 import { ScoreError, type ScoreMeasure } from "../score/input.ts";
 import { LEGACY_POM, type VersionedLegacyAudit } from "../score/legacy-audit.ts";
@@ -43,7 +43,9 @@ export function loadReportInputs(root: string): ReportInputs {
   const versionedDemonstrations = demonstrationMeasures(root);
   const demonstrations = report.demonstrations.map((path): ReportConfiguration => {
     const file = readJson<DemonstrationFile>(root, path);
-    return { kind: "demonstration", label: file.label, configuration: checkDemonstration(file, campaign, versionedDemonstrations) };
+    // Le journal de l'agent, dans la provenance du candidat d'essai (ADR 0010).
+    const session = trialSession(readFileSync(join(root, dirname(file.candidate), "provenance", "session.jsonl"), "utf8"));
+    return { kind: "demonstration", label: file.label, configuration: checkDemonstration(file, campaign, versionedDemonstrations), producedBy: { tool: file.tool, ...session } };
   });
   const configurations = report.configurations.map((path): ReportConfiguration => {
     const file = readJson<ConfigurationFile>(root, path);

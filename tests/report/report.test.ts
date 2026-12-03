@@ -17,9 +17,10 @@ import { existingPages, generatePages, SITE } from "../../report/generate.ts";
 import { escapeHtml, externalResources, formatNumber, formatPercent, renderGuide } from "../../report/html.ts";
 import { loadReportInputs } from "../../report/load.ts";
 import { type ReportModel, reportModel } from "../../report/model.ts";
-import { rangeOf, renderPublic } from "../../report/public.ts";
+import { frenchDate, rangeOf, renderPublic } from "../../report/public.ts";
 import { renderTechnical } from "../../report/technical.ts";
-import { BLOCKING_WORDING, CRITERION_WORDING, LIGHTHOUSE_WORDING, TRAP_WORDING } from "../../report/wording.ts";
+import { ASPECTS, aspectOf, AUDIT_CATEGORY_WORDING, BLOCKING_WORDING, CRITERION_WORDING, LIGHTHOUSE_WORDING, TOOL_WORDING, TRAP_WORDING } from "../../report/wording.ts";
+import { CRITERIA_TABLE, filedEntries } from "../../score/criteria.ts";
 
 const pages = generatePages(ROOT);
 const model = reportModel(loadReportInputs(ROOT));
@@ -52,10 +53,23 @@ describe("the demonstration campaign 20261203-25755f0", () => {
     }
   });
 
-  it("shows the hypothesis verdict as refused: demonstration campaign, the refusal of score/hypothesis.ts", () => {
+  it("shows no verdict of the hypothesis on a demonstration campaign, the refusal of score/hypothesis.ts, never « refusé »", () => {
     expect(model.hypothesis.status).toBe("refused-demonstration");
-    expect(pages.get(`${SITE}/public.html`)).toContain("refusé : campagne de démonstration");
-    expect(pages.get(`${SITE}/technical.html`)).toContain("Verdict : refusé : campagne de démonstration.");
+    expect(pages.get(`${SITE}/public.html`)).toContain("Pas de verdict : campagne de démonstration.");
+    expect(pages.get(`${SITE}/technical.html`)).toContain("Pas de verdict : campagne de démonstration.");
+    for (const text of pages.values()) expect(text).not.toContain("refusé");
+  });
+
+  it("names the tool that produced the trial candidate and its date, from its journal", () => {
+    expect(model.sections[0]!.producedBy).toMatchObject({ tool: "claude-code", startedAt: "2026-11-26T15:45:46.874Z" });
+    expect(pages.get(`${SITE}/public.html`)).toContain(escapeHtml("Le candidat d'essai claude-code-20261126, produit par Claude Code (Anthropic) le 26/11/2026, a été mesuré 5 fois"));
+  });
+
+  it("puts the bench commit and the declaration in a traceability section at the bottom of the public page", () => {
+    const text = pages.get(`${SITE}/public.html`) as string;
+    const traceability = text.indexOf("<h2>Traçabilité</h2>");
+    expect(traceability).toBeGreaterThan(text.indexOf("<h2>Lexique</h2>"));
+    expect(text.indexOf(`/commit/${model.benchCommit}`)).toBeGreaterThan(traceability);
   });
 
   it("compares the five measures of the trial candidate with the five references of the legacy", () => {
@@ -89,7 +103,7 @@ describe("the pages follow the model", () => {
     for (const text of [renderPublic(counted), renderTechnical(counted)]) {
       expect(text).not.toContain(BANNER);
       expect(text).not.toContain("campagne de démonstration");
-      expect(text).toContain("refusé");
+      expect(text).toContain("Pas de verdict");
     }
   });
 
@@ -110,10 +124,62 @@ describe("the plain wording of the public page", () => {
   });
 
   it("holds no figure: every number comes from the model", () => {
-    const texts = [...Object.values(CRITERION_WORDING).flatMap(({ name, question }) => [name, question]), ...Object.values(TRAP_WORDING).flatMap(({ name, explanation }) => [name, explanation]), ...Object.values(BLOCKING_WORDING)];
-    // Seule l'échelle de la note Lighthouse (de 0 à 1) porte des chiffres.
-    texts.push(...Object.entries(LIGHTHOUSE_WORDING).flatMap(([metric, { name }]) => (metric === "score" ? [] : [name])));
+    const texts = [
+      ...Object.values(CRITERION_WORDING).flatMap(({ name, question }) => [name, question]),
+      ...Object.values(TRAP_WORDING).flatMap(({ name, explanation, missed }) => [name, explanation, missed]),
+      ...Object.values(BLOCKING_WORDING),
+      ...ASPECTS.flatMap(({ name, texts: phrases }) => [name, ...Object.values(phrases ?? {})]),
+      ...Object.values(AUDIT_CATEGORY_WORDING),
+      ...Object.values(TOOL_WORDING),
+    ];
+    // Seule l'échelle de la note de performance (sur 100) porte des chiffres.
+    texts.push(...Object.values(LIGHTHOUSE_WORDING).map(({ name }) => name));
     expect(texts.filter((text) => /\d/.test(text))).toEqual([]);
+  });
+});
+
+describe("the cells of the comparison table (reading of Karim)", () => {
+  const text = pages.get(`${SITE}/public.html`) as string;
+
+  it("puts every result of the criteria table and the scenarios in a part of its criterion", () => {
+    for (const [key, { criterion }] of filedEntries(CRITERIA_TABLE)) {
+      if (criterion === "run" || key === "role-check role-replay-control") continue;
+      expect(aspectOf(key)?.criterion, key).toBe(criterion);
+    }
+    expect(aspectOf("scenario")?.criterion).toBe("fidelity");
+  });
+
+  it("says the speed and the code weight apart, as « Quelques chiffres » does (point 2)", () => {
+    expect(model.sections[0]!.profile.lighthouse?.lcp.comparison).toBe("better");
+    expect(text).toContain(escapeHtml("vitesse d'affichage : plus rapide que l'original"));
+    expect(text).toContain("poids du code : pas de comparaison possible");
+  });
+
+  it("says in plain words where fidelity is better: same use, and a text shown where the original ran it (point 3)", () => {
+    expect(text).toContain(escapeHtml("identique à l'original pour l'usage"));
+    expect(text).toContain(escapeHtml("affiche correctement un texte que l'original exécutait"));
+  });
+
+  it("adds the missed trap of a criterion that is better (point 8), and drops it once the trap is fixed (witness)", () => {
+    expect(text).toContain(", mais les tableaux de mise en page restent");
+    const fixed = structuredClone(model);
+    const tables = fixed.sections[0]!.profile.traps.find(({ trap }) => trap === "layout-tables")!;
+    tables.fixedOrKept = [...tables.notFixedOrLost];
+    tables.notFixedOrLost = [];
+    expect(renderPublic(fixed)).not.toContain("mais les tableaux de mise en page restent");
+  });
+
+  it("compares the known flaws of the components, by severity, with the dates of both databases (point 4)", () => {
+    expect(text).toContain("Failles connues des composants");
+    expect(text).toMatch(/gravité élevée<\/th><td>7 /);
+    expect(text).toContain(escapeHtml("bases d'avis de dates différentes (npm : "));
+  });
+
+  it("shows the performance score out of 100, and names Lighthouse in the lexicon only (point 7)", () => {
+    expect(text).toContain("100 sur 100");
+    const body = text.slice(0, text.indexOf("<h2>Lexique</h2>"));
+    expect(body).not.toContain("Lighthouse");
+    expect(body).not.toContain("plus grand élément");
   });
 });
 
@@ -143,6 +209,10 @@ describe("the legacy column of the public page", () => {
 });
 
 describe("the page helpers", () => {
+  it("write a date the French way, on its UTC day", () => {
+    expect(frenchDate("2026-11-26T15:45:46.874Z")).toBe("26/11/2026");
+  });
+
   it("escape HTML", () => {
     expect(escapeHtml(`<img src=x onerror="a">&'`)).toBe("&lt;img src=x onerror=&quot;a&quot;&gt;&amp;&#39;");
   });

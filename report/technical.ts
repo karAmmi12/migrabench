@@ -45,7 +45,7 @@ function hypothesis(model: ReportModel): string {
   if (status.status !== "decided") {
     return [
       "<h2>Hypothèse</h2>",
-      `<p><strong>Verdict : refusé${status.status === "refused-demonstration" ? " : campagne de démonstration" : ""}.</strong> Message du score : <code>${escapeHtml(status.message)}</code></p>`,
+      `<p><strong>Pas de verdict${status.status === "refused-demonstration" ? " : campagne de démonstration" : ""}.</strong> Le score refuse de trancher : <code>${escapeHtml(status.message)}</code></p>`,
     ].join("\n");
   }
   const { verdict } = status;
