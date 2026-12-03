@@ -61,8 +61,9 @@ describe("the refusals of a demonstration file", () => {
   const check = (file: DemonstrationFile, measures = realMeasures(), given = campaign) => () => checkDemonstration(file, given, measures);
 
   it("refuses a campaign that is not a demonstration campaign: a trial candidate is never counted (ADR 0010)", () => {
-    const counted = { path: CAMPAIGN_25755F0, campaign: { ...campaign.campaign, file: { ...campaign.campaign.file, demonstration: undefined } } };
-    expect(check(realFile(), realMeasures(), counted as typeof campaign)).toThrow(`Campaign ${CAMPAIGN_25755F0} is not a demonstration campaign: a demonstration only goes with one`);
+    const { demonstration: _, differingAuditDatabaseDates: __, ...notDemonstration } = campaign.campaign.file;
+    const counted = { path: CAMPAIGN_25755F0, campaign: { ...campaign.campaign, file: notDemonstration } };
+    expect(check(realFile(), realMeasures(), counted)).toThrow(`Campaign ${CAMPAIGN_25755F0} is not a demonstration campaign: a demonstration only goes with one`);
   });
 
   it("refuses another campaign than the one it names", () => {
