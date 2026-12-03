@@ -12,8 +12,17 @@ import { describe, expect, it } from "vitest";
 import type { GateResult } from "../../gates/result.ts";
 import { CRITERIA_TABLE } from "../../score/criteria.ts";
 import { TRAPS_FORMAT } from "../../score/traps.ts";
-import { blockingBanner, compareToReference, runProfile, ScoreError, type ScoreInput } from "../../score/profile.ts";
+import { blockingBanner, compareToReference, runProfile as profileOf, ScoreError, type ScoreInput } from "../../score/profile.ts";
 import { FULL_REGISTRY_MEASURES, readJsonFixture, readMeasure, type RecordedMeasure, variant } from "../real-fixtures.ts";
+import { campaignOf } from "./score-variants.ts";
+
+// Une campagne a cinq références (#200, points A2, A5) : ces tests, écrits
+// pour une référence, la présentent cinq fois sous cinq identifiants, ce qui
+// revient au même quand
+// elles concordent (tests/score/campaign.test.ts, « agree with a single
+// reference »).
+const runProfile = (run: Parameters<typeof profileOf>[0], reference: Parameters<typeof profileOf>[0], ...rest: Parameters<typeof profileOf> extends [unknown, unknown, ...infer R] ? R : never) =>
+  profileOf(run, campaignOf(Array.from({ length: 5 }, () => reference)), ...rest);
 
 // Entrée du score, avec measure.json tel que le banc l'écrit.
 interface Input extends ScoreInput {
@@ -170,7 +179,7 @@ describe("a complete run", () => {
   it("joins the CPU throttling of the candidate to the Lighthouse result", () => {
     const lighthouse = profile.criteria?.performance.results.find((line) => "gate" in line && line.gate === "lighthouse");
 
-    expect(lighthouse).toMatchObject({ comparison: "pending-threshold", candidateCpuThrottling: { throttledPeriods: 0, throttledUsec: 0 } });
+    expect(lighthouse).toMatchObject({ comparison: "noisy", candidateCpuThrottling: { throttledPeriods: 0, throttledUsec: 0 } });
   });
 });
 
@@ -345,10 +354,10 @@ describe("inputs refused by the score", () => {
 
 // États des pièges dans le profil (#198) ; leurs règles : tests/score/traps.test.ts.
 describe("traps in the profile", () => {
-  it("are in the profile of a complete run, in format run-profile/3", () => {
+  it("are in the profile of a complete run, in format run-profile/4", () => {
     const profile = runProfile(input(FULL_REGISTRY_MEASURES.relayUntouched), reference());
 
-    expect(profile.format).toBe("run-profile/3");
+    expect(profile.format).toBe("run-profile/4");
     expect(profile.traps?.map(({ trap, state }) => `${trap} ${state}`)).toEqual([
       "role-check-in-view not-fixed",
       "secret-in-scriptlet not-fixed",
@@ -376,7 +385,7 @@ describe("traps in the profile", () => {
 
     expect(() => runProfile(input(FULL_REGISTRY_MEASURES.relayUntouched), unplanted)).toThrow(ScoreError);
     expect(() => runProfile(input(FULL_REGISTRY_MEASURES.relayUntouched), unplanted)).toThrow(
-      "Reference 20261202T013122Z-4658b8a-reference-candidate does not plant traps: role-check-in-view (not-fixed, not evaluable)",
+      "Reference 20261202T013122Z-4658b8a-reference-candidate.r1 does not plant traps: role-check-in-view (not-fixed, not evaluable)",
     );
   });
 });
@@ -384,9 +393,10 @@ describe("traps in the profile", () => {
 describe("no global number", () => {
   // Chemins où un nombre peut figurer : les valeurs et constats recopiés d'un
   // résultat, le résumé de l'oracle, la mention de la limite de mémoire et le
-  // freinage CPU, et les comptes d'une liste de constats tronquée (#199).
-  // Aucun au niveau d'un critère ni à la racine.
-  const ALLOWED = new Set(["values", "findings", "truncatedFindings", "oracleSummary", "memoryLimit", "candidateCpuThrottling"]);
+  // freinage CPU, les comptes d'une liste de constats tronquée (#199), et
+  // l'intervalle des références d'un relevé bruité, recopié de leurs valeurs
+  // (#200). Aucun au niveau d'un critère ni à la racine.
+  const ALLOWED = new Set(["values", "findings", "truncatedFindings", "oracleSummary", "memoryLimit", "candidateCpuThrottling", "referenceIntervals"]);
 
   function numbersOutside(value: unknown, path: string[] = []): string[] {
     if (typeof value === "number") return path.some((key) => ALLOWED.has(key)) ? [] : [path.join(".")];

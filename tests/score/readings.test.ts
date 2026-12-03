@@ -11,9 +11,18 @@
 import type { JSONReport } from "@playwright/test/reporter";
 import { describe, expect, it } from "vitest";
 import type { GateResult } from "../../gates/result.ts";
-import { compareToReference, runProfile, ScoreError, type ScoreInput } from "../../score/profile.ts";
+import { compareToReference, runProfile as profileOf, ScoreError, type ScoreInput } from "../../score/profile.ts";
 import { HAR_JUDGING, HAR_TO_INTERPRET } from "../../score/readings.ts";
 import { FULL_REGISTRY_MEASURES, READING_MEASURES, readJsonFixture, readMeasure, type RecordedMeasure, variant } from "../real-fixtures.ts";
+import { campaignOf } from "./score-variants.ts";
+
+// Une campagne a cinq références (#200, points A2, A5) : ces tests, écrits
+// pour une référence, la présentent cinq fois sous cinq identifiants, ce qui
+// revient au même quand
+// elles concordent (tests/score/campaign.test.ts, « agree with a single
+// reference »).
+const runProfile = (run: Parameters<typeof profileOf>[0], reference: Parameters<typeof profileOf>[0], ...rest: Parameters<typeof profileOf> extends [unknown, unknown, ...infer R] ? R : never) =>
+  profileOf(run, campaignOf(Array.from({ length: 5 }, () => reference)), ...rest);
 
 interface Input extends ScoreInput {
   measure: RecordedMeasure;
