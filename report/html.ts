@@ -89,6 +89,23 @@ export function formatPercent(rate: number): string {
   return `${formatNumber(Math.round(rate * 100), 0)} %`;
 }
 
+// Entier avec les milliers séparés par une espace fine insécable.
+export function formatCount(value: number): string {
+  return formatNumber(value, 0).replace(/\B(?=(\d{3})+(?!\d))/g, "\u202f");
+}
+
+export function formatDollars(amount: number): string {
+  if (amount > 0 && amount < 0.01) return `moins de ${formatNumber(0.01, 2)} dollar américain`;
+  return `${formatNumber(amount, 2)} ${amount >= 2 ? "dollars américains" : "dollar américain"}`;
+}
+
+// Millisecondes en « 5 min 32 s », ou « 1,3 s » sous la minute.
+export function formatDuration(milliseconds: number): string {
+  if (milliseconds < 59_950) return `${formatNumber(milliseconds / 1000, 1)} s`;
+  const seconds = Math.round(milliseconds / 1000);
+  return `${Math.floor(seconds / 60)} min ${seconds % 60} s`;
+}
+
 export function link(href: string, text: string): string {
   return `<a href="${escapeHtml(href)}">${escapeHtml(text)}</a>`;
 }
@@ -101,8 +118,9 @@ export function ciRunLink(runId: string): string {
   return link(`${REPOSITORY}/actions/runs/${runId}`, `exécution ${runId}`);
 }
 
-export function fileLink(path: string): string {
-  return `<a href="${escapeHtml(`${REPOSITORY}/blob/main/${path}`)}"><code>${escapeHtml(path)}</code></a>`;
+// `commit` : pour un fichier lu à un commit précis, que `main` peut changer.
+export function fileLink(path: string, commit = "main"): string {
+  return `<a href="${escapeHtml(`${REPOSITORY}/blob/${commit}/${path}`)}"><code>${escapeHtml(path)}</code></a>`;
 }
 
 // Ancre d'une mesure dans la page technique.

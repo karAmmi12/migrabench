@@ -10,6 +10,7 @@
 import { type GateResult, gateResultPassed, type JudgedResult } from "../gates/result.ts";
 import type { OracleSummary } from "../oracle/collect.ts";
 import type { CandidateUsage } from "../runner/candidate-usage.ts";
+import { type RunCost, UNREAD_COST } from "./cost.ts";
 import { CRITERIA, CRITERIA_TABLE, type CriteriaEntry, type CriteriaTable, type Criterion, filedEntries, isBlocking, resultKey } from "./criteria.ts";
 import { type GateRef, gateResults, type ScenarioResult, type ScenarioStatus, ScoreError, type ScoreInput, type ScoreMeasure, scenarioStatuses } from "./input.ts";
 import { CAMPAIGN_REFERENCES, type CampaignReadings, campaignReadings, LIGHTHOUSE, lighthousePositions, type MetricPosition } from "./campaign.ts";
@@ -26,8 +27,8 @@ export { ScoreError, type ScenarioStatus, type ScoreInput, type ScoreMeasure };
 // par gravité d'axe avec ses couples (#199). `run-profile/4` : les cinq
 // références d'une campagne, `reference-unstable` et les couples d'axe
 // instables (#200). `run-profile/5` : les lignes d'audit comparées à la mesure
-// Maven du legacy (#201).
-export const PROFILE_FORMAT = "run-profile/5";
+// Maven du legacy (#201). `run-profile/6` : le coût du run (#225).
+export const PROFILE_FORMAT = "run-profile/6";
 
 // Candidat qui présente le legacy (fixtures/reference-candidate).
 export const REFERENCE_CANDIDATE = "fixtures/reference-candidate";
@@ -146,6 +147,9 @@ export interface RunProfile {
   reason: string;
   memoryLimit: MemoryLimit;
   oracleSummary?: OracleSummary;
+  // Critère « coût » (#225) : de tout run, complet ou non, sans référence
+  // (ADR 0011), avec sa valeur propre.
+  cost: RunCost;
   // Run complet seulement (ADR 0011 : un run non complet n'a pas de profil).
   banner?: Banner;
   criteria?: Record<Criterion, CriterionProfile>;
@@ -193,6 +197,7 @@ export function runProfile(run: ScoreInput, references: References, table: Crite
     category,
     reason: measure.verdict.reason,
     memoryLimit: memoryLimit(measure),
+    cost: run.cost ?? UNREAD_COST,
     ...(measure.oracle.summary === undefined ? {} : { oracleSummary: measure.oracle.summary }),
   };
   if (category !== "complete") return head;

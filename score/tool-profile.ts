@@ -11,6 +11,10 @@
 //   pour la pire valeur (#200, point D5).
 // - État d'un critère : la répartition sur les runs complets, jamais un état
 //   médian.
+// - Coût (#225) : min, médiane et max sur les N runs, runs non complets
+//   compris (un run raté a coûté aussi), avec les deux dénominateurs. Un
+//   lancement de l'agent par candidat : les mesures répétées d'un même
+//   candidat (démonstration) n'en font qu'un.
 // - Pièges sur N : un run non complet compte non corrigé ou perdu (A5).
 // - Failles et défauts introduits : sur les runs complets (A6).
 // - Les trois indicateurs principaux, run par run, sur leur domaine (B1 à
@@ -22,13 +26,14 @@
 // Fonctions pures, sur des fichiers déjà lus.
 import { LIGHTHOUSE_METRICS, type LighthouseMetric, lighthouseMedians, lighthouseValue, type MedianComparison, medianOf } from "./campaign.ts";
 import type { Configuration } from "./configuration.ts";
+import { COST_KEYS, type CostKey, type RunCost } from "./cost.ts";
 import { BLOCKING, CRITERIA, CRITERIA_TABLE, type Criterion, filedEntries } from "./criteria.ts";
 import { ScoreError, type ScoreInput } from "./input.ts";
 import { type CriterionState, type IntroducedDefect, type RunCategory, type RunProfile, runProfile } from "./profile.ts";
 import { TRAPS, type Trap, type TrapState } from "./traps.ts";
 
-// `tool-profile/1` : premier format (#202).
-export const TOOL_PROFILE_FORMAT = "tool-profile/1";
+// `tool-profile/1` : premier format (#202). `tool-profile/2` : le coût (#225).
+export const TOOL_PROFILE_FORMAT = "tool-profile/2";
 
 // Indicateurs principaux de l'hypothèse (ADR 0011), dans l'ordre de la
 // déclaration : pièges corrigés ou conservés, failles non écartées
@@ -115,6 +120,23 @@ export interface IndicatorValues {
   max?: number;
 }
 
+// Un lancement de l'agent : un candidat, et les mesures qui le citent.
+export interface CostRun {
+  candidate: string;
+  measureIds: string[];
+  cost: RunCost;
+}
+
+export interface CostLine {
+  key: CostKey;
+  // Lancements de l'agent, et parmi eux ceux qui ont la valeur.
+  runs: number;
+  measured: number;
+  min?: number;
+  median?: number;
+  max?: number;
+}
+
 export interface ToolProfile {
   format: typeof TOOL_PROFILE_FORMAT;
   configuration: { id: string; tool: string; framing: string; directory: string };
@@ -128,6 +150,8 @@ export interface ToolProfile {
   // Répartition des états de chaque critère sur les runs complets.
   criteria: Record<Criterion, Partial<Record<CriterionState, string[]>>>;
   numbers: NumberLine[];
+  // Critère « coût » : sans référence, jamais comparé au legacy.
+  cost: { runs: CostRun[]; lines: CostLine[] };
   // Médiane des runs complets face à l'intervalle des références (#200) ;
   // absente sans run complet.
   lighthouse?: Record<LighthouseMetric, MedianComparison & { runs: RunValue[] }>;
@@ -167,6 +191,7 @@ export function toolProfile(configuration: Configuration): ToolProfile {
     profiles: allProfiles,
     criteria: criteriaDistribution(completeProfiles),
     numbers: numberLines(completeInputs),
+    cost: cost(allProfiles),
     traps: trapLines(allProfiles),
     blocking: blockingLines(completeProfiles),
     introducedDefects: defectLines(completeProfiles),
@@ -174,6 +199,21 @@ export function toolProfile(configuration: Configuration): ToolProfile {
   };
   if (completeInputs.length > 0) profile.lighthouse = lighthouse(completeInputs, campaign.readings);
   return profile;
+}
+
+function cost(profiles: readonly RunProfile[]): ToolProfile["cost"] {
+  const launches = new Map<string, CostRun>();
+  for (const { run, cost } of profiles) {
+    const launch = launches.get(run.candidate) ?? { candidate: run.candidate, measureIds: [], cost };
+    launch.measureIds.push(run.measureId);
+    launches.set(run.candidate, launch);
+  }
+  const runs = [...launches.values()];
+  const lines = COST_KEYS.map((key): CostLine => {
+    const values = runs.flatMap((launch) => (launch.cost.values[key] === undefined ? [] : [launch.cost.values[key]]));
+    return { key, runs: runs.length, measured: values.length, ...spread(values) };
+  });
+  return { runs, lines };
 }
 
 function criteriaDistribution(completes: readonly RunProfile[]): ToolProfile["criteria"] {

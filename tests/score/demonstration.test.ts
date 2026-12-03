@@ -57,6 +57,16 @@ describe("the versioned demonstration of #203", () => {
   });
 });
 
+describe("the cost of a demonstration (#225)", () => {
+  it("counts one launch of the agent for the five measures of one candidate, never five", () => {
+    const profile = toolProfile(checkDemonstration(realFile(), campaign, realMeasures()));
+
+    expect(profile.cost.runs).toHaveLength(1);
+    expect(profile.cost.runs[0]!.measureIds).toEqual(profile.complete);
+    expect(profile.cost.lines.every(({ runs }) => runs === 1)).toBe(true);
+  });
+});
+
 describe("the refusals of a demonstration file", () => {
   const check = (file: DemonstrationFile, measures = realMeasures(), given = campaign) => () => checkDemonstration(file, given, measures);
 

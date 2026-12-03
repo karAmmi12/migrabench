@@ -256,6 +256,28 @@ résultats relevés et des non évaluables, gravités d'axe,
 - Règle : écart compté si les intervalles [min, max] ne se chevauchent pas ;
   issue soutenue, contredite ou non tranchée.
 
+### Coût d'un run (#225)
+
+- Un résultat relevé, sans verdict et sans référence (ADR 0011). Il se lit
+  hors de `measure.json` : une mesure comptée ne se réécrit pas.
+- Le journal de l'agent est versionné dans la provenance du candidat
+  (`candidates/<outil>/<run>/provenance/`, ou
+  `fixtures/trial-candidates/<outil>-<date>/provenance/`). Le rapport le lit
+  au commit du banc de la campagne, et le cite avec son sha256.
+- Un lecteur par outil (`score/cost.ts`), écrit sur la documentation de
+  l'outil et sur le journal d'une vraie exécution. Seul Claude Code en a un
+  (`session.jsonl`, flux `stream-json`). Gemini CLI et Codex CLI auront le
+  leur quand le journal d'une vraie exécution sera versionné.
+- Valeurs : durée, durée d'appel au modèle, jetons d'entrée, écrits en
+  cache, lus en cache, de sortie, dont de réflexion, coût déclaré par l'outil
+  (son estimation), et corrections humaines (historique Git du candidat au
+  même commit, règle 5 de `PROTOCOL.md`).
+- Outil sans lecteur, journal absent, illisible ou sans ligne de résultat,
+  valeur absente : « non mesuré » avec sa raison, jamais 0.
+- Profil d'outil : min, médiane et max sur les N runs, runs non complets
+  compris, avec le nombre de runs mesurés. Les mesures répétées d'un même
+  candidat (démonstration) comptent un seul lancement de l'agent.
+
 ### `migrabench report`
 
 - Deux pages, technique et publique, chacune un fichier HTML autonome : pas

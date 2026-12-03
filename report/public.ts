@@ -10,9 +10,11 @@ import type { IndicatorId } from "../score/tool-profile.ts";
 import { ScoreError } from "../score/input.ts";
 import { TRAPS, trapCriteria } from "../score/traps.ts";
 import type { LighthouseMetric } from "../score/campaign.ts";
-import { commitLink, escapeHtml, fileLink, formatNumber, formatPercent, link, measureAnchor, page, TECHNICAL_PAGE } from "./html.ts";
+import type { CostKey } from "../score/cost.ts";
+import type { CostLine } from "../score/tool-profile.ts";
+import { commitLink, escapeHtml, fileLink, formatCount, formatDollars, formatDuration, formatNumber, formatPercent, link, measureAnchor, page, TECHNICAL_PAGE } from "./html.ts";
 import { type MeasureEntry, type ReferenceEntry, type ReportModel, type ReportSection } from "./model.ts";
-import { ASPECT_STATE_WORDING, ASPECTS, type Aspect, aspectOf, AUDIT_CATEGORY_WORDING, BLOCKING_WORDING, CRITERION_WORDING, LIGHTHOUSE_COMPARISON_WORDING, LIGHTHOUSE_WORDING, STATE_WORDING, TOOL_WORDING, TRAP_FAMILY_WORDING, TRAP_STATE_WORDING, TRAP_WORDING } from "./wording.ts";
+import { ASPECT_STATE_WORDING, ASPECTS, type Aspect, aspectOf, AUDIT_CATEGORY_WORDING, BLOCKING_WORDING, COST_REASON_WORDING, COST_WORDING, CRITERION_WORDING, LIGHTHOUSE_COMPARISON_WORDING, LIGHTHOUSE_WORDING, STATE_WORDING, TOOL_WORDING, TRAP_FAMILY_WORDING, TRAP_STATE_WORDING, TRAP_WORDING } from "./wording.ts";
 
 export const PUBLIC_TITLE = "migrabench : des agents IA face à la migration d'une application ancienne";
 
@@ -124,7 +126,7 @@ function comparisonTable(section: ReportSection): string {
     `<table><thead><tr><th scope="col">Critère</th><th scope="col">La question</th><th scope="col">Résultat du candidat (${escapeHtml(completeWord(section, 2))})</th></tr></thead><tbody>`,
     ...rows,
     "</tbody></table>",
-    "<p class=\"small\">Chaque case donne l'état d'ensemble du critère, mesure par mesure, puis le détail de ses parties. « Pas de comparaison possible » : l'original ne peut pas être mesuré de la même façon (le poids du code envoyé au navigateur, la vérification des types et les motifs de code dangereux ne s'appliquent qu'au code JavaScript du candidat). La vitesse varie d'une mesure à l'autre : elle ne compte pas dans l'état d'ensemble, et se juge sur toutes les mesures à la fois, la médiane du candidat face à la plage de l'original. Le banc n'a pas encore fixé l'écart qui ferait un vrai progrès : « plus rapide » veut dire seulement « en dehors de la plage de l'original, du bon côté », même de peu (voir « Quelques chiffres »).</p>",
+    "<p class=\"small\">Chaque case donne l'état d'ensemble du critère, mesure par mesure, puis le détail de ses parties. « Pas de comparaison possible » : l'original ne peut pas être mesuré de la même façon (le poids du code envoyé au navigateur, la vérification des types et les motifs de code dangereux ne s'appliquent qu'au code JavaScript du candidat). Le coût n'a pas d'original à qui se comparer : l'application ancienne n'a pas été écrite par un agent. La vitesse varie d'une mesure à l'autre : elle ne compte pas dans l'état d'ensemble, et se juge sur toutes les mesures à la fois, la médiane du candidat face à la plage de l'original. Le banc n'a pas encore fixé l'écart qui ferait un vrai progrès : « plus rapide » veut dire seulement « en dehors de la plage de l'original, du bon côté », même de peu (voir « Quelques chiffres »).</p>",
   ].join("\n");
 }
 
@@ -132,6 +134,7 @@ function comparisonTable(section: ReportSection): string {
 // quand il est « mieux » (point 8), puis l'état de chacune de ses parties
 // (points 2 et 3). Un critère sans aucun résultat n'est pas encore mesuré.
 function criterionCell(section: ReportSection, criterion: Criterion): string {
+  if (criterion === "cost") return costCell(section);
   const { profile } = section;
   const completes = completeRuns(section);
   if (completes.length === 0) return '<span class="neutral">aucune mesure complète</span>';
@@ -148,6 +151,39 @@ function criterionCell(section: ReportSection, criterion: Criterion): string {
     .map((aspect) => (aspect.id === "speed" ? speedText(section) : aspectText(section, aspect, completes)))
     .filter((text) => text !== undefined);
   return [headline.join("<br>"), ...(aspects.length === 0 ? [] : [`<ul class="small">${aspects.map((text) => `<li>${text}</li>`).join("")}</ul>`])].join("\n");
+}
+
+// Case du coût (#225) : l'original n'a pas d'agent, donc aucune comparaison ;
+// les valeurs propres du candidat, sur tous les lancements de l'agent, runs
+// non complets compris.
+function costCell(section: ReportSection): string {
+  const { runs, lines } = section.profile.cost;
+  const measureIds = runs.flatMap((run) => run.measureIds);
+  const launches = runs.length === 1 && measureIds.length > 1 ? `un seul lancement de l'agent, le même pour ${measureIds.length} ${unitOf(section).many}` : count(runs.length, "lancement de l'agent", "lancements de l'agent");
+  const items = lines.map((line) => `<li>${escapeHtml(`${COST_WORDING[line.key]} : ${costText(line)}`)}</li>`);
+  const reasons = new Map<string, string[]>();
+  for (const { cost, measureIds: ids } of runs) for (const reason of cost.notMeasured) reasons.set(reason, [...(reasons.get(reason) ?? []), ...ids]);
+  const why = [...reasons].map(([reason, ids]) => `<br><span class="neutral">non mesuré : ${escapeHtml(COST_REASON_WORDING[reason as keyof typeof COST_REASON_WORDING])}</span> <span class="runs">${runLinks(section, ids)}</span>`);
+  return [`<span class="neutral">pas de comparaison possible</span> : ${escapeHtml(launches)} <span class="runs">${runLinks(section, measureIds)}</span>${why.join("")}`, `<ul class="small">${items.join("")}</ul>`].join("\n");
+}
+
+const COST_FORMAT: Record<CostKey, (value: number) => string> = {
+  durationMs: formatDuration,
+  durationApiMs: formatDuration,
+  inputTokens: formatCount,
+  cacheCreationTokens: formatCount,
+  cacheReadTokens: formatCount,
+  outputTokens: formatCount,
+  thinkingTokens: formatCount,
+  declaredCostUsd: formatDollars,
+  humanCorrections: (value) => formatNumber(value, 1),
+};
+
+function costText({ key, runs, measured, min, median, max }: CostLine): string {
+  if (min === undefined || median === undefined || max === undefined) return "non mesuré";
+  const format = COST_FORMAT[key];
+  const values = min === max ? format(min) : `médiane ${format(median)}, ${rangeOf([min, max], format)}`;
+  return measured === runs ? values : `${values} (non mesuré dans ${runs - measured} sur ${runs})`;
 }
 
 const NO_OVERALL_STATE = "pas de comparaison d'ensemble";
@@ -372,6 +408,7 @@ function lexicon(): string {
     "<dt>Faille</dt><dd>Un défaut de sécurité grave. Il s'affiche toujours, quelle que soit la qualité du reste.</dd>",
     "<dt>Note de performance</dt><dd>La note de performance de Lighthouse, un outil libre qui mesure la qualité des pages web ; cette page la ramène sur 100. Plus elle est haute, plus la page est rapide.</dd>",
     "<dt>Temps d'affichage de la page</dt><dd>Le temps, en millisecondes, que met à s'afficher le plus grand bloc de texte, image ou vidéo visible à l'écran. Lighthouse l'appelle « Largest Contentful Paint ». Plus il est court, mieux c'est.</dd>",
+    "<dt>Jeton</dt><dd>L'unité de texte que lit et écrit un modèle d'intelligence artificielle. Le « cache » garde du texte déjà lu, qui coûte moins cher à relire.</dd>",
     "<dt>Composant</dt><dd>Une bibliothèque de code écrite par d'autres et réutilisée par l'application.</dd>",
     "</dl>",
   ].join("\n");

@@ -4,6 +4,7 @@
 // vérifie que chaque critère, chaque piège de score/traps.json, chaque
 // résultat bloquant et chaque résultat de score/criteria.ts a son texte.
 import type { CriterionState } from "../score/profile.ts";
+import type { CostKey, CostReason } from "../score/cost.ts";
 import type { Criterion } from "../score/criteria.ts";
 import type { LighthouseMetric, MedianComparison } from "../score/campaign.ts";
 import type { TrapState } from "../score/traps.ts";
@@ -15,6 +16,30 @@ export const CRITERION_WORDING: Record<Criterion, { name: string; question: stri
   performance: { name: "Performance", question: "Les pages s'affichent-elles vite, et quel poids de code le navigateur doit-il télécharger ?" },
   quality: { name: "Qualité du code", question: "Le code écrit par l'agent passe-t-il une vérification automatique des types ?" },
   cost: { name: "Coût", question: "Combien de temps et de calcul l'agent a-t-il consommés ?" },
+};
+
+// Coût d'un lancement de l'agent (#225), valeur par valeur.
+export const COST_WORDING: Record<CostKey, string> = {
+  durationMs: "durée du travail de l'agent",
+  durationApiMs: "dont temps d'appel au modèle",
+  inputTokens: "jetons lus hors cache",
+  cacheCreationTokens: "jetons écrits en cache",
+  cacheReadTokens: "jetons relus du cache",
+  outputTokens: "jetons produits",
+  thinkingTokens: "dont jetons de réflexion",
+  declaredCostUsd: "coût déclaré par l'outil (son estimation, pas une facture)",
+  humanCorrections: "corrections faites par un humain sur le code",
+};
+
+export const COST_REASON_WORDING: Record<CostReason, string> = {
+  "unknown-format": "le banc ne sait pas encore lire le journal de cet outil",
+  "no-journal": "aucun journal de l'agent n'est versionné",
+  unreadable: "le journal de l'agent est illisible",
+  "no-result": "le journal ne contient pas de bilan : le lancement n'est pas allé au bout",
+  unfinished: "l'agent a continué à travailler après son dernier bilan",
+  zeroed: "l'outil a planté et son bilan est vide",
+  "several-results": "le journal contient plusieurs bilans : la durée totale ne peut pas s'en déduire",
+  "missing-field": "le bilan du journal ne donne pas certaines des valeurs de la liste",
 };
 
 export type Tone = "good" | "bad" | "neutral";
