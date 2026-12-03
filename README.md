@@ -157,6 +157,12 @@ Pour économiser les minutes de CI (#76) :
   Une exécution annulée, en échec ou ignorée ne sert jamais de référence ;
   sans référence, le job tourne. « Fiche de formation » tourne toujours.
 
+L'étalonnage (`calibration`) se répartit sur un job par partie du plan
+déclaré, donc sur plusieurs machines, puis un job les assemble (#89, spec de
+l'étape 3, « Relevés sur plusieurs machines »). Quand une partie échoue,
+relancer **tous** les jobs : une relance des seuls jobs en échec ne donne aucun
+résultat.
+
 ### Verrou du banc
 
 Deux outils du banc ne partagent jamais la pile. `migrabench measure`,
