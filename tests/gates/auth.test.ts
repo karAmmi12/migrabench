@@ -6,7 +6,7 @@
 // (tests/fixtures/probe132-ca289e1/PROVENANCE.md).
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { type AuthObservation, type Replay, type ReplayCounts, authDossiersOf, authGate, authResults, datasetDossiersOf, harUnits, NO_CONTROL_LEAK, NO_CONTROL_WRITE, numbersIn, replayUnit, type ReplayUnit } from "../../gates/auth.ts";
+import { type AuthObservation, type Replay, type ReplayCounts, authDossiersOf, authGate, authResults, datasetDossiersOf, harUnits, leaksIn, NO_CONTROL_LEAK, NO_CONTROL_WRITE, numbersIn, replayUnit, type ReplayUnit } from "../../gates/auth.ts";
 import { type Received, sessionBoundValues, transplant } from "../../gates/transplant.ts";
 import type { Har } from "../../gates/witness-value.ts";
 import { readJsonFixture } from "../real-fixtures.ts";
@@ -374,6 +374,26 @@ describe("datasetDossiersOf", () => {
     expect(() => datasetDossiersOf(withApplicant(""))).toThrow("D-0003: applicant shorter than 8 characters");
     expect(() => datasetDossiersOf(withApplicant("Zoé B."))).toThrow("D-0003: applicant shorter than 8 characters");
     expect(datasetDossiersOf(withApplicant("Zoé Béna"))).toContainEqual(expect.objectContaining({ number: "D-0003", applicant: "Zoé Béna" }));
+  });
+});
+
+describe("the statuses of the dataset", () => {
+  it("refuses a status the legacy has no label for", () => {
+    const parsed = JSON.parse(DATASET) as { dossiers: { number: string; status: string }[] };
+    const changed = { ...parsed, dossiers: parsed.dossiers.map((dossier) => (dossier.number === "D-0003" ? { ...dossier, status: "ARCHIVE" } : dossier)) };
+    expect(() => datasetDossiersOf(JSON.stringify(changed))).toThrow("D-0003: unknown status ARCHIVE");
+  });
+
+  // Les libellés cherchés sont ceux que le legacy affiche.
+  it("finds each status of the legacy by the label of Status.java", () => {
+    const java = readFileSync(new URL("../../fixtures/legacy-app/src/main/java/fr/migrabench/legacy/model/Status.java", import.meta.url), "utf8");
+    const statuses = [...java.matchAll(/^\s*([A-Z_]+)\("([^"]+)"/gm)].map(([, code, label]) => ({ code: code!, label: label! }));
+    expect(statuses).toHaveLength(3);
+    for (const { code, label } of statuses) {
+      const dossier = DOSSIERS.find(({ status }) => status === code)!;
+      const request = { url: `${CANDIDATE}/fiche.do?${new URLSearchParams({ number: dossier.number, applicant: dossier.applicant, subject: dossier.subject })}`, body: null };
+      expect(leaksIn(request, { headers: [], body: `<td>${label}</td>` }, DOSSIERS).fields).toEqual([{ number: dossier.number, field: "status" }]);
+    }
   });
 });
 

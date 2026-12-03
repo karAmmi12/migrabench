@@ -588,7 +588,8 @@ sans avoir rien examiné, ou être contournée par le candidat qu'elle juge.
 
     La porte refuse, à sa préparation, un jeu de données dont un demandeur
     ou un objet compte moins de 8 caractères : un champ vide ou un mot court
-    se trouverait dans toute réponse (revue de la PR #173).
+    se trouverait dans toute réponse (revue de la PR #173). Elle refuse aussi
+    un statut dont elle ne connaît pas le libellé (#216).
   - **`examined`** : les requêtes rejouées sans identifiants pour
     `auth-read`, celles du parcours pour `auth-write`. `values` :
     `requests`, `skipped`, `transplanted`, `removed` pour `auth-read` ;

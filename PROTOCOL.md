@@ -204,7 +204,13 @@ Le vocabulaire du domaine du legacy et les termes dérivés sont définis dans
   pas jugée (#172, #195, #216) : pour un dossier dont le numéro est reflété,
   seuls ses champs absents de la requête font échouer, le demandeur et l'objet
   d'abord, le statut et les dates seulement si la requête porte les deux. Une
-  requête qui porte tous les champs d'un dossier ne le juge pas. Une réponse
+  requête qui porte tous les champs d'un dossier ne le juge pas, et les
+  requêtes rejouées viennent du candidat : un front qui envoie tous les champs
+  d'un dossier le soustrait au jugement sur ces réponses. Une valeur contenue
+  dans une autre est tenue pour envoyée : le parcours de la porte enregistre
+  `<objet d'origine> (modifié)`, ses enregistrements se jugent donc au second
+  rang, et un rejeu qui rendrait le demandeur et l'objet sans statut ni date y
+  passerait. Une réponse
   qui rendrait d'un tel dossier son statut ou sa date seuls, la requête ne
   portant pas son demandeur et son objet, ou ses champs reformatés (casse,
   troncature, date écrite en toutes lettres), passerait. À l'inverse, au

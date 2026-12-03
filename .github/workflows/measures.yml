@@ -335,7 +335,7 @@ jobs:
         if: ${{ !cancelled() && matrix.group == 'auth' }}
         run: exec node scripts/run-measure-case.ts auth-login-redirect
 
-      - name: Porte d'authentification, candidat conforme qui recopie le numéro posté
+      - name: Porte d'authentification, candidat conforme qui réaffiche le formulaire saisi
         if: ${{ !cancelled() && matrix.group == 'auth' }}
         run: exec node scripts/run-measure-case.ts auth-refusal-echoes-body
 
