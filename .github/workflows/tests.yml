@@ -75,9 +75,10 @@ jobs:
       - name: Installation des dépendances
         run: npm ci
 
-      # Base OSV npm figée de la porte d'audit (#137, ADR 0009) : l'asset de
-      # sa Release, gardé en cache sous la clé de son sha256. `npm run osv-db`
-      # la télécharge s'il le faut, et la vérifie dans tous les cas.
+      # Bases OSV figées de l'audit (ADR 0009) : npm pour la porte (#137),
+      # Maven pour la mesure du legacy (#201). Les assets de leurs Releases,
+      # gardés en cache sous la clé de leurs sha256. `npm run osv-db` les
+      # télécharge s'il le faut, et les vérifie dans tous les cas.
       - name: Clé de la base OSV
         id: osv-db
         run: |
