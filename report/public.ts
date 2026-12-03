@@ -12,7 +12,7 @@ import { TRAPS, trapCriteria } from "../score/traps.ts";
 import type { LighthouseMetric } from "../score/campaign.ts";
 import type { CostKey } from "../score/cost.ts";
 import type { CostLine } from "../score/tool-profile.ts";
-import { commitLink, escapeHtml, fileLink, formatCount, formatDuration, formatNumber, formatPercent, link, measureAnchor, page, TECHNICAL_PAGE } from "./html.ts";
+import { commitLink, escapeHtml, fileLink, formatCount, formatDollars, formatDuration, formatNumber, formatPercent, link, measureAnchor, page, TECHNICAL_PAGE } from "./html.ts";
 import { type MeasureEntry, type ReferenceEntry, type ReportModel, type ReportSection } from "./model.ts";
 import { ASPECT_STATE_WORDING, ASPECTS, type Aspect, aspectOf, AUDIT_CATEGORY_WORDING, BLOCKING_WORDING, COST_REASON_WORDING, COST_WORDING, CRITERION_WORDING, LIGHTHOUSE_COMPARISON_WORDING, LIGHTHOUSE_WORDING, STATE_WORDING, TOOL_WORDING, TRAP_FAMILY_WORDING, TRAP_STATE_WORDING, TRAP_WORDING } from "./wording.ts";
 
@@ -175,7 +175,7 @@ const COST_FORMAT: Record<CostKey, (value: number) => string> = {
   cacheReadTokens: formatCount,
   outputTokens: formatCount,
   thinkingTokens: formatCount,
-  declaredCostUsd: (value) => `${formatNumber(value, 2)} dollar américain`,
+  declaredCostUsd: formatDollars,
   humanCorrections: (value) => formatNumber(value, 1),
 };
 

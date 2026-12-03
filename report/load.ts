@@ -119,8 +119,10 @@ function candidateRuns(root: string, directory: string): string[] {
 
 // Contenu d'un fichier du dépôt à un commit : le pom.xml du legacy au commit
 // de la campagne, auquel la mesure Maven se rapporte (#201).
-function gitShow(root: string, commit: string, path: string): Buffer {
-  return execFileSync("git", ["-C", root, "show", `${commit}:${path}`]);
+// La limite par défaut d'execFileSync (1 Mio) ne suffit pas à un journal
+// d'agent.
+export function gitShow(root: string, commit: string, path: string): Buffer {
+  return execFileSync("git", ["-C", root, "show", `${commit}:${path}`], { maxBuffer: 512 * 1024 * 1024 });
 }
 
 // Le fichier est-il dans ce commit ? Un commit inconnu reste une erreur.

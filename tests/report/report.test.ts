@@ -7,15 +7,17 @@
 // 20261203-25755f0, ses cinq mesures comptées, la mesure Maven du legacy, la
 // démonstration du candidat d'essai et ses cinq mesures, exécutions
 // 47001873716 à 47002499541) ; aucune fixture écrite à la main.
-import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { ROOT } from "../../shared/root.ts";
 import { BLOCKING, CRITERIA } from "../../score/criteria.ts";
 import { TRAPS } from "../../score/traps.ts";
 import { existingPages, generatePages, SITE } from "../../report/generate.ts";
-import { escapeHtml, externalResources, formatNumber, formatPercent, renderGuide } from "../../report/html.ts";
-import { loadReportInputs } from "../../report/load.ts";
+import { escapeHtml, externalResources, formatDollars, formatNumber, formatPercent, renderGuide } from "../../report/html.ts";
+import { gitShow, loadReportInputs } from "../../report/load.ts";
 import { type ReportModel, reportModel } from "../../report/model.ts";
 import { frenchDate, rangeOf, renderPublic } from "../../report/public.ts";
 import { renderTechnical } from "../../report/technical.ts";
@@ -301,6 +303,36 @@ describe("the legacy column of the public page", () => {
     const refused: ReportModel = { ...model, demonstration: false, hypothesis: { status: "refused", message: "The hypothesis needs configurations" } };
     expect(renderPublic(refused)).not.toContain("The hypothesis needs configurations");
     expect(renderTechnical(refused)).toContain("The hypothesis needs configurations");
+  });
+});
+
+describe("the findings of the review of #225", () => {
+  // Un journal d'agent dépasse vite la limite par défaut d'execFileSync (1 Mio).
+  it("reads a committed file of more than 1 MiB", () => {
+    const repo = mkdtempSync(join(tmpdir(), "migrabench-journal-"));
+    try {
+      const git = (...args: string[]) => execFileSync("git", ["-C", repo, "-c", "user.name=bench", "-c", "user.email=bench@example.invalid", ...args], { encoding: "utf8" });
+      git("init", "--quiet");
+      const big = "x".repeat(3 * 1024 * 1024);
+      writeFileSync(join(repo, "session.jsonl"), big);
+      git("add", "session.jsonl");
+      git("commit", "--quiet", "-m", "journal");
+      expect(gitShow(repo, "HEAD", "session.jsonl").length).toBe(big.length);
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  });
+
+  it("writes the declared cost in dollars, never rounding a cost to nothing", () => {
+    expect(formatDollars(0.9500074)).toBe("0,95 dollar américain");
+    expect(formatDollars(12.5)).toBe("12,5 dollars américains");
+    expect(formatDollars(0.004)).toBe("moins de 0,01 dollar américain");
+    expect(formatDollars(0)).toBe("0 dollar américain");
+  });
+
+  it("links the journal at the bench commit, where it was read", () => {
+    const path = model.sections[0]!.profile.cost.runs[0]!.cost.journal!.path;
+    expect(pages.get(`${SITE}/technical.html`)).toContain(`/blob/${model.benchCommit}/${path}`);
   });
 });
 

@@ -145,7 +145,7 @@ function costTable(section: ReportSection): string {
 }
 
 function journalsTable(section: ReportSection): string {
-  const rows = section.profile.cost.runs.map(({ candidate, measureIds, cost }) => `<tr><td><code>${escapeHtml(candidate)}</code><br>${idsLinks(section, measureIds)}</td><td>${toolText(cost)}</td><td>${journalText(cost)}</td><td>${correctionsText(cost)}</td><td>${cost.notMeasured.map((reason) => `<code>${escapeHtml(reason)}</code>`).join(", ") || "—"}</td></tr>`);
+  const rows = section.profile.cost.runs.map(({ candidate, measureIds, cost }) => `<tr><td><code>${escapeHtml(candidate)}</code><br>${idsLinks(section, measureIds)}</td><td>${toolText(cost)}</td><td>${journalText(cost, section.profile.campaign.benchCommit)}</td><td>${correctionsText(cost)}</td><td>${cost.notMeasured.map((reason) => `<code>${escapeHtml(reason)}</code>`).join(", ") || "—"}</td></tr>`);
   return ['<table><caption>Journaux de l\'agent, lus au commit du banc</caption><thead><tr><th scope="col">Candidat</th><th scope="col">Outil</th><th scope="col">Journal</th><th scope="col">Corrections humaines</th><th scope="col">Non mesuré</th></tr></thead><tbody>', ...rows, "</tbody></table>"].join("\n");
 }
 
@@ -153,8 +153,8 @@ function toolText({ tool, toolVersion, costBasis }: RunCost): string {
   return `<code>${escapeHtml(tool)}</code>${toolVersion === undefined ? "" : ` ${escapeHtml(toolVersion)}`}${costBasis === undefined ? "" : `<br>base de prix : <code>${escapeHtml(costBasis.join(", "))}</code>`}`;
 }
 
-function journalText({ journal }: RunCost): string {
-  return journal === undefined ? "—" : `${fileLink(journal.path)}<br><code>${escapeHtml(journal.digest)}</code>`;
+function journalText({ journal }: RunCost, commit: string): string {
+  return journal === undefined ? "—" : `${fileLink(journal.path, commit)}<br><code>${escapeHtml(journal.digest)}</code>`;
 }
 
 function correctionsText({ corrections }: RunCost): string {

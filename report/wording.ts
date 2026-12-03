@@ -39,7 +39,7 @@ export const COST_REASON_WORDING: Record<CostReason, string> = {
   unfinished: "l'agent a continué à travailler après son dernier bilan",
   zeroed: "l'outil a planté et son bilan est vide",
   "several-results": "le journal contient plusieurs bilans : la durée totale ne peut pas s'en déduire",
-  "missing-field": "le bilan du journal ne donne pas cette valeur",
+  "missing-field": "le bilan du journal ne donne pas certaines des valeurs de la liste",
 };
 
 export type Tone = "good" | "bad" | "neutral";

@@ -152,12 +152,12 @@ function claudeCode(lines: readonly Line[]): Reading {
   const results = lines.filter((line) => line["type"] === "result");
   const result = results.at(-1);
   if (result === undefined) return nothing("no-result");
-  if (lines.slice(lines.lastIndexOf(result) + 1).some((line) => line["type"] === "assistant" || line["type"] === "user")) return nothing("unfinished");
+  if (lines.slice(lines.lastIndexOf(result) + 1).some(opensOrContinuesTurn)) return nothing("unfinished");
 
-  const models = isObject(result["modelUsage"]) ? Object.values(result["modelUsage"]).filter(isObject) : [];
+  const models: unknown[] = isObject(result["modelUsage"]) ? Object.values(result["modelUsage"]) : [];
   // Somme sur les modèles, absente si l'un d'eux ne porte pas le compte.
   const tokens = (field: string): number | undefined => {
-    const counts = models.map((model) => amount(model[field]));
+    const counts = models.map((model) => (isObject(model) ? amount(model[field]) : undefined));
     return counts.length > 0 && counts.every((count) => count !== undefined) ? counts.reduce((sum: number, count) => sum + (count as number), 0) : undefined;
   };
   const several = results.length > 1;
@@ -171,16 +171,23 @@ function claudeCode(lines: readonly Line[]): Reading {
     thinkingTokens: tokens("thinkingTokens"),
     declaredCostUsd: amount(result["total_cost_usd"]),
   };
-  if (result["subtype"] === "error_during_execution" && !found.declaredCostUsd && !found.inputTokens && !found.outputTokens) return nothing("zeroed");
+  if (result["subtype"] === "error_during_execution" && !found.declaredCostUsd) return nothing("zeroed");
 
   const values = Object.fromEntries(Object.entries(found).filter(([, value]) => value !== undefined)) as Reading["values"];
   const durations: JournalCostKey[] = ["durationMs", "durationApiMs"];
   const missing = JOURNAL_COST_KEYS.some((key) => values[key] === undefined && !(several && durations.includes(key)));
-  const costBasis = [...new Set(models.flatMap((model) => (typeof model["costBasis"] === "string" ? [model["costBasis"]] : [])))].sort();
+  const costBasis = [...new Set(models.flatMap((model) => (isObject(model) && typeof model["costBasis"] === "string" ? [model["costBasis"]] : [])))].sort();
   return {
     toolVersion,
     ...(costBasis.length === 0 ? {} : { costBasis }),
     values,
     notMeasured: [...(several ? (["several-results"] as const) : []), ...(missing ? (["missing-field"] as const) : [])],
   };
+}
+
+// Après une ligne `result`, un nouveau tour s'ouvre par `system` `init` ou se
+// poursuit par un message : le bilan ne le compte pas.
+function opensOrContinuesTurn(line: Line): boolean {
+  const type = line["type"];
+  return type === "assistant" || type === "user" || type === "stream_event" || (type === "system" && line["subtype"] === "init");
 }

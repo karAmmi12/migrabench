@@ -128,6 +128,27 @@ describe("a cost that is not measured, never 0 nor a guess", () => {
   });
 });
 
+describe("the findings of the review of #225", () => {
+  it("measures nothing when a new turn opened after the last result, even before the agent spoke", () => {
+    const init = lines(SESSION).find((line) => (JSON.parse(line) as Line)["subtype"] === "init") as string;
+    expect(cost(`${SESSION}${init}\n`)).toMatchObject({ ...NOTHING, notMeasured: ["unfinished"] });
+  });
+
+  it("measures nothing of a crash whose cost is zeroed, even with tokens left", () => {
+    const crash = withResult((result) => {
+      result["subtype"] = "error_during_execution";
+      result["total_cost_usd"] = 0;
+    });
+    expect(cost(crash)).toMatchObject({ ...NOTHING, notMeasured: ["zeroed"] });
+  });
+
+  it("gives no partial token sum when an entry of modelUsage is not an object", () => {
+    const partial = cost(withResult((result) => (result["modelUsage"]["another-model"] = null)));
+    expect(partial.values).toEqual({ durationMs: 332462, durationApiMs: 312979, declaredCostUsd: 0.9500074000000001 });
+    expect(partial.notMeasured).toEqual(["missing-field"]);
+  });
+});
+
 // Un travail en arrière-plan relance un tour, qui écrit sa ligne `result` :
 // `total_cost_usd` et `modelUsage` y sont cumulés (documentation, « read the
 // latest result ») ; la portée des durées n'y est pas documentée.
