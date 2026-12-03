@@ -158,14 +158,16 @@ function referenceList(references: References): readonly ScoreInput[] {
 // campagne et toute mesure terminée qu'il ne peut pas lire entière. Chaque
 // référence est contrôlée (#200, point A3). Les références sont les cinq
 // d'une campagne (points A2, A5) : moins, ce serait choisir sa référence ;
-// le fichier de campagne (score/campaign-file.ts) garantit qu'il n'y en a pas
-// d'autres.
+// cinq mesures distinctes ; le fichier de campagne (score/campaign-file.ts)
+// garantit qu'il n'y en a pas d'autres à ce commit.
 export function runProfile(run: ScoreInput, references: References, table: CriteriaTable = CRITERIA_TABLE, traps: TrapsFile = TRAPS): RunProfile {
   // La catégorie d'abord : une mesure invalide est refusée pour ce qu'elle
   // est, avant tout contrôle de la paire (revue de spec de #197).
   const category = runCategory(run.measure, table);
   const list = referenceList(references);
   if (list.length !== CAMPAIGN_REFERENCES) throw new ScoreError(`A run profile is given ${list.length} reference measures, where a campaign has ${CAMPAIGN_REFERENCES}`);
+  const twice = list.map(({ measure: entry }) => entry.measureId).find((id, index, ids) => ids.indexOf(id) !== index);
+  if (twice !== undefined) throw new ScoreError(`A run profile holds reference ${twice} twice: the five references of a campaign are five measures`);
   checkEachReference(list, table, traps);
   for (const reference of list) checkSameCampaign(run.measure, reference.measure);
   const { measure } = run;

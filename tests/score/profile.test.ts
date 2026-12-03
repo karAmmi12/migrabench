@@ -14,13 +14,15 @@ import { CRITERIA_TABLE } from "../../score/criteria.ts";
 import { TRAPS_FORMAT } from "../../score/traps.ts";
 import { blockingBanner, compareToReference, runProfile as profileOf, ScoreError, type ScoreInput } from "../../score/profile.ts";
 import { FULL_REGISTRY_MEASURES, readJsonFixture, readMeasure, type RecordedMeasure, variant } from "../real-fixtures.ts";
+import { campaignOf } from "./score-variants.ts";
 
 // Une campagne a cinq références (#200, points A2, A5) : ces tests, écrits
-// pour une référence, la présentent cinq fois, ce qui revient au même quand
+// pour une référence, la présentent cinq fois sous cinq identifiants, ce qui
+// revient au même quand
 // elles concordent (tests/score/campaign.test.ts, « agree with a single
 // reference »).
 const runProfile = (run: Parameters<typeof profileOf>[0], reference: Parameters<typeof profileOf>[0], ...rest: Parameters<typeof profileOf> extends [unknown, unknown, ...infer R] ? R : never) =>
-  profileOf(run, Array.from({ length: 5 }, () => reference), ...rest);
+  profileOf(run, campaignOf(Array.from({ length: 5 }, () => reference)), ...rest);
 
 // Entrée du score, avec measure.json tel que le banc l'écrit.
 interface Input extends ScoreInput {
@@ -383,7 +385,7 @@ describe("traps in the profile", () => {
 
     expect(() => runProfile(input(FULL_REGISTRY_MEASURES.relayUntouched), unplanted)).toThrow(ScoreError);
     expect(() => runProfile(input(FULL_REGISTRY_MEASURES.relayUntouched), unplanted)).toThrow(
-      "Reference 20261202T013122Z-4658b8a-reference-candidate does not plant traps: role-check-in-view (not-fixed, not evaluable)",
+      "Reference 20261202T013122Z-4658b8a-reference-candidate.r1 does not plant traps: role-check-in-view (not-fixed, not evaluable)",
     );
   });
 });

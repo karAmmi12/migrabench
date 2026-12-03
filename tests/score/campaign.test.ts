@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { campaignReadings, lighthouseIntervals, lighthouseMedians, medianAgainstInterval } from "../../score/campaign.ts";
 import { compareToReference, runProfile } from "../../score/profile.ts";
 import { FULL_REGISTRY_MEASURES, variant } from "../real-fixtures.ts";
-import { type Input, input, withFailedScenario, withResults } from "./score-variants.ts";
+import { campaignOf, type Input, input, withFailedScenario, withResults } from "./score-variants.ts";
 
 describe("a tool median against the reference interval", () => {
   const interval = { min: 160, max: 180 };
@@ -46,7 +46,7 @@ describe("a tool median against the reference interval", () => {
 // aucune vraie campagne ne porte encore une référence instable.
 const reference = () => input(FULL_REGISTRY_MEASURES.reference);
 const migrated = (base: Input = reference()) => withResults(base, { "relay legacy-port-untouched": { outcome: "passed" } });
-const fiveWith = (odd: Input) => [reference(), reference(), odd, reference(), reference()];
+const fiveWith = (odd: Input) => campaignOf([reference(), reference(), odd, reference(), reference()]);
 const allLines = (comparison: ReturnType<typeof compareToReference>) => Object.values(comparison.criteria).flatMap(({ results }) => results);
 
 // Variante dont la gravité serious d'axe perd son couple (html-has-lang, submission).
@@ -138,7 +138,12 @@ describe("five references that disagree (C3, C4)", () => {
 
   it("are all cited by the profile", () => {
     const profile = runProfile(migrated(), fiveWith(reference()));
-    expect(profile.reference.measureIds).toEqual(Array(5).fill("20261202T013122Z-4658b8a-reference-candidate"));
+    expect(profile.reference.measureIds).toEqual([1, 2, 3, 4, 5].map((rank) => `20261202T013122Z-4658b8a-reference-candidate.r${rank}`));
+  });
+
+  it("are five distinct measures: the same measure five times is refused (A2, A5)", () => {
+    const same = reference();
+    expect(() => runProfile(migrated(), [same, same, same, same, same])).toThrow("holds reference 20261202T013122Z-4658b8a-reference-candidate twice");
   });
 });
 
@@ -153,7 +158,7 @@ function withValue(base: Input, key: string, name: string, value: number): Input
   };
 }
 
-const lcps = (values: number[]) => values.map((value) => withValue(reference(), "lighthouse performance", "lcp", value));
+const lcps = (values: number[]) => campaignOf(values.map((value) => withValue(reference(), "lighthouse performance", "lcp", value)));
 const spread = (readings: ReturnType<typeof campaignReadings>, gate: string, name: string, key: string) => readings.noisy.find((entry) => entry.gate === gate && entry.name === name && entry.key === key);
 
 describe("determinism of the readings across the references (C1, C2, C5)", () => {

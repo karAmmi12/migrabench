@@ -49,3 +49,13 @@ export function withFailedScenario(base: Input, title: string): Input {
   });
   return { measure, oracle };
 }
+
+// Cinq références d'une campagne tirées de vraies mesures (#200) : chacune
+// reçoit un identifiant distinct (« <measureId>.r<rang> »), seul champ
+// changé, car un profil refuse deux fois la même mesure.
+export function campaignOf<T extends ScoreInput>(references: readonly T[]): T[] {
+  return references.map((reference, index) => ({
+    ...reference,
+    measure: variant(reference.measure, (copy) => void (copy.measureId = `${copy.measureId}.r${index + 1}`)),
+  }));
+}
