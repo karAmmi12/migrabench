@@ -271,6 +271,52 @@ publication.
   confidentialité et de restriction d'usage, avec recherche par mots-clés dans
   les textes longs ; ce n'est pas un avis juridique.
 
+## Ajout du 03/12, après l'examen : coût nul (E6) et choix pour l'étape 6
+
+Cette section est ajoutée **après** l'examen et la sélection ci-dessus, par
+la décision de budget de Karim (ADR 0012, séance de questions de l'étape 6).
+Elle ne réécrit pas l'examen : elle ajoute un critère, dit comme tel.
+
+**E6, coût nul pour la campagne de Karim** : l'outil se lance, avec un
+modèle choisi explicitement, sans autre dépense que les abonnements Claude et
+Google AI Pro de Karim. Ce critère ne vaut que pour sa campagne ; une
+entreprise lance les mêmes adaptateurs avec ses clés.
+
+Relevés du 03/12 sur la documentation (aucune exécution) :
+
+| Outil | Voie à coût nul | Ce que dit la documentation | Non vérifié |
+| --- | --- | --- | --- |
+| Claude Code | abonnement, `claude setup-token` | déjà prouvée par le candidat d'essai (#126). Les crédits d'API inclus dans Max et Ultra ne couvrent pas Claude Code : « Doesn't cover: Claude Code » [E6-1] | — |
+| Antigravity CLI | clé AI Studio sans facturation | « This suits headless and CI runs, where no browser is available » ; il faut `GEMINI_API_KEY` **et** `modelProvider: "gemini"` [E6-2]. Gratuits : Gemini 4 Hydrogen, 3.8 Flash, 3.6 Flash ; « Gemini 4 Carbon is not available on the Free tier », de même que Neon [E6-3]. Limites de requêtes visibles seulement dans la vue AI Studio du compte [E6-4] | quota suffisant pour un run ; sens de `cache_read_tokens` |
+| Antigravity CLI | Google AI Pro | `oauth-personal` couvre Free, Pro et Ultra, mais par une connexion interactive préalable ; sans navigateur, un échange manuel d'URL et de code [E6-2] | emplacement du cache d'identifiants dans un conteneur |
+| Gemini CLI | clé AI Studio sans facturation | voir E3 ; l'abonnement AI Pro n'est plus servi depuis le 18/06/2026 [11] | quota |
+| Codex CLI | `gpt-oss:20b` via Ollama, en local | `codex exec --oss`, `--local-provider ollama` ; « By default, Codex will use the local `gpt-oss:20b` model » [E6-5][E6-6]. gpt-oss:20b : « 14GB · 128K context window », « function calling » natif, tourne « with as little as 16GB memory » [E6-7]. Contexte recommandé : « at least 64k tokens for Codex » [E6-8] | absence de connexion et d'appel à OpenAI ; usage dans `--json` ; où le modèle est noté |
+
+Choix pour l'étape 6 (ADR 0012) : Claude Code (`claude-sonnet-5-5`, abonnement),
+Antigravity CLI (`gemini-4-hydrogen-high`, clé gratuite ; repli Gemini CLI,
+puis outil branché), Codex CLI (`gpt-oss:20b` en local ; repli OpenCode, qui
+documente `opencode run --auto` [E6-9]). aider est écarté : les pages consultées
+décrivent des modifications de fichiers et une boucle de tests, et ne
+documentent aucune commande shell lancée par l'agent lui-même [E6-10].
+
+Gamme, jugée sur le prix public par million de jetons (entrée / sortie),
+relevé le 03/12 : Sonnet 5.5, 2 $ / 10 $ [E6-11] ; Gemini 4 Hydrogen,
+1,50 $ / 7,50 $ [E6-3]. gpt-oss:20b n'a pas de prix public.
+
+Sources de cette section, consultées le 2026-12-03 :
+
+- [E6-1] https://platform.claude.com/docs/en/about-claude/api-credits-for-subscribers
+- [E6-2] https://antigravity.google/docs/install , https://antigravity.google/docs/cli/headless
+- [E6-3] https://aistudio.google.com/docs/pricing (redirigé depuis `ai.google.dev/gemini-api/docs/pricing`)
+- [E6-4] https://aistudio.google.com/docs/rate-limits
+- [E6-5] https://learn.chatgpt.com/docs/developer-commands?surface=cli (redirigé depuis `developers.openai.com/codex/cli/reference`)
+- [E6-6] https://ollama.com/blog/codex
+- [E6-7] https://ollama.com/library/gpt-oss
+- [E6-8] https://docs.ollama.com/integrations/codex
+- [E6-9] https://opencode.ai/docs/cli/commands/
+- [E6-10] https://aider.chat/docs/scripting.html , https://aider.chat/docs/config/options.html
+- [E6-11] https://platform.claude.com/docs/en/about-claude/pricing
+
 ## Sources
 
 Toutes consultées le 2026-12-03. `CC` = `https://code.claude.com/docs/en`,

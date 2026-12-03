@@ -136,7 +136,10 @@ fermés : deux intervalles qui se touchent se chevauchent. Le sens de l'écart
 ne compte pas ; il est affiché. Les deux paires qui tranchent sont déclarées
 avant les runs, une par côté (revue de #202, point C3) : cadrage = (Claude
 Code sans cadrage, Claude Code avec cadrage), outil = (Claude Code avec
-cadrage, Gemini CLI avec cadrage). Les autres paires sont affichées sans
+cadrage, Gemini CLI avec cadrage). Mise à jour du 03/12/2026 (ADR 0012) :
+l'outil de Google est Antigravity CLI, et la paire est revue au gel de fin
+de la phase de contrôle de l'étape 6, avant le premier run compté ; une paire
+qui nomme une configuration sans run fait refuser le verdict. Les autres paires sont affichées sans
 décider : une règle qui combinerait plusieurs paires favoriserait le côté
 qui en a le plus, ou le moins. Les configurations comparées sont de la même
 campagne.

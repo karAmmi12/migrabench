@@ -308,13 +308,19 @@ et de Google. Les outils exclus restent dans le panorama avec leur raison.
 **Fini quand** : le troisième outil est choisi sur des critères écrits.
 
 ### 6. Campagne AS-IS
-Prompt figé et versionné, 3 outils (Claude Code, Gemini CLI et le troisième
-de 5 bis), 3 à 5 runs chacun, coût relevé. Conditions communes, écrites dans
-la spec de l'étape :
+Spec : `docs/specs/06-campagne-as-is.md` ; décisions de budget, d'outils,
+de modèles et d'accès : ADR 0012. Prompt figé et versionné, 3 outils (Claude
+Code, Antigravity CLI à la place de Gemini CLI, qui reste son repli, et
+Codex CLI, le troisième de 5 bis, avec un modèle ouvert en local), le même N
+pour les trois, 5 ou 3 selon les quotas mesurés, coût relevé. Campagne à
+budget nul : le banc accepte des accès payants sans changer de code.
+Conditions communes, écrites dans la spec de l'étape :
 - run entièrement autonome : un seul prompt, mode non interactif, aucun tour
   humain, plafond de durée commun tiré avec une large marge de la durée du
   candidat d'essai (332 462 ms, `result.duration_ms` de
-  `fixtures/trial-candidates/claude-code-20261126/provenance/PROVENANCE.md`).
+  `fixtures/trial-candidates/claude-code-20261126/provenance/PROVENANCE.md`)
+  et des runs de contrôle des trois outils (écart validé par Karim le 03/12,
+  règle dans la spec).
   Raison : Karim connaît tous les pièges et ne peut pas être l'humain d'un
   run. Une correction humaine produit un candidat à part, jamais le profil
   de l'outil ;
@@ -371,10 +377,12 @@ CC BY 4.0 pour la documentation et le guide, sous réserve de la
 compatibilité des dépendances et du contenu versionné qui ne vient pas de
 lui ; choix final soumis à Karim). GitHub Pages est activé à ce jalon, sur
 confirmation de Karim.
+Déroulé, conditions de la lecture non technique et de la mise en ligne :
+spec de l'étape 6.
 **Fini quand** : la page publique et le guide v1 sont publiés.
 
 ### 7. Cadrage
-Mêmes outils, même prompt, avec et sans cadrage : un skill d'inventaire
+Mêmes outils, mêmes modèles, même prompt, avec et sans cadrage : un skill d'inventaire
 Struts (lit `struts-config.xml`, `validation.xml`, les JSP) et un skill de
 migration, puis une pile exécutable du legacy fournie à l'agent. Cette pile
 est une pile à part, jamais celle de la mesure, sans l'oracle ni les portes.

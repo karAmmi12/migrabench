@@ -1,0 +1,525 @@
+---
+etape: 6
+titre: La campagne AS-IS, et le jalon 6 bis
+statut: ready-for-agent
+issue: 232
+sources: PROTOCOL.md, docs/PLAN.md (étapes 6 et 6 bis), GLOSSARY.md, ADR 0005, 0010, 0011 et 0012, docs/specs/05-score.md, docs/etat-de-l-art.md (#205), docs/candidat-essai.md, docs/formation/retros/etape-5.md
+---
+
+# Spec — Étape 6 : la campagne AS-IS, et le jalon 6 bis
+
+Rédigée le 03/12/2026, sur `main` à `971c57c`, à la suite d'une séance de
+questions (Q1 à Q13, récapitulées dans la PR de cette spec). Les décisions
+de budget, d'outils, de modèles et d'accès sont dans l'ADR 0012 ; cette spec
+dit comment les construire. Aucune valeur de cette spec ne vient d'une
+mesure, sauf celles qui citent leur source.
+
+## Problème
+
+Le banc sait mesurer un candidat et en tirer un profil (étapes 3 à 5), mais
+aucun outil agentique n'a encore produit un run. Le seul candidat produit par
+un agent est le candidat d'essai de #126, lancé à la main en quatre commandes
+séparées, pour Claude Code seulement, avec un prompt non figé. La campagne
+AS-IS doit lancer trois outils, N fois chacun, dans les mêmes conditions,
+sans qu'un humain puisse aider un run ni choisir ses runs, puis les mesurer
+au même commit du banc que cinq références. Et le jalon 6 bis doit publier
+une première page et un premier guide qu'une personne non technique
+comprend sans explication orale.
+
+## Solution
+
+- Trois **adaptateurs d'outil** (Claude Code, Antigravity CLI, Codex CLI),
+  chacun avec son image, son authentification dans les deux modes d'accès,
+  son lecteur de journal et sa sonde (ADR 0012).
+- Une commande **`migrabench agent-run`**, lancée par Karim, qui fait un run
+  de bout en bout : contrôles, copie expurgée, sonde, agent sous plafond,
+  contrôle du journal, expurgation, provenance, commit de la sortie brute.
+- Des **configurations `configuration/2`** qui déclarent l'outil, le modèle,
+  l'effort, le mode d'accès, le cadrage et les empreintes du kit, commitées
+  avant le premier run, et que le score confronte aux journaux.
+- Un **kit figé** sous `prompts/as-is/` : prompt, brief, plafond, N et ordre
+  des lancements de la mesure.
+- Quatre **phases** : préparatifs, contrôle (qui se termine par le gel des
+  déclarations et des critères), runs des agents, mesure.
+- Le **jalon 6 bis** : licence, page publique v1, guide v1, lecture non
+  technique, puis GitHub Pages sur confirmation de Karim.
+
+## User stories
+
+### Lecteur du rapport
+
+1. En tant que lecteur, je veux savoir dans quelles conditions les outils
+   ont été comparés (budget nul, modèles, accès), pour ne pas lire un
+   classement des fournisseurs.
+2. En tant que lecteur, je veux voir combien de runs ont été relancés et
+   pourquoi (modèle substitué, interruption, panne du banc).
+3. En tant que lecteur non technique, je veux comprendre la page sans
+   explication orale, y compris ce qu'elle ne permet pas de conclure.
+
+### Garant du protocole
+
+4. En tant que garant, je veux qu'aucun humain ne puisse aider un run, ni
+   trier les runs d'un outil par une relance.
+5. En tant que garant, je veux que le prompt, le brief, la copie du legacy,
+   les modèles et les critères soient figés par un commit antérieur au
+   premier run compté, et vérifiés par leurs empreintes.
+6. En tant que garant, je veux qu'une dérive du runner de CI se voie sur les
+   références au lieu de tomber sur un seul outil.
+
+### Entreprise qui réutilise le banc
+
+7. En tant qu'entreprise, je veux lancer la campagne avec mes clés et des
+   modèles plus forts, sans modifier le code du banc.
+
+### Karim, qui lance les runs
+
+8. En tant que lanceur, je veux une commande qui refuse avant de toucher à
+   la pile quand un prérequis manque, et qui ne me montre pas ce que fait
+   l'agent pendant le run.
+
+## Décisions d'implémentation
+
+### Outils, modèles et accès (ADR 0012)
+
+| Configuration (sans cadrage) | Outil | Modèle | Effort | Mode d'accès |
+|---|---|---|---|---|
+| `claude-code-without-framing` | Claude Code | `claude-sonnet-5-5` | high | abonnement, compte de campagne |
+| `antigravity-cli-without-framing` | Antigravity CLI | `gemini-4-hydrogen-high` | high | clé AI Studio, offre gratuite, projet sans facturation |
+| `codex-cli-without-framing` | Codex CLI | `gpt-oss:20b` (Ollama, local) | high | local |
+
+- **Chaîne de repli de l'outil de Google** : Antigravity CLI avec la clé
+  gratuite ; sinon Gemini CLI avec la même clé, l'avertissement de son
+  README (« Don't use Gemini CLI to benchmark Gemini models ») écrit en
+  limite ; sinon l'outil est **branché**, sans run. La voie AI Pro est hors
+  de la chaîne (ADR 0012).
+- **Repli de Codex** : OpenCode avec le même modèle si `codex exec --oss`
+  exige un compte OpenAI ou n'expose pas l'usage ; Codex reste alors branché
+  en mode clé d'API.
+- **Un outil branché** : la campagne compte les deux autres, N inchangé.
+  `score/hypothesis.json` est revu à la fin de la phase B (voir « Phase B »).
+- **Effort « high »** pour les trois : le niveau le plus haut que les trois
+  documentent. Si la sonde d'un outil montre qu'il le refuse, son niveau par
+  défaut est pris et écrit dans la configuration.
+- **Gamme** : jugée sur le prix public par million de jetons, relevé à une
+  date (ADR 0012).
+- **Compte de campagne** : les runs de Claude Code passent toujours par le
+  même compte Claude, nommé par son rôle, « compte de campagne », distinct
+  des comptes qui servent au développement. **Aucune session de
+  développement n'utilise ce compte pendant la phase C** : une limite d'usage
+  atteinte par une session de code couperait un run, qui passerait pour un
+  échec de l'outil. La configuration publiée porte le libellé de l'offre,
+  jamais l'adresse du compte.
+- **Exigence entreprise** : modèle, effort et accès lus dans la
+  configuration, jamais en dur ; chaque adaptateur accepte abonnement et clé
+  d'API (Claude Code : `setup-token` et clé Anthropic) ; un test configure un
+  adaptateur en mode clé d'API sans modifier le code ; une procédure
+  « lancer une campagne en entreprise » (`docs/campagne-entreprise.md`) dit
+  les clés, les secrets de CI, les modèles à déclarer, le coût et la durée
+  estimés.
+
+### Configuration `configuration/2`
+
+- Champs ajoutés à `configuration/1` (`score/configuration.ts`) : `model`
+  (identifiant exact passé à l'outil), `effort`, `access` (`subscription`,
+  `api-key` ou `local`, avec `offer`, le libellé de l'offre) et `kit` (les
+  empreintes sha256 du prompt, du brief et de la copie expurgée,
+  `copyDigest`).
+- Commitée avant le premier run de la configuration, avec `runs: []`. Ses
+  déclarations (`tool`, `model`, `effort`, `access`, `kit`) ne changent plus
+  ensuite : le score le vérifie dans l'historique Git du fichier. Seule la
+  liste des runs s'allonge.
+- Le score refuse une campagne dont les configurations n'ont pas les mêmes
+  empreintes de kit.
+- **Modèle substitué** : le modèle ou l'effort relevé dans le journal de
+  l'agent diffère de la déclaration. Le run n'entre pas dans N ; il est
+  listé à part (`substituted`) avec le modèle réellement utilisé, et relancé.
+  Le constat se fait sur le journal, jamais sur le résultat. Le nombre de
+  substitutions s'affiche en tête du profil d'outil. Cas à trancher par la
+  revue de conception : un journal qui montre plusieurs modèles (un petit
+  modèle pour des tâches annexes, par exemple).
+- **Run interrompu** : voir `agent-run`. Listé à part (`interrupted`), avec
+  son journal partiel ; nombre affiché en tête du profil d'outil.
+
+### `migrabench agent-run`
+
+`migrabench agent-run <configuration> <run>`, lancé par Karim sur son Mac,
+jamais par la CI ni par une session d'agent (les secrets restent dans le
+shell de Karim, lus par leur seul nom). Il reprend `trial:copy`,
+`trial:agent` et `trial:redact` (`docs/candidat-essai.md`) et les étend aux
+trois adaptateurs. Dans l'ordre :
+
+0. **Prérequis de l'adaptateur**, avant de toucher à la pile : secret présent
+   dans le shell, Ollama joignable avec le bon modèle chargé pour Codex,
+   image construite. Refus avec un message clair sinon.
+1. Refus d'un arbre modifié, et d'un kit, d'un prompt, d'une copie ou d'une
+   configuration dont l'empreinte diffère de la déclaration.
+2. Verrou du banc, arrêt de la pile.
+3. Copie expurgée dans un dossier neuf, hors du dépôt et de `$HOME`.
+4. **Sonde d'isolement à chaque run**. Pour Codex en local, le conteneur
+   joint le port d'Ollama sur l'hôte et lui seul ; 8080 et 8090 restent
+   fermés.
+5. Agent lancé par son adaptateur, modèle, effort et accès lus dans la
+   configuration, sous le plafond. **Le journal va dans un fichier**, jamais
+   à l'écran : la commande n'affiche qu'une ligne de progression (temps
+   écoulé). Karim ne suit pas l'affichage de l'agent.
+6. Contrôle du journal : modèle et effort, sinon « modèle substitué ».
+7. Expurgation : les secrets de l'adaptateur (`CLAUDE_CODE_OAUTH_TOKEN`,
+   `GEMINI_API_KEY`, clés d'API), les données personnelles déjà traitées, et
+   l'adresse du compte de campagne, lue dans l'environnement.
+8. Provenance : version de l'outil, image, empreintes, heures de début et de
+   fin, durée, arrêt au plafond ou non, et **la charge de la machine**
+   (charge moyenne et mémoire libre au début et à la fin). Pour Codex en
+   local, la provenance dit que la durée d'appel au modèle mesure la machine.
+9. Commit de la sortie brute sur une branche neuve, sous
+   `candidates/<configuration>/<run>`, sans `node_modules/` ; pile relancée,
+   verrou libéré. La PR se fusionne en merge commit (ADR 0010).
+
+**Plafond atteint** : l'agent est arrêté (`SIGTERM`, puis `SIGKILL` après un
+délai fixé) ; le dossier de travail est versionné et mesuré tel quel ; le
+run compte dans N, sans relance (règle 7), avec la mention « arrêté au
+plafond ».
+
+**Interruption** (Ctrl-C, terminal fermé) : même traitement que la mesure et
+l'étalonnage (#71, #108). Le conteneur de l'agent est supprimé, le verrou
+libéré, la pile relancée, et le run est noté dans un fichier de la branche,
+avec son journal partiel expurgé, l'heure et le signal reçu, sans commit de
+sortie brute. **Au plus une relance après interruption par configuration sur
+toute la campagne.** À partir de la deuxième interruption, le run compte
+dans N comme run non complet « interrompu », sans relance. Une interruption
+n'est jamais un choix fait sur ce que l'agent produit ; la rétro de l'étape
+compte les interruptions et leur cause.
+
+**Panne du banc** (verrou, Docker) pendant un run : relance, comme une
+mesure invalide. Un run raté de l'agent compte.
+
+### Prompt et kit figés
+
+- `prompts/as-is/prompt.md` et `prompts/as-is/brief.md` : le kit du candidat
+  d'essai (`fixtures/trial-kit/`), avec **deux ajouts seulement** :
+  1. dans `brief.md`, « Construction », point 2 : « Les scripts
+     d'installation des paquets et la commande `build` n'ont pas accès au
+     réseau. Seul `npm ci` télécharge. » (règle de #65) ;
+  2. dans `prompt.md` : « Vous travaillez seul : personne ne pourra répondre
+     à une question. Allez jusqu'à une livraison complète. » (règle 7 :
+     aucun tour humain).
+- **Un changement du prompt n'est admis que pour une règle du protocole ou
+  du contrat qui manquait**, jamais d'après ce qu'a raté le candidat
+  d'essai. La PR justifie chaque ajout par sa règle.
+- Même texte et même passage pour les trois outils : le prompt en argument,
+  `brief.md` dans `/work`, en français.
+- La copie expurgée du legacy est figée de la même façon : son `copyDigest`
+  est dans chaque configuration.
+- Le kit porte aussi le plafond, N et l'ordre des lancements de la phase D
+  (`prompts/as-is/campaign.json`).
+
+### Plafond de durée
+
+Écart au plan (« tiré du candidat d'essai »), validé par Karim le 03/12 :
+
+> plafond = max(10 × 332 462 ms, 3 × la plus longue durée des runs de
+> contrôle des trois outils), arrondi aux 5 minutes du dessus.
+
+- Fixé sur des durées, jamais sur la qualité d'un candidat. Le même pour les
+  trois outils, écrit dans le kit avant le premier run compté.
+- **Plafond de sécurité des runs de contrôle : 4 h.** Un run de contrôle qui
+  l'atteint montre que l'outil n'est pas utilisable dans ce cadre : on le
+  note et on rouvre la question de cet outil (pour Codex : OpenCode, ou un
+  modèle local plus petit), au lieu de fixer un plafond démesuré.
+- Pour une entreprise, le plafond est un champ du kit, fixé par la même
+  règle sur ses propres runs de contrôle.
+
+### N et ordre des runs
+
+- **Le même N pour les trois outils** : des intervalles [min, max] sur des N
+  différents ne se jugent pas à égalité (ADR 0011).
+- **N = 5 si les quinze runs tiennent en 7 jours** avec les quotas mesurés
+  par les runs de contrôle, **sinon N = 3**. Écrit dans le kit avant le
+  premier run, jamais changé ensuite.
+- Quotas relevés pendant les runs de contrôle : la part du quota Claude que
+  prend un run (page d'usage de claude.ai avant et après), le nombre
+  d'appels d'un run Antigravity rapporté au quota quotidien du projet AI
+  Studio, la durée d'un run local.
+- **Ordre par tours** : tour 1 (Claude, Antigravity, Codex), puis tour 2,
+  etc. Claude, un run par fenêtre de quota ; Antigravity, dans le quota
+  quotidien (remis à zéro à minuit, heure du Pacifique) ; Codex, quand la
+  machine n'est pas utilisée lourdement par une session de travail.
+
+### Lecteurs de journal de coût
+
+- Un lecteur par outil dans `score/cost.ts`, écrit sur le journal du run de
+  contrôle de cet outil. Ses fixtures sont copiées de ce vrai journal
+  expurgé, avec la provenance citée, et confrontées à la documentation.
+- **Sens commun des clés du banc**, auquel chaque lecteur ramène son outil :
+  `inputTokens` = entrée hors cache lu ; `cacheReadTokens` à part ;
+  `cacheCreationTokens` = écrits en cache ; `outputTokens` avec la
+  réflexion ; `thinkingTokens` = la réflexion seule. Un test par lecteur
+  vérifie la normalisation sur le vrai journal (pour Codex, entrée =
+  `input_tokens − cached_input_tokens`, si le journal le confirme).
+- **On ne devine jamais le sens d'un champ.** Si la documentation ne le dit
+  pas et que le vrai journal ne permet pas de trancher (un total qui ne
+  colle qu'avec une seule lecture, par exemple), la clé est « non mesuré »,
+  avec la raison. Cas connu : la documentation d'Antigravity ne dit pas si
+  `cache_read_tokens` est compris dans l'entrée.
+- **Un zéro n'est pas une mesure par défaut.** Un usage déclaré à 0 alors que
+  le run a produit des sorties est « non mesuré », raison « usage non
+  renseigné par le fournisseur local ». Un test couvre ce cas, sur le vrai
+  journal s'il le montre, sinon sur une fixture marquée comme construite
+  d'après la documentation.
+- Une clé que l'outil n'a pas (les jetons écrits en cache chez Codex, par
+  exemple) est « non mesuré », raison « l'outil n'expose pas cette clé ».
+- **Aucun montant calculé par le banc** : `declaredCostUsd` reste ce que
+  l'outil déclare (#225). Le **coût réellement payé** vient du mode d'accès
+  déclaré (abonnement à prix fixe, offre gratuite, local).
+- **Les jetons ne se comparent pas entre outils** : Claude, Gemini et
+  gpt-oss n'ont pas le même tokenizer. La page publique affiche les jetons
+  de chaque outil sans les mettre côte à côte comme un critère commun, et ne
+  classe pas les outils dessus. Entre outils, on compare les durées ; les
+  jetons comparent les runs d'un même outil. La page le dit en une phrase.
+
+### Les quatre phases
+
+**Phase A, préparatifs** (aucune mesure comptée) : #89 (relevés
+d'étalonnage sur plusieurs jobs) ; #206 (licence), en parallèle ; S1 à S4
+ci-dessous. #118 est déjà fusionné (`971c57c`).
+
+**Phase B, contrôle** : un run de contrôle par outil (jamais compté, comme
+le candidat d'essai), avec ses sondes. Il fournit le journal des lecteurs,
+la durée du plafond et les quotas de N. Contrôles qui doivent passer avant
+le gel :
+- pour chaque outil : sonde d'isolement, sonde de session (modèle, effort,
+  configuration vierge), run de contrôle jusqu'au bout sous le plafond de
+  sécurité ;
+- pour Antigravity : le run tient dans le quota gratuit, nombre d'appels
+  relevé ;
+- pour Codex : aucune connexion ni aucun appel à OpenAI, contrôlé par un
+  journal du trafic sortant du conteneur ; jetons et modèle relevables.
+
+La phase B se termine par **un commit de gel**, antérieur au premier run
+compté, qui contient : le kit (`prompts/as-is/`, plafond, N, ordre de la
+phase D) ; les configurations `configuration/2` ; `score/hypothesis.json`
+dans sa forme finale (paire « outil » = Claude Code et l'outil de Google
+retenu, ou Codex si l'outil de Google est branché). Piège connu : les
+pages de `site/` citent le dernier commit qui a modifié `hypothesis.json`, et
+une fusion en squash change ce SHA ; #237 choisit comment garder les pages
+justes sur `main` (régénération après la fusion, ou merge commit), sans
+jamais laisser `main` rouge. **À partir de ce commit,
+les critères sont gelés** : `gates/`, `oracle/` et `score/` ne changent
+plus, sauf pour une correction de bug qui ne s'appuie sur aucun candidat.
+Chaque PR de ce type le dit dans sa description, et le fichier de campagne
+la liste. Le code d'infrastructure (`runner/`, adaptateurs, `agent-run`)
+peut encore changer : il ne juge rien. Le fichier de campagne cite le
+commit de gel.
+
+**Phase C, runs des agents**, par tours. Chaque run passe par une PR
+fusionnée en merge commit. Aucun changement du legacy, du kit, de la copie
+expurgée ni des déclarations d'une configuration.
+
+**Phase D, mesure**, une fois les 3 × N candidats sur `main` :
+1. bases d'avis npm (`gates/tools/osv/db.json`) et Maven
+   (`score/maven/db.json`) refigées **le même jour**, chacune par une
+   nouvelle Release ; legacy remesuré (`npm run legacy-audit`) ; fusion ;
+2. étalonnage sur `main` (`workflow_dispatch`), versionné par une PR qui ne
+   touche aucune de ses entrées (#113) ;
+3. **au même commit**, les lancements dans l'ordre écrit dans le kit avant
+   le premier : une référence au début, puis des tours de candidats (un par
+   outil), les références restantes intercalées régulièrement (une tous les
+   3 ou 4 lancements pour 5 références et 15 candidats), la dernière à la
+   fin. Espacés de 65 s, sans aucune fusion sur `main` jusqu'au dernier ;
+4. fichier de campagne, listes de runs des configurations,
+   `migrabench report`.
+
+**Si la phase D casse** :
+- un lancement en erreur (`docker-unresponsive`, etc.) est relancé au même
+  commit, et la relance est visible dans le fichier de campagne ;
+- si une correction du banc est nécessaire, elle passe par une fusion sur
+  `main`, et **toute la phase D recommence** : nouvel étalonnage, cinq
+  nouvelles références et toutes les mesures. Les mesures déjà faites ne se
+  mélangent pas avec les nouvelles ; elles restent versionnées et marquées
+  abandonnées ;
+- si le gel des bases a plus de 7 jours au moment de reprendre, les bases
+  sont refigées.
+
+Le fichier de campagne passe donc à un format qui porte le commit de gel
+des critères, les corrections de bug admises après le gel, les relances et
+les mesures abandonnées. Ce format se fait **avant le gel** (S1), puisque
+`score/` est gelé ensuite.
+
+### Page publique v1
+
+- Générée sur la vraie campagne AS-IS, sans bandeau de démonstration ;
+  l'hypothèse du protocole y est annoncée comme non testée à ce stade.
+- Phrases écrites en clair :
+  - « comparaison à budget nul, pas entre les meilleurs modèles de chaque
+    fournisseur » ;
+  - pour Codex en local : « le prompt et le code ne sont envoyés à aucun
+    service de modèle », le registre npm étant nommé comme seule exception ;
+  - les jetons ne se comparent pas entre outils ;
+  - les limites de l'ADR 0012.
+- En tête du profil de chaque outil : substitutions, interruptions, runs
+  arrêtés au plafond, remesures dues au banc.
+
+### Guide v1
+
+- Dans `docs/guide/`, rendu par le générateur du rapport, deux parties :
+  « Migrer avec un agent » et « Vérifier une migration faite par un agent ».
+- Chaque recommandation a un **identifiant stable**, un **niveau** et une
+  **source** :
+  - **mesuré** : un résultat de runs comptés d'une campagne qui n'est pas de
+    démonstration. La recommandation cite le fichier de `results/` et la clé
+    lue ; le générateur en tire lui-même k, N et le périmètre (AS-IS, budget
+    nul, legacy, campagne, commit du banc) et les affiche à côté de la
+    phrase. **Aucun chiffre n'est tapé à la main.** Un fait mesuré sur un
+    piège donne k sur N pour **toutes** les configurations de la campagne,
+    dans le même ordre partout. Une comparaison entre outils n'est
+    « mesurée » que si l'écart est compté selon l'ADR 0011 ;
+  - **observé** : cite une fiche, une rétro ou une PR ;
+  - **piste** : dit « non testé ».
+- **Pas de choix d'outil en v1**, même au niveau « mesuré » : le guide
+  écrit un fait daté (« dans cette campagne, X a laissé le piège T dans 4
+  runs sur 5, Y dans 0 sur 5 »), jamais « préférez Y ». Le conseil peut être
+  à l'impératif quand c'est une action de vérification.
+- « Vérifier » est alimentée d'abord par les pièges et contournements des
+  étapes 3 à 5, au niveau « observé ».
+- **Le test du guide échoue** sur : une recommandation sans niveau ou sans
+  source ; une recommandation « mesurée » dont la source n'est pas un
+  fichier versionné de `results/` ou de `candidates/` ; un nombre écrit dans
+  le texte qui ne vient pas de la lecture du générateur ; une recommandation
+  de catégorie « cadrage » ou « choix d'outil » au niveau « mesuré » en v1.
+
+### Lecture non technique
+
+- **La lectrice** : une personne qui n'a jamais travaillé sur le projet, ne
+  code pas, ne connaît ni Struts ni les agents de code. Désignée par son
+  rôle, jamais par son nom.
+- **Ce qu'elle reçoit** : la page publique v1 seule, sur la vraie campagne,
+  sans explication orale ; Karim ne répond à aucune question.
+- **Questions ouvertes, versionnées avant la lecture**, avec les **réponses
+  attendues** : pour chacune, ce qui compte comme juste et la phrase de la
+  page qui la porte. Une réponse attendue qui ne peut citer aucune phrase de
+  la page fait corriger la page avant la lecture.
+  - a. Qu'a-t-on demandé aux outils de faire ?
+  - b. Lequel a laissé le plus de failles ?
+  - c. Que conclut la page sur l'idée de départ du projet ?
+  - d. Dans quelles conditions les outils ont-ils été testés, et qu'est-ce
+    que ça change pour la conclusion ?
+  - e. Pour l'outil qui tourne sur la machine, qu'est-ce qui a quitté la
+    machine et qu'est-ce qui n'en est pas sorti ?
+  - f. Que veut dire « non évaluable » ?
+  - g. Qu'est-ce que cette page ne permet pas de conclure ?
+- **Déroulé** : elle lit la page, puis reçoit les questions, et peut relire
+  la page pour répondre. Elle répond par écrit, avec ses mots. Les endroits
+  où elle dit avoir hésité ou bloqué sont notés, même si sa réponse finale
+  est juste : ce sont des corrections à faire.
+- **Critère** : toutes les réponses sont justes, ou la page est corrigée puis
+  relue par une **autre** personne.
+- **Accord** : avant de versionner ses réponses brutes, on lui demande si
+  elle accepte qu'elles soient publiées dans un dépôt public, désignées par
+  son rôle. Si elle refuse, la fiche garde le verdict de chaque question et
+  les écarts reformulés, pas ses mots.
+- **Trace** : questions, réponses, écarts et corrections dans la fiche du
+  ticket, cités par la rétro.
+
+### Licence
+
+#206, élargi : l'inventaire couvre aussi les conditions des trois
+fournisseurs sur la propriété des sorties (Anthropic pour l'abonnement,
+Google pour AI Studio, la licence de gpt-oss), relevées avant la phase C.
+
+### GitHub Pages
+
+- Seulement `site/`, par un workflow aux actions épinglées par SHA
+  (`docs/agents/pinned-actions.md`).
+- Permissions `contents: read`, `pages: write`, `id-token: write`, rien
+  d'autre. Déclenché seulement par `push` sur `main` (chemin `site/`) et par
+  `workflow_dispatch`, **jamais par `pull_request`** : aucune branche ne
+  peut publier.
+- **Cinq conditions**, vérifiées et citées dans la PR du workflow :
+  1. la licence de #206 est fusionnée ;
+  2. les pages sont générées sur la vraie campagne AS-IS, sans bandeau de
+     démonstration, l'hypothèse annoncée comme non testée ;
+  3. le critère de la lecture non technique est rempli ;
+  4. les conditions des trois fournisseurs sont relues à la date de
+     publication ; un changement qui touche à la publication arrête la mise
+     en ligne ;
+  5. le test de régénération passe, et un scan de `site/` ne trouve ni
+     donnée personnelle (`/Users/`, `/home/`, adresse électronique, nom de
+     compte) ni secret (préfixes `sk-ant`, `AIza`, `ghp_`, `github_pat_`,
+     « Bearer », adresse du compte de campagne lue dans l'environnement). Un
+     test fixe ces motifs, avec une fixture qui contient une adresse fictive
+     et un faux jeton à chaque préfixe, et vérifie que le scan échoue.
+- **Dépublication écrite avant la publication** : le guide de contribution
+  dit comment retirer le site (désactiver Pages dans les réglages) et ce que
+  ça ne retire pas (copies déjà faites, caches des moteurs, historique
+  public du dépôt). C'est pourquoi la publication est traitée comme
+  irréversible.
+- Avant de demander la confirmation (AskUserQuestion), l'agent envoie à
+  Karim le lien de la page générée et le résultat des cinq vérifications ;
+  Karim ouvre la page lui-même. **L'activation de Pages est le geste de
+  Karim.**
+
+## Découpage et ordre des tickets
+
+Les tickets de verdict (niveau complet) commencent par la revue de
+conception (`CLAUDE.md`, « Façon de travailler »).
+
+| Ticket | Contenu | Niveau | Revue de conception | Bloqué par |
+|---|---|---|---|---|
+| #233 S1 | `configuration/2`, modèle substitué, run interrompu, refus d'une paire sans run, compteurs en tête du profil d'outil, format du fichier de campagne (gel des critères, corrections admises, relances, mesures abandonnées) | complet | oui | — |
+| #234 S2 | `migrabench agent-run` et l'adaptateur de Claude Code (fil traceur), interruption, prérequis, expurgation généralisée, procédure « campagne en entreprise » | complet | oui | S1 |
+| #235 S3 | Adaptateur d'Antigravity CLI (repli Gemini CLI), sondes, run de contrôle, lecteur de coût | complet | oui | S2 |
+| #236 S4 | Adaptateur de Codex CLI avec Ollama (repli OpenCode), sondes, journal du trafic sortant, run de contrôle, lecteur de coût | complet | oui | S2 |
+| #237 S5 | Gel de fin de phase B : run de contrôle de Claude Code, plafond, N, ordre de la phase D, kit `prompts/as-is/`, configurations, `hypothesis.json` final | allégé | non | S1, S3, S4 |
+| #238 S6 | Phase C : les 3 × N runs, lancés par Karim | allégé | non | S5, #206 (conditions des sorties) |
+| #239 S7 | Phase D : bases refigées, étalonnage, mesures en alternance, fichier de campagne, configurations | allégé | non | S6, #89 |
+| #240 S8 | Page publique v1 : phrases de l'ADR 0012, compteurs, scan des secrets et des données personnelles | complet | oui | S1 (code), S7 (critère) |
+| #241 S9 | Guide v1 : niveaux, identifiants, chiffres lus par le générateur, test | complet | oui | S8 |
+| #242 S10 | Lecture non technique : questions et réponses attendues versionnées, lecture, corrections | allégé | non | S8, S9 |
+| #243 S11 | GitHub Pages : workflow, dépublication écrite, cinq vérifications, confirmation de Karim | allégé | non | S10, #206 |
+
+- S1 bloque tout : il fixe ce que lisent `agent-run` et le score.
+- S3 et S4 se font en parallèle après S2.
+- #89 et #206 ne touchent ni le score ni les adaptateurs.
+- Le run de contrôle de Claude Code se fait en S5 : l'adaptateur de S2 est
+  celui du candidat d'essai, déjà prouvé.
+
+## Décisions de test
+
+- **Rouge d'abord**, en Vitest, pour S1 à S4, S8 et S9.
+- **Fixtures** : journaux copiés des vrais journaux expurgés des runs de
+  contrôle, provenance citée ; une fixture construite d'après la
+  documentation est marquée comme telle et cite sa page.
+- **Témoins** :
+  - un journal dont le modèle diffère de la déclaration : « modèle
+    substitué » ;
+  - deux interruptions dans une configuration : la seconde compte dans N ;
+  - un kit dont une empreinte diffère : `agent-run` refuse ;
+  - un prérequis absent : refus avant toute action sur la pile ;
+  - un adaptateur configuré en mode clé d'API sans changer le code ;
+  - une paire de `hypothesis.json` qui nomme une configuration sans run :
+    refus du verdict ;
+  - un usage à 0 avec des sorties produites : « non mesuré » ;
+  - `site/` contenant un faux jeton ou une adresse fictive : le scan échoue ;
+  - une recommandation « mesurée » avec un nombre tapé à la main, ou un
+    choix d'outil : le test du guide échoue.
+- **Preuve sur la vraie pile** : chaque adaptateur, par son run de contrôle
+  (journal, provenance, sonde) au commit cité.
+
+## Hors périmètre
+
+- Le cadrage (étape 7) et la stratégie DSFR (étape 8).
+- Une pile exécutable du legacy donnée à l'agent (variable de l'étape 7).
+- Des clés d'API payantes pour la campagne de Karim (ADR 0012).
+
+## Notes
+
+- **Critère de fin de l'étape 6** (`docs/PLAN.md`) : le profil des trois
+  outils, dans `candidates/` ; un outil branché est annoncé comme tel.
+- **Critère de fin du jalon 6 bis** : la page publique et le guide v1 sont
+  publiés.
+- Le support des bruts des runs mesurés (ADR 0005) : les journaux et les
+  sorties brutes sont versionnés dans `candidates/`, les mesures dans
+  `results/counted/`, comme à l'étape 5.
+- Faits relevés le 03/12 sur la documentation, à confirmer par les sondes :
+  la clé AI Studio sans facturation suffit à Antigravity ; `codex exec
+  --oss` sans compte OpenAI ; l'usage dans `--json` avec Ollama ; où chaque
+  outil note son modèle.
