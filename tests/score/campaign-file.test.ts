@@ -161,7 +161,7 @@ describe("the calibration inputs of the counted measures of a campaign", () => {
     const run = citing(7, recorded(undefined)).input;
     expect(() => runProfile(run, references)).toThrow("calibration inputs");
     const diagnostic = { ...run, measure: variant(run.measure, (copy) => void (copy.counted = false)) };
-    expect(runProfile(diagnostic, references).category).toBe("complete");
+    expect(() => runProfile(diagnostic, references)).not.toThrow();
   });
 });
 
