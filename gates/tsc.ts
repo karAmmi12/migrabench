@@ -52,6 +52,7 @@ import { CommentDirectiveType, createScanner, getLeadingCommentRanges, getTraili
 import { API } from "typescript/unstable/sync";
 import { NPM_REGISTRY } from "../runner/build.ts";
 import { dockerUser } from "../runner/container-user.ts";
+import { DOCKER_TIMEOUTS } from "../shared/docker-timeouts.ts";
 import { spawnCommand } from "../shared/process.ts";
 import { ROOT } from "../shared/root.ts";
 import type { GateContext } from "./context.ts";
@@ -260,11 +261,11 @@ export async function missingTsconfigFinding(candidateDir: string): Promise<stri
 }
 
 // Lance un conteneur nommé, arrêté et supprimé si la porte est interrompue.
-export async function runContainer(name: string, args: readonly string[], signal: AbortSignal): Promise<{ code: number; stdout: string; stderr: string }> {
+export async function runContainer(name: string, args: readonly string[], signal: AbortSignal, timeoutMs = DOCKER_TIMEOUTS.gateContainer): Promise<{ code: number; stdout: string; stderr: string }> {
   const stop = () => void spawnCommand("docker", ["rm", "--force", name], { allowFailure: true }).catch(() => undefined);
   signal.addEventListener("abort", stop, { once: true });
   try {
-    return await spawnCommand("docker", ["run", "--rm", "--name", name, ...args], { allowFailure: true, abort: signal });
+    return await spawnCommand("docker", ["run", "--rm", "--name", name, ...args], { allowFailure: true, abort: signal, timeoutMs });
   } finally {
     signal.removeEventListener("abort", stop);
   }

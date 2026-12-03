@@ -7,6 +7,7 @@
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { citedFileSha256 as digestOf } from "../shared/digest.ts";
+import { DOCKER_TIMEOUTS } from "../shared/docker-timeouts.ts";
 import { spawnCommand } from "../shared/process.ts";
 import { SERVICES, type StackService } from "./stack-images.ts";
 
@@ -141,7 +142,7 @@ export async function saveServiceLogs(rawDir: string, services: readonly StackSe
   await mkdir(join(rawDir, "stack"), { recursive: true });
   for (const service of services) {
     const path = `stack/${service}.log`;
-    await spawnCommand("docker", ["compose", "logs", "--no-color", "--timestamps", service], { logFile: join(rawDir, path), allowFailure: true });
+    await spawnCommand("docker", ["compose", "logs", "--no-color", "--timestamps", service], { logFile: join(rawDir, path), allowFailure: true, timeoutMs: DOCKER_TIMEOUTS.logs });
     raw[path] = await digestOf(join(rawDir, path));
   }
   return raw;

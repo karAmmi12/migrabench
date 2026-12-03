@@ -52,11 +52,20 @@ describe("verdict", () => {
     ["closing", "marker-out-of-place"],
     ["closing", "access-log-inactive"],
     ...(["preparation", "contract", "build", "start", "oracle", "closing"] as const).map((name) => [name, "interrupted"] as const),
+    // Démon Docker qui ne répond plus (#118).
+    ...(["preparation", "contract", "build", "start", "oracle", "gates", "closing"] as const).map((name) => [name, "docker-unresponsive"] as const),
   ] as const)("counts %s ending in %s as an invalid measure with its evidence, exit code 3", (name, outcome) => {
     expect(verdict(stoppedAt(name, outcome, "proof line"))).toEqual({
       verdict: { category: "invalid", reason: outcome, evidence: "proof line" },
       exitCode: 3,
     });
+  });
+
+  // Démon muet constaté après un échec du candidat (#118) : il ne peut pas en
+  // être la cause, et la catégorie ne change pas (spec, « Classement »).
+  it("keeps a candidate failure established before the docker daemon turned mute", () => {
+    const phases = [...ALL_OK.slice(0, 2), phase("build", "build-failed"), phase("closing", "docker-unresponsive", "proof line")];
+    expect(verdict(phases)).toEqual({ verdict: { category: "candidate-failure", reason: "build-failed" }, exitCode: 0 });
   });
 
   it("refuses an invalidity cause outside the closed list", () => {

@@ -16,7 +16,9 @@
 // (runner/access-log.ts, runner/witness.ts).
 // Les pannes de la pile et les erreurs imprévues du runner, rangées dans une
 // mesure, viennent de #68 (oracle/stack-state.ts).
-// La mesure interrompue vient de #71 (runner/interruption.ts).
+// La mesure interrompue vient de #71 (runner/interruption.ts). Une commande
+// docker sans réponse dans son délai l'arrête de même, invalide (#118,
+// shared/docker-timeouts.ts).
 // Les portes, leur registre et leur contexte viennent de #124 (gates/) : les
 // portes tournent dans la phase `gates`, candidat en marche, sauf la porte du
 // relais, lancée dans la clôture après la requête témoin `end` et le contrôle
@@ -43,11 +45,13 @@ import { candidateUsageProbe } from "./candidate-usage-probe.ts";
 import { CandidateNotStarted, candidateStarter } from "./candidate-start.ts";
 import { contractPhase, type ContractPhaseResult } from "./contract-phase.ts";
 import { candidateName, measureId as measureIdOf } from "./measure-id.ts";
+import { type ClosePhase, startPhases } from "./phase-tracker.ts";
 import { type AccessLogRecord, type CandidateRecord, measureRecord, type OracleRecord } from "./measure-record.ts";
 import type { ExitCode, PhaseName, PhaseOutcome, PhaseRecord, RunnerErrorOutcome, Verdict } from "./verdict.ts";
 import { citedFileSha256 as digestOf } from "../shared/digest.ts";
+import { DockerUnresponsive } from "../shared/docker-timeouts.ts";
 import { acquireBenchLock, type TakenOver } from "../shared/bench-lock.ts";
-import { interruptibleCommands, spawnCommand, stdoutOf } from "../shared/process.ts";
+import { interruptibleCommands, spawnCommand, stdoutOf, watchDockerTimeouts } from "../shared/process.ts";
 import { ARTIFACTS_DIR_FROM_ROOT, COUNTED_DIR_FROM_ROOT, ROOT } from "../shared/root.ts";
 import { type CountedRecord, countedPreconditions } from "./counted.ts";
 import { countedGitFacts } from "./counted-facts.ts";
@@ -273,6 +277,33 @@ async function measure({ candidate, candidateDir, salt, limits, limitsRecord, ca
   const usageProbe = candidateUsageProbe();
   let gateContext: Omit<GateContext, "signal"> | undefined;
 
+  // Commande docker sans réponse dans son délai (#118) : le démon est muet,
+  // une panne du banc. La phase en cours est fermée `docker-unresponsive`, tout
+  // de suite, avant que l'appelant ne voie l'erreur ; la mesure s'arrête comme
+  // une mesure interrompue. Pendant la clôture, qui continue, la cause est
+  // rangée à sa fin. Après une interruption, qui passe devant, rien ne change.
+  let dockerEvidence: string | undefined;
+  // La cause a-t-elle été rangée dans une phase avant la clôture ?
+  let dockerPlaced = false;
+  let inClosing = false;
+  let dockerMuted: () => void = () => undefined;
+  const muted = new Promise<void>((resolve) => (dockerMuted = resolve));
+  const unwatchDocker = watchDockerTimeouts((error) => {
+    if (dockerEvidence !== undefined) return;
+    dockerEvidence = error.message;
+    if (inClosing || interruption.signal() !== undefined) return;
+    dockerPlaced = tracker.stop("docker-unresponsive", error.message);
+    dockerMuted();
+  });
+  // Mesure arrêtée avant la fin de ses phases : interrompue ou démon muet.
+  const halted = () => interruption.signal() !== undefined || dockerEvidence !== undefined;
+
+  // Panne de la pile constatée : établie avant le relevé de ses sorties.
+  const downLogs = (down: StackDown) => {
+    tracker.establish("stack-down-while-candidate", down.detail);
+    return saveServiceLogs(rawDir, down.services);
+  };
+
   // Phases 1 à 6 : un `return` arrête la mesure, la clôture tourne toujours.
   const runPhases = async (): Promise<void> => {
     await mkdir(rawDir, { recursive: true });
@@ -369,23 +400,24 @@ async function measure({ candidate, candidateDir, salt, limits, limitsRecord, ca
       // une erreur de l'oracle (règle 7).
       if (error instanceof BenchBrowserUnreachable && closeOracle !== undefined) {
         const down = stackDown(stackBefore(), await stackStates());
-        if (down !== undefined) return void closeOracle("stack-down-while-candidate", await saveServiceLogs(rawDir, down.services), down.detail);
+        if (down !== undefined) return void closeOracle("stack-down-while-candidate", await downLogs(down), down.detail);
         const raw = error.log === undefined ? {} : { [relative(rawDir, error.log)]: await digestOf(error.log) };
         return void closeOracle("bench-browser-unreachable", raw, error.message);
       }
       // Playwright n'a écrit aucun rapport (#68) : oracle non exécuté, sans
       // compte des scénarios, que la liste ne donnerait pas non plus.
       if (error instanceof OracleError && closeOracle !== undefined) {
-        if (interruption.signal() === undefined) oracle = { executed: false };
+        if (!halted()) oracle = { executed: false };
         return void closeOracle("oracle-error", { [relative(rawDir, error.log)]: await digestOf(error.log) }, error.message);
       }
       throw error;
     }
     const resultDigest = await digestOf(result.resultFile);
-    // Résultat de l'oracle figé dès le signal (#71) : la vérification et la
-    // promotion sont synchrones, aucun signal ne s'intercale. Interrompue, la
-    // phase garde le résultat collecté dans ses bruts, jamais dans la mesure.
-    if (interruption.signal() !== undefined) return;
+    // Résultat de l'oracle figé dès l'arrêt de la mesure (#71, #118) : la
+    // vérification et la promotion sont synchrones, rien ne s'intercale.
+    // Arrêtée, la phase garde le résultat collecté dans ses bruts, jamais dans
+    // la mesure.
+    if (halted()) return;
     renameSync(result.resultFile, join(measureDir, "oracle.json"));
     oracleMetadata = result.metadata;
     oracle = { executed: true, result: resultDigest, summary: result.summary };
@@ -396,7 +428,7 @@ async function measure({ candidate, candidateDir, salt, limits, limitsRecord, ca
     const down = stackDown(stackBefore(), await stackStates());
     // La mesure est alors décidée, et la pile n'est plus sûre : les portes ne
     // tournent pas (#124).
-    if (down !== undefined) return void closeOracle?.("stack-down-while-candidate", await saveServiceLogs(rawDir, down.services), down.detail);
+    if (down !== undefined) return void closeOracle?.("stack-down-while-candidate", await downLogs(down), down.detail);
     if (result.errors > 0) return void closeOracle?.("oracle-error", {}, result.errorMessages.join("\n"));
     closeOracle?.();
 
@@ -431,7 +463,7 @@ async function measure({ candidate, candidateDir, salt, limits, limitsRecord, ca
       });
     } catch (error) {
       if (error instanceof StackIncident) return void closeGates(error.outcome, {}, error.detail ?? error.message);
-      if (error instanceof StackDownDuringGates) return void closeGates("stack-down-while-candidate", await saveServiceLogs(rawDir, error.down.services), error.down.detail);
+      if (error instanceof StackDownDuringGates) return void closeGates("stack-down-while-candidate", await downLogs(error.down), error.down.detail);
       throw error;
     }
     // Navigateur du banc injoignable (#168), à toute étape, avant une erreur
@@ -446,7 +478,7 @@ async function measure({ candidate, candidateDir, salt, limits, limitsRecord, ca
   const phasesDone = commands.result.then(
     () => undefined,
     (error: unknown) => {
-      if (interruption.signal() !== undefined) return;
+      if (halted()) return;
       const current = tracker.current();
       if (current === undefined) unplaced = describeError(error);
       else current.close(runnerErrorOutcome(npmCiLaunched), {}, describeError(error));
@@ -455,12 +487,15 @@ async function measure({ candidate, candidateDir, salt, limits, limitsRecord, ca
   // Raison d'écrire measure.json sans attendre : second signal ou échéance.
   let cutShort: string | undefined;
   void interruption.cutShort.then((reason) => (cutShort = reason));
-  const signal = await Promise.race([phasesDone, interruption.received]);
+  await Promise.race([phasesDone, interruption.received, muted]);
+  const signal = interruption.signal();
   // L'interruption a-t-elle été rangée dans une phase avant la clôture ?
   let interruptionPlaced = false;
-  if (signal !== undefined) {
-    commands.interrupt(signal);
-    interruptionPlaced = tracker.interrupt(interruptionDetail(signal));
+  if (halted()) {
+    // Les commandes qui tournent sont arrêtées, et la mesure ne peut plus en
+    // lancer d'autre avant la clôture.
+    commands.interrupt(signal ?? "SIGTERM");
+    if (signal !== undefined) interruptionPlaced = tracker.stop("interrupted", interruptionDetail(signal));
     let grace: NodeJS.Timeout | undefined;
     await Promise.race([phasesDone, interruption.cutShort, new Promise((resolve) => (grace = setTimeout(resolve, INTERRUPTED_WORK_GRACE_MS)))]);
     clearTimeout(grace);
@@ -474,11 +509,15 @@ async function measure({ candidate, candidateDir, salt, limits, limitsRecord, ca
   // ailleurs. Mesure interrompue : les conteneurs de la construction sont
   // supprimés, le candidat est arrêté sans attendre, et la clôture est
   // abrégée au second signal ou à l'échéance (runner/interruption.ts).
+  inClosing = true;
   const openedClosing = phase("closing");
   // Un signal reçu sans phase où le ranger : la clôture est interrompue, et
   // garde son propre détail à la suite de la preuve.
   const closeClosing: ClosePhase<"closing"> = (outcome, raw, detail) => {
     const received = interruption.signal();
+    if (received === undefined && dockerEvidence !== undefined && !dockerPlaced) {
+      return openedClosing("docker-unresponsive", raw, [dockerEvidence, ...(detail === undefined || detail.includes(dockerEvidence) ? [] : [detail])].join("\n"));
+    }
     if (received === undefined || interruptionPlaced) return openedClosing(outcome, raw, detail);
     openedClosing("interrupted", raw, [interruptionDetail(received), ...(detail === undefined ? [] : [detail])].join("\n"));
   };
@@ -486,22 +525,26 @@ async function measure({ candidate, candidateDir, salt, limits, limitsRecord, ca
   const closingWork = async (): Promise<ClosingResult> => {
     let closingOracle = oracle;
     try {
-      const interrupted = interruption.signal() !== undefined;
-      if (interrupted && npmCiLaunched) await removeBuildContainers(id);
-      if (service !== undefined) await stopCandidate(service, { immediately: interrupted });
+      const stopped = halted();
+      // Une commande sans réponse ici est déjà relevée (#118) : la suite de la
+      // clôture, qui ne dépend pas d'elle, continue.
+      if (stopped && npmCiLaunched) await unlessMute(removeBuildContainers(id));
+      if (service !== undefined) await unlessMute(stopCandidate(service, { immediately: stopped }));
       // Oracle non lancé ou interrompu : le compte des scénarios, tous non
       // atteints. La liste a son propre dossier : celui d'un oracle lancé
       // garde ses bruts partiels tels quels (#71).
       closingOracle ??= { executed: false, summary: await listOracle(`${ARTIFACTS_DIR_FROM_ROOT}/${id}/oracle-list`) };
       if (unplaced !== undefined) return { oracle: closingOracle, outcome: runnerErrorOutcome(npmCiLaunched), detail: unplaced };
-      if (startWitnesses.length === 0) return { oracle: closingOracle };
+      // Démon muet (#118) : la pile n'est plus sûre, le journal d'accès n'est
+      // pas contrôlé et la porte du relais ne tourne pas.
+      if (startWitnesses.length === 0 || dockerEvidence !== undefined) return { oracle: closingOracle };
       const closed = await closeAccessLog({ accessLogDir, marker, rawDir, startWitnesses, seamAMarkers: readSeamAMarkers() });
       const checked = { oracle: closingOracle, outcome: closed.outcome, raw: closed.raw, detail: closed.detail, ...(closed.accessLog === undefined ? {} : { accessLog: closed.accessLog }) };
       // Porte du relais : après la requête témoin `end` et un journal
       // contrôlé `ok`, si la phase `gates` a été atteinte et que la mesure
       // n'est pas interrompue. Une erreur avant le candidat rend la mesure
       // invalide.
-      if (closed.outcome !== "ok" || closed.accessLog === undefined || gateContext === undefined || interruption.signal() !== undefined) return checked;
+      if (closed.outcome !== "ok" || closed.accessLog === undefined || gateContext === undefined || halted()) return checked;
       const accessLog = { file: join(rawDir, ACCESS_LOG_FILE), digest: closed.accessLog.log, witnesses: closed.accessLog.witnesses };
       let gates: GateResult[];
       try {
@@ -525,6 +568,7 @@ async function measure({ candidate, candidateDir, salt, limits, limitsRecord, ca
     closing = typeof done === "string" ? cut(done) : done;
   } else closing = cut(cutShort);
   closeClosing(closing.outcome, closing.raw, closing.detail);
+  unwatchDocker();
   const startPhase = phases.find(({ name }) => name === "start");
   if (startPhase !== undefined && service !== undefined && (await isFile(service.startLog))) startPhase.raw["start.log"] = await digestOf(service.startLog);
 
@@ -565,10 +609,20 @@ async function measure({ candidate, candidateDir, salt, limits, limitsRecord, ca
   // Clôture abrégée : le candidat et les conteneurs de la construction sont
   // supprimés une fois measure.json écrit.
   if (cutShort !== undefined) {
-    if (npmCiLaunched) await removeBuildContainers(id);
-    if (service !== undefined) await removeCandidate(service);
+    if (npmCiLaunched) await unlessMute(removeBuildContainers(id));
+    if (service !== undefined) await unlessMute(removeCandidate(service));
   }
   return { written: true, measureDir, outcome: record.verdict, exitCode };
+}
+
+// Rangement qui tolère un démon muet (#118) : la cause est relevée par la
+// mesure, ou measure.json déjà écrit.
+async function unlessMute(work: Promise<void>): Promise<void> {
+  try {
+    await work;
+  } catch (error) {
+    if (!(error instanceof DockerUnresponsive)) throw error;
+  }
 }
 
 // Issue d'une erreur imprévue du runner (#68) : avant le lancement de
@@ -610,47 +664,4 @@ async function harFiles(dir: string): Promise<string[]> {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
     throw error;
   }
-}
-
-// Chaque appel ouvre une phase et rend la fonction qui la ferme, avec son
-// issue (`ok` par défaut), les empreintes de ses bruts et son détail (pour une
-// issue qui rend la mesure invalide, sa preuve).
-type ClosePhase<N extends PhaseName> = (outcome?: PhaseOutcome<N>, raw?: Record<string, string>, detail?: string) => void;
-
-// Phases ouvertes par `open` ; `current` rend la phase ouverte et pas encore
-// fermée, pour y ranger une erreur imprévue (#68). `interrupt` ferme la phase
-// en cours `interrupted` et rend vrai s'il y en avait une (#71) : ensuite, les
-// phases interrompues ne peuvent plus ni se fermer ni en ouvrir une autre.
-// Seule la clôture s'ouvre encore.
-function startPhases(phases: PhaseRecord[]) {
-  let current: { name: PhaseName; close: ClosePhase<PhaseName> } | undefined;
-  let interrupted = false;
-  const open = <N extends PhaseName>(name: N): ClosePhase<N> => {
-    if (interrupted && name !== "closing") throw new Error(`Phase ${name} not opened: the measure is interrupted`);
-    const startedAt = new Date();
-    const entry = { name, close: undefined as unknown as ClosePhase<PhaseName> };
-    const closing = interrupted;
-    const close: ClosePhase<N> = (outcome = "ok", raw = {}, detail) => {
-      if (interrupted && !closing) return;
-      phases.push({
-        name,
-        outcome,
-        startedAt: startedAt.toISOString(),
-        durationMs: Date.now() - startedAt.getTime(),
-        raw,
-        ...(detail === undefined ? {} : { detail }),
-      } as PhaseRecord);
-      if (current === entry) current = undefined;
-    };
-    entry.close = close as ClosePhase<PhaseName>;
-    current = entry;
-    return close;
-  };
-  const interrupt = (detail: string): boolean => {
-    const entry = current;
-    entry?.close("interrupted", {}, detail);
-    interrupted = true;
-    return entry !== undefined;
-  };
-  return { open, current: () => current, interrupt };
 }

@@ -246,6 +246,8 @@ règles). `stack-down-while-candidate` apparaît dans les phases 3 à 7, hors
 portes, parce qu'une erreur imprévue du runner y est comptée comme une panne
 pendant que le candidat tourne. Les portes n'ont que `ok` et `not-run` tant
 qu'elles sont vides ; l'étape 4 leur donnera leurs issues.
+Toutes les phases peuvent aussi rendre `docker-unresponsive` (invalide,
+#118, ci-dessous).
 
 Règles des issues :
 
@@ -303,6 +305,54 @@ Règles des issues :
   le candidat échapperait à la mesure), ni `runner-error-before-candidate`
   (invalide : le candidat le fabriquerait). `candidate.contentDigest` ne
   porte que les fichiers lisibles.
+- **`docker-unresponsive`** (ajoutée par #118, décision de Karim du 03/12) :
+  une commande docker du banc ne répond pas dans son délai, quelle que soit
+  la phase. Un démon Docker bloqué est une panne du banc : la mesure est
+  invalide, jamais comptée contre le candidat (règle 7), même une fois
+  `npm ci` lancé. Mise en œuvre :
+  - tout appel à `docker` passe par `spawnCommand` (`shared/process.ts`),
+    qui lui donne un délai (`shared/docker-timeouts.ts`, valeurs déclarées) :
+    120 s par défaut, 5 min pour `compose up --wait` et `compose logs`,
+    10 min pour la construction de l'image d'exécution, 20 min pour un
+    conteneur de porte ou le tirage d'une image, après le délai de la porte.
+    Le conteneur d'une étape de la construction garde le délai global (#112),
+    suivi de ces 120 s en dernier recours. Au délai : `SIGTERM`, puis
+    `SIGKILL` 2 s après, sans attendre les processus fils du client ;
+  - la preuve est `Docker did not answer within <n> ms, the bench killed the
+    command: docker …`. La phase en cours est fermée `docker-unresponsive`,
+    même si l'appelant avale l'erreur (porte, sonde des ressources,
+    `docker kill`), et la mesure s'arrête comme une mesure interrompue :
+    conteneurs de la construction supprimés, candidat tué (la suppression est
+    tentée même après une première commande sans réponse), oracle non promu.
+    La clôture tourne ; le journal d'accès n'y est pas contrôlé. Une commande
+    sans réponse pendant la clôture est rangée dans la clôture ;
+  - **écart à la consigne, décidé par Karim le 03/12.** La consigne de #118
+    était : toute commande docker au-delà de son délai arrête la mesure,
+    invalide. La revue de spec a montré qu'elle laissait le candidat
+    fabriquer une mesure invalide, contre la règle 7. Démonstration, au
+    commit `489a96e`, sur un conteneur jetable isolé comme le candidat (non
+    root, sans capacité ni nouveau privilège, limites de mémoire, de CPU et
+    de processus) : un processus du conteneur envoie `SIGSTOP` à tout `cat`
+    qui y apparaît ; le `docker exec … cat` de la sonde des ressources,
+    coupé au bout de 5 s, est resté figé **10 fois sur 10**, **le démon
+    répondant** (29.1.3). Trois commandes ont ainsi une durée qui ne dépend
+    pas du seul démon : la sonde des ressources (`docker exec` dans le
+    candidat), la lecture de l'API interne du legacy (`compose exec` : le
+    legacy, que le candidat peut charger) et `compose logs candidate` (ses
+    sorties) ; les deux dernières n'ont pas été démontrées. Au délai de
+    l'une d'elles, le banc interroge le démon seul (`docker version`, 30 s).
+    Muet ou en échec : `docker-unresponsive`. Il répond : la commande échoue
+    comme une commande ordinaire, sans invalider (relevé de la sonde ignoré,
+    lecture en échec, `start.log` coupé avec la raison écrite à la fin).
+    Toutes les autres commandes gardent la consigne ;
+  - **classement** : `docker-unresponsive` suit la règle commune, seule
+    l'interruption passe devant. Un échec du candidat déjà relevé reste le
+    sien si le démon ne se tait qu'ensuite (en clôture, par exemple). De
+    même une `stack-down-while-candidate` constatée, quand seul le relevé
+    des sorties de la pile reste sans réponse ;
+  - `npm run oracle` et `migrabench calibrate` s'arrêtent sur le même
+    message. Les scripts hors mesure qui lancent `docker` eux-mêmes
+    (`scripts/`, sauf l'audit Maven du legacy) n'ont pas ce délai.
 - **`interrupted`** : la mesure reçoit `SIGINT` ou `SIGTERM`, ou le job de CI
   est annulé, quelle que soit la phase. Le runner arrête le candidat, écrit
   `measure.json` avec les phases déjà faites, invalide pour cette cause, et
@@ -425,7 +475,8 @@ Règles des issues :
   verdict refuse toute autre cause. L'étape 4 y ajoute `gate-error-before-candidate`
   (#124), et `bench-browser-unreachable` (#168), issue possible de la phase
   `oracle` (spec de l'étape 4, « Navigateur du banc injoignable »), et #113
-  `calibration-stale`, en préparation (« Validité d'un étalonnage »).
+  `calibration-stale`, en préparation (« Validité d'un étalonnage »), et #118
+  `docker-unresponsive`, dans toute phase.
 
 ### Contenu de `measure.json`
 

@@ -16,6 +16,7 @@
 import { appendFile, cp, mkdir, readdir, readFile } from "node:fs/promises";
 import { join, relative } from "node:path";
 import { citedFileSha256 as digestOf } from "../shared/digest.ts";
+import { DOCKER_TIMEOUTS } from "../shared/docker-timeouts.ts";
 import { spawnCommand } from "../shared/process.ts";
 import { BUILD_STEPS, type BuildStep, buildStepOutcome, type BuildStepOutcome, type BuildStepRun } from "./build-outcome.ts";
 import { isFetchedWith } from "./candidate-content.ts";
@@ -170,7 +171,8 @@ export const BUILD_CLIENT_GRACE_MS = 5_000;
 // (#112). Le conteneur est gardé jusqu'au relevé de `OOMKilled` et de
 // son démarrage : un conteneur jamais démarré (`StartedAt` à zéro) dit que
 // `docker run` a échoué de lui-même ; un `docker inspect` en échec laisse son
-// état inconnu, avec la sortie de `docker inspect` (#68).
+// état inconnu, avec la sortie de `docker inspect` (#68). Un `docker inspect`
+// ou un `docker rm` sans réponse dans son délai rejette (#118).
 async function runStep({ container, deadline, logFile, timeoutLog, args }: { container: string; deadline: number; logFile: string; timeoutLog: string; args: string[] }): Promise<StepRun> {
   let timedOut = false;
   let killer: NodeJS.Timeout | undefined;
@@ -209,7 +211,10 @@ async function runStep({ container, deadline, logFile, timeoutLog, args }: { con
     }, BUILD_CLIENT_GRACE_MS);
   }, Math.max(0, deadline - Date.now()));
   try {
-    const { code } = await spawnCommand("docker", ["run", "--name", container, ...args], { logFile, allowFailure: true, abort: client.signal });
+    // Borné par le délai global de la construction, qui tue le client (#112) :
+    // le délai de la commande (#118) ne vient qu'après.
+    const runBoundMs = Math.max(0, deadline - Date.now()) + BUILD_CLIENT_GRACE_MS + DOCKER_TIMEOUTS.command;
+    const { code } = await spawnCommand("docker", ["run", "--name", container, ...args], { logFile, allowFailure: true, abort: client.signal, timeoutMs: runBoundMs });
     const inspect = await spawnCommand("docker", ["inspect", "--format", "{{.State.OOMKilled}} {{.State.StartedAt}}", container], { allowFailure: true });
     const clientKilled = client.signal.aborted;
     if (inspect.code !== 0) return { exitCode: code, container: { inspectFailed: `${inspect.stderr}${inspect.stdout}` }, timedOut, clientKilled, oomKilled: false };

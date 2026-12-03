@@ -104,6 +104,7 @@ const JOB_PATHS: Partial<Record<HeavyJob, string[]>> = {
     "shared/bench-lock.ts",
     "shared/browser-token.ts",
     "shared/digest.ts",
+    "shared/docker-timeouts.ts",
     "shared/internal-api.ts",
     "shared/process.ts",
     "shared/root.ts",

@@ -6,6 +6,7 @@
 // candidat) de son examen. Le registre pose `stage` selon la partie qui a levé
 // l'erreur, jamais d'après le message (ADR 0008).
 import { BenchBrowserUnreachable } from "../shared/bench-browser.ts";
+import { DockerUnresponsive } from "../shared/docker-timeouts.ts";
 import { type GateContext, StackIncident } from "./context.ts";
 import { accessibilityGate } from "./accessibility.ts";
 import { auditGate } from "./audit.ts";
@@ -119,7 +120,7 @@ export interface GateTiming {
 }
 
 // Lance les portes une à une, dans l'ordre donné. Une panne de la pile
-// (StackIncident) et des résultats qui ne correspondent pas à la déclaration
+// (StackIncident), une commande docker sans réponse et des résultats qui ne correspondent pas à la déclaration
 // de la porte (une erreur du banc) sont levés.
 export async function runGates(gates: readonly Gate[], context: Omit<GateContext, "signal">, { deadline, afterEach, results = [], timings }: RunGatesOptions = {}): Promise<GateResult[]> {
   for (const gate of gates) {
@@ -162,7 +163,9 @@ async function runGate(gate: Gate, context: Omit<GateContext, "signal">, deadlin
     stage = "on-candidate";
     results = await Promise.race([gate.examine(gateContext, prepared), timedOut]);
   } catch (error) {
-    if (error instanceof StackIncident) throw error;
+    // Démon Docker qui ne répond plus (#118) : une panne du banc, comme un
+    // incident de la pile.
+    if (error instanceof StackIncident || error instanceof DockerUnresponsive) throw error;
     const message = error instanceof Error ? error.message : String(error);
     // Coupée par l'échéance de la phase : pendant la préparation, elle n'a
     // rien examiné (`gates-phase-timeout`) ; pendant l'examen, elle a pu en

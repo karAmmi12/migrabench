@@ -12,6 +12,7 @@ import { OSV_SCANNER_IMAGE, type OsvRun } from "../gates/audit.ts";
 import { runContainer } from "../gates/tsc.ts";
 import { containerUser, dockerUser } from "../runner/container-user.ts";
 import { legacyPom, MAVEN_DB_PATH, type MavenDatabase, type MavenDependency } from "../score/legacy-audit.ts";
+import { DOCKER_TIMEOUTS } from "../shared/docker-timeouts.ts";
 import type { FrozenAsset } from "../shared/frozen-asset.ts";
 import { spawnCommand } from "../shared/process.ts";
 import { ROOT } from "../shared/root.ts";
@@ -45,7 +46,7 @@ export async function listLegacyDependencies(): Promise<{ dependencies: string; 
     const dockerfile = join(work, "Dockerfile");
     await writeFile(dockerfile, `${await readFile(join(ROOT, "fixtures", "legacy-app", "Dockerfile"), "utf8")}${AUDIT_STAGES}`);
     const out = join(work, "out");
-    await spawnCommand("docker", ["buildx", "build", "--file", dockerfile, "--build-arg", `CACHE_BUST=${randomUUID()}`, "--output", `type=local,dest=${out}`, ROOT]);
+    await spawnCommand("docker", ["buildx", "build", "--file", dockerfile, "--build-arg", `CACHE_BUST=${randomUUID()}`, "--output", `type=local,dest=${out}`, ROOT], { timeoutMs: DOCKER_TIMEOUTS.legacyBuild });
     return { dependencies: await readFile(join(out, "dependencies.txt"), "utf8"), war: await readFile(join(out, "war.txt"), "utf8") };
   } finally {
     await rm(work, { recursive: true, force: true });

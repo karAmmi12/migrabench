@@ -3,6 +3,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { type ChildProcess, spawn } from "node:child_process";
 import { createWriteStream } from "node:fs";
+import { citedCommand, DOCKER_TIMEOUTS, DockerUnresponsive } from "./docker-timeouts.ts";
 import { ROOT } from "./root.ts";
 
 export interface SpawnOptions {
@@ -23,6 +24,17 @@ export interface SpawnOptions {
   // Signal d'abandon : la commande est alors arrêtée par SIGKILL, et son
   // code rendu comme celui d'une commande en échec.
   abort?: AbortSignal;
+  // Délai d'une commande `docker` (#118), DOCKER_TIMEOUTS.command à défaut :
+  // au-delà, elle est tuée et rejette avec DockerUnresponsive, même avec
+  // `allowFailure`. Sans effet sur les autres commandes, sans délai.
+  timeoutMs?: number;
+  // La durée de la commande dépend d'un autre que le démon (shared/docker-
+  // timeouts.ts) : au délai, le démon est d'abord interrogé seul. S'il répond,
+  // la commande échoue comme une commande ordinaire.
+  daemonCheck?: boolean;
+  // L'interrogation elle-même : son délai dépassé n'est signalé que par la
+  // commande qu'elle vérifie, qui est la preuve.
+  daemonProbe?: boolean;
 }
 
 export interface SpawnResult {
@@ -33,11 +45,8 @@ export interface SpawnResult {
   stderr: string;
 }
 
-export function spawnCommand(
-  command: string,
-  args: readonly string[],
-  { env = {}, inherit = false, logFile, allowFailure = false, processGroup = false, abort }: SpawnOptions = {},
-): Promise<SpawnResult> {
+export function spawnCommand(command: string, args: readonly string[], options: SpawnOptions = {}): Promise<SpawnResult> {
+  const { env = {}, inherit = false, logFile, allowFailure = false, processGroup = false, abort, timeoutMs, daemonCheck = false, daemonProbe = false } = options;
   return new Promise((resolve, reject) => {
     const scope = interruptible.getStore();
     if (scope?.interruptedBy !== undefined) return reject(new CommandsInterrupted(scope.interruptedBy));
@@ -63,23 +72,92 @@ export function spawnCommand(
     const stop = () => child.kill("SIGKILL");
     if (abort?.aborted) stop();
     else abort?.addEventListener("abort", stop, { once: true });
-    child.on("error", reject);
-    child.on("close", (code) => {
+    const bound = command === "docker" ? (timeoutMs ?? DOCKER_TIMEOUTS.command) : undefined;
+    let timedOut = false;
+    let settled = false;
+    let forceKill: NodeJS.Timeout | undefined;
+    const kill = (signal: NodeJS.Signals) => {
+      if (detached && child.pid !== undefined) signalGroup(child.pid, signal);
+      else child.kill(signal);
+    };
+    const timer =
+      bound === undefined
+        ? undefined
+        : setTimeout(() => {
+            timedOut = true;
+            kill("SIGTERM");
+            forceKill = setTimeout(() => {
+              kill("SIGKILL");
+              // Un fils de la commande (extension de `docker`) peut garder ses
+              // sorties ouvertes : elles sont abandonnées.
+              child.stdout?.destroy();
+              child.stderr?.destroy();
+              finish(null);
+            }, DOCKER_TIMEOUTS.killGrace);
+          }, bound);
+    const settle = (code: number | null) => {
+      if (code === 0 || allowFailure) resolve({ code: code ?? 1, stdout, stderr });
+      else reject(new Error(`${command} ${args.join(" ")} exited with code ${code}${stderr === "" ? "" : `: ${stderr.trim()}`}`));
+    };
+    // Commande au-delà de son délai : démon muet, ou, avec `daemonCheck` et un
+    // démon qui répond, échec ordinaire, écrit aussi dans le brut.
+    const expire = async (limit: number) => {
+      if (daemonCheck && (await daemonAnswers())) {
+        const message = `Docker command still running after ${limit} ms, killed by the bench; the daemon answers: ${citedCommand(args)}`;
+        stderr += `${message}\n`;
+        const failed = () => (allowFailure ? resolve({ code: 1, stdout, stderr }) : reject(new Error(message)));
+        if (log === undefined) failed();
+        else log.end(`${message}\n`, failed);
+        return;
+      }
+      const error = new DockerUnresponsive(args, limit);
+      // Avant le rejet : l'appelant peut avaler l'erreur.
+      if (!daemonProbe) for (const watcher of dockerWatchers) watcher(error);
+      if (log === undefined) reject(error);
+      else log.end(() => reject(error));
+    };
+    const finish = (code: number | null) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      clearTimeout(forceKill);
       scope?.children.delete(child);
       abort?.removeEventListener("abort", stop);
-      const done = () => {
-        if (code === 0 || allowFailure) resolve({ code: code ?? 1, stdout, stderr });
-        else reject(new Error(`${command} ${args.join(" ")} exited with code ${code}${stderr === "" ? "" : `: ${stderr.trim()}`}`));
-      };
-      if (log === undefined) done();
-      else log.end(done);
+      if (timedOut) void expire(bound!).catch(reject);
+      else if (log === undefined) settle(code);
+      else log.end(() => settle(code));
+    };
+    child.on("error", (error) => {
+      clearTimeout(timer);
+      reject(error);
     });
+    child.on("close", finish);
   });
 }
 
+// Appelés dès qu'une commande docker dépasse son délai (#118), quel que soit
+// son appelant : la mesure s'arrête même si l'erreur est avalée.
+const dockerWatchers = new Set<(error: DockerUnresponsive) => void>();
+
+export function watchDockerTimeouts(watcher: (error: DockerUnresponsive) => void): () => void {
+  dockerWatchers.add(watcher);
+  return () => dockerWatchers.delete(watcher);
+}
+
+// Le démon répond-il ? `docker version` n'interroge que lui. Une commande
+// refusée par une interruption ne dit rien de lui : il n'est pas déclaré muet.
+async function daemonAnswers(): Promise<boolean> {
+  try {
+    const { code } = await spawnCommand("docker", ["version", "--format", "{{.Server.Version}}"], { allowFailure: true, timeoutMs: DOCKER_TIMEOUTS.daemonCheck, daemonProbe: true });
+    return code === 0;
+  } catch (error) {
+    return error instanceof CommandsInterrupted;
+  }
+}
+
 // Sortie standard d'une commande qui doit réussir, sans les blancs des bords.
-export async function stdoutOf(command: string, args: readonly string[]): Promise<string> {
-  return (await spawnCommand(command, args)).stdout.trim();
+export async function stdoutOf(command: string, args: readonly string[], options: Pick<SpawnOptions, "daemonCheck"> = {}): Promise<string> {
+  return (await spawnCommand(command, args, options)).stdout.trim();
 }
 
 // Commandes interruptibles (#71) : celles qu'une tâche lance, directement ou

@@ -6,6 +6,7 @@ import { type GateContext, StackIncident } from "../../gates/context.ts";
 import { checkGateOrder, type Gate, GATES, type GateTiming, gateTools, gatesOf, runGates, ToolMissing } from "../../gates/registry.ts";
 import { type GateResult, judged, measured } from "../../gates/result.ts";
 import { BenchBrowserUnreachable } from "../../shared/bench-browser.ts";
+import { DockerUnresponsive } from "../../shared/docker-timeouts.ts";
 
 // Le contexte n'est pas lu par les portes de test.
 const CONTEXT = {} as GateContext;
@@ -183,6 +184,13 @@ describe("runGates", () => {
   it("lets an incident of the stack through", async () => {
     const incident = new StackIncident("stack-failed-before-candidate", "legacy unhealthy");
     await expect(runGates([gate({ examine: async () => { throw incident; } })], CONTEXT)).rejects.toBe(incident);
+  });
+
+  // Un démon Docker qui ne répond plus (#118) est une panne du banc, jamais
+  // une erreur de porte.
+  it("lets a docker command that did not answer through", async () => {
+    const mute = new DockerUnresponsive(["compose", "exec"], 300);
+    await expect(runGates([gate({ examine: async () => { throw mute; } })], CONTEXT)).rejects.toBe(mute);
   });
 
   // Une panne de la pile n'efface pas ce que les portes précédentes ont examiné.
