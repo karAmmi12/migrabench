@@ -208,6 +208,35 @@ résultats relevés et des non évaluables, gravités d'axe,
   par la campagne. Le candidat se compare par gravité, moins d'avis valant
   meilleur. `audit/critical` porte une mention visible. La limite de
   l'ADR 0011 (WAR toujours déployé) est écrite dans le rapport.
+- Revue de conception de #201, validée par Karim le 03/12 :
+  - un `pom.xml` seul, hors ligne, ne donne pas les dépendances transitives :
+    la liste est celle de `mvn dependency:list` (portées `compile` et
+    `runtime`), versionnée dans `score/maven/legacy-dependencies.txt` ; ses
+    jars sont exactement ceux de `WEB-INF/lib` ; le scan porte sur un
+    `pom.xml` de synthèse qui les déclare toutes en directes ;
+  - sont comparés les jars du WAR (ni `servlet-api`, ni Tomcat, ni le JDK,
+    ni les plugins Maven) et tout l'arbre npm installé, `dev` compris ;
+  - par catégorie, `malicious` et `unknown` comprises : moins d'avis
+    meilleur, autant égal, plus pire ; un échange donne « mixte » ;
+  - sont pires, quel que soit le compte : un échec sans aucun avis
+    (dépendances non verrouillées ou non installées), `not-evaluable`,
+    `errored` et un compte partiel (paquets illisibles) ;
+  - défaut introduit : le legacy a 0 avis dans la catégorie et le candidat
+    échoue ;
+  - chaque ligne d'audit porte les limites ; `audit/critical` montre toujours
+    les deux comptes et les avis du candidat ;
+  - la mesure est un fichier de `results/legacy-audit/`, faite depuis un arbre
+    propre (`npm run legacy-audit`) ; la campagne le cite par son sha256 ;
+    sans citation l'audit est sans référence, une mesure citée incohérente
+    est une erreur du score.
+- **Dates des deux bases** (décision de Karim du 03/12) : tant que les bases
+  npm et Maven ne sont pas du même jour UTC, la comparaison porte la mention
+  « bases d'avis de dates différentes (npm : …, Maven : …) ». Avant la
+  campagne de l'étape 6, les deux bases sont refigées le même jour, et le
+  contrôle de campagne refuse alors deux dates différentes. Ce contrôle est
+  actif ; seul un fichier de campagne qui porte
+  `differingAuditDatabaseDates: "allowed"` le désactive, le temps que la
+  campagne de démonstration utilise les bases actuelles.
 
 ### Profil d'outil et hypothèse
 

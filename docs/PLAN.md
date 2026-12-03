@@ -331,6 +331,13 @@ complet. Il donne aussi la règle de la construction (#65) : aucun accès
 réseau pendant les scripts d'installation ni pendant la commande `build`.
 Seul `npm ci` télécharge, depuis le registre imposé ; un script ou une
 construction qui tente une requête réseau échoue, au compte du candidat.
+Avant la campagne, les deux bases d'avis de l'audit, npm
+(`gates/tools/osv/db.json`) et Maven (`score/maven/db.json`), sont refigées le
+même jour, chacune par une nouvelle Release, et le legacy est remesuré
+(`npm run legacy-audit`). Le contrôle de campagne refuse alors deux dates
+différentes : le fichier de la campagne ne porte pas
+`differingAuditDatabaseDates`, réservé à la campagne de démonstration de
+l'étape 5.
 Avant la première mesure comptée de la campagne, les délais et les limites
 de ressources sont réétalonnés sur le candidat d'étalonnage seul, jamais sur
 les sorties des agents, dans l'environnement des mesures comptées, puis

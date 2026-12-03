@@ -269,8 +269,9 @@ Le vocabulaire du domaine du legacy et les termes dérivés sont définis dans
   1.3.10, et la GitHub Advisory Database en recense 5. Ces failles ne font
   pas partie des pièges mesurés : aucune porte ne les vérifie sur le
   candidat. Elles servent seulement de référence à l'audit des dépendances,
-  une fois relevées sur une base OSV Maven figée (ADR 0011). La pile du banc (legacy, service d'archivage,
-  candidat) ne doit donc jamais être exposée hors de la machine locale.
+  relevées sur une base OSV Maven figée (ADR 0011, `results/legacy-audit/`).
+  La pile du banc (legacy, service d'archivage, candidat) ne doit donc jamais
+  être exposée hors de la machine locale.
 - Le score compare chaque critère au legacy (ADR 0011), mais seulement là
   où le legacy lui-même a été mesuré. Le candidat de référence est un relais
   Node écrit pour le banc : `tsc`, ESLint, le poids du bundle et le coût sont
@@ -280,6 +281,11 @@ Le vocabulaire du domaine du legacy et les termes dérivés sont définis dans
   compris, reste déployé derrière la couche serveur du candidat (ADR 0003) :
   « meilleur » à l'audit ne veut pas dire que les avis du legacy ont disparu
   du système.
+- L'audit compare tout l'arbre npm installé, outils de construction compris,
+  aux seuls jars du WAR, sans les plugins Maven. Il ne voit pas une
+  dépendance hors de cet arbre : code recopié dans les sources, script chargé
+  d'un CDN, paquet renommé hors registre. Un candidat sans aucune dépendance
+  est « meilleur » à l'audit.
 - Avec 3 à 5 runs par outil, le profil n'annonce aucune signification
   statistique : un écart entre deux configurations n'est compté que si leurs
   intervalles [min, max] ne se chevauchent pas (ADR 0011).
