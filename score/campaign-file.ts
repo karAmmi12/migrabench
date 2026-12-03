@@ -9,10 +9,10 @@
 // Il peut aussi citer la mesure Maven du legacy par son empreinte (#201) :
 // l'audit des runs s'y compare. Les bases d'avis npm (des mesures) et Maven
 // (de cette mesure) doivent être du même jour, sauf si le fichier porte
-// `differingAuditDatabaseDates: "allowed"`. Cet indicateur n'est là que pour
-// la campagne de démonstration, sur les bases actuelles : la campagne de
-// l'étape 6 refige les deux bases le même jour et ne le porte pas (décision de
-// Karim du 03/12).
+// `differingAuditDatabaseDates: "allowed"`. Cet indicateur n'est accepté que
+// sur une campagne de démonstration (`demonstration: true`), sur les bases
+// actuelles : la campagne de l'étape 6 refige les deux bases le même jour et ne
+// le porte pas (décision de Karim du 03/12).
 //
 // Fonctions pures, sur des fichiers déjà lus.
 import { cited, sha256 } from "../shared/digest.ts";
@@ -38,6 +38,8 @@ export interface CampaignFile {
   // Mesure Maven du legacy (results/legacy-audit/) : son legacy-audit.json et
   // son empreinte. Absente, l'audit des runs est sans référence (#201).
   legacyAudit?: { file: string; digest: string };
+  // Campagne de démonstration : aucune conclusion ne s'en tire.
+  demonstration?: true;
   differingAuditDatabaseDates?: "allowed";
 }
 
@@ -69,6 +71,7 @@ export interface Campaign {
 // mesure de son commit qu'elle ne liste pas la fait refuser (point A2).
 export function checkCampaign(file: CampaignFile, versioned: readonly VersionedMeasure[], { table = CRITERIA_TABLE, traps = TRAPS, legacy }: CampaignInputs = {}): Campaign {
   if (file.format !== CAMPAIGN_FORMAT) throw new ScoreError(`A campaign file is in format ${String(file.format)}, where ${CAMPAIGN_FORMAT} is expected`);
+  checkDemonstration(file);
   const byPath = new Map(versioned.map((entry) => [entry.path, entry.input]));
   const find = (path: string) => {
     const found = byPath.get(path);
@@ -110,9 +113,16 @@ export function checkCampaign(file: CampaignFile, versioned: readonly VersionedM
   return { file, references, remeasured: file.remeasured, readings: campaignReadings(references), ...(legacyAudit === undefined ? {} : { legacyAudit }) };
 }
 
-function citedLegacyAudit(file: CampaignFile, references: readonly ScoreInput[], legacy: CampaignInputs["legacy"]): LegacyAudit | undefined {
+function checkDemonstration(file: CampaignFile): void {
+  const demonstration: unknown = file.demonstration;
+  if (demonstration !== undefined && demonstration !== true) throw new ScoreError(`The campaign has demonstration ${String(demonstration)}, where only true is read`);
   const allowed: unknown = file.differingAuditDatabaseDates;
-  if (allowed !== undefined && allowed !== "allowed") throw new ScoreError(`The campaign has differingAuditDatabaseDates ${String(allowed)}, where only "allowed" is read`);
+  if (allowed === undefined) return;
+  if (allowed !== "allowed") throw new ScoreError(`The campaign has differingAuditDatabaseDates ${String(allowed)}, where only "allowed" is read`);
+  if (demonstration !== true) throw new ScoreError(`The campaign has differingAuditDatabaseDates "allowed", which only a demonstration campaign (demonstration: true) may carry`);
+}
+
+function citedLegacyAudit(file: CampaignFile, references: readonly ScoreInput[], legacy: CampaignInputs["legacy"]): LegacyAudit | undefined {
   if (file.legacyAudit === undefined) return undefined;
   const { file: path, digest } = file.legacyAudit;
   const found = legacy?.audits.find((entry) => entry.path === path);
@@ -123,7 +133,7 @@ function citedLegacyAudit(file: CampaignFile, references: readonly ScoreInput[],
   if (audit.legacyPom.sha256 !== legacy.legacyPomSha256) {
     throw new ScoreError(`Legacy audit ${path} measured another legacy: its pom.xml is ${audit.legacyPom.sha256}, the one of commit ${file.benchCommit} is ${legacy.legacyPomSha256}`);
   }
-  if (allowed === undefined) {
+  if (file.differingAuditDatabaseDates === undefined) {
     for (const { measure } of references) {
       const mention = databaseDatesMention(measure, audit);
       if (mention !== undefined) throw new ScoreError(`The campaign compares ${mention}: freeze both databases the same day`);

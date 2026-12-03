@@ -236,7 +236,9 @@ résultats relevés et des non évaluables, gravités d'axe,
   contrôle de campagne refuse alors deux dates différentes. Ce contrôle est
   actif ; seul un fichier de campagne qui porte
   `differingAuditDatabaseDates: "allowed"` le désactive, le temps que la
-  campagne de démonstration utilise les bases actuelles.
+  campagne de démonstration utilise les bases actuelles. L'indicateur n'est
+  accepté que sur une campagne marquée `demonstration: true` ; le contrôle le
+  refuse sur toute autre.
 
 ### Profil d'outil et hypothèse
 

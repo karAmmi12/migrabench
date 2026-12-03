@@ -178,7 +178,9 @@ Décisions de l'ADR 0011.
 Ensemble des mesures comptées qu'un rapport compare, prises au même commit du
 banc, sous le même étalonnage et avec la même empreinte de contexte des
 images, dont cinq mesures du candidat de référence. Décrite par un fichier de
-`results/campaigns/` (#200).
+`results/campaigns/` (#200). Une **campagne de démonstration**, marquée
+`demonstration: true`, ne porte aucune conclusion ; elle seule peut comparer
+des bases d'avis de dates différentes.
 _Éviter_ : session de mesures, benchmark
 
 **Audit du legacy** :
