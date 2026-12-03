@@ -3,29 +3,17 @@
 // les mesures elles-mêmes, dont la provenance (exécution de CI, commit, job
 // `measures` réussi) est contrôlée à l'ajout par « Provenance des mesures
 // comptées » (#97) et citée dans results/campaigns/.
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { JSONReport } from "@playwright/test/reporter";
 import { describe, expect, it } from "vitest";
 import { ROOT } from "../../shared/root.ts";
 import { campaignReadings, LIGHTHOUSE_METRICS } from "../../score/campaign.ts";
 import { type AuditLine, compareToReference } from "../../score/profile.ts";
-import { type CampaignFile, checkCampaign, type VersionedMeasure } from "../../score/campaign-file.ts";
+import { type CampaignFile, checkCampaign } from "../../score/campaign-file.ts";
 import { legacyPomAt, versionedLegacyAudits } from "./versioned-legacy-audits.ts";
-import type { ScoreMeasure } from "../../score/input.ts";
+import { versionedMeasures } from "./score-variants.ts";
 
-const COUNTED = "results/counted";
 const CAMPAIGNS = "results/campaigns";
-
-function versionedMeasures(): VersionedMeasure[] {
-  return readdirSync(join(ROOT, COUNTED)).map((directory) => {
-    const path = `${COUNTED}/${directory}`;
-    const measure = JSON.parse(readFileSync(join(ROOT, path, "measure.json"), "utf8")) as ScoreMeasure;
-    const oracleFile = join(ROOT, path, "oracle.json");
-    const oracle = existsSync(oracleFile) ? (JSON.parse(readFileSync(oracleFile, "utf8")) as JSONReport) : undefined;
-    return { path, input: { measure, ...(oracle === undefined ? {} : { oracle }) } };
-  });
-}
 
 // La mesure du legacy se rapproche du pom.xml du commit de la campagne.
 const legacyOf = (file: CampaignFile) => ({ legacy: { audits: versionedLegacyAudits(), legacyPomSha256: legacyPomAt(file.benchCommit) } });
