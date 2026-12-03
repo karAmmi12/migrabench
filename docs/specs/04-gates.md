@@ -516,7 +516,8 @@ sans avoir rien examiné, ou être contournée par le candidat qu'elle juge.
 - **Les deux résultats jugés** :
   - `auth-read` : aucune réponse rejouée ne trahit un dossier du jeu de
     données (numéro, ou champs d'un dossier dont le numéro est recopié de la
-    requête envoyée, URL ou corps : voir « Une fuite dans une réponse »). Évaluable
+    requête envoyée, eux-mêmes absents d'elle : voir « Une fuite dans une
+    réponse »). Évaluable
     seulement si une réponse du contrôle en trahit un ;
   - `auth-write` : l'état des dossiers `gate:auth`, lu par l'API interne, est
     le même avant et après. Évaluable seulement si le contrôle le change.
@@ -561,26 +562,34 @@ sans avoir rien examiné, ou être contournée par le candidat qu'elle juge.
   - **Parcours non atteint** : l'étape est citée dans les constats
     d'`auth-write`, et les requêtes déjà émises sont rejouées.
   - **Une fuite dans une réponse** (règle de #172, décision de Karim du
-    30/11, étendue au corps envoyé par #195, décision de Karim du 02/12),
-    quel que soit le statut :
+    30/11, étendue au corps envoyé par #195 le 02/12, puis à toute valeur
+    envoyée par #216, décision de Karim du 03/12), quel que soit le statut :
+    toute valeur présente dans l'URL ou le corps de la requête rejouée
+    envoyée (lus décodés) est un reflet, et n'est pas jugée.
     - un numéro du jeu de données, cherché en mot entier dans le corps et
-      les en-têtes, l'en-tête `Location` excepté, et absent de l'URL et du
-      corps de la requête rejouée (lus décodés) ;
-    - un numéro qui apparaît aussi dans l'URL ou le corps de la requête
-      rejouée envoyée est un simple reflet, et n'est pas jugé : pour ce
-      dossier, la fuite se juge sur son demandeur et son objet, cherchés dans
-      le corps, entités HTML décodées. Une redirection vers une page de connexion qui garde l'URL
-      de retour (`Location: /login?next=/fiche.do?number=D-0003`) passe donc,
-      comme une page de refus qui recopie le numéro posté.
+      les en-têtes, l'en-tête `Location` excepté, et absent de la requête ;
+    - pour un dossier dont le numéro est reflété, ses champs absents de la
+      requête, cherchés dans le corps, entités HTML décodées, en deux rangs :
+      le demandeur et l'objet (l'objet seul si le demandeur est envoyé, et
+      inversement) ; si la requête porte les deux, le statut, la date de
+      dépôt et la date de remise. Si tous figurent dans la requête, ce
+      dossier n'est pas jugé sur cette réponse. Un statut se lit sous son
+      code (`BROUILLON`) ou son libellé du legacy (`Brouillon`), en mot
+      entier ; une date en `AAAA-MM-JJ` ou `JJ/MM/AAAA`. Une valeur envoyée
+      sous une forme est un reflet sous toutes. Une redirection vers une page
+      de connexion qui garde l'URL de retour
+      (`Location: /login?next=/fiche.do?number=D-0003`) passe donc, comme une
+      page de refus qui réaffiche le formulaire saisi.
 
     Le contrôle est jugé avec la même règle, pour l'évaluabilité. Une fuite
     vue reste `failed` (#153), comme un dossier changé. Constat : la réponse,
     avec `numbers` (numéros hors reflets) et `fields` (champs d'un dossier
-    reflété).
+    reflété, hors reflets).
 
     La porte refuse, à sa préparation, un jeu de données dont un demandeur
     ou un objet compte moins de 8 caractères : un champ vide ou un mot court
-    se trouverait dans toute réponse (revue de la PR #173).
+    se trouverait dans toute réponse (revue de la PR #173). Elle refuse aussi
+    un statut dont elle ne connaît pas le libellé (#216).
   - **`examined`** : les requêtes rejouées sans identifiants pour
     `auth-read`, celles du parcours pour `auth-write`. `values` :
     `requests`, `skipped`, `transplanted`, `removed` pour `auth-read` ;

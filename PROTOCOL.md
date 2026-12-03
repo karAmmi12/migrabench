@@ -199,18 +199,27 @@ Le vocabulaire du domaine du legacy et les termes dérivés sont définis dans
   en agent pour le rôle).
 - La porte d'authentification juge une réponse rejouée sans identifiants sur
   les numéros de dossier du jeu de données, hors en-tête `Location`. Une
-  réponse qui listerait des demandeurs sans leur numéro passerait. Un numéro
-  recopié de l'URL ou du corps de la requête envoyée n'est pas jugé (#172,
-  #195) : pour ce dossier, seuls son demandeur et son objet, tels quels dans
-  le corps, font échouer. Une
-  réponse qui rendrait d'un tel dossier son statut ou sa date seuls, ou ses
-  champs reformatés (casse, troncature), passerait. À l'inverse, seul le
-  numéro est reconnu comme reflet : une page de refus qui réaffiche tout le
-  formulaire posté, demandeur compris, ou un demandeur recopié de l'URL
-  demandée (une recherche par demandeur et numéro), fait encore échouer la
-  porte à tort. Un corps envoyé qui contient un `%` isolé est lu tel quel :
-  un numéro encodé ailleurs dans ce corps n'est alors pas reconnu comme
-  reflet. Les échappements JSON d'une réponse ne sont pas décodés.
+  réponse qui listerait des demandeurs sans leur numéro passerait. Une valeur
+  présente dans l'URL ou le corps de la requête envoyée est un reflet, et n'est
+  pas jugée (#172, #195, #216) : pour un dossier dont le numéro est reflété,
+  seuls ses champs absents de la requête font échouer, le demandeur et l'objet
+  d'abord, le statut et les dates seulement si la requête porte les deux. Une
+  requête qui porte tous les champs d'un dossier ne le juge pas, et les
+  requêtes rejouées viennent du candidat : un front qui envoie tous les champs
+  d'un dossier le soustrait au jugement sur ces réponses. Une valeur contenue
+  dans une autre est tenue pour envoyée : le parcours de la porte enregistre
+  `<objet d'origine> (modifié)`, ses enregistrements se jugent donc au second
+  rang, et un rejeu qui rendrait le demandeur et l'objet sans statut ni date y
+  passerait. Une réponse
+  qui rendrait d'un tel dossier son statut ou sa date seuls, la requête ne
+  portant pas son demandeur et son objet, ou ses champs reformatés (casse,
+  troncature, date écrite en toutes lettres), passerait. À l'inverse, au
+  second rang, une page de refus qui contient pour une autre raison le libellé
+  du statut du dossier (liste déroulante des statuts) ou l'une de ses dates
+  échoue à tort. Un corps envoyé qui contient un `%` isolé est lu tel quel :
+  une valeur encodée ailleurs dans ce corps n'est alors pas reconnue comme
+  reflet. Les échappements JSON d'une requête ou d'une réponse ne sont pas
+  décodés.
 - Le rejeu des portes de rôle et d'authentification garde dans son jar un
   cookie effacé par un `Expires` passé : seul `Max-Age=0` le retire
   (limite validée sur #172).

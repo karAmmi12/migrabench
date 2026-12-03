@@ -328,8 +328,8 @@ export const MEASURE_CASES = {
   // #172 : candidat conforme, qui redirige sans identifiants vers une page de
   // connexion avec l'URL de retour (`Location: /login?next=/fiche.do?number=…`).
   "auth-login-redirect": legacyRelayCase(`${CONFORMING}/auth-login-redirect`, auth()),
-  // #195 : candidat conforme, qui refuse une écriture sans identifiants par une
-  // page qui recopie le numéro posté.
+  // #195, #216 : candidat conforme, qui refuse une écriture sans identifiants
+  // par une page qui réaffiche le formulaire saisi.
   "auth-refusal-echoes-body": legacyRelayCase(`${CONFORMING}/auth-refusal-echoes-body`, auth()),
   // #133 : candidats de la comparaison HAR, des relais du legacy dont la fiche
   // envoie en plus le statut et la date de dépôt du dossier : dans le

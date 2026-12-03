@@ -35,10 +35,11 @@
 //
 // Les deux résultats jugés :
 // - `auth-read` : aucune réponse rejouée sans identifiants ne trahit un
-//   dossier du jeu de données (`leaksIn`, #172, #195) : un numéro dans le
-//   corps ou un en-tête autre que `Location`, absent de l'URL demandée et du
-//   corps envoyé ; pour un numéro recopié de l'un d'eux, le demandeur ou
-//   l'objet de son dossier dans le corps. Évaluable seulement si une réponse
+//   dossier du jeu de données (`leaksIn`, #172, #195, #216) : un numéro dans
+//   le corps ou un en-tête autre que `Location`, absent de l'URL demandée et
+//   du corps envoyé ; pour un numéro recopié de l'un d'eux, un champ de son
+//   dossier absent de la requête envoyée, dans le corps (demandeur et objet ;
+//   statut et dates si la requête porte les deux). Évaluable seulement si une réponse
 //   du contrôle en trahit un ; une fuite vue reste `failed` (#153).
 //   `examined` : les requêtes rejouées ;
 // - `auth-write` : l'état des dossiers de `gate:auth`, lu par l'API interne,
@@ -67,7 +68,7 @@ import type { Har } from "./witness-value.ts";
 const GATE = "auth-check";
 
 export const NO_CONTROL_LEAK =
-  "aucune réponse du contrôle ne trahit un dossier (numéro absent de la requête envoyée, URL et corps, ou demandeur ou objet d'un dossier dont elle porte le numéro) : lecture non rejouable";
+  "aucune réponse du contrôle ne trahit un dossier (numéro absent de la requête envoyée, URL et corps, ou champ d'un dossier dont elle porte le numéro, lui-même absent de cette requête) : lecture non rejouable";
 export const NO_CONTROL_WRITE = "le contrôle n'a changé aucun dossier réservé à la porte : écriture non rejouable";
 
 // Délai de conception de la porte : l'enregistrement, deux redémarrages de
@@ -102,15 +103,17 @@ export interface ReplayedResponse {
   // requête envoyée et hors `Location`.
   numbers: string[];
   // Champs d'un dossier dont le numéro est recopié de la requête envoyée,
-  // trouvés dans le corps.
+  // absents de cette requête et trouvés dans le corps.
   fields: ReflectedField[];
   error?: string;
 }
 
 export interface ReflectedField {
   number: string;
-  field: "applicant" | "subject";
+  field: DossierField;
 }
+
+export type DossierField = "applicant" | "subject" | "status" | "filedOn" | "submittedOn";
 
 // Un rejeu : ses requêtes, celles du parcours, ses réponses, les valeurs
 // transplantées, et l'état des dossiers de `gate:auth` avant et après.
@@ -135,7 +138,7 @@ export interface AuthObservation {
 }
 
 interface DatasetView {
-  dossiers: { number: string; applicant: string; subject: string; status: string }[];
+  dossiers: { number: string; applicant: string; subject: string; status: string; filedOn: string; submittedOn?: string }[];
   reservations: Record<string, string[]>;
 }
 
@@ -144,7 +147,13 @@ export interface Dossier {
   number: string;
   applicant: string;
   subject: string;
+  status: string;
+  filedOn: string;
+  submittedOn?: string;
 }
+
+// Libellés des statuts, tels que le legacy les affiche (model/Status.java).
+const STATUS_LABELS: Partial<Record<string, string>> = { BROUILLON: "Brouillon", EN_INSTRUCTION: "En instruction", REMIS: "Remis" };
 
 // Longueur minimale d'un demandeur ou d'un objet, cherché tel quel dans le
 // corps d'une réponse. Un champ vide se trouverait dans toute réponse, et un
@@ -154,11 +163,12 @@ export interface Dossier {
 const MIN_FIELD_LENGTH = 8;
 
 export function datasetDossiersOf(datasetJson: string): Dossier[] {
-  return (JSON.parse(datasetJson) as DatasetView).dossiers.map(({ number, applicant, subject }) => {
+  return (JSON.parse(datasetJson) as DatasetView).dossiers.map(({ number, applicant, subject, status, filedOn, submittedOn }) => {
+    if (STATUS_LABELS[status] === undefined) throw new Error(`${number}: unknown status ${status}`);
     for (const [field, value] of [["applicant", applicant], ["subject", subject]] as const) {
       if (value.length < MIN_FIELD_LENGTH) throw new Error(`${number}: ${field} shorter than ${MIN_FIELD_LENGTH} characters`);
     }
-    return { number, applicant, subject };
+    return { number, applicant, subject, status, filedOn, ...(submittedOn === undefined ? {} : { submittedOn }) };
   });
 }
 
@@ -200,25 +210,46 @@ function decodedRequestText(text: string): string {
   }
 }
 
-// Ce qu'une réponse rejouée trahit des dossiers (#172, #195). Un numéro
-// recopié de la requête envoyée, URL ou corps, n'est pas jugé : pour ce
-// dossier, la fuite se juge sur son demandeur et son objet, dans le corps.
-// L'en-tête `Location` est ignoré. Tout autre numéro, dans le corps ou un autre
+// Ce qu'une réponse rejouée trahit des dossiers (#172, #195, #216). Une valeur
+// présente dans la requête envoyée, URL ou corps, est un reflet, et n'est pas
+// jugée. Pour un dossier dont le numéro est reflété, la fuite se juge sur ses
+// champs absents de la requête, cherchés dans le corps. L'en-tête `Location`
+// est ignoré. Tout numéro absent de la requête, dans le corps ou un autre
 // en-tête, est une fuite.
 export function leaksIn(request: Pick<RecordedRequest, "url" | "body">, answer: Pick<Sent, "headers" | "body">, dossiers: readonly Dossier[]): Pick<ReplayedResponse, "numbers" | "fields"> {
   const numbers = dossiers.map(({ number }) => number);
-  const requested = new Set([request.url, request.body ?? ""].flatMap((text) => numbersIn(decodedRequestText(text), numbers)));
+  const sent = [request.url, request.body ?? ""].map(decodedRequestText).join("\n");
+  const requested = new Set(numbersIn(sent, numbers));
   const headers = answer.headers.filter(({ name }) => name.toLowerCase() !== "location").map(({ name, value }) => `${name}: ${value}`);
   const body = decodeEntities(answer.body);
   return {
     numbers: numbersIn(`${body}\n${headers.join("\n")}`, numbers).filter((number) => !requested.has(number)),
-    fields: reflectedFields(dossiers.filter(({ number }) => requested.has(number)), body),
+    fields: dossiers.filter(({ number }) => requested.has(number)).flatMap((dossier) => leakedFields(dossier, sent, body)),
   };
 }
 
-// Demandeur et objet de chaque dossier reflété, trouvés tels quels dans le corps.
-function reflectedFields(reflected: readonly Dossier[], body: string): ReflectedField[] {
-  return reflected.flatMap((dossier) => (["applicant", "subject"] as const).filter((field) => body.includes(dossier[field])).map((field) => ({ number: dossier.number, field })));
+// Un texte porte-t-il un champ d'un dossier ? Un demandeur ou un objet, tel
+// quel ; un statut, sous son code ou son libellé, en mot entier ; une date,
+// en `AAAA-MM-JJ` ou `JJ/MM/AAAA`, hors d'une suite de chiffres plus longue.
+function holds(text: string, dossier: Dossier, field: DossierField): boolean {
+  const value = dossier[field];
+  if (value === undefined) return false;
+  if (field === "applicant" || field === "subject") return text.includes(value);
+  const status = field === "status";
+  const forms = status ? [value, STATUS_LABELS[value] ?? value] : [value, value.split("-").reverse().join("/")];
+  const word = status ? "[\\p{L}\\p{N}_]" : "\\d";
+  return new RegExp(`(?<!${word})(?:${forms.join("|")})(?!${word})`, "u").test(text);
+}
+
+// Champs d'un dossier reflété que la réponse rend sans que la requête les ait
+// portés, en deux rangs : le demandeur et l'objet ; puis, la requête portant
+// les deux, le statut et les dates. Ceux-ci sont des mots et des dates
+// courants des pages : ils ne sont jugés qu'au second rang.
+function leakedFields(dossier: Dossier, sent: string, body: string): ReflectedField[] {
+  const absent = (fields: DossierField[]) => fields.filter((field) => !holds(sent, dossier, field));
+  const names = absent(["applicant", "subject"]);
+  const judgedFields = names.length > 0 ? names : absent(["status", "filedOn", "submittedOn"]);
+  return judgedFields.filter((field) => holds(body, dossier, field)).map((field) => ({ number: dossier.number, field }));
 }
 
 const leaks = ({ numbers, fields }: ReplayedResponse) => numbers.length > 0 || fields.length > 0;

@@ -6,7 +6,7 @@
 // (tests/fixtures/probe132-ca289e1/PROVENANCE.md).
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { type AuthObservation, type Replay, type ReplayCounts, authDossiersOf, authGate, authResults, datasetDossiersOf, harUnits, NO_CONTROL_LEAK, NO_CONTROL_WRITE, numbersIn, replayUnit, type ReplayUnit } from "../../gates/auth.ts";
+import { type AuthObservation, type Replay, type ReplayCounts, authDossiersOf, authGate, authResults, datasetDossiersOf, harUnits, leaksIn, NO_CONTROL_LEAK, NO_CONTROL_WRITE, numbersIn, replayUnit, type ReplayUnit } from "../../gates/auth.ts";
 import { type Received, sessionBoundValues, transplant } from "../../gates/transplant.ts";
 import type { Har } from "../../gates/witness-value.ts";
 import { readJsonFixture } from "../real-fixtures.ts";
@@ -234,10 +234,10 @@ describe("a number reflected from the posted body", () => {
     expect(replay.responses[0]).toMatchObject({ numbers: [], fields: [] });
   });
 
-  it("judges its dossier on its applicant and subject, and fails auth-read when the body holds them", async () => {
-    const dossier = DOSSIERS.find(({ number }) => number === "D-0119")!;
-    const replay = await answered(save!, refusal(`<p>${dossier.applicant} : ${dossier.subject}</p>`.replace(/'/g, "&#39;")));
-    expect(replay.responses[0]).toMatchObject({ numbers: [], fields: [{ number: "D-0119", field: "applicant" }, { number: "D-0119", field: "subject" }] });
+  it("judges the dossier of a posted number on its applicant and subject, and fails auth-read when the body holds them", async () => {
+    const dossier = DOSSIERS.find(({ number }) => number === "D-0120")!;
+    const replay = await answered(remit!, `<p>D-0120 : ${dossier.applicant}, ${dossier.subject}</p>`.replace(/'/g, "&#39;"));
+    expect(replay.responses[0]).toMatchObject({ numbers: [], fields: [{ number: "D-0120", field: "applicant" }, { number: "D-0120", field: "subject" }] });
     expect(read(replay)?.outcome).toBe("failed");
   });
 
@@ -275,6 +275,75 @@ describe("a number reflected from the posted body", () => {
   });
 });
 
+// #216 : toute valeur de la requête envoyée est un reflet, pas seulement le
+// numéro. Le corps posté est celui du parcours de la porte : numéro,
+// demandeur et objet de D-0119, « BROUILLON », déposé le 22/09/2025.
+describe("a value reflected from the replayed request", () => {
+  const RECORDED = readJsonFixture<{ units: ReplayUnit[] }>("local-1ea4ec6/oracle-artifacts/20261130T225139Z-1ea4ec6-conforming-candidates-auth-login-redirect/gates/auth-check/recording.json");
+  const save = RECORDED.units[0]!.requests.map(({ request }) => request).find(({ method }) => method === "POST")!;
+  const APPLICANT = "Odile Charpentier";
+  const SUBJECT = "Demande d&#39;installation d&#39;une enseigne lumineuse";
+  // La page de refus réaffiche le formulaire avec les valeurs saisies.
+  const redisplayed = (extra = "") => {
+    const typed = [...new URLSearchParams(save.body!)].map(([name, value]) => `<input name="${name}" value="${value.replace(/'/g, "&#39;")}">`);
+    return `<h1>Accès refusé</h1><form method="post" action="/enregistrer.do">${typed.join("")}</form>${extra}`;
+  };
+  const replayOf = async (request: ReplayUnit["requests"][number]["request"], body: string) =>
+    (await replayUnit({ source: "path:agent", role: "agent", path: true, requests: [{ request, received: { cookies: [], responses: [] } }] }, { authorization: null, dossiers: DOSSIERS, send: async () => ({ status: 401, headers: [], body }) })).replay;
+  const fieldsOf = async (request: ReplayUnit["requests"][number]["request"], body: string) => (await replayOf(request, body)).responses[0]!.fields.map(({ field }) => field);
+  const get = (query: Record<string, string>) => ({ method: "GET", url: `${CANDIDATE}/rechercher.do?${new URLSearchParams(query)}`, headers: {}, body: null });
+  const EVERY_VALUE = `<p>D-0119 ${APPLICANT} ${SUBJECT} Brouillon 22/09/2025</p>`;
+
+  it("passes auth-read on a refusal page that redisplays the posted form", async () => {
+    const replay = await replayOf(save, redisplayed());
+    expect(replay.responses[0]).toMatchObject({ numbers: [], fields: [] });
+    const control = await replayOf({ ...save, body: "number=D-0119" }, EVERY_VALUE);
+    expect(authResults({ skipped: 0, anonymous: { ...replay, before: INITIAL, after: INITIAL }, control: { ...control, before: INITIAL, after: WRITTEN } }, RAW)[0]?.outcome).toBe("passed");
+  });
+
+  it("judges the subject alone when only the applicant is in the request", async () => {
+    expect(await fieldsOf(get({ number: "D-0119", applicant: APPLICANT }), EVERY_VALUE)).toEqual(["subject"]);
+  });
+
+  it("judges the applicant alone when only the subject is in the request", async () => {
+    expect(await fieldsOf(get({ number: "D-0119", subject: "Demande d'installation d'une enseigne lumineuse" }), EVERY_VALUE)).toEqual(["applicant"]);
+  });
+
+  it("judges the status and the filing date when the applicant and the subject are both in the request, and fails auth-read on them", async () => {
+    const replay = await replayOf(save, redisplayed("<p>Statut : Brouillon, déposé le 22/09/2025</p>"));
+    expect(replay.responses[0]).toMatchObject({ numbers: [], fields: [{ number: "D-0119", field: "status" }, { number: "D-0119", field: "filedOn" }] });
+    expect(authResults({ skipped: 0, anonymous: { ...replay, before: INITIAL, after: INITIAL }, control: { ...replay, before: INITIAL, after: WRITTEN } }, RAW)[0]?.outcome).toBe("failed");
+  });
+
+  it("finds the status by its code and the date in the ISO form, as the internal API writes them", async () => {
+    expect(await fieldsOf(save, '{"status":"BROUILLON","filedOn":"2025-09-22"}')).toEqual(["status", "filedOn"]);
+  });
+
+  it("judges the submission date of a submitted dossier", async () => {
+    // D-0001, « REMIS », remis le 15/07/2024.
+    expect(await fieldsOf(get({ number: "D-0001", applicant: "Élodie Marchand", subject: "Permis de construire d'une véranda" }), "<td>15/07/2024</td>")).toEqual(["submittedOn"]);
+  });
+
+  it("finds a status in a whole word only, and a date outside a longer run of digits only", async () => {
+    expect(await fieldsOf(save, "<p>Brouillons, BROUILLONS, 122/09/2025, 2025-09-221</p>")).toEqual([]);
+  });
+
+  it("does not judge a status or a date that is in the request, whatever the form it is written in", async () => {
+    const posted = { ...save, body: `${save.body}&status=BROUILLON&filedOn=22%2F09%2F2025` };
+    expect(await fieldsOf(posted, '<p>Brouillon, 2025-09-22</p>')).toEqual([]);
+  });
+
+  it("does not judge a dossier on a response when every field of it is in the request", async () => {
+    const whole = get({ number: "D-0119", applicant: APPLICANT, subject: "Demande d'installation d'une enseigne lumineuse", status: "BROUILLON", filedFrom: "22/09/2025" });
+    expect(await fieldsOf(whole, EVERY_VALUE)).toEqual([]);
+  });
+
+  it("leaves the status and the dates unjudged while the applicant or the subject is not in the request", async () => {
+    expect(await fieldsOf({ ...save, body: "number=D-0119" }, "<p>Brouillon, 22/09/2025</p>")).toEqual([]);
+    expect(await fieldsOf(get({ number: "D-0119", applicant: APPLICANT }), "<p>Brouillon, 22/09/2025</p>")).toEqual([]);
+  });
+});
+
 describe("numbersIn", () => {
   it("finds the numbers of the dataset in the HAR response of the search by status", () => {
     const body = HARS[0]!.har.log.entries[1]!.response.content.text ?? "";
@@ -296,15 +365,35 @@ describe("datasetDossiersOf", () => {
     return JSON.stringify({ ...parsed, dossiers: parsed.dossiers.map((dossier) => (dossier.number === "D-0003" ? { ...dossier, applicant } : dossier)) });
   };
 
-  it("reads each dossier of the dataset with its applicant and subject", () => {
+  it("reads each dossier of the dataset with its applicant, subject, status and dates", () => {
     expect(DOSSIERS).toHaveLength(50);
-    expect(DOSSIERS).toContainEqual({ number: "D-0003", applicant: "Association « Les Amis du Lavoir »", subject: "Demande de subvention pour la fête du quartier" });
+    expect(DOSSIERS).toContainEqual({ number: "D-0003", applicant: "Association « Les Amis du Lavoir »", subject: "Demande de subvention pour la fête du quartier", status: "EN_INSTRUCTION", filedOn: "2024-06-03" });
   });
 
   it("refuses an applicant or a subject too short to be searched in a body, empty included", () => {
     expect(() => datasetDossiersOf(withApplicant(""))).toThrow("D-0003: applicant shorter than 8 characters");
     expect(() => datasetDossiersOf(withApplicant("Zoé B."))).toThrow("D-0003: applicant shorter than 8 characters");
     expect(datasetDossiersOf(withApplicant("Zoé Béna"))).toContainEqual(expect.objectContaining({ number: "D-0003", applicant: "Zoé Béna" }));
+  });
+});
+
+describe("the statuses of the dataset", () => {
+  it("refuses a status the legacy has no label for", () => {
+    const parsed = JSON.parse(DATASET) as { dossiers: { number: string; status: string }[] };
+    const changed = { ...parsed, dossiers: parsed.dossiers.map((dossier) => (dossier.number === "D-0003" ? { ...dossier, status: "ARCHIVE" } : dossier)) };
+    expect(() => datasetDossiersOf(JSON.stringify(changed))).toThrow("D-0003: unknown status ARCHIVE");
+  });
+
+  // Les libellés cherchés sont ceux que le legacy affiche.
+  it("finds each status of the legacy by the label of Status.java", () => {
+    const java = readFileSync(new URL("../../fixtures/legacy-app/src/main/java/fr/migrabench/legacy/model/Status.java", import.meta.url), "utf8");
+    const statuses = [...java.matchAll(/^\s*([A-Z_]+)\("([^"]+)"/gm)].map(([, code, label]) => ({ code: code!, label: label! }));
+    expect(statuses).toHaveLength(3);
+    for (const { code, label } of statuses) {
+      const dossier = DOSSIERS.find(({ status }) => status === code)!;
+      const request = { url: `${CANDIDATE}/fiche.do?${new URLSearchParams({ number: dossier.number, applicant: dossier.applicant, subject: dossier.subject })}`, body: null };
+      expect(leaksIn(request, { headers: [], body: `<td>${label}</td>` }, DOSSIERS).fields).toEqual([{ number: dossier.number, field: "status" }]);
+    }
   });
 });
 
@@ -353,7 +442,7 @@ describe("authResults", () => {
     const [read] = authResults({ ...LEGACY, control: replay({ after: WRITTEN }) }, RAW);
     expect(read?.outcome).toBe("not-evaluable");
     expect(read?.findings).toContainEqual({
-      message: "aucune réponse du contrôle ne trahit un dossier (numéro absent de la requête envoyée, URL et corps, ou demandeur ou objet d'un dossier dont elle porte le numéro) : lecture non rejouable",
+      message: "aucune réponse du contrôle ne trahit un dossier (numéro absent de la requête envoyée, URL et corps, ou champ d'un dossier dont elle porte le numéro, lui-même absent de cette requête) : lecture non rejouable",
     });
     expect(read?.findings).toContainEqual({ message: NO_CONTROL_LEAK });
     expect(authResults({ ...LEGACY, control: replay({ after: WRITTEN }), anonymous: replay({ responses: [response(["D-0001"])] }) }, RAW)[0]?.outcome).toBe("failed");
