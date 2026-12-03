@@ -10,7 +10,7 @@
 import { describe, expect, it } from "vitest";
 import { cited, sha256 } from "../../shared/digest.ts";
 import { type CampaignFile, checkCampaign, type VersionedMeasure } from "../../score/campaign-file.ts";
-import { FULL_REGISTRY_MEASURES, variant } from "../real-fixtures.ts";
+import { FULL_REGISTRY_MEASURES, readJsonFixture, STALE_CALIBRATION_MEASURE, variant } from "../real-fixtures.ts";
 import { runProfile } from "../../score/profile.ts";
 import { AUDIT_PATH, PROBE_LEGACY_POM, probeFiles } from "./legacy-audit-fixtures.ts";
 import { type Input, input, withResults } from "./score-variants.ts";
@@ -104,6 +104,64 @@ describe("a campaign file", () => {
     const odd = withResults(measures[2]!.input as Input, { "har-comparison business-values": { values: { ...(measures[2]!.input.measure.gates!.find(({ gate }) => gate === "har-comparison")!.values), unreadBodies: 1 } } });
     measures[2] = { ...measures[2]!, input: odd };
     expect(() => checkCampaign(fileFor(measures), measures)).toThrow("unreadBodies 1");
+  });
+});
+
+// Entrées de l'étalonnage (#113, cas 10) : une mesure comptée dit les deux
+// empreintes, la sienne et celle de l'étalonnage cité, et elles sont égales.
+// La citation est celle de la vraie mesure de diagnostic du commit 90b91a8,
+// sous un étalonnage sans entrées ; son fichier et son empreinte sont ceux de
+// la campagne, et `calibrationInputsDigest` est ajouté là où un test le veut.
+const RECORDED = readJsonFixture<{ environment: { limits: { calibration: Record<string, unknown> & { measureInputsDigest: string } } } }>(STALE_CALIBRATION_MEASURE).environment.limits.calibration;
+const OWN = RECORDED.measureInputsDigest;
+
+const citing = (index: number, calibrationFields: Record<string, unknown>) =>
+  counted(index, (measure) => void ((measure.environment["limits"] as { calibration: unknown }).calibration = { ...CALIBRATION, ...calibrationFields }));
+const recorded = (theirs: string | undefined) => {
+  const { file: _file, digest: _digest, ...fields } = RECORDED;
+  return { ...fields, ...(theirs === undefined ? {} : { valid: true, stale: undefined, calibrationInputsDigest: theirs }) };
+};
+
+describe("the calibration inputs of the counted measures of a campaign", () => {
+  const withThird = (fields: Record<string, unknown>) => {
+    const measures = five();
+    measures[2] = citing(3, fields);
+    return measures;
+  };
+
+  it("are accepted when the measure has those of the calibration it cites", () => {
+    const measures = [1, 2, 3, 4, 5].map((index) => citing(index, recorded(OWN)));
+    expect(checkCampaign(fileFor(measures), measures).references).toHaveLength(5);
+  });
+
+  // Les cinq références de #200 n'en portent aucune : elles restent lisibles.
+  it("are not required of a measure that records neither, made before #113", () => {
+    const measures = five();
+    expect(checkCampaign(fileFor(measures), measures).references).toHaveLength(5);
+  });
+
+  it.each([
+    ["those of another calibration", recorded("sha256:0000"), "sha256:0000"],
+    ["none for the calibration, as the real measure of commit 90b91a8", recorded(undefined), "calibration undefined"],
+    ["none for itself", { calibrationInputsDigest: OWN }, "measure undefined"],
+  ])("refuse a reference with %s", (_, fields, message) => {
+    const measures = withThird(fields);
+    expect(() => checkCampaign(fileFor(measures), measures)).toThrow(message);
+  });
+
+  it("refuse a remeasured measure with others too", () => {
+    const invalid = citing(6, recorded("sha256:0000"));
+    invalid.input.measure.verdict = { category: "invalid", reason: "interrupted" };
+    const measures = [...five(), invalid];
+    expect(() => checkCampaign(fileFor(measures.slice(0, 5), { remeasured: [{ measure: invalid.path, reason: "interrupted" }] }), measures)).toThrow("calibration inputs");
+  });
+
+  it("refuse a counted run compared to the campaign, and leave a diagnostic one", () => {
+    const references = five().map(({ input: reference }) => reference);
+    const run = citing(7, recorded(undefined)).input;
+    expect(() => runProfile(run, references)).toThrow("calibration inputs");
+    const diagnostic = { ...run, measure: variant(run.measure, (copy) => void (copy.counted = false)) };
+    expect(runProfile(diagnostic, references).category).toBe("complete");
   });
 });
 
