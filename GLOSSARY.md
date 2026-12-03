@@ -240,8 +240,8 @@ _Éviter_ : candidat relais, triche
 
 **Indicateur principal** :
 Un des trois indicateurs, déclarés avant les runs, qui tranchent l'hypothèse
-du protocole : pièges corrigés ou conservés, failles constatées, médiane du
-taux de l'oracle.
+du protocole : pièges corrigés ou conservés, failles non écartées (constatées
+ou non exclues), taux de l'oracle sur tous les scénarios (ADR 0011).
 _Éviter_ : KPI, métrique clé
 
 ## Domaine du legacy

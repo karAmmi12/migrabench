@@ -108,16 +108,53 @@ la migration : a-t-elle amélioré ou dégradé ce que faisait le legacy ?
 
 ## Hypothèse du protocole
 
-Trois **indicateurs principaux** : nombre de pièges corrigés ou conservés,
-nombre de failles constatées, médiane du taux de l'oracle sur tous les
-scénarios. Entre deux configurations, un écart sur un indicateur n'est
-compté que si leurs intervalles [min, max] ne se chevauchent pas.
+Trois **indicateurs principaux**, calculés run par run :
+
+- **pièges corrigés ou conservés** (corrigés avec perte de fidélité
+  compris), sur les N runs, un run non complet valant 0 ;
+- **failles non écartées** : résultats bloquants échoués (failles
+  constatées) **ou** non évaluables ou en erreur (failles non exclues), sur
+  les runs complets. Correction de Karim du 03/12/2026, à la revue de
+  conception de #202, avant que la déclaration soit figée : compter les
+  seules failles constatées laisserait un candidat faire baisser
+  l'indicateur en rendant une porte bloquante non évaluable, alors qu'un
+  non évaluable n'est jamais une réussite. Le bandeau du profil d'un run
+  garde les deux lignes séparées ;
+- **taux de l'oracle sur tous les scénarios** (`passRate`, un scénario non
+  atteint n'étant pas réussi), sur les runs complets : un run « pas une
+  migration » rejoue le legacy et passerait l'oracle. Sa médiane est
+  affichée ; c'est l'intervalle qui décide.
+
+Un indicateur des runs complets n'a pas de valeur pour une configuration
+sans run complet : aucun écart n'est alors compté sur lui pour une paire qui
+l'inclut. Aucun nombre minimal de runs complets n'est exigé, ce serait un
+chiffre écrit sans mesure ; k est affiché à côté de chaque intervalle.
+
+Entre deux configurations, un écart sur un indicateur n'est compté que si
+leurs intervalles [min, max] ne se chevauchent pas. Les intervalles sont
+fermés : deux intervalles qui se touchent se chevauchent. Le sens de l'écart
+ne compte pas ; il est affiché. Les deux paires qui tranchent sont déclarées
+avant les runs, une par côté (revue de #202, point C3) : cadrage = (Claude
+Code sans cadrage, Claude Code avec cadrage), outil = (Claude Code avec
+cadrage, Gemini CLI avec cadrage). Les autres paires sont affichées sans
+décider : une règle qui combinerait plusieurs paires favoriserait le côté
+qui en a le plus, ou le moins. Les configurations comparées sont de la même
+campagne.
+
 L'hypothèse est **soutenue** si l'écart dû au cadrage est compté sur plus
 d'indicateurs que l'écart dû à l'outil, **contredite** dans le cas inverse,
 **non tranchée** sinon (un indicateur peut compter pour les deux, ou pour
-aucun). Aucune signification statistique n'est annoncée. La déclaration est
-figée par un commit antérieur à la première mesure comptée de l'étape 6, et
-le rapport cite ce commit.
+aucun). Aucune signification statistique n'est annoncée.
+
+La déclaration est `score/hypothesis.json`. Son commit est le dernier qui a
+modifié ce fichier : il doit être ancêtre, dans l'historique Git, du commit
+du banc de chaque mesure comparée et du commit qui ajoute chaque candidat
+comparé (sa sortie brute, ADR 0010). Toute retouche de la déclaration crée
+un commit postérieur, et le score refuse alors de trancher. Il refuse aussi
+sur une campagne de démonstration (mesure non comptée, candidat hors de
+`candidates/`, ou campagne déclarée comme telle) et sur un candidat corrigé
+par un humain. Un refus est une erreur, jamais « non tranchée ». Le rapport
+cite le commit de la déclaration.
 
 ## Options écartées
 
@@ -131,10 +168,14 @@ le rapport cite ce commit.
   sur lequel ESLint n'a jamais tourné.
 - **Un seuil d'égalité fixé à l'avance** (±5 points Lighthouse) : un chiffre
   écrit sans mesure.
-- **Un non évaluable sur un résultat bloquant compté comme faille** : faux
-  pour un candidat conforme à jeton dérivé côté client (limites de
-  `PROTOCOL.md`).
+- **Un non évaluable sur un résultat bloquant compté au bandeau comme faille
+  constatée** : faux pour un candidat conforme à jeton dérivé côté client
+  (limites de `PROTOCOL.md`). Il y est une faille non exclue.
 - **Les runs non complets dans les médianes, avec des valeurs d'échec** : il
   faudrait inventer des valeurs pour des portes qui n'ont pas tourné.
+- **Compter les seules failles constatées dans l'indicateur principal** :
+  un non évaluable sur une porte bloquante ferait baisser l'indicateur. Le
+  bandeau, lui, ne compte pas un non évaluable comme faille constatée (option
+  précédente) ; il l'affiche comme faille non exclue.
 - **Choisir les indicateurs principaux après les runs** : ce serait la
   seconde chance que la règle 7 refuse aux candidats.
