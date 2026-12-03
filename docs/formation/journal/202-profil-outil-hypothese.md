@@ -74,8 +74,8 @@ l'hypothèse à partir d'une déclaration figée par un commit avant les runs
   le commit qui ajoute chaque candidat, ses corrections (déplacement compris)
   et la liste des runs de `candidates/`.
 - `score/campaign.ts` : la médiane, désormais partagée avec le profil d'outil
-  (`medianOf`). `score/campaign-file.ts` : le champ facultatif
-  `demonstration`.
+  (`medianOf`). Le champ `demonstration` du fichier de campagne vient de #223 ;
+  ce ticket s'en sert pour refuser de trancher.
 - Tests : `tests/score/tool-profile.test.ts`, `tests/score/hypothesis.test.ts`
   et `tests/score/declaration-git.test.ts`. Dans `tests/score/score-variants.ts`,
   les aides `versionedMeasures`, `campaign25755f0`, `asRun` et `MIGRATED`
@@ -128,9 +128,9 @@ l'hypothèse à partir d'une déclaration figée par un commit avant les runs
   du lecteur tournent sur l'historique réel et sur un dépôt Git jetable.
 - **Une démonstration se déduit des mesures, pas seulement d'un drapeau**
   (point D4). Une mesure non comptée, un candidat hors de `candidates/` ou une
-  campagne marquée `demonstration` font refuser le verdict. J'ai ajouté le
-  champ dès ce ticket, alors que la revue le laissait à #203, pour que le
-  contrôle existe avant le rapport.
+  campagne marquée `demonstration` font refuser le verdict. J'avais ajouté le
+  champ dans ce ticket ; #223, fusionné entre-temps, l'a introduit aussi, et
+  le rebase a gardé sa version.
 - **Correction humaine détectée par Git** (point A3). Est une correction tout
   commit qui touche le candidat hors de `provenance/` après sa sortie brute,
   ou le commit qui l'ajoute en le déplaçant d'ailleurs. Option écartée : une
@@ -193,6 +193,18 @@ l'hypothèse à partir d'une déclaration figée par un commit avant les runs
   - Une réexportation inutile est supprimée.
   - Quatre termes manquaient au glossaire : ils y sont ajoutés.
 
+- **Rebase sur `main` : la campagne de référence est devenue une
+  démonstration.** À l'ouverture de la PR, GitHub l'a déclarée en conflit :
+  #221 (audit Maven) et #223 étaient fusionnés. Après le rebase, les tests du
+  verdict échouaient tous avec « … is a demonstration campaign: it never
+  decides the hypothesis ». En effet, #223 a marqué
+  `20261203-25755f0-reference.json` comme démonstration, et le refus du point
+  D4 jouait comme prévu. Correction : les tests de la règle retirent ce seul
+  marqueur de leurs profils, et le test de refus utilise la vraie campagne,
+  qui devient un témoin réel. L'aide `campaign25755f0` passe aussi la mesure
+  Maven du legacy que la campagne cite désormais. En local, le test de pile de
+  #221 demandait la base OSV Maven : `npm run osv-db` l'a téléchargée.
+
 ## Leçons
 
 - **Quand un contournement est repéré, proposer de le fermer, même si cela
@@ -207,6 +219,10 @@ l'hypothèse à partir d'une déclaration figée par un commit avant les runs
 - **Un témoin pris sur l'historique Git doit viser un fichier qui ne bougera
   plus.** Le premier témoin dépendait du dernier commit de
   `score/traps.json`, qui change au prochain ticket qui le touche.
+- **Une fixture tirée d'un fichier versionné vivant change avec lui.** La
+  campagne de #200 a été marquée démonstration par un ticket voisin. Un test
+  de règle qui en dépend doit dire quel champ il neutralise, et garder un
+  témoin sur le fichier tel quel.
 - **Une aide de test qui imite un fichier du banc doit tenir ses invariants.**
   `withFailedScenario` laissait `passRate` faux. Personne ne le lisait avant
   ce ticket.
@@ -217,28 +233,28 @@ l'hypothèse à partir d'une déclaration figée par un commit avant les runs
 npm run typecheck
 ```
 
-Observé sur `a7d3c8a`, arbre propre : sortie de `tsc --noEmit` sans erreur.
+Observé sur `8c9c11f`, arbre propre : sortie de `tsc --noEmit` sans erreur.
 
 ```sh
 npm test -- tests/score/
 ```
 
-Observé sur `a7d3c8a`, arbre propre :
+Observé sur `8c9c11f`, arbre propre :
 
 ```
- Test Files  10 passed (10)
-      Tests  189 passed (189)
+ Test Files  14 passed (14)
+      Tests  258 passed (258)
 ```
 
 ```sh
 npm test
 ```
 
-Observé sur `a7d3c8a`, arbre propre :
+Observé sur `8c9c11f`, arbre propre, après `npm run osv-db` :
 
 ```
- Test Files  139 passed (139)
-      Tests  1899 passed (1899)
+ Test Files  144 passed (144)
+      Tests  1977 passed (1977)
 ```
 
 ```sh
