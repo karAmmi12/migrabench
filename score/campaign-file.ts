@@ -6,10 +6,21 @@
 // terminées. Le score recontrôle tout ce que le fichier déclare contre les
 // mesures, et refuse une campagne incohérente plutôt que de la comparer.
 //
+// Il peut aussi citer la mesure Maven du legacy par son empreinte (#201) :
+// l'audit des runs s'y compare. Les bases d'avis npm (des mesures) et Maven
+// (de cette mesure) doivent être du même jour, sauf si le fichier porte
+// `differingAuditDatabaseDates: "allowed"`. Cet indicateur n'est là que pour
+// la campagne de démonstration, sur les bases actuelles : la campagne de
+// l'étape 6 refige les deux bases le même jour et ne le porte pas (décision de
+// Karim du 03/12).
+//
 // Fonctions pures, sur des fichiers déjà lus.
+import { cited, sha256 } from "../shared/digest.ts";
+import { databaseDatesMention } from "./audit-comparison.ts";
 import { CAMPAIGN_REFERENCES, type CampaignReadings, campaignReadings } from "./campaign.ts";
 import { CRITERIA_TABLE, type CriteriaTable } from "./criteria.ts";
 import { ScoreError, type ScoreInput } from "./input.ts";
+import { checkLegacyAudit, type LegacyAudit, type VersionedLegacyAudit } from "./legacy-audit.ts";
 import { benchCommit, calibration, campaignDifferences, checkReferences, REFERENCE_CANDIDATE } from "./profile.ts";
 import { TRAPS, type TrapsFile } from "./traps.ts";
 
@@ -24,6 +35,10 @@ export interface CampaignFile {
   // Mesures invalides du candidat de référence, remesurées : comptées à
   // part, jamais retirées (point A2).
   remeasured: { measure: string; reason: string }[];
+  // Mesure Maven du legacy (results/legacy-audit/) : son legacy-audit.json et
+  // son empreinte. Absente, l'audit des runs est sans référence (#201).
+  legacyAudit?: { file: string; digest: string };
+  differingAuditDatabaseDates?: "allowed";
 }
 
 // Une mesure versionnée, avec son dossier.
@@ -32,17 +47,27 @@ export interface VersionedMeasure {
   input: ScoreInput;
 }
 
+export interface CampaignInputs {
+  table?: CriteriaTable;
+  traps?: TrapsFile;
+  // Les mesures versionnées du legacy, et l'empreinte de son pom.xml au commit
+  // du banc de la campagne, que le score, sans Git, reçoit de l'appelant :
+  // une mesure d'un autre legacy est refusée (#201).
+  legacy?: { audits: readonly VersionedLegacyAudit[]; legacyPomSha256: string };
+}
+
 export interface Campaign {
   file: CampaignFile;
   references: ScoreInput[];
   remeasured: CampaignFile["remeasured"];
   readings: CampaignReadings;
+  legacyAudit?: LegacyAudit;
 }
 
 // Contrôle une campagne contre les mesures versionnées. `versioned` porte au
 // moins toutes les mesures comptées du candidat de référence du dépôt : une
 // mesure de son commit qu'elle ne liste pas la fait refuser (point A2).
-export function checkCampaign(file: CampaignFile, versioned: readonly VersionedMeasure[], table: CriteriaTable = CRITERIA_TABLE, traps: TrapsFile = TRAPS): Campaign {
+export function checkCampaign(file: CampaignFile, versioned: readonly VersionedMeasure[], { table = CRITERIA_TABLE, traps = TRAPS, legacy }: CampaignInputs = {}): Campaign {
   if (file.format !== CAMPAIGN_FORMAT) throw new ScoreError(`A campaign file is in format ${String(file.format)}, where ${CAMPAIGN_FORMAT} is expected`);
   const byPath = new Map(versioned.map((entry) => [entry.path, entry.input]));
   const find = (path: string) => {
@@ -81,5 +106,28 @@ export function checkCampaign(file: CampaignFile, versioned: readonly VersionedM
   }
   if (references.length !== CAMPAIGN_REFERENCES) throw new ScoreError(`The campaign lists ${references.length} reference measures, where a campaign has ${CAMPAIGN_REFERENCES}`);
   checkReferences(references, table, traps);
-  return { file, references, remeasured: file.remeasured, readings: campaignReadings(references) };
+  const legacyAudit = citedLegacyAudit(file, references, legacy);
+  return { file, references, remeasured: file.remeasured, readings: campaignReadings(references), ...(legacyAudit === undefined ? {} : { legacyAudit }) };
+}
+
+function citedLegacyAudit(file: CampaignFile, references: readonly ScoreInput[], legacy: CampaignInputs["legacy"]): LegacyAudit | undefined {
+  const allowed: unknown = file.differingAuditDatabaseDates;
+  if (allowed !== undefined && allowed !== "allowed") throw new ScoreError(`The campaign has differingAuditDatabaseDates ${String(allowed)}, where only "allowed" is read`);
+  if (file.legacyAudit === undefined) return undefined;
+  const { file: path, digest } = file.legacyAudit;
+  const found = legacy?.audits.find((entry) => entry.path === path);
+  if (legacy === undefined || found === undefined) throw new ScoreError(`The campaign cites ${path}, which is not a versioned legacy audit`);
+  const actual = cited(sha256(found.text));
+  if (actual !== digest) throw new ScoreError(`The campaign cites ${path} with digest ${digest}, where the file has ${actual}`);
+  const audit = checkLegacyAudit(found);
+  if (audit.legacyPom.sha256 !== legacy.legacyPomSha256) {
+    throw new ScoreError(`Legacy audit ${path} measured another legacy: its pom.xml is ${audit.legacyPom.sha256}, the one of commit ${file.benchCommit} is ${legacy.legacyPomSha256}`);
+  }
+  if (allowed === undefined) {
+    for (const { measure } of references) {
+      const mention = databaseDatesMention(measure, audit);
+      if (mention !== undefined) throw new ScoreError(`The campaign compares ${mention}: freeze both databases the same day`);
+    }
+  }
+  return audit;
 }

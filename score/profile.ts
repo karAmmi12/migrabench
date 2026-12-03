@@ -13,6 +13,8 @@ import type { CandidateUsage } from "../runner/candidate-usage.ts";
 import { CRITERIA, CRITERIA_TABLE, type CriteriaEntry, type CriteriaTable, type Criterion, filedEntries, isBlocking, resultKey } from "./criteria.ts";
 import { type GateRef, gateResults, type ScenarioResult, type ScenarioStatus, ScoreError, type ScoreInput, type ScoreMeasure, scenarioStatuses } from "./input.ts";
 import { CAMPAIGN_REFERENCES, type CampaignReadings, campaignReadings, LIGHTHOUSE, lighthousePositions, type MetricPosition } from "./campaign.ts";
+import { type AuditDetail, auditComparison } from "./audit-comparison.ts";
+import type { LegacyAudit } from "./legacy-audit.ts";
 import { type AxeLine, axeComparison, axeSeverityUnstable, harComparison, type HarLine, type ReadingDefect } from "./readings.ts";
 import { TRAPS, type TrapLine, type TrapsFile, trapStates, unplantedTraps } from "./traps.ts";
 
@@ -23,8 +25,9 @@ export { ScoreError, type ScenarioStatus, type ScoreInput, type ScoreMeasure };
 // `run-profile/3` : les relevés déterministes, une ligne par compteur HAR et
 // par gravité d'axe avec ses couples (#199). `run-profile/4` : les cinq
 // références d'une campagne, `reference-unstable` et les couples d'axe
-// instables (#200).
-export const PROFILE_FORMAT = "run-profile/4";
+// instables (#200). `run-profile/5` : les lignes d'audit comparées à la mesure
+// Maven du legacy (#201).
+export const PROFILE_FORMAT = "run-profile/5";
 
 // Candidat qui présente le legacy (fixtures/reference-candidate).
 export const REFERENCE_CANDIDATE = "fixtures/reference-candidate";
@@ -71,6 +74,11 @@ export interface GateLine {
   candidateCpuThrottling?: { throttledPeriods?: number; throttledUsec?: number };
 }
 
+// Résultat d'audit comparé à la mesure Maven du legacy (#201).
+export interface AuditLine extends GateLine {
+  audit: AuditDetail;
+}
+
 export interface ScenarioLine {
   scenario: string;
   comparison: LineComparison;
@@ -80,7 +88,7 @@ export interface ScenarioLine {
   referenceOutcomes?: ScenarioStatus[];
 }
 
-export type ProfileLine = GateLine | HarLine | AxeLine | ScenarioLine;
+export type ProfileLine = GateLine | AuditLine | HarLine | AxeLine | ScenarioLine;
 
 export interface CriterionProfile {
   state: CriterionState;
@@ -130,7 +138,9 @@ export interface RunProfile {
   format: typeof PROFILE_FORMAT;
   run: { measureId: string; candidate: string; counted: boolean; benchCommit: string };
   // Les références de la campagne (cinq pour une campagne, #200).
-  reference: { measureIds: string[]; counted: boolean };
+  // `legacyAudit` : la mesure Maven du legacy à laquelle l'audit se compare,
+  // absente quand il est sans référence (#201).
+  reference: { measureIds: string[]; counted: boolean; legacyAudit?: { measureId: string; databaseDate: string; databaseSha256: string } };
   category: RunCategory;
   // Issue de la phase qui a décidé du verdict de la mesure.
   reason: string;
@@ -159,8 +169,9 @@ function referenceList(references: References): readonly ScoreInput[] {
 // référence est contrôlée (#200, point A3). Les références sont les cinq
 // d'une campagne (points A2, A5) : moins, ce serait choisir sa référence ;
 // cinq mesures distinctes ; le fichier de campagne (score/campaign-file.ts)
-// garantit qu'il n'y en a pas d'autres à ce commit.
-export function runProfile(run: ScoreInput, references: References, table: CriteriaTable = CRITERIA_TABLE, traps: TrapsFile = TRAPS): RunProfile {
+// garantit qu'il n'y en a pas d'autres à ce commit. `legacyAudit` : la mesure
+// Maven du legacy que cite la campagne, déjà contrôlée (#201).
+export function runProfile(run: ScoreInput, references: References, table: CriteriaTable = CRITERIA_TABLE, traps: TrapsFile = TRAPS, legacyAudit?: LegacyAudit): RunProfile {
   // La catégorie d'abord : une mesure invalide est refusée pour ce qu'elle
   // est, avant tout contrôle de la paire (revue de spec de #197).
   const category = runCategory(run.measure, table);
@@ -174,14 +185,18 @@ export function runProfile(run: ScoreInput, references: References, table: Crite
   const head: RunProfile = {
     format: PROFILE_FORMAT,
     run: { measureId: measure.measureId, candidate: measure.candidate.path, counted: measure.counted, benchCommit: benchCommit(measure) },
-    reference: { measureIds: list.map(({ measure: entry }) => entry.measureId), counted: list.every(({ measure: entry }) => entry.counted) },
+    reference: {
+      measureIds: list.map(({ measure: entry }) => entry.measureId),
+      counted: list.every(({ measure: entry }) => entry.counted),
+      ...(legacyAudit === undefined ? {} : { legacyAudit: { measureId: legacyAudit.measureId, databaseDate: legacyAudit.database.date, databaseSha256: legacyAudit.database.sha256 } }),
+    },
     category,
     reason: measure.verdict.reason,
     memoryLimit: memoryLimit(measure),
     ...(measure.oracle.summary === undefined ? {} : { oracleSummary: measure.oracle.summary }),
   };
   if (category !== "complete") return head;
-  const { criteria, introducedDefects } = compareToReference(run, list, table);
+  const { criteria, introducedDefects } = compareToReference(run, list, table, legacyAudit);
   return { ...head, banner: blockingBanner(measure), criteria, introducedDefects, traps: trapStates(run, traps, table) };
 }
 
@@ -213,7 +228,7 @@ export function runCategory(measure: ScoreMeasure, table: CriteriaTable = CRITER
 // relais : le legacy peut s'y comparer à lui-même (témoin de #197). Avec
 // plusieurs références, un résultat ou un scénario sur lequel elles
 // divergent est `reference-unstable` (#200, point C3).
-export function compareToReference(run: ScoreInput, references: References, table: CriteriaTable = CRITERIA_TABLE): ReferenceComparison {
+export function compareToReference(run: ScoreInput, references: References, table: CriteriaTable = CRITERIA_TABLE, legacyAudit?: LegacyAudit): ReferenceComparison {
   const list = referenceList(references);
   const candidateResults = gateResults(run.measure, table);
   const referenceResults = list.map(({ measure }) => gateResults(measure, table));
@@ -256,10 +271,19 @@ export function compareToReference(run: ScoreInput, references: References, tabl
         lines.get(entry.criterion)?.push(noisyLine(gate, name, candidate, run, readings));
         continue;
       }
+      if (entry.comparison === "legacy-audit" && legacyAudit !== undefined) {
+        // La table et gateResults garantissent un résultat jugé.
+        const { comparison, referenceOutcome, audit } = auditComparison(candidate as JudgedResult, run.measure, legacyAudit);
+        const line: AuditLine = { gate, name, comparison, outcome: candidate.outcome, referenceOutcome, values: candidate.values, audit };
+        lines.get(entry.criterion)?.push(line);
+        // Défaut introduit : le legacy réussit, sans aucun avis (point 8).
+        if (comparison === "worse" && referenceOutcome === "passed") introducedDefects.push(resultDefect(candidate, referenceOutcome));
+        continue;
+      }
       const line = gateLine(gate, name, entry, candidate, legacy, run.measure.candidateUsage);
       lines.get(entry.criterion)?.push(line);
       if (line.comparison === "worse" && line.referenceOutcome !== undefined) {
-        introducedDefects.push({ gate, name, outcome: candidate.outcome, referenceOutcome: line.referenceOutcome, findings: candidate.findings, ...(candidate.error === undefined ? {} : { error: candidate.error }) });
+        introducedDefects.push(resultDefect(candidate, line.referenceOutcome));
       }
     }
   }
@@ -316,7 +340,9 @@ function gateLine(gate: string, name: string, entry: CriteriaEntry, candidate: G
     case "witness":
       return { ...base, comparison: "witness", referenceOutcome: legacy.outcome, ...throttling };
     case "no-reference":
-      return { ...base, comparison: entry.comparison, ...throttling };
+    // Sans mesure du legacy citée, l'audit reste sans référence (#201).
+    case "legacy-audit":
+      return { ...base, comparison: "no-reference", ...throttling };
     case "run":
       throw new Error(`Result ${gate} ${name} decides the run category and has no line`);
     case "har-counters":
@@ -325,6 +351,10 @@ function gateLine(gate: string, name: string, entry: CriteriaEntry, candidate: G
     case "noisy":
       throw new Error(`Result ${gate} ${name} is a noisy reading`);
   }
+}
+
+function resultDefect({ gate, name, outcome, findings, error }: GateResult, referenceOutcome: GateResult["outcome"]): IntroducedDefect {
+  return { gate, name, outcome, referenceOutcome, findings, ...(error === undefined ? {} : { error }) };
 }
 
 // Ligne d'un relevé bruité (#200, point D3) : la position de la valeur du

@@ -22,6 +22,8 @@
     "trial:redact": "node scripts/redact-log.ts",
     "trial:agent": "node scripts/trial-agent.ts",
     "osv-db": "node scripts/osv-db.ts",
+    "prelegacy-audit": "node scripts/check-node-version.mjs",
+    "legacy-audit": "node scripts/legacy-audit.ts",
     "fetch:pull-heads": "git fetch --no-tags origin '+refs/pull/*/head:refs/remotes/origin/pull/*'"
   },
   "devDependencies": {

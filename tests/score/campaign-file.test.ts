@@ -8,8 +8,11 @@
 // cinq mesures comptées qui ne diffèrent que par leur identifiant, puis par le
 // seul champ que chaque test regarde.
 import { describe, expect, it } from "vitest";
+import { cited, sha256 } from "../../shared/digest.ts";
 import { type CampaignFile, checkCampaign, type VersionedMeasure } from "../../score/campaign-file.ts";
 import { FULL_REGISTRY_MEASURES, variant } from "../real-fixtures.ts";
+import { runProfile } from "../../score/profile.ts";
+import { AUDIT_PATH, PROBE_LEGACY_POM, probeFiles } from "./legacy-audit-fixtures.ts";
 import { type Input, input, withResults } from "./score-variants.ts";
 
 const BASE = input(FULL_REGISTRY_MEASURES.reference);
@@ -101,5 +104,67 @@ describe("a campaign file", () => {
     const odd = withResults(measures[2]!.input as Input, { "har-comparison business-values": { values: { ...(measures[2]!.input.measure.gates!.find(({ gate }) => gate === "har-comparison")!.values), unreadBodies: 1 } } });
     measures[2] = { ...measures[2]!, input: odd };
     expect(() => checkCampaign(fileFor(measures), measures)).toThrow("unreadBodies 1");
+  });
+});
+
+// Mesure Maven du legacy citée par la campagne (#201, points 9 à 11 ; point 11
+// décidé par Karim le 03/12). Les références citent la base npm du 01/12, la
+// mesure du legacy la base Maven du 02/12.
+describe("the legacy audit a campaign cites", () => {
+  const files = probeFiles();
+  const citation = { file: AUDIT_PATH, digest: cited(sha256(files.text)) };
+  const citing = (measures: readonly VersionedMeasure[], extra: Partial<CampaignFile> = {}) => fileFor(measures, { legacyAudit: citation, differingAuditDatabaseDates: "allowed", ...extra });
+  const check = (file: CampaignFile, measures: readonly VersionedMeasure[], audits = [files], legacyPom: string = PROBE_LEGACY_POM) => checkCampaign(file, measures, { legacy: { audits, legacyPomSha256: legacyPom } });
+
+  it("is read and joined to the profile of a run of the campaign", () => {
+    const measures = five();
+    const campaign = check(citing(measures), measures);
+
+    expect(campaign.legacyAudit?.counts.high).toBe(7);
+    const profile = runProfile(measures[0]!.input, campaign.references, undefined, undefined, campaign.legacyAudit);
+    expect(profile.reference.legacyAudit).toMatchObject({ measureId: "20261203T100000Z-7bccdfa", databaseSha256: "33b7dee6b64579c8d46884c8c57a95bb6498bd8e2a1725aad36e4d9c4d192afc" });
+  });
+
+  it("is absent from a campaign that cites none, whose audit stays without reference", () => {
+    const measures = five();
+    expect(check(fileFor(measures), measures).legacyAudit).toBeUndefined();
+  });
+
+  it("is refused when the cited file is not versioned, or does not have the cited digest", () => {
+    const measures = five();
+    expect(() => check(citing(measures), measures, [])).toThrow("is not a versioned legacy audit");
+    expect(() => check(citing(measures, { legacyAudit: { ...citation, digest: "sha256:0000" } }), measures)).toThrow("sha256:0000");
+  });
+
+  it("is refused when it is incoherent (point 9)", () => {
+    const measures = five();
+    const incoherent = probeFiles((audit) => void (audit.counts.high = 0));
+    const file = citing(measures, { legacyAudit: { file: AUDIT_PATH, digest: cited(sha256(incoherent.text)) } });
+    expect(() => check(file, measures, [incoherent])).toThrow("counts");
+  });
+
+  it("is refused when it measured another legacy than the one of the campaign's commit", () => {
+    const measures = five();
+    expect(() => check(citing(measures), measures, [files], "sha256:0000")).toThrow("another legacy");
+    expect(() => checkCampaign(citing(measures), measures)).toThrow("is not a versioned legacy audit");
+  });
+
+  // Contrôle des dates : actif sauf indicateur explicite de la campagne.
+  it("is refused with advisory databases of different dates, unless the campaign says they may differ", () => {
+    const measures = five();
+    const strict = fileFor(measures, { legacyAudit: citation });
+    expect(() => check(strict, measures)).toThrow("npm : 2026-12-01, Maven : 2026-12-02");
+    expect(check(citing(measures), measures).legacyAudit).toBeDefined();
+  });
+
+  it("is accepted without any indicator when both databases are of the same day", () => {
+    const measures = [1, 2, 3, 4, 5].map((index) => counted(index, (measure) => void ((measure.environment.gateTools as Record<string, string>)["osv-npm"] = "2026-12-02T01:00:00Z sha256:0000")));
+    expect(check(fileFor(measures, { legacyAudit: citation }), measures).legacyAudit).toBeDefined();
+  });
+
+  it("refuses an indicator other than allowed", () => {
+    const measures = five();
+    const file = fileFor(measures, { legacyAudit: citation, differingAuditDatabaseDates: true as unknown as "allowed" });
+    expect(() => check(file, measures)).toThrow("differingAuditDatabaseDates");
   });
 });

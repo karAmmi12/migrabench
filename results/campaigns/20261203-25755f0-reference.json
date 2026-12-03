@@ -12,5 +12,10 @@
     "results/counted/20261203T002113Z-25755f0-reference-candidate",
     "results/counted/20261203T002234Z-25755f0-reference-candidate"
   ],
-  "remeasured": []
+  "remeasured": [],
+  "legacyAudit": {
+    "file": "results/legacy-audit/20261203T101054Z-e2af654/legacy-audit.json",
+    "digest": "sha256:788a246276b7a3990812e1c4af08e9deaae60561f19f2a917aba20cf374c887a"
+  },
+  "differingAuditDatabaseDates": "allowed"
 }

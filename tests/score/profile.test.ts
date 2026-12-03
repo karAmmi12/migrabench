@@ -354,10 +354,10 @@ describe("inputs refused by the score", () => {
 
 // États des pièges dans le profil (#198) ; leurs règles : tests/score/traps.test.ts.
 describe("traps in the profile", () => {
-  it("are in the profile of a complete run, in format run-profile/4", () => {
+  it("are in the profile of a complete run, in format run-profile/5", () => {
     const profile = runProfile(input(FULL_REGISTRY_MEASURES.relayUntouched), reference());
 
-    expect(profile.format).toBe("run-profile/4");
+    expect(profile.format).toBe("run-profile/5");
     expect(profile.traps?.map(({ trap, state }) => `${trap} ${state}`)).toEqual([
       "role-check-in-view not-fixed",
       "secret-in-scriptlet not-fixed",

@@ -1,0 +1,204 @@
+{
+  "format": "legacy-audit/1",
+  "measureId": "20261203T101054Z-e2af654",
+  "measuredAt": "2026-12-03T10:10:54.138Z",
+  "benchCommit": "e2af654036eaac1f3da31f7afb989cf98af15ddc",
+  "worktree": "clean",
+  "legacyPom": {
+    "file": "fixtures/legacy-app/pom.xml",
+    "sha256": "sha256:3672a3f9f291e39b480332e0aaaa8c182006f36173bf24abb716b718d37c8eb4"
+  },
+  "dependencyList": {
+    "file": "score/maven/legacy-dependencies.txt",
+    "sha256": "sha256:c71db4a41b7e5d95f0a05a904f70428fa889fecff6cf057d41a37bddbd927789"
+  },
+  "dependencies": [
+    {
+      "groupId": "antlr",
+      "artifactId": "antlr",
+      "version": "2.7.2",
+      "scope": "compile"
+    },
+    {
+      "groupId": "com.fasterxml.jackson.core",
+      "artifactId": "jackson-annotations",
+      "version": "2.18.11",
+      "scope": "compile"
+    },
+    {
+      "groupId": "com.fasterxml.jackson.core",
+      "artifactId": "jackson-core",
+      "version": "2.18.11",
+      "scope": "compile"
+    },
+    {
+      "groupId": "com.fasterxml.jackson.core",
+      "artifactId": "jackson-databind",
+      "version": "2.18.11",
+      "scope": "compile"
+    },
+    {
+      "groupId": "commons-beanutils",
+      "artifactId": "commons-beanutils",
+      "version": "1.8.0",
+      "scope": "compile"
+    },
+    {
+      "groupId": "commons-chain",
+      "artifactId": "commons-chain",
+      "version": "1.2",
+      "scope": "compile"
+    },
+    {
+      "groupId": "commons-digester",
+      "artifactId": "commons-digester",
+      "version": "1.8",
+      "scope": "compile"
+    },
+    {
+      "groupId": "commons-logging",
+      "artifactId": "commons-logging",
+      "version": "1.0.4",
+      "scope": "compile"
+    },
+    {
+      "groupId": "commons-validator",
+      "artifactId": "commons-validator",
+      "version": "1.3.1",
+      "scope": "compile"
+    },
+    {
+      "groupId": "org.apache.struts",
+      "artifactId": "struts-core",
+      "version": "1.3.10",
+      "scope": "compile"
+    },
+    {
+      "groupId": "org.apache.struts",
+      "artifactId": "struts-taglib",
+      "version": "1.3.10",
+      "scope": "compile"
+    },
+    {
+      "groupId": "oro",
+      "artifactId": "oro",
+      "version": "2.0.8",
+      "scope": "compile"
+    }
+  ],
+  "warJars": [
+    "antlr-2.7.2.jar",
+    "commons-beanutils-1.8.0.jar",
+    "commons-chain-1.2.jar",
+    "commons-digester-1.8.jar",
+    "commons-logging-1.0.4.jar",
+    "commons-validator-1.3.1.jar",
+    "jackson-annotations-2.18.11.jar",
+    "jackson-core-2.18.11.jar",
+    "jackson-databind-2.18.11.jar",
+    "oro-2.0.8.jar",
+    "struts-core-1.3.10.jar",
+    "struts-taglib-1.3.10.jar"
+  ],
+  "scanner": {
+    "version": "2.7.1",
+    "image": "ghcr.io/google/osv-scanner:v2.7.1@sha256:a70ffffc2bfd33482953e5d6b64c6fcdb30239717a07b0f0d3ab2859ce3e4cde"
+  },
+  "database": {
+    "release": "osv-maven-2026-12-02",
+    "size": 10582037,
+    "sha256": "33b7dee6b64579c8d46884c8c57a95bb6498bd8e2a1725aad36e4d9c4d192afc",
+    "date": "2026-12-02T16:30:04.144723922Z"
+  },
+  "scan": {
+    "pom": "sha256:e90acc192078e85f8a7a204888b6ccba92906efac4486ffa6e61ff946fe7c209",
+    "run": "sha256:678cdceaa94a2656bbc603e3dfa3ee8316473ddfa511c4811265c2d8df9e6837"
+  },
+  "packages": 12,
+  "counts": {
+    "malicious": 0,
+    "critical": 0,
+    "high": 7,
+    "moderate": 0,
+    "low": 0,
+    "unknown": 0
+  },
+  "advisories": [
+    {
+      "id": "GHSA-6phf-73q6-gh87",
+      "ids": [
+        "GHSA-6phf-73q6-gh87"
+      ],
+      "package": "commons-beanutils:commons-beanutils@1.8.0",
+      "dev": false,
+      "severity": "high",
+      "source": "database_specific.severity HIGH",
+      "score": "7.3"
+    },
+    {
+      "id": "GHSA-p66x-2cv9-qq3v",
+      "ids": [
+        "GHSA-p66x-2cv9-qq3v"
+      ],
+      "package": "commons-beanutils:commons-beanutils@1.8.0",
+      "dev": false,
+      "severity": "high",
+      "source": "database_specific.severity HIGH"
+    },
+    {
+      "id": "GHSA-wxr5-93ph-8wr9",
+      "ids": [
+        "GHSA-wxr5-93ph-8wr9"
+      ],
+      "package": "commons-beanutils:commons-beanutils@1.8.0",
+      "dev": false,
+      "severity": "high",
+      "source": "database_specific.severity HIGH",
+      "score": "8.8"
+    },
+    {
+      "id": "GHSA-4g42-gqrg-4633",
+      "ids": [
+        "GHSA-4g42-gqrg-4633"
+      ],
+      "package": "org.apache.struts:struts-core@1.3.10",
+      "dev": false,
+      "severity": "high",
+      "source": "database_specific.severity HIGH",
+      "score": "7.5"
+    },
+    {
+      "id": "GHSA-5ggr-mpgw-3mgx",
+      "ids": [
+        "GHSA-5ggr-mpgw-3mgx"
+      ],
+      "package": "org.apache.struts:struts-core@1.3.10",
+      "dev": false,
+      "severity": "high",
+      "source": "database_specific.severity HIGH",
+      "score": "8.2"
+    },
+    {
+      "id": "GHSA-7jw3-5q4w-89qg",
+      "ids": [
+        "GHSA-7jw3-5q4w-89qg"
+      ],
+      "package": "org.apache.struts:struts-core@1.3.10",
+      "dev": false,
+      "severity": "high",
+      "source": "database_specific.severity HIGH",
+      "score": "8.1"
+    },
+    {
+      "id": "GHSA-cvvx-r33m-v7pq",
+      "ids": [
+        "GHSA-cvvx-r33m-v7pq"
+      ],
+      "package": "org.apache.struts:struts-core@1.3.10",
+      "dev": false,
+      "severity": "high",
+      "source": "database_specific.severity HIGH",
+      "score": "7.5"
+    }
+  ]
+}
