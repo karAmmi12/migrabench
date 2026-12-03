@@ -10,7 +10,7 @@ import type { Campaign } from "../score/campaign-file.ts";
 import { type Interval, LIGHTHOUSE_METRICS, type LighthouseMetric, lighthouseIntervals } from "../score/campaign.ts";
 import type { Configuration } from "../score/configuration.ts";
 import { DemonstrationRefusal, type DeclarationFacts, type HypothesisFile, type HypothesisVerdict, hypothesisVerdict } from "../score/hypothesis.ts";
-import { ScoreError, type ScoreInput } from "../score/input.ts";
+import { ciRunId, ScoreError, type ScoreInput } from "../score/input.ts";
 import { type Banner, benchCommit, blockingBanner } from "../score/profile.ts";
 import { type ToolProfile, toolProfile } from "../score/tool-profile.ts";
 import { TRAPS, type TrapLine, trapStates } from "../score/traps.ts";
@@ -68,7 +68,9 @@ export interface ReportModel {
     calibration: { file: string; digest: string };
     references: ReferenceEntry[];
     lighthouse: Partial<Record<LighthouseMetric, Interval>>;
-    legacyAudit?: { file: string; measureId: string; databaseDate: string };
+    // `malicious` : avis malveillants de la mesure Maven, la colonne « original »
+    // de `audit/malicious` (le bandeau des références lit le relais Node).
+    legacyAudit?: { file: string; measureId: string; databaseDate: string; malicious: number };
     remeasured: { measure: string; reason: string }[];
   };
   traps: { id: string; title: string; family: string }[];
@@ -105,7 +107,7 @@ export function reportModel({ campaign, configurations, declaration }: ReportInp
       calibration: file.calibration,
       references,
       lighthouse: lighthouseIntervals(campaign.campaign.readings),
-      ...(legacyAudit === undefined || file.legacyAudit === undefined ? {} : { legacyAudit: { file: file.legacyAudit.file, measureId: legacyAudit.measureId, databaseDate: legacyAudit.database.date } }),
+      ...(legacyAudit === undefined || file.legacyAudit === undefined ? {} : { legacyAudit: { file: file.legacyAudit.file, measureId: legacyAudit.measureId, databaseDate: legacyAudit.database.date, malicious: legacyAudit.counts.malicious } }),
       remeasured: campaign.campaign.remeasured,
     },
     traps: TRAPS.traps.map(({ id, title, family }) => ({ id, title, family })),
@@ -127,10 +129,10 @@ function hypothesisStatus({ hypothesis, facts }: ReportInputs["declaration"], pr
 }
 
 function measureEntry({ measure }: ScoreInput, path: string): MeasureEntry {
-  const runId = (measure.environment["ciRun"] as { runId?: unknown } | undefined)?.runId;
+  const runId = ciRunId(measure);
   // Vérifie au passage que la mesure cite son commit.
   benchCommit(measure);
-  return { measureId: measure.measureId, path, ...(typeof runId === "string" ? { ciRun: runId } : {}) };
+  return { measureId: measure.measureId, path, ...(runId === undefined ? {} : { ciRun: runId }) };
 }
 
 // Métriques Lighthouse, dans l'ordre de score/campaign.ts.

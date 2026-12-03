@@ -17,9 +17,9 @@ import { existingPages, generatePages, SITE } from "../../report/generate.ts";
 import { escapeHtml, externalResources, formatNumber, formatPercent, renderGuide } from "../../report/html.ts";
 import { loadReportInputs } from "../../report/load.ts";
 import { type ReportModel, reportModel } from "../../report/model.ts";
-import { renderPublic } from "../../report/public.ts";
+import { rangeOf, renderPublic } from "../../report/public.ts";
 import { renderTechnical } from "../../report/technical.ts";
-import { BLOCKING_WORDING, CRITERION_WORDING, TRAP_WORDING } from "../../report/wording.ts";
+import { BLOCKING_WORDING, CRITERION_WORDING, LIGHTHOUSE_WORDING, TRAP_WORDING } from "../../report/wording.ts";
 
 const pages = generatePages(ROOT);
 const model = reportModel(loadReportInputs(ROOT));
@@ -111,7 +111,34 @@ describe("the plain wording of the public page", () => {
 
   it("holds no figure: every number comes from the model", () => {
     const texts = [...Object.values(CRITERION_WORDING).flatMap(({ name, question }) => [name, question]), ...Object.values(TRAP_WORDING).flatMap(({ name, explanation }) => [name, explanation]), ...Object.values(BLOCKING_WORDING)];
+    // Seule l'échelle de la note Lighthouse (de 0 à 1) porte des chiffres.
+    texts.push(...Object.entries(LIGHTHOUSE_WORDING).flatMap(([metric, { name }]) => (metric === "score" ? [] : [name])));
     expect(texts.filter((text) => /\d/.test(text))).toEqual([]);
+  });
+});
+
+describe("the legacy column of the public page", () => {
+  it("takes audit/malicious from the Maven audit of the legacy, not from the Node relay of the references", () => {
+    const text = renderPublic(model);
+    expect(model.campaign.legacyAudit?.malicious).toBe(0);
+    expect(text).toContain("audit des dépendances Java de l'original");
+    const malicious = structuredClone(model);
+    malicious.campaign.legacyAudit!.malicious = 2;
+    expect(renderPublic(malicious)).toContain("2 avis malveillants");
+    const { legacyAudit: _, ...withoutAudit } = model.campaign;
+    expect(renderPublic({ ...model, campaign: withoutAudit })).toContain("dépendances de l'original non auditées");
+  });
+
+  it("gives the range from the smallest to the largest value, in any order", () => {
+    expect(rangeOf([3, 4, 3], String)).toBe("de 3 à 4");
+    expect(rangeOf([4, 2, 3], String)).toBe("de 2 à 4");
+    expect(rangeOf([1, 1], String)).toBe("1");
+  });
+
+  it("does not show the English message of a refusal to a non-technical reader", () => {
+    const refused: ReportModel = { ...model, demonstration: false, hypothesis: { status: "refused", message: "The hypothesis needs configurations" } };
+    expect(renderPublic(refused)).not.toContain("The hypothesis needs configurations");
+    expect(renderTechnical(refused)).toContain("The hypothesis needs configurations");
   });
 });
 

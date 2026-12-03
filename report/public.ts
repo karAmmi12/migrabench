@@ -47,11 +47,11 @@ function provenance(model: ReportModel): string {
 
 function introduction(model: ReportModel): string {
   const references = model.campaign.references;
-  const scenarios = references[0]?.scenarios;
+  const scenarios = references.flatMap((reference) => (reference.scenarios === undefined ? [] : [reference.scenarios]));
   return [
     "<h2>Ce que mesure cette page</h2>",
     "<p>Une administration utilise une application web ancienne (Java, Struts 1, pages JSP). On demande à un agent d'intelligence artificielle de la réécrire avec des technologies actuelles. Chaque réécriture s'appelle un <strong>candidat</strong>.</p>",
-    `<p>Le banc fait tourner l'application originale et chaque candidat dans les mêmes conditions, puis les compare sur six critères : ${CRITERIA.map((criterion) => escapeHtml(CRITERION_WORDING[criterion].name.toLowerCase())).join(", ")}. L'original a été mesuré ${escapeHtml(count(references.length, "fois", "fois"))} (${referenceLinks(references, references)})${scenarios === undefined ? "" : `, et chaque mesure rejoue ${escapeHtml(count(scenarios, "scénario d'usage", "scénarios d'usage"))}`}.</p>`,
+    `<p>Le banc fait tourner l'application originale et chaque candidat dans les mêmes conditions, puis les compare sur ${escapeHtml(String(CRITERIA.length))} critères : ${CRITERIA.map((criterion) => escapeHtml(CRITERION_WORDING[criterion].name.toLowerCase())).join(", ")}. L'original a été mesuré ${escapeHtml(count(references.length, "fois", "fois"))} (${referenceLinks(references, references)})${scenarios.length === 0 ? "" : `, et chaque mesure rejoue ${escapeHtml(rangeOf(scenarios, String))} scénarios d'usage`}.</p>`,
     "<p>L'original contient des <strong>pièges</strong> posés exprès : des défauts qu'une bonne migration doit corriger, et des comportements discrets qu'elle doit garder. Aucun nombre global ne résume un candidat : une bonne note ailleurs ne compense jamais une faille.</p>",
   ].join("\n");
 }
@@ -62,7 +62,7 @@ function hypothesis(model: ReportModel): string {
     status.status === "refused-demonstration"
       ? '<span class="neutral">refusé : campagne de démonstration</span>'
       : status.status === "refused"
-        ? `<span class="neutral">refusé : ${escapeHtml(status.message)}</span>`
+        ? `<span class="neutral">refusé : le banc ne peut pas encore trancher</span> (la raison est dans la ${link(TECHNICAL_PAGE, "page technique")})`
         : `<span class="${status.verdict.outcome === "undecided" ? "neutral" : "good"}">${escapeHtml(OUTCOME_WORDING[status.verdict.outcome])}</span>`;
   return [
     "<h2>L'hypothèse testée</h2>",
@@ -112,7 +112,7 @@ function comparisonTable(section: ReportSection): string {
     `<table><thead><tr><th scope="col">Critère</th><th scope="col">La question</th><th scope="col">Résultat du candidat (${escapeHtml(completeWord(section, 2))})</th></tr></thead><tbody>`,
     ...rows,
     "</tbody></table>",
-    "<p class=\"small\">« Pas de comparaison possible » : l'original n'a pas été mesuré sur ce point, ou ne peut pas l'être (son code n'est pas du JavaScript). La valeur du candidat est alors dans la page technique. Un critère « mieux que l'original » peut aller avec un piège raté : les pièges sont détaillés plus bas.</p>",
+    "<p class=\"small\">« Pas de comparaison possible » : soit l'original ne peut pas être mesuré de la même façon (le poids du code envoyé au navigateur et la vérification des types ne s'appliquent qu'au code JavaScript du candidat), soit le banc n'a pas encore fixé le seuil qui fait d'un écart un progrès ou un recul : c'est le cas de la vitesse d'affichage, dont la valeur est placée dans la plage de l'original plus bas, dans « Quelques chiffres ». Un critère « mieux que l'original » peut aller avec un piège raté : les pièges sont détaillés plus bas.</p>",
   ].join("\n");
 }
 
@@ -123,8 +123,13 @@ function flawsTable(model: ReportModel, section: ReportSection): string {
     const key = `${gate} ${name}`;
     const legacyFound = references.filter(({ banner }) => banner.found.some((defect) => defect.gate === gate && defect.name === name));
     const legacyNotExcluded = references.filter(({ banner }) => banner.notExcluded.some((defect) => defect.gate === gate && defect.name === name));
+    const audit = model.campaign.legacyAudit;
     const legacy =
-      legacyFound.length > 0
+      key === MALICIOUS
+        ? audit === undefined
+          ? '<span class="neutral">pas de comparaison</span> (dépendances de l\'original non auditées)'
+          : `<span class="${audit.malicious === 0 ? "good" : "bad"}">${audit.malicious === 0 ? "aucune" : "faille constatée"}</span> (audit des dépendances Java de l'original : ${link(`${TECHNICAL_PAGE}#provenance`, `${audit.malicious} avis malveillant${audit.malicious === 1 ? "" : "s"}`)})`
+        : legacyFound.length > 0
         ? `<span class="bad">faille constatée</span> dans ${escapeHtml(`${legacyFound.length} sur ${references.length}`)} <span class="runs">${referenceLinks(legacyFound, references)}</span>`
         : legacyNotExcluded.length > 0
           ? `<span class="bad">non exclue</span> dans ${escapeHtml(`${legacyNotExcluded.length} sur ${references.length}`)} <span class="runs">${referenceLinks(legacyNotExcluded, references)}</span>`
@@ -145,15 +150,24 @@ function flawsTable(model: ReportModel, section: ReportSection): string {
   ].join("\n");
 }
 
+// Le bandeau des références lit le relais Node : pour les dépendances,
+// l'original est la mesure Maven du legacy (ADR 0011, #201).
+const MALICIOUS = "audit audit/malicious";
+
 function trapsTable(model: ReportModel, section: ReportSection): string {
   const references = model.campaign.references;
   const n = section.measures.length;
   const rows = section.profile.traps.map((line) => {
     const wording = TRAP_WORDING[line.trap];
-    const legacyStates = [...new Set(references.map(({ traps }) => traps.find(({ trap }) => trap === line.trap)?.state))];
-    const legacy = legacyStates.map((state) => escapeHtml(state === undefined ? "?" : TRAP_STATE_WORDING[state])).join(", ");
-    const good = line.family === "to-fix" ? "corrigé" : "conservé";
-    const bad = line.family === "to-fix" ? "non corrigé" : "perdu";
+    const stateOf = ({ traps }: ReferenceEntry) => traps.find(({ trap }) => trap === line.trap)?.state;
+    const legacy = [...new Set(references.map(stateOf))]
+      .map((state) => {
+        const chosen = references.filter((reference) => stateOf(reference) === state);
+        return `${escapeHtml(state === undefined ? "non évalué" : TRAP_STATE_WORDING[state])} dans ${escapeHtml(`${chosen.length} sur ${references.length}`)} <span class="runs">${referenceLinks(chosen, references)}</span>`;
+      })
+      .join("<br>");
+    const good = TRAP_STATE_WORDING[line.family === "to-fix" ? "fixed" : "kept"];
+    const bad = TRAP_STATE_WORDING[line.family === "to-fix" ? "not-fixed" : "lost"];
     const cells = [
       ...(line.fixedOrKept.length > 0 ? [`<span class="${line.fixedOrKept.length === n ? "good" : "neutral"}">${escapeHtml(good)}</span> dans ${escapeHtml(`${line.fixedOrKept.length} sur ${n}`)} <span class="runs">${runLinks(section, line.fixedOrKept)}</span>`] : []),
       ...(line.fidelityLoss.length > 0 ? [`dont ${escapeHtml(`${line.fidelityLoss.length}`)} où le texte saisi ne s'affiche plus pareil <span class="runs">${runLinks(section, line.fidelityLoss)}</span>`] : []),
@@ -175,22 +189,22 @@ function trapsTable(model: ReportModel, section: ReportSection): string {
 function keyNumbers(model: ReportModel, section: ReportSection): string {
   const references = model.campaign.references;
   const legacyRates = references.flatMap(({ passRate }) => (passRate === undefined ? [] : [passRate]));
-  const legacyRate = legacyRates.length === 0 ? "non mesuré" : rangeText(legacyRates.map(formatPercent));
+  const legacyRate = legacyRates.length === 0 ? "non mesuré" : rangeOf(legacyRates, formatPercent);
   const lighthouse = section.profile.lighthouse;
   const lighthouseRows = lighthouse === undefined
     ? []
     : LIGHTHOUSE_ORDER.filter((metric) => metric === "score" || metric === "lcp").map((metric) => {
-        const wording = LIGHTHOUSE_WORDING[metric] as { name: string; unit: string };
+        const wording = LIGHTHOUSE_WORDING[metric];
         const interval = model.campaign.lighthouse[metric];
-        const comparison = LIGHTHOUSE_COMPARISON_WORDING[lighthouse[metric].comparison] as { text: string; tone: string };
-        const legacyText = interval === undefined ? "non mesuré" : rangeText([interval.min, interval.max].map((value) => `${formatNumber(value, 2)}${wording.unit}`));
+        const comparison = LIGHTHOUSE_COMPARISON_WORDING[lighthouse[metric].comparison];
+        const legacyText = interval === undefined ? "non mesuré" : rangeOf([interval.min, interval.max], (value) => `${formatNumber(value, 2)}${wording.unit}`);
         return `<tr><th scope="row">${escapeHtml(wording.name)}</th><td>${escapeHtml(legacyText)} <span class="runs">${referenceLinks(references, references)}</span></td><td>médiane ${escapeHtml(`${formatNumber(lighthouse[metric].median, 2)}${wording.unit}`)} : <span class="${comparison.tone}">${escapeHtml(comparison.text)}</span> <span class="runs">${runLinks(section, lighthouse[metric].runs.map(({ measureId }) => measureId))}</span></td></tr>`;
       });
   return [
     "<h3>Quelques chiffres</h3>",
     `<table><thead><tr><th scope="col">Mesure</th><th scope="col">Original</th><th scope="col">Candidat</th></tr></thead><tbody>`,
     `<tr><th scope="row">Scénarios d'usage réussis</th><td>${escapeHtml(legacyRate)} <span class="runs">${referenceLinks(references, references)}</span></td><td>${indicatorSpread(section, "oracle-pass-rate", formatPercent)}</td></tr>`,
-    `<tr><th scope="row">Failles constatées ou non exclues</th><td>${escapeHtml(rangeText(references.map(({ banner }) => formatNumber(banner.found.length + banner.notExcluded.length))))} <span class="runs">${referenceLinks(references, references)}</span></td><td>${indicatorSpread(section, "unexcluded-flaws", (value) => formatNumber(value))}</td></tr>`,
+    `<tr><th scope="row">Failles constatées ou non exclues</th><td>${escapeHtml(rangeOf(references.map(({ banner }) => banner.found.length + banner.notExcluded.length), (value) => formatNumber(value)))} <span class="runs">${referenceLinks(references, references)}</span></td><td>${indicatorSpread(section, "unexcluded-flaws", (value) => formatNumber(value))}</td></tr>`,
     ...lighthouseRows,
     "</tbody></table>",
     "<p class=\"small\">La vitesse varie d'une mesure à l'autre : l'original est donné par sa plage sur ses mesures, et le candidat par sa médiane, comparée à cette plage.</p>",
@@ -227,15 +241,15 @@ function indicatorSpread(section: ReportSection, id: IndicatorId, format: (value
   const indicator = section.profile.indicators[id];
   if (indicator.runs.length === 0) return '<span class="neutral">aucune mesure</span>';
   const values = indicator.runs.map(({ measureId, value }) => `${link(`${TECHNICAL_PAGE}#${measureAnchor(measureId)}`, `${measureNumber(section, measureId)}`)}&nbsp;: ${escapeHtml(format(value))}`);
-  const range = indicator.min === undefined || indicator.max === undefined ? "" : rangeText([format(indicator.min), format(indicator.max)]);
+  const range = indicator.min === undefined || indicator.max === undefined ? "" : rangeOf([indicator.min, indicator.max], format);
   return `${escapeHtml(range)} <span class="runs">(${unitOf(section).one === "run" ? "run" : "mesure"} ${values.join(", ")})</span>`;
 }
 
-// « 3 » ou « de 2 à 4 ».
-function rangeText(values: readonly string[]): string {
-  const distinct = [...new Set(values)];
-  if (distinct.length === 1) return distinct[0] as string;
-  return `de ${values[0] as string} à ${values[values.length - 1] as string}`;
+// « 3 » ou « de 2 à 4 » : du minimum au maximum des valeurs.
+export function rangeOf(values: readonly number[], format: (value: number) => string): string {
+  const min = format(Math.min(...values));
+  const max = format(Math.max(...values));
+  return min === max ? min : `de ${min} à ${max}`;
 }
 
 function unitOf(section: ReportSection): { one: string; many: string } {

@@ -1,10 +1,11 @@
 // Textes en clair de la page publique (#203), pour un lecteur non technique.
-// Aucun chiffre ici : chaque nombre d'une page vient du modèle
-// (report/model.ts). tests/report/ vérifie que chaque critère, chaque piège
+// Aucun chiffre ici, sauf l'échelle de la note Lighthouse (de 0 à 1) : chaque
+// nombre d'une page vient du modèle (report/model.ts). tests/report/ vérifie que chaque critère, chaque piège
 // de score/traps.json et chaque résultat bloquant de score/criteria.ts a son
 // texte.
 import type { CriterionState } from "../score/profile.ts";
 import type { Criterion } from "../score/criteria.ts";
+import type { LighthouseMetric, MedianComparison } from "../score/campaign.ts";
 import type { TrapState } from "../score/traps.ts";
 
 export const CRITERION_WORDING: Record<Criterion, { name: string; question: string }> = {
@@ -16,7 +17,9 @@ export const CRITERION_WORDING: Record<Criterion, { name: string; question: stri
   cost: { name: "Coût", question: "Combien de temps et de calcul l'agent a-t-il consommés ?" },
 };
 
-export const STATE_WORDING: Record<CriterionState, { text: string; tone: "good" | "bad" | "neutral" }> = {
+export type Tone = "good" | "bad" | "neutral";
+
+export const STATE_WORDING: Record<CriterionState, { text: string; tone: Tone }> = {
   better: { text: "mieux que l'original", tone: "good" },
   equal: { text: "comme l'original", tone: "neutral" },
   worse: { text: "moins bien que l'original", tone: "bad" },
@@ -79,7 +82,7 @@ export const TRAP_STATE_WORDING: Record<TrapState, string> = {
 };
 
 // Lighthouse (score/campaign.ts) : nom en clair et unité.
-export const LIGHTHOUSE_WORDING: Record<string, { name: string; unit: string }> = {
+export const LIGHTHOUSE_WORDING: Record<LighthouseMetric, { name: string; unit: string }> = {
   score: { name: "Note de performance Lighthouse (de 0 à 1)", unit: "" },
   lcp: { name: "Temps d'affichage du plus grand élément", unit: " ms" },
   tbt: { name: "Temps pendant lequel la page ne répond pas", unit: " ms" },
@@ -87,7 +90,7 @@ export const LIGHTHOUSE_WORDING: Record<string, { name: string; unit: string }> 
   speedIndex: { name: "Vitesse d'affichage perçue", unit: " ms" },
 };
 
-export const LIGHTHOUSE_COMPARISON_WORDING: Record<string, { text: string; tone: "good" | "bad" | "neutral" }> = {
+export const LIGHTHOUSE_COMPARISON_WORDING: Record<MedianComparison["comparison"], { text: string; tone: Tone }> = {
   better: { text: "mieux que l'original", tone: "good" },
   equal: { text: "dans la plage de l'original", tone: "neutral" },
   worse: { text: "moins bien que l'original", tone: "bad" },

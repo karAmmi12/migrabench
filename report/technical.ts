@@ -28,7 +28,7 @@ export function renderTechnical(model: ReportModel): string {
 function provenance(model: ReportModel): string {
   const { campaign } = model;
   return [
-    "<h2>Provenance</h2>",
+    '<h2 id="provenance">Provenance</h2>',
     "<dl>",
     `<dt>Commit du banc</dt><dd>${commitLink(model.benchCommit)} <code>${escapeHtml(model.benchCommit)}</code></dd>`,
     `<dt>Campagne</dt><dd>${fileLink(campaign.path)}${model.demonstration ? " (<code>demonstration: true</code>)" : ""}</dd>`,

@@ -29,6 +29,13 @@ export interface ScoreMeasure {
   verdict: Verdict;
 }
 
+// Exécution de CI qui a produit la mesure (`environment.ciRun.runId`), ou
+// `undefined` pour une mesure locale.
+export function ciRunId(measure: ScoreMeasure): string | undefined {
+  const runId = (measure.environment["ciRun"] as { runId?: unknown } | undefined)?.runId;
+  return typeof runId === "string" ? runId : undefined;
+}
+
 // Un résultat nommé d'une porte.
 export interface GateRef {
   gate: string;

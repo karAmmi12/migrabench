@@ -17,7 +17,7 @@ import { dirname } from "node:path";
 import { cited, sha256 } from "../shared/digest.ts";
 import type { Campaign } from "./campaign-file.ts";
 import { type Configuration, CONFIGURATION_FORMAT, type ConfigurationRun } from "./configuration.ts";
-import { ScoreError, type ScoreInput, type ScoreMeasure } from "./input.ts";
+import { ciRunId, ScoreError, type ScoreInput, type ScoreMeasure } from "./input.ts";
 import { benchCommit } from "./profile.ts";
 
 export const DEMONSTRATION_FORMAT = "demonstration/1";
@@ -77,7 +77,7 @@ export function checkDemonstration(file: DemonstrationFile, campaign: { path: st
     if (ref.measure.split("/").at(-1) !== measure.measureId) throw new ScoreError(`Measure ${measure.measureId} is versioned in ${ref.measure}: a measure lives in the folder of its measureId`);
     if (measure.counted) throw new ScoreError(`Measure ${measure.measureId} is counted: a trial candidate is never counted (ADR 0010)`);
     if (measure.candidate.path !== file.candidate) throw new ScoreError(`Measure ${measure.measureId} is a measure of ${measure.candidate.path}, where the demonstration names ${file.candidate}`);
-    const runId = (measure.environment["ciRun"] as { runId?: unknown } | undefined)?.runId;
+    const runId = ciRunId(measure);
     if (runId !== String(ref.ciRun)) throw new ScoreError(`Measure ${measure.measureId} comes from CI run ${String(runId)}, where the demonstration cites ${ref.ciRun}`);
     if (measure.environment["worktree"] !== "clean") throw new ScoreError(`Measure ${measure.measureId} has worktree ${String(measure.environment["worktree"])}`);
     if (benchCommit(measure) !== commit) throw new ScoreError(`Measure ${measure.measureId} has bench commit ${benchCommit(measure)}, where the campaign has ${commit}`);

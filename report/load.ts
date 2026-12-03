@@ -40,9 +40,10 @@ export function loadReportInputs(root: string): ReportInputs {
     path: report.campaign,
     campaign: checkCampaign(campaignFile, counted, { legacy: { audits: legacyAudits(root), legacyPomSha256: cited(sha256(gitShow(root, campaignFile.benchCommit, LEGACY_POM))) } }),
   };
+  const versionedDemonstrations = demonstrationMeasures(root);
   const demonstrations = report.demonstrations.map((path): ReportConfiguration => {
     const file = readJson<DemonstrationFile>(root, path);
-    return { kind: "demonstration", label: file.label, configuration: checkDemonstration(file, campaign, demonstrationMeasures(root)) };
+    return { kind: "demonstration", label: file.label, configuration: checkDemonstration(file, campaign, versionedDemonstrations) };
   });
   const configurations = report.configurations.map((path): ReportConfiguration => {
     const file = readJson<ConfigurationFile>(root, path);

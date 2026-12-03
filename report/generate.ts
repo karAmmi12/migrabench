@@ -1,7 +1,7 @@
 // `migrabench report` (spec de l'étape 5, « `migrabench report` », #203) : la
 // page technique, la page publique et les pages du guide (docs/guide/, écrit
 // au jalon 6 bis), générées depuis les seuls fichiers versionnés. Les pages
-// produites sont versionnées sous site/ ; tests/report/generate.test.ts les
+// produites sont versionnées sous site/ ; tests/report/report.test.ts les
 // régénère et échoue si elles diffèrent. Aucune publication ici : GitHub
 // Pages s'active au jalon 6 bis, sur confirmation de Karim.
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
