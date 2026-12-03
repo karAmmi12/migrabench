@@ -7,7 +7,8 @@
 // les a écrits. Chaque variante part de la copie et ne change que ce que son
 // test regarde.
 import { describe, expect, it } from "vitest";
-import { type CalibrationReading, calibrationSummary, chooseCalibration, type Multiples, type ReadingValues, readingValues, type UnderLoadMeasure, underLoadValues } from "../../runner/calibration.ts";
+import { type CalibrationReading, calibrationStaleness, calibrationSummary, chooseCalibration, platformStaleness, type Multiples, type ReadingValues, readingValues, type UnderLoadMeasure, underLoadValues } from "../../runner/calibration.ts";
+import { type CalibrationInputs, inputsDigest } from "../../runner/calibration-inputs.ts";
 import { CALIBRATION, readJsonFixture } from "../real-fixtures.ts";
 
 const MIB = 1024 ** 2;
@@ -116,32 +117,95 @@ describe("calibrationSummary under load", () => {
   });
 });
 
+// Entrées d'une copie du dépôt, et d'une autre où un fichier diffère.
+const inputs = (files: Record<string, string>): CalibrationInputs => ({ paths: ["gates/"], files, digest: inputsDigest(files) });
+const CURRENT = inputs({ "gates/role.ts": "sha256:aa", "gates/xss.ts": "sha256:bb" });
+const OTHER = inputs({ "gates/role.ts": "sha256:cc", "gates/xss.ts": "sha256:bb" });
+
+// Le vrai enregistrement, sa date, son exécution de CI et ses entrées
+// changées ; sans `run`, un étalonnage local, sans ciRun.
+const result = (file: string, calibratedAt: string, run?: string, calibrationInputs: CalibrationInputs | undefined = CURRENT, worktree = "clean") => {
+  const { ciRun, ...environment } = RECORDED_CALIBRATION.environment;
+  const recorded: { ciRun?: unknown } & Record<string, unknown> = { ...environment, worktree, ...(calibrationInputs === undefined ? {} : { calibrationInputs }) };
+  if (run !== undefined) recorded.ciRun = { ...ciRun, runId: run };
+  return { file, record: { ...RECORDED_CALIBRATION, calibratedAt, environment: recorded } };
+};
+const older = (calibrationInputs?: CalibrationInputs, worktree?: string) => result("results/calibration/20261123T100000Z-aaaaaaa-ci1.1-1.json", "2026-11-23T10:00:00.000Z", "1", calibrationInputs, worktree);
+const newer = (calibrationInputs?: CalibrationInputs, worktree?: string) => result("results/calibration/20261124T100000Z-bbbbbbb-ci2.1-1.json", "2026-11-24T10:00:00.000Z", "2", calibrationInputs, worktree);
+
+// Validité jugée sur le contenu (#113, cas 1, 5, 8 et 9).
+describe("calibrationStaleness", () => {
+  it("is nothing for a calibration of a clean worktree whose inputs are those of this copy", () => {
+    expect(calibrationStaleness(older().record, CURRENT)).toBeUndefined();
+  });
+
+  it("names the files that differ", () => {
+    expect(calibrationStaleness(older(OTHER).record, CURRENT)).toBe("its inputs differ from this copy: gates/role.ts");
+  });
+
+  // Les quatre étalonnages versionnés avant #113 n'en portent pas (cas 5) :
+  // le vrai enregistrement, tel quel.
+  it("is never nothing for a calibration without inputs, such as the real one of execution 45509307133", () => {
+    expect(calibrationStaleness(RECORDED_CALIBRATION, CURRENT)).toBe("it records no calibration inputs");
+  });
+
+  it("refuses a calibration made on a worktree that is not clean (case 8)", () => {
+    expect(calibrationStaleness(older(CURRENT, "dirty").record, CURRENT)).toBe("it was made on a worktree that is not clean (dirty)");
+  });
+
+  it("refuses a declared digest that is not the one of the declared files (case 9)", () => {
+    expect(calibrationStaleness(older({ ...OTHER, digest: CURRENT.digest }).record, CURRENT)).toBe("its inputs digest is not the one of the files it lists");
+    expect(calibrationStaleness(older({ ...CURRENT, digest: OTHER.digest }).record, CURRENT)).toBe("its inputs digest is not the one of the files it lists");
+  });
+});
+
 describe("chooseCalibration", () => {
-  // Le vrai enregistrement, sa date et son exécution de CI changées ; sans
-  // `run`, un étalonnage local, sans ciRun.
-  const result = (file: string, calibratedAt: string, run?: string) => {
-    const { ciRun, ...environment } = RECORDED_CALIBRATION.environment;
-    const recorded: { ciRun?: unknown } & Record<string, unknown> = run === undefined ? environment : { ...environment, ciRun: { ...ciRun, runId: run } };
-    return { file, record: { ...RECORDED_CALIBRATION, calibratedAt, environment: recorded } };
-  };
+  it("chooses the most recent calibration made in CI whose inputs are those of this copy", () => {
+    const [first, second] = [older(), newer()];
 
-  it("chooses the most recent calibration made in CI", () => {
-    const older = result("results/calibration/20261123T100000Z-aaaaaaa-ci1.1-1.json", "2026-11-23T10:00:00.000Z", "1");
-    const newer = result("results/calibration/20261124T100000Z-bbbbbbb-ci2.1-1.json", "2026-11-24T10:00:00.000Z", "2");
+    expect(chooseCalibration([second, first], CURRENT)).toBe(second);
+  });
 
-    expect(chooseCalibration([newer, older])).toBe(newer);
+  // Après un retour en arrière du code (cas 8).
+  it("chooses an older calibration that matches over a newer one that is stale", () => {
+    const [matching, stale] = [older(), newer(OTHER)];
+
+    expect(chooseCalibration([stale, matching], CURRENT)).toBe(matching);
+    expect(chooseCalibration([newer(CURRENT, "dirty"), matching], CURRENT)).toBe(matching);
+  });
+
+  it("falls back to the most recent calibration made in CI when none is valid (case 7)", () => {
+    const [first, second] = [older(OTHER), newer(OTHER)];
+
+    expect(chooseCalibration([first, second], CURRENT)).toBe(second);
   });
 
   it("never chooses a local calibration, even more recent than the CI one", () => {
-    const ci = result("results/calibration/20261123T100000Z-aaaaaaa-ci1.1-1.json", "2026-11-23T10:00:00.000Z", "1");
+    const ci = older(OTHER);
     const local = result("results/calibration/20261125T100000Z-ccccccc.json", "2026-11-25T10:00:00.000Z");
 
-    expect(chooseCalibration([ci, local])).toBe(ci);
-    expect(chooseCalibration([local])).toBeUndefined();
+    expect(chooseCalibration([ci, local], CURRENT)).toBe(ci);
+    expect(chooseCalibration([local], CURRENT)).toBeUndefined();
   });
 
   it("has nothing to choose without any calibration", () => {
-    expect(chooseCalibration([])).toBeUndefined();
+    expect(chooseCalibration([], CURRENT)).toBeUndefined();
+  });
+});
+
+// Plateforme de construction (#179 ; #113, cas 4) : les limites valent pour elle.
+describe("platformStaleness", () => {
+  const AMD = { os: "linux", arch: "amd64" };
+
+  it("is nothing on the platform of the calibration", () => {
+    expect(platformStaleness(AMD, { ...AMD })).toBeUndefined();
+  });
+
+  it.each([
+    [{ os: "linux", arch: "arm64" }, "its build platform is linux/arm64, the one of this measure is linux/amd64"],
+    [undefined, "it records no build platform, the one of this measure is linux/amd64"],
+  ])("names a calibration of %j", (calibration, message) => {
+    expect(platformStaleness(calibration, AMD)).toBe(message);
   });
 });
 

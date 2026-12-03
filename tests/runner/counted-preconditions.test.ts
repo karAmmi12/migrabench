@@ -14,6 +14,7 @@ const PUBLISHED: CountedFacts = {
   saltImposed: false,
   timeoutCapImposed: false,
   calibrationVersioned: true,
+  staleCalibration: undefined,
   inCi: true,
 };
 
@@ -29,6 +30,8 @@ describe("preconditions of a measure planned to count", () => {
     ["an imposed salt", { saltImposed: true }, "salt-imposed", "the salt is imposed (ORACLE_SALT)"],
     ["an imposed timeout cap", { timeoutCapImposed: true }, "timeout-cap-imposed", "a timeout cap is imposed (--timeout-cap-ms)"],
     ["no versioned calibration", { calibrationVersioned: false }, "no-calibration", "no calibration result is versioned in results/calibration/"],
+    // #113, cas 6 : le message nomme ce qui diffère.
+    ["a stale calibration", { staleCalibration: "results/calibration/x.json: its inputs differ from this copy: gates/role.ts" }, "calibration-stale", "the calibration is stale: results/calibration/x.json: its inputs differ from this copy: gates/role.ts"],
     // #97 : la provenance d'une mesure comptée n'est vérifiable que pour une exécution de CI.
     ["a run outside CI", { inCi: false }, "not-in-ci", "the run is not a CI run (GITHUB_ACTIONS is not true)"],
   ] as const)("refuses %s, naming it", (_, change, condition, text) => {
@@ -49,6 +52,7 @@ describe("preconditions of a measure planned to count", () => {
       saltImposed: true,
       timeoutCapImposed: true,
       calibrationVersioned: false,
+      staleCalibration: undefined,
       inCi: false,
     });
 
