@@ -16,7 +16,7 @@ import { describe, expect, it } from "vitest";
 import { GATES } from "../../gates/registry.ts";
 import { ScoreError } from "../../score/profile.ts";
 import { oracleTests } from "../../score/input.ts";
-import { TRAPS, type TrapLine, type TrapsFile, type TrapToFix, trapsProblems, trapStates, unplantedTraps } from "../../score/traps.ts";
+import { TRAPS, type TrapLine, type TrapsFile, type TrapToFix, trapCriteria, trapsProblems, trapStates, unplantedTraps } from "../../score/traps.ts";
 import { FULL_REGISTRY_MEASURES } from "../real-fixtures.ts";
 import { input, withFailedScenario, withResults } from "./score-variants.ts";
 
@@ -242,5 +242,20 @@ describe("the correspondence", () => {
 
     expect(() => trapStates(reference(), traps)).toThrow(ScoreError);
     expect(() => trapStates(reference(), traps)).toThrow("has no scenario sheet.spec.ts › sheet-ghost, cited by score/traps.json");
+  });
+});
+
+describe("the criteria of a trap (#203)", () => {
+  const trap = (id: string) => TRAPS.traps.find((entry) => entry.id === id)!;
+
+  it("are the criteria of its results for a trap to fix, fidelity for a trap to preserve", () => {
+    expect(trapCriteria(trap("layout-tables"))).toEqual(["accessibility"]);
+    expect(trapCriteria(trap("xss-unfiltered-write"))).toEqual(["security"]);
+    expect(trapCriteria(trap("validation-xml-rules"))).toEqual(["fidelity"]);
+  });
+
+  it("refuses a result that the criteria table does not file", () => {
+    const unfiled: TrapToFix = { ...(trap("layout-tables") as TrapToFix), results: [{ gate: "accessibility", name: "no-such-result" }] };
+    expect(() => trapCriteria(unfiled)).toThrow("Trap layout-tables cites accessibility no-such-result, which the criteria table does not file");
   });
 });

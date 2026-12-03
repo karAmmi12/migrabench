@@ -142,7 +142,7 @@ export const ASPECTS: readonly Aspect[] = [
   },
   { id: "scripts", criterion: "security", name: "scripts malveillants", results: ["xss executed/*"] },
   { id: "secret", criterion: "security", name: "secret du serveur", results: ["witness-value absent-from-har"] },
-  { id: "roles", criterion: "security", name: "droits selon le rôle", results: ["role-check role-replay", "role-check role-forced-browsing"] },
+  { id: "roles", criterion: "security", name: "droits selon le rôle", results: ["role-check role-replay", "role-check role-replay-control", "role-check role-forced-browsing"] },
   { id: "login", criterion: "security", name: "accès sans être connecté", results: ["auth-check *"] },
   { id: "components", criterion: "security", name: "failles connues des composants", results: ["audit audit/*"] },
   { id: "code-patterns", criterion: "security", name: "motifs de code dangereux", results: ["eslint *"] },

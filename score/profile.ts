@@ -394,7 +394,7 @@ function criterionProfile(results: ProfileLine[]): CriterionProfile {
 // compte pour les deux) ; sinon meilleur, pire ou égal. La règle de l'état
 // d'un critère, que le rapport applique aussi à une partie d'un critère
 // (#203).
-export function stateOfComparisons(comparisons: readonly (LineComparison | "better" | "equal" | "worse" | "mixed")[]): CriterionState {
+export function stateOfComparisons(comparisons: readonly LineComparison[]): CriterionState {
   const better = comparisons.some((comparison) => comparison === "better" || comparison === "mixed");
   const worse = comparisons.some((comparison) => comparison === "worse" || comparison === "mixed");
   const compared = better || worse || comparisons.includes("equal");

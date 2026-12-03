@@ -143,7 +143,7 @@ describe("the cells of the comparison table (reading of Karim)", () => {
 
   it("puts every result of the criteria table and the scenarios in a part of its criterion", () => {
     for (const [key, { criterion }] of filedEntries(CRITERIA_TABLE)) {
-      if (criterion === "run" || key === "role-check role-replay-control") continue;
+      if (criterion === "run") continue;
       expect(aspectOf(key)?.criterion, key).toBe(criterion);
     }
     expect(aspectOf("scenario")?.criterion).toBe("fidelity");
@@ -172,7 +172,45 @@ describe("the cells of the comparison table (reading of Karim)", () => {
   it("compares the known flaws of the components, by severity, with the dates of both databases (point 4)", () => {
     expect(text).toContain("Failles connues des composants");
     expect(text).toMatch(/gravité élevée<\/th><td>7 /);
-    expect(text).toContain(escapeHtml("bases d'avis de dates différentes (npm : "));
+    expect(text).toContain("Bases d'avis relevées le 02/12/2026 pour l'original et le 01/12/2026 pour le candidat. ");
+    expect(text).toContain("<strong>Attention :</strong>");
+  });
+
+  it("warns about the database dates only when score says they differ (witness)", () => {
+    const sameDay = structuredClone(model);
+    for (const run of sameDay.sections[0]!.profile.profiles) for (const line of run.criteria!.security.results) if ("audit" in line) delete line.audit.databaseDates;
+    const page = renderPublic(sameDay);
+    expect(page).toContain("Bases d'avis relevées le 02/12/2026");
+    expect(page).not.toContain("<strong>Attention :</strong>");
+  });
+
+  it("says there is no comparison of the components without an audit of the legacy (witness)", () => {
+    const { legacyAudit: _, ...campaign } = model.campaign;
+    expect(renderPublic({ ...model, campaign })).toContain("Pas de comparaison possible</span> : les composants de l'original n'ont pas été audités");
+  });
+
+  it("gives each state of a part with its runs when the runs differ (witness)", () => {
+    const split = structuredClone(model);
+    const run = split.sections[0]!.profile.profiles[1]!;
+    for (const line of run.criteria!.accessibility.results) if (!("scenario" in line) && line.name.startsWith("tables-")) line.comparison = "worse";
+    const page = renderPublic(split);
+    expect(page).toContain(escapeHtml("tableaux de mise en page : moins bien que l'original dans 1 sur 5"));
+    expect(page).toContain(escapeHtml("tableaux de mise en page : comme l'original dans 4 sur 5"));
+  });
+
+  it("follows the speed readings that « Quelques chiffres » shows (witness)", () => {
+    const equal = structuredClone(model);
+    equal.sections[0]!.profile.lighthouse!.lcp.comparison = "equal";
+    expect(renderPublic(equal)).toContain(escapeHtml("vitesse d'affichage : aussi rapide que l'original"));
+  });
+
+  it("has a name for every tool of the report and every audit category", () => {
+    const report = JSON.parse(readFileSync(join(ROOT, "report/report.json"), "utf8")) as { demonstrations: string[] };
+    for (const path of report.demonstrations) {
+      const { tool } = JSON.parse(readFileSync(join(ROOT, path), "utf8")) as { tool: string };
+      expect(TOOL_WORDING[tool], tool).toBeDefined();
+    }
+    for (const name of Object.keys(CRITERIA_TABLE["audit"]!)) expect(AUDIT_CATEGORY_WORDING[name], name).toBeDefined();
   });
 
   it("shows the performance score out of 100, and names Lighthouse in the lexicon only (point 7)", () => {

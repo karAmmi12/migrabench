@@ -4,12 +4,14 @@
 // principaux sont dans la section « Traçabilité », en bas de page. Une
 // campagne de démonstration est annoncée en tête. Mise en forme seulement :
 // tout vient du modèle (report/model.ts), donc de score/.
-import { CRITERIA, CRITERIA_TABLE, type Criterion } from "../score/criteria.ts";
+import { CRITERIA, type Criterion } from "../score/criteria.ts";
 import { type AuditLine, type CriterionState, type ProfileLine, type RunProfile, stateOfComparisons } from "../score/profile.ts";
 import type { IndicatorId } from "../score/tool-profile.ts";
-import { TRAPS } from "../score/traps.ts";
+import { ScoreError } from "../score/input.ts";
+import { TRAPS, trapCriteria } from "../score/traps.ts";
+import type { LighthouseMetric } from "../score/campaign.ts";
 import { commitLink, escapeHtml, fileLink, formatNumber, formatPercent, link, measureAnchor, page, TECHNICAL_PAGE } from "./html.ts";
-import { LIGHTHOUSE_ORDER, type MeasureEntry, type ReferenceEntry, type ReportModel, type ReportSection } from "./model.ts";
+import { type MeasureEntry, type ReferenceEntry, type ReportModel, type ReportSection } from "./model.ts";
 import { ASPECT_STATE_WORDING, ASPECTS, type Aspect, aspectOf, AUDIT_CATEGORY_WORDING, BLOCKING_WORDING, CRITERION_WORDING, LIGHTHOUSE_COMPARISON_WORDING, LIGHTHOUSE_WORDING, STATE_WORDING, TOOL_WORDING, TRAP_FAMILY_WORDING, TRAP_STATE_WORDING, TRAP_WORDING } from "./wording.ts";
 
 export const PUBLIC_TITLE = "migrabench : des agents IA face à la migration d'une application ancienne";
@@ -105,7 +107,7 @@ function sectionHtml(model: ReportModel, section: ReportSection): string {
     `<p>${escapeHtml(count(n, unit.one, unit.many))} ; ${escapeHtml(count(profile.complete.length, completeWord(section, 1), completeWord(section, 2)))} : l'application a été construite, a démarré et a pu être jugée${notComplete.length === 0 ? "" : ` (non complètes : ${runLinks(section, notComplete)})`}.</p>`,
     comparisonTable(section),
     flawsTable(model, section),
-    componentsTable(section),
+    componentsTable(model, section),
     trapsTable(model, section),
     keyNumbers(model, section),
     introducedDefects(section),
@@ -122,7 +124,7 @@ function comparisonTable(section: ReportSection): string {
     `<table><thead><tr><th scope="col">Critère</th><th scope="col">La question</th><th scope="col">Résultat du candidat (${escapeHtml(completeWord(section, 2))})</th></tr></thead><tbody>`,
     ...rows,
     "</tbody></table>",
-    "<p class=\"small\">Chaque case donne l'état du critère, puis le détail de ses parties. « Pas de comparaison possible » : l'original ne peut pas être mesuré de la même façon (le poids du code envoyé au navigateur, la vérification des types et les motifs de code dangereux ne s'appliquent qu'au code JavaScript du candidat). La vitesse varie d'une mesure à l'autre : celle du candidat est sa médiane, comparée à la plage des mesures de l'original.</p>",
+    "<p class=\"small\">Chaque case donne l'état d'ensemble du critère, mesure par mesure, puis le détail de ses parties. « Pas de comparaison possible » : l'original ne peut pas être mesuré de la même façon (le poids du code envoyé au navigateur, la vérification des types et les motifs de code dangereux ne s'appliquent qu'au code JavaScript du candidat). La vitesse varie d'une mesure à l'autre : elle ne compte pas dans l'état d'ensemble, et se juge sur toutes les mesures à la fois, la médiane du candidat face à la plage de l'original. Le banc n'a pas encore fixé l'écart qui ferait un vrai progrès : « plus rapide » veut dire seulement « en dehors de la plage de l'original, du bon côté », même de peu (voir « Quelques chiffres »).</p>",
   ].join("\n");
 }
 
@@ -131,49 +133,48 @@ function comparisonTable(section: ReportSection): string {
 // (points 2 et 3). Un critère sans aucun résultat n'est pas encore mesuré.
 function criterionCell(section: ReportSection, criterion: Criterion): string {
   const { profile } = section;
-  const completes = profile.profiles.filter(({ category }) => category === "complete");
+  const completes = completeRuns(section);
   if (completes.length === 0) return '<span class="neutral">aucune mesure complète</span>';
-  const k = completes.length;
-  if (completes.every((run) => criterionOf(run, criterion).results.length === 0)) return `<span class="neutral">pas encore mesuré par le banc</span> <span class="runs">${runLinks(section, profile.complete)}</span>`;
+  if (completes.every((run) => criterionOf(run, criterion).results.length === 0)) return `<span class="neutral">pas encore mesuré par le banc</span> ${share(section, profile.complete)}`;
   const headline = (Object.entries(profile.criteria[criterion]) as [CriterionState, string[]][])
-    .filter(([state, ids]) => ids.length > 0 && state !== "no-reference")
-    .map(([state, ids]) => `<span class="${STATE_WORDING[state].tone}">${escapeHtml(STATE_WORDING[state].text)}</span> dans ${escapeHtml(`${ids.length} sur ${k}`)} <span class="runs">${runLinks(section, ids)}</span>${state === "better" || state === "mixed" ? missedTraps(section, criterion, ids) : ""}`);
+    .filter(([, ids]) => ids.length > 0)
+    .map(([state, ids]) => {
+      const nuance = state === "better" || state === "mixed" ? missedTraps(section, criterion, ids) : "";
+      // Sans état d'ensemble, le détail des parties dit ce qui se compare.
+      const text = state === "no-reference" ? NO_OVERALL_STATE : STATE_WORDING[state].text;
+      return `<span class="${STATE_WORDING[state].tone}">${escapeHtml(text)}</span>${nuance === "" ? "" : escapeHtml(`, ${nuance},`)} ${share(section, ids)}`;
+    });
   const aspects = ASPECTS.filter((aspect) => aspect.criterion === criterion)
-    .map((aspect) => aspectText(section, aspect, completes))
+    .map((aspect) => (aspect.id === "speed" ? speedText(section) : aspectText(section, aspect, completes)))
     .filter((text) => text !== undefined);
-  const parts = [...headline, ...(headline.length === 0 ? [`<span class="runs">${runLinks(section, profile.complete)}</span>`] : [])];
-  return [parts.join("<br>"), ...(aspects.length === 0 ? [] : [`<ul class="small">${aspects.map((text) => `<li>${text}</li>`).join("")}</ul>`])].join("\n");
+  return [headline.join("<br>"), ...(aspects.length === 0 ? [] : [`<ul class="small">${aspects.map((text) => `<li>${text}</li>`).join("")}</ul>`])].join("\n");
+}
+
+const NO_OVERALL_STATE = "pas de comparaison d'ensemble";
+
+function completeRuns(section: ReportSection): RunProfile[] {
+  return section.profile.profiles.filter(({ category }) => category === "complete");
 }
 
 function criterionOf(run: RunProfile, criterion: Criterion) {
   const criteria = run.criteria;
-  if (criteria === undefined) throw new Error(`Run ${run.run.measureId} is complete and has no criteria`);
+  // Un run complet a toujours ses critères (score/profile.ts).
+  if (criteria === undefined) throw new ScoreError(`Run ${run.run.measureId} is complete and has no criteria`);
   return criteria[criterion];
 }
 
-// « , mais les tableaux de mise en page restent » : un piège du critère raté
-// dans ces runs (score/traps.json, critères de score/criteria.ts).
+// « mais les tableaux de mise en page restent » : un piège du critère raté
+// dans ces runs (critères d'un piège : score/traps.ts).
 function missedTraps(section: ReportSection, criterion: Criterion, ids: readonly string[]): string {
   const missed = section.profile.traps.flatMap((line) => {
-    if (!trapCriteria(line.trap).includes(criterion)) return [];
+    const trap = TRAPS.traps.find(({ id }) => id === line.trap);
+    if (trap === undefined || !trapCriteria(trap).includes(criterion)) return [];
     const inGroup = line.notFixedOrLost.filter((id) => ids.includes(id));
     if (inGroup.length === 0) return [];
     const text = TRAP_WORDING[line.trap]?.missed ?? line.title;
     return [inGroup.length === ids.length ? text : `${text} dans ${inGroup.length} sur ${ids.length}`];
   });
-  return missed.length === 0 ? "" : escapeHtml(`, mais ${missed.join(", et ")}`);
-}
-
-// Critères d'un piège : ceux de ses résultats, la fidélité pour un piège à
-// préserver (ses scénarios).
-function trapCriteria(id: string): Criterion[] {
-  const trap = TRAPS.traps.find((entry) => entry.id === id);
-  if (trap === undefined) return [];
-  if (trap.family === "to-preserve") return ["fidelity"];
-  return [...new Set(trap.results.flatMap(({ gate, name }) => {
-    const criterion = CRITERIA_TABLE[gate]?.[name]?.criterion;
-    return criterion === undefined || criterion === "run" ? [] : [criterion];
-  }))];
+  return missed.length === 0 ? "" : `mais ${missed.join(", et ")}`;
 }
 
 function lineKey(line: ProfileLine): string {
@@ -181,56 +182,73 @@ function lineKey(line: ProfileLine): string {
 }
 
 // État d'une partie dans chaque run complet, par la règle d'un critère
-// (score/profile.ts). La vitesse se compare au niveau de l'outil : médiane
-// des runs face à la plage de l'original (score/campaign.ts).
+// (score/profile.ts) ; une phrase par état, avec ses runs s'ils diffèrent.
 function aspectText(section: ReportSection, aspect: Aspect, completes: readonly RunProfile[]): string | undefined {
-  const states = completes.map((run): [string, CriterionState] | undefined => {
+  const states = completes.flatMap((run): [string, CriterionState][] => {
     const lines = criterionOf(run, aspect.criterion).results.filter((line) => aspectOf(lineKey(line))?.id === aspect.id);
-    if (lines.length === 0) return undefined;
-    if (aspect.id === "speed") {
-      const lighthouse = section.profile.lighthouse;
-      return [run.run.measureId, lighthouse === undefined ? "no-reference" : stateOfComparisons(Object.values(lighthouse).map(({ comparison }) => comparison))];
-    }
-    return [run.run.measureId, stateOfComparisons(lines.map(({ comparison }) => comparison))];
+    return lines.length === 0 ? [] : [[run.run.measureId, stateOfComparisons(lines.map(({ comparison }) => comparison))]];
   });
-  const present = states.filter((entry) => entry !== undefined);
-  if (present.length === 0) return undefined;
-  const groups = new Map<CriterionState, string[]>();
-  for (const [id, state] of present) groups.set(state, [...(groups.get(state) ?? []), id]);
+  if (states.length === 0) return undefined;
   const textOf = (state: CriterionState) => aspect.texts?.[state] ?? `${aspect.name} : ${ASPECT_STATE_WORDING[state]}`;
+  const groups = groupRuns(states);
   if (groups.size === 1) return escapeHtml(textOf([...groups.keys()][0] as CriterionState));
-  return [...groups].map(([state, ids]) => `${escapeHtml(textOf(state))} dans ${escapeHtml(`${ids.length} sur ${completes.length}`)} <span class="runs">${runLinks(section, ids)}</span>`).join(" ; ");
+  return [...groups].map(([state, ids]) => `${escapeHtml(textOf(state))} ${share(section, ids)}`).join(" ; ");
+}
+
+// La vitesse se juge au niveau de l'outil (médiane des runs face à la plage
+// de l'original, score/tool-profile.ts), sur les relevés que montre
+// « Quelques chiffres », qui la détaillent : la case et le tableau disent la
+// même chose (point 2).
+function speedText(section: ReportSection): string | undefined {
+  const aspect = ASPECTS.find(({ id }) => id === "speed") as Aspect;
+  const { lighthouse } = section.profile;
+  if (lighthouse === undefined) return undefined;
+  const state = stateOfComparisons(PUBLIC_LIGHTHOUSE.map((metric) => lighthouse[metric].comparison));
+  const detail = PUBLIC_LIGHTHOUSE.map((metric) => `${LIGHTHOUSE_WORDING[metric].name.toLowerCase()} : ${LIGHTHOUSE_COMPARISON_WORDING[lighthouse[metric].comparison].text}`).join(" ; ");
+  return escapeHtml(`${aspect.texts?.[state] ?? `${aspect.name} : ${ASPECT_STATE_WORDING[state]}`} (${detail})`);
+}
+
+// Relevés de vitesse montrés sur la page publique.
+const PUBLIC_LIGHTHOUSE = ["score", "lcp"] as const satisfies readonly LighthouseMetric[];
+
+// Runs regroupés par valeur, dans l'ordre de leur première apparition.
+function groupRuns<T>(entries: readonly (readonly [string, T])[]): Map<T, string[]> {
+  const groups = new Map<T, string[]>();
+  for (const [id, value] of entries) groups.set(value, [...(groups.get(value) ?? []), id]);
+  return groups;
+}
+
+// « dans 3 sur 5 m1 m2 m4 » : la part des runs complets, et leurs liens.
+function share(section: ReportSection, ids: readonly string[]): string {
+  return `dans ${escapeHtml(`${ids.length} sur ${section.profile.complete.length}`)} <span class="runs">${runLinks(section, ids)}</span>`;
 }
 
 // Failles connues des composants (point 4) : avis de l'original (jars Java,
 // mesure Maven du legacy) et du candidat (arbre npm), par catégorie, avec la
-// comparaison du score et la mention des dates des bases.
-function componentsTable(section: ReportSection): string {
-  const completes = section.profile.profiles.filter(({ category }) => category === "complete");
-  const auditLines = completes.map((run) => ({ id: run.run.measureId, lines: criterionOf(run, "security").results.filter((line): line is AuditLine => "audit" in line) }));
+// comparaison du score et les dates des deux bases d'avis.
+function componentsTable(model: ReportModel, section: ReportSection): string {
+  const auditLines = completeRuns(section).map((run) => ({ id: run.run.measureId, lines: criterionOf(run, "security").results.filter((line): line is AuditLine => "audit" in line) }));
   const intro = "<h3>Failles connues des composants</h3>\n<p>Les composants sont les bibliothèques de code que l'application réutilise : des bibliothèques Java pour l'original, des paquets npm pour le candidat. Une base publique recense leurs failles connues, sous forme d'avis classés par gravité.</p>";
-  if (completes.length === 0 || auditLines.every(({ lines }) => lines.length === 0)) return `${intro}\n<p><span class="neutral">Pas de comparaison possible</span> : les composants de l'original n'ont pas été audités dans cette campagne.</p>`;
+  const legacyAudit = model.campaign.legacyAudit;
+  if (legacyAudit === undefined || auditLines.every(({ lines }) => lines.length === 0)) return `${intro}\n<p><span class="neutral">Pas de comparaison possible</span> : les composants de l'original n'ont pas été audités dans cette campagne.</p>`;
   const names = [...new Set(auditLines.flatMap(({ lines }) => lines.map(({ name }) => name)))];
   const rows = names.map((name) => {
     const perRun = auditLines.flatMap(({ id, lines }) => lines.filter((line) => line.name === name).map((line) => ({ id, line })));
     const legacy = rangeOf(perRun.map(({ line }) => line.audit.legacyAdvisories), (value) => formatNumber(value));
-    const counted = perRun.filter(({ line }) => line.audit.candidateAdvisories !== null);
-    const candidate = counted.length === 0 ? "non conclu" : rangeOf(counted.map(({ line }) => line.audit.candidateAdvisories as number), (value) => formatNumber(value));
-    const groups = new Map<string, string[]>();
-    for (const { id, line } of perRun) groups.set(line.comparison, [...(groups.get(line.comparison) ?? []), id]);
-    const comparison = [...groups].map(([state, ids]) => {
-      const wording = STATE_WORDING[state as CriterionState] ?? { text: state, tone: "neutral" };
-      return `<span class="${wording.tone}">${escapeHtml(wording.text)}</span> dans ${escapeHtml(`${ids.length} sur ${completes.length}`)} <span class="runs">${runLinks(section, ids)}</span>`;
-    });
-    return `<tr><th scope="row">${escapeHtml(AUDIT_CATEGORY_WORDING[name] ?? name)}</th><td>${escapeHtml(legacy)} <span class="runs">${link(`${TECHNICAL_PAGE}#provenance`, "audit")}</span></td><td>${escapeHtml(candidate)}${counted.length < perRun.length ? escapeHtml(` (non conclu dans ${perRun.length - counted.length})`) : ""}</td><td>${comparison.join("<br>")}</td></tr>`;
+    const counted = perRun.flatMap(({ line }) => (line.audit.candidateAdvisories === null ? [] : [line.audit.candidateAdvisories]));
+    const candidate = counted.length === 0 ? "non conclu" : rangeOf(counted, (value) => formatNumber(value));
+    const comparison = [...groupRuns(perRun.map(({ id, line }) => [id, stateOfComparisons([line.comparison])] as const))].map(([state, ids]) => `<span class="${STATE_WORDING[state].tone}">${escapeHtml(STATE_WORDING[state].text)}</span> ${share(section, ids)}`);
+    return `<tr><th scope="row">${escapeHtml(AUDIT_CATEGORY_WORDING[name] ?? name)}</th><td>${escapeHtml(legacy)} <span class="runs">(${link(`${TECHNICAL_PAGE}#provenance`, "voir l'audit")})</span></td><td>${escapeHtml(candidate)}${counted.length < perRun.length ? escapeHtml(` (non conclu dans ${perRun.length - counted.length})`) : ""}</td><td>${comparison.join("<br>")}</td></tr>`;
   });
-  const dates = [...new Set(auditLines.flatMap(({ lines }) => lines.flatMap(({ audit }) => (audit.databaseDates === undefined ? [] : [audit.databaseDates]))))];
+  // Le score signale des bases de jours différents (score/audit-comparison.ts).
+  const differ = auditLines.some(({ lines }) => lines.some(({ audit }) => audit.databaseDates !== undefined));
+  const npmDays = section.npmDatabaseDays.map(frenchDate).join(", ");
   return [
     intro,
     `<table><thead><tr><th scope="col">Avis</th><th scope="col">Original (bibliothèques Java)</th><th scope="col">Candidat (paquets npm)</th><th scope="col">Comparaison</th></tr></thead><tbody>`,
     ...rows,
     "</tbody></table>",
-    ...dates.map((text) => `<p class="small"><strong>Attention :</strong> ${escapeHtml(text)}. Les deux bases n'ont pas été relevées le même jour : un avis publié entre les deux dates peut manquer d'un côté.</p>`),
+    `<p class="small">Bases d'avis relevées le ${escapeHtml(frenchDate(legacyAudit.databaseDate))} pour l'original et le ${escapeHtml(npmDays === "" ? "(date non citée)" : npmDays)} pour le candidat.${differ ? " <strong>Attention :</strong> les deux bases n'ont pas été relevées le même jour : un avis publié entre les deux dates peut manquer d'un côté." : ""}</p>`,
     "<p class=\"small\">L'original reste installé derrière le candidat : « moins d'avis » veut dire que le code livré par le candidat embarque moins de failles connues, pas que celles de l'original ont disparu du système.</p>",
   ].join("\n");
 }
@@ -312,7 +330,7 @@ function keyNumbers(model: ReportModel, section: ReportSection): string {
   const lighthouse = section.profile.lighthouse;
   const lighthouseRows = lighthouse === undefined
     ? []
-    : LIGHTHOUSE_ORDER.filter((metric) => metric === "score" || metric === "lcp").map((metric) => {
+    : PUBLIC_LIGHTHOUSE.map((metric) => {
         const wording = LIGHTHOUSE_WORDING[metric];
         const interval = model.campaign.lighthouse[metric];
         const comparison = LIGHTHOUSE_COMPARISON_WORDING[lighthouse[metric].comparison];

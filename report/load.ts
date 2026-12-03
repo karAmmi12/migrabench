@@ -43,8 +43,10 @@ export function loadReportInputs(root: string): ReportInputs {
   const versionedDemonstrations = demonstrationMeasures(root);
   const demonstrations = report.demonstrations.map((path): ReportConfiguration => {
     const file = readJson<DemonstrationFile>(root, path);
-    // Le journal de l'agent, dans la provenance du candidat d'essai (ADR 0010).
-    const session = trialSession(readFileSync(join(root, dirname(file.candidate), "provenance", "session.jsonl"), "utf8"));
+    // Le journal de l'agent, dans la provenance du candidat d'essai (ADR 0010),
+    // lu au commit du banc de la campagne, celui des mesures : l'outil et la
+    // date affichés sont ceux du candidat mesuré, pas de l'arbre de travail.
+    const session = trialSession(gitShow(root, campaignFile.benchCommit, `${dirname(file.candidate)}/provenance/session.jsonl`).toString("utf8"));
     return { kind: "demonstration", label: file.label, configuration: checkDemonstration(file, campaign, versionedDemonstrations), producedBy: { tool: file.tool, ...session } };
   });
   const configurations = report.configurations.map((path): ReportConfiguration => {
