@@ -9,6 +9,7 @@ import { ROOT } from "../../shared/root.ts";
 import { type Campaign, type CampaignFile, checkCampaign, type VersionedMeasure } from "../../score/campaign-file.ts";
 import type { ScoreInput, ScoreMeasure } from "../../score/input.ts";
 import { readJsonFixture, readMeasure, type RecordedMeasure, variant } from "../real-fixtures.ts";
+import { legacyPomAt, versionedLegacyAudits } from "./versioned-legacy-audits.ts";
 
 export interface Input extends ScoreInput {
   measure: RecordedMeasure;
@@ -90,7 +91,9 @@ export function versionedMeasures(): VersionedMeasure[] {
 export const CAMPAIGN_25755F0 = "results/campaigns/20261203-25755f0-reference.json";
 
 export function campaign25755f0(): Campaign {
-  return checkCampaign(JSON.parse(readFileSync(join(ROOT, CAMPAIGN_25755F0), "utf8")) as CampaignFile, versionedMeasures());
+  const file = JSON.parse(readFileSync(join(ROOT, CAMPAIGN_25755F0), "utf8")) as CampaignFile;
+  // La mesure Maven du legacy que la campagne cite (#201).
+  return checkCampaign(file, versionedMeasures(), { legacy: { audits: versionedLegacyAudits(), legacyPomSha256: legacyPomAt(file.benchCommit) } });
 }
 
 // Variante d'une référence de la campagne présentée comme un run : seuls le

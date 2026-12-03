@@ -49,7 +49,17 @@ const X_WITHOUT = "claude-code-without-framing";
 const X_WITH = "claude-code-with-framing";
 const Y_WITH = "gemini-cli-with-framing";
 
-function profileOf({ id, tool, framing, runs }: Config): ToolProfile {
+// La vraie campagne 20261203-25755f0 est une campagne de démonstration
+// (`demonstration: true`, #223) : le verdict refuse de trancher sur elle. Pour
+// éprouver la règle, les profils de ces tests n'en retirent que la marque ;
+// le refus sur la vraie campagne a son propre test.
+function profileOf(config: Config): ToolProfile {
+  const profile = realProfileOf(config);
+  expect(profile.campaign.demonstration).toBe(true);
+  return { ...profile, campaign: { ...profile.campaign, demonstration: false } };
+}
+
+function realProfileOf({ id, tool, framing, runs }: Config): ToolProfile {
   const directory = `candidates/${id}`;
   const measures: VersionedMeasure[] = runs.map(({ changes = {}, failScenario = false }, index) => {
     const candidate = `${directory}/run-${index + 1}`;
@@ -199,8 +209,9 @@ describe("the refusals to decide (D2 to D5)", () => {
     const moved = { ...trial[0]!, runs: trial[0]!.runs.map((entry) => ({ ...entry, candidate: "fixtures/trial-candidates/claude-code-20261126" })) };
     expect(() => hypothesisVerdict(declaration, [moved, trial[1]!, trial[2]!], before)).toThrow("is not under candidates/: only the runs of candidates/ decide the hypothesis");
 
-    const flagged = profiles().map((profile) => ({ ...profile, campaign: { ...profile.campaign, demonstration: true } }));
-    expect(() => hypothesisVerdict(declaration, flagged, before)).toThrow("is a demonstration campaign");
+    // La vraie campagne, marquée démonstration par #223.
+    const real = [legacyLike(X_WITHOUT, "claude-code", "without-framing"), legacyLike(X_WITH, "claude-code", "with-framing"), legacyLike(Y_WITH, "gemini-cli", "with-framing")].map(realProfileOf);
+    expect(() => hypothesisVerdict(declaration, real, before)).toThrow(`Campaign ${CAMPAIGN_25755F0} of configuration ${X_WITHOUT} is a demonstration campaign: it never decides the hypothesis`);
   });
 
   it("refuses a run of candidates/ left out of every configuration: it would leave N (spec review)", () => {
