@@ -110,7 +110,7 @@ describe("migrabench measure --counted", { timeout: 60_000 }, () => {
     // Le faux `docker` arrête la mesure à la construction de l'image d'exécution.
     expect(result.stderr).not.toContain("refused-counted");
     expect(result.dockerCalls[0]).toMatch(/^build /);
-    expect(added(copy, "results/counted", versioned)).toEqual([expect.stringMatching(/-reference-candidate$/)]);
+    expect(added(copy, "results/counted", versioned)).toEqual([expect.stringMatching(/-reference-candidate-ci45630451023\.1-1$/)]);
     expect(entries(copy, "results/diagnostic")).toEqual([]);
   });
 });

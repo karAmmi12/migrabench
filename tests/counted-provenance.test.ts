@@ -114,6 +114,19 @@ describe("offline check of the measure identifier", () => {
   it("fails a measure copied into a directory that is not its own", () => {
     expect(measureIdProblems(measure, FAILED.dir)).toEqual([expect.stringContaining("measureId")]);
   });
+
+  // Une mesure de CI se nomme par son exécution (#217). Les mesures d'avant
+  // #217 n'ont pas ce suffixe.
+  const suffixed = (suffix: string) => variant(measure, (m: Json) => void ((m.measureId = `${SUCCESS.dir}${suffix}`), (m.environment.ciRun = { runId: SUCCESS.run, attempt: 1, rank: 1 })));
+
+  it("passes a measureId that cites the CI run of the measure", () => {
+    const suffix = `-ci${SUCCESS.run}.1-1`;
+    expect(measureIdProblems(suffixed(suffix), `${SUCCESS.dir}${suffix}`)).toEqual([]);
+  });
+
+  it.each([`-ci${FAILED.run}.1-1`, `-ci${SUCCESS.run}.2-1`, `-ci${SUCCESS.run}.1-2`])("fails a measureId that cites another CI run than the measure (%s)", (suffix) => {
+    expect(measureIdProblems(suffixed(suffix), `${SUCCESS.dir}${suffix}`)).toEqual([expect.stringContaining("environment.ciRun")]);
+  });
 });
 
 describe("measure directories a pull request adds or modifies", () => {

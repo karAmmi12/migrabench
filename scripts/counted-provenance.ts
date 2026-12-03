@@ -12,6 +12,8 @@
 
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
+import type { CiRun as MeasureCiRun } from "../oracle/ci-run.ts";
+import { ciRunSuffix } from "../runner/measure-id.ts";
 
 const execFileAsync = promisify(execFile);
 
@@ -111,10 +113,16 @@ export function ciRunProblems(measure: unknown): string[] {
 }
 
 // Contrôle hors ligne : `measureId` est le nom du dossier (le banc nomme le
-// dossier d'une mesure par son identifiant), pas celui d'une autre mesure copiée.
+// dossier d'une mesure par son identifiant), pas celui d'une autre mesure
+// copiée. S'il se termine par une exécution de CI (#217, les mesures d'avant
+// n'en citent pas), c'est celle de `environment.ciRun`.
 export function measureIdProblems(measure: unknown, directory: string): string[] {
   const { measureId } = (measure ?? {}) as Json;
-  return measureId === directory ? [] : [`measureId is ${JSON.stringify(measureId)}, expected the directory name ${JSON.stringify(directory)}`];
+  if (measureId !== directory) return [`measureId is ${JSON.stringify(measureId)}, expected the directory name ${JSON.stringify(directory)}`];
+  const suffix = /-ci\d+\.\d+-\d+$/.exec(directory)?.[0];
+  if (suffix === undefined) return [];
+  const expected = ciRunSuffix(child(child(measure, "environment"), "ciRun") as unknown as MeasureCiRun);
+  return suffix === expected ? [] : [`measureId ends with ${JSON.stringify(suffix)}, where environment.ciRun gives ${JSON.stringify(expected)}`];
 }
 
 // Dossiers de results/counted/ touchés par une liste de fichiers (sortie de
