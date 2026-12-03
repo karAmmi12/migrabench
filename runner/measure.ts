@@ -45,6 +45,7 @@ import { candidateUsageProbe } from "./candidate-usage-probe.ts";
 import { CandidateNotStarted, candidateStarter } from "./candidate-start.ts";
 import { contractPhase, type ContractPhaseResult } from "./contract-phase.ts";
 import { candidateName, measureId as measureIdOf } from "./measure-id.ts";
+import { type ClosePhase, startPhases } from "./phase-tracker.ts";
 import { type AccessLogRecord, type CandidateRecord, measureRecord, type OracleRecord } from "./measure-record.ts";
 import type { ExitCode, PhaseName, PhaseOutcome, PhaseRecord, RunnerErrorOutcome, Verdict } from "./verdict.ts";
 import { citedFileSha256 as digestOf } from "../shared/digest.ts";
@@ -297,6 +298,12 @@ async function measure({ candidate, candidateDir, salt, limits, limitsRecord, ca
   // Mesure arrêtée avant la fin de ses phases : interrompue ou démon muet.
   const halted = () => interruption.signal() !== undefined || dockerEvidence !== undefined;
 
+  // Panne de la pile constatée : établie avant le relevé de ses sorties.
+  const downLogs = (down: StackDown) => {
+    tracker.establish("stack-down-while-candidate", down.detail);
+    return saveServiceLogs(rawDir, down.services);
+  };
+
   // Phases 1 à 6 : un `return` arrête la mesure, la clôture tourne toujours.
   const runPhases = async (): Promise<void> => {
     await mkdir(rawDir, { recursive: true });
@@ -393,7 +400,7 @@ async function measure({ candidate, candidateDir, salt, limits, limitsRecord, ca
       // une erreur de l'oracle (règle 7).
       if (error instanceof BenchBrowserUnreachable && closeOracle !== undefined) {
         const down = stackDown(stackBefore(), await stackStates());
-        if (down !== undefined) return void closeOracle("stack-down-while-candidate", await saveServiceLogs(rawDir, down.services), down.detail);
+        if (down !== undefined) return void closeOracle("stack-down-while-candidate", await downLogs(down), down.detail);
         const raw = error.log === undefined ? {} : { [relative(rawDir, error.log)]: await digestOf(error.log) };
         return void closeOracle("bench-browser-unreachable", raw, error.message);
       }
@@ -421,7 +428,7 @@ async function measure({ candidate, candidateDir, salt, limits, limitsRecord, ca
     const down = stackDown(stackBefore(), await stackStates());
     // La mesure est alors décidée, et la pile n'est plus sûre : les portes ne
     // tournent pas (#124).
-    if (down !== undefined) return void closeOracle?.("stack-down-while-candidate", await saveServiceLogs(rawDir, down.services), down.detail);
+    if (down !== undefined) return void closeOracle?.("stack-down-while-candidate", await downLogs(down), down.detail);
     if (result.errors > 0) return void closeOracle?.("oracle-error", {}, result.errorMessages.join("\n"));
     closeOracle?.();
 
@@ -456,7 +463,7 @@ async function measure({ candidate, candidateDir, salt, limits, limitsRecord, ca
       });
     } catch (error) {
       if (error instanceof StackIncident) return void closeGates(error.outcome, {}, error.detail ?? error.message);
-      if (error instanceof StackDownDuringGates) return void closeGates("stack-down-while-candidate", await saveServiceLogs(rawDir, error.down.services), error.down.detail);
+      if (error instanceof StackDownDuringGates) return void closeGates("stack-down-while-candidate", await downLogs(error.down), error.down.detail);
       throw error;
     }
     // Navigateur du banc injoignable (#168), à toute étape, avant une erreur
@@ -471,7 +478,7 @@ async function measure({ candidate, candidateDir, salt, limits, limitsRecord, ca
   const phasesDone = commands.result.then(
     () => undefined,
     (error: unknown) => {
-      if (interruption.signal() !== undefined || dockerEvidence !== undefined) return;
+      if (halted()) return;
       const current = tracker.current();
       if (current === undefined) unplaced = describeError(error);
       else current.close(runnerErrorOutcome(npmCiLaunched), {}, describeError(error));
@@ -484,7 +491,7 @@ async function measure({ candidate, candidateDir, salt, limits, limitsRecord, ca
   const signal = interruption.signal();
   // L'interruption a-t-elle été rangée dans une phase avant la clôture ?
   let interruptionPlaced = false;
-  if (signal !== undefined || dockerEvidence !== undefined) {
+  if (halted()) {
     // Les commandes qui tournent sont arrêtées, et la mesure ne peut plus en
     // lancer d'autre avant la clôture.
     commands.interrupt(signal ?? "SIGTERM");
@@ -657,48 +664,4 @@ async function harFiles(dir: string): Promise<string[]> {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
     throw error;
   }
-}
-
-// Chaque appel ouvre une phase et rend la fonction qui la ferme, avec son
-// issue (`ok` par défaut), les empreintes de ses bruts et son détail (pour une
-// issue qui rend la mesure invalide, sa preuve).
-type ClosePhase<N extends PhaseName> = (outcome?: PhaseOutcome<N>, raw?: Record<string, string>, detail?: string) => void;
-
-// Phases ouvertes par `open` ; `current` rend la phase ouverte et pas encore
-// fermée, pour y ranger une erreur imprévue (#68). `stop` ferme la phase en
-// cours avec la cause qui arrête la mesure, `interrupted` (#71) ou
-// `docker-unresponsive` (#118), et rend vrai s'il y en avait une : ensuite,
-// les phases arrêtées ne peuvent plus ni se fermer ni en ouvrir une autre.
-// Seule la clôture s'ouvre encore.
-function startPhases(phases: PhaseRecord[]) {
-  let current: { name: PhaseName; close: ClosePhase<PhaseName> } | undefined;
-  let stopped = false;
-  const open = <N extends PhaseName>(name: N): ClosePhase<N> => {
-    if (stopped && name !== "closing") throw new Error(`Phase ${name} not opened: the measure is stopped`);
-    const startedAt = new Date();
-    const entry = { name, close: undefined as unknown as ClosePhase<PhaseName> };
-    const closing = stopped;
-    const close: ClosePhase<N> = (outcome = "ok", raw = {}, detail) => {
-      if (stopped && !closing) return;
-      phases.push({
-        name,
-        outcome,
-        startedAt: startedAt.toISOString(),
-        durationMs: Date.now() - startedAt.getTime(),
-        raw,
-        ...(detail === undefined ? {} : { detail }),
-      } as PhaseRecord);
-      if (current === entry) current = undefined;
-    };
-    entry.close = close as ClosePhase<PhaseName>;
-    current = entry;
-    return close;
-  };
-  const stop = (cause: "interrupted" | "docker-unresponsive", detail: string): boolean => {
-    const entry = current;
-    entry?.close(cause, {}, detail);
-    stopped = true;
-    return entry !== undefined;
-  };
-  return { open, current: () => current, stop };
 }

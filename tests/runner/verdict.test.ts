@@ -61,6 +61,13 @@ describe("verdict", () => {
     });
   });
 
+  // Démon muet constaté après un échec du candidat (#118) : il ne peut pas en
+  // être la cause, et la catégorie ne change pas (spec, « Classement »).
+  it("keeps a candidate failure established before the docker daemon turned mute", () => {
+    const phases = [...ALL_OK.slice(0, 2), phase("build", "build-failed"), phase("closing", "docker-unresponsive", "proof line")];
+    expect(verdict(phases)).toEqual({ verdict: { category: "candidate-failure", reason: "build-failed" }, exitCode: 0 });
+  });
+
   it("refuses an invalidity cause outside the closed list", () => {
     expect(() => verdict(stoppedAt("oracle", "candidate-asked-for-invalid", "proof line"))).toThrow(/candidate-asked-for-invalid/);
   });

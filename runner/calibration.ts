@@ -80,7 +80,7 @@ export interface UnderLoadValues {
 
 // Ce que l'étalonnage lit dans le measure.json d'un relevé sous charge.
 export interface UnderLoadMeasure {
-  phases: { name: string; outcome: string; durationMs: number }[];
+  phases: { name: string; outcome: string; durationMs: number; detail?: string }[];
   candidateUsage?: { peakMemoryBytes?: number; peakCpus?: number; oomKilled: boolean; containers: { cpuSeconds?: number }[] };
 }
 
@@ -92,7 +92,9 @@ export interface UnderLoadMeasure {
 // l'arrête aussi : le pic relevé serait celui du plafond.
 export function underLoadValues({ phases, candidateUsage }: UnderLoadMeasure): UnderLoadValues {
   const failed = phases.filter(({ outcome }) => outcome !== "ok");
-  if (failed.length > 0) throw new Error(`The calibration measure did not run entirely: ${failed.map(({ name, outcome }) => `${name} ${outcome}`).join(", ")}`);
+  // La preuve d'un démon Docker muet est citée avec sa phase (#118).
+  const described = ({ name, outcome, detail }: (typeof failed)[number]) => `${name} ${outcome}${outcome === "docker-unresponsive" ? ` (${detail})` : ""}`;
+  if (failed.length > 0) throw new Error(`The calibration measure did not run entirely: ${failed.map(described).join(", ")}`);
   if (candidateUsage === undefined || candidateUsage.peakMemoryBytes === undefined || candidateUsage.peakCpus === undefined) {
     throw new Error("The calibration measure has no memory or CPU peak of the candidate: candidateUsage could not read its cgroup");
   }

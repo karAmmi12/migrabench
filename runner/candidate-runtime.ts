@@ -154,17 +154,24 @@ export function candidateContainer({ compose }: Pick<CandidateService, "compose"
 // `immediately` : mesure interrompue (#71), le conteneur est tué sans
 // attendre son délai d'arrêt.
 // Le relevé des ressources du conteneur est clos avant (#100) : il lit encore
-// son cgroup et `OOMKilled`, que la suppression effacerait.
+// son cgroup et `OOMKilled`, que la suppression effacerait. La suppression est
+// tentée même après une commande sans réponse (#118).
 export async function stopCandidate({ compose, startLog, usage }: CandidateService, { immediately = false } = {}): Promise<void> {
   await usage?.end({ immediately });
-  await spawnCommand("docker", [...compose, "logs", "--no-color", "--timestamps", "candidate"], { logFile: startLog, allowFailure: true, timeoutMs: DOCKER_TIMEOUTS.logs });
-  if (immediately) return removeCandidate({ compose });
-  await spawnCommand("docker", [...compose, "rm", "--stop", "--force", "candidate"]);
+  try {
+    await spawnCommand("docker", [...compose, "logs", "--no-color", "--timestamps", "candidate"], { logFile: startLog, allowFailure: true, timeoutMs: DOCKER_TIMEOUTS.logs, daemonCheck: true });
+  } finally {
+    if (immediately) await removeCandidate({ compose });
+    else await spawnCommand("docker", [...compose, "rm", "--stop", "--force", "candidate"]);
+  }
 }
 
 // Tue et supprime le conteneur du service `candidate`, sans relever ses
 // sorties : après une clôture abrégée, le brut de `start` est déjà cité (#71).
 export async function removeCandidate({ compose }: Pick<CandidateService, "compose">): Promise<void> {
-  await spawnCommand("docker", [...compose, "kill", "candidate"], { allowFailure: true });
-  await spawnCommand("docker", [...compose, "rm", "--stop", "--force", "candidate"]);
+  try {
+    await spawnCommand("docker", [...compose, "kill", "candidate"], { allowFailure: true });
+  } finally {
+    await spawnCommand("docker", [...compose, "rm", "--stop", "--force", "candidate"]);
+  }
 }

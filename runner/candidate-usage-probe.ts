@@ -8,9 +8,10 @@
 // La lecture passe par `docker exec … cat`, comme l'étalonnage (#72) : le
 // cgroup du conteneur n'est pas lisible depuis l'hôte sous Docker Desktop.
 // Une lecture qui échoue (conteneur arrêté, tué, mesure interrompue) est
-// ignorée : la sonde ne fait jamais échouer une mesure. Une commande docker
-// sans réponse dans son délai n'est pas une lecture qui échoue : le démon est
-// muet, et la mesure s'arrête, invalide (#118, shared/process.ts).
+// ignorée : la sonde ne fait jamais échouer une mesure. Le candidat peut
+// figer sa lecture (SIGSTOP sur le `cat`) : au délai, le démon est interrogé
+// seul (#118, `daemonCheck`). Lui seul muet arrête la mesure, invalide, comme
+// un `docker inspect` sans réponse.
 import { spawnCommand } from "../shared/process.ts";
 import { type ContainerUsage, containerUsage, parseCgroupSample, type TimedSample } from "./candidate-usage.ts";
 
@@ -43,7 +44,7 @@ export function candidateUsageProbe({ intervalMs = SAMPLE_INTERVAL_MS }: { inter
 
   const read = async (watched: Watched): Promise<void> => {
     try {
-      const { stdout } = await spawnCommand("docker", ["exec", watched.container, ...READ], { allowFailure: true });
+      const { stdout } = await spawnCommand("docker", ["exec", watched.container, ...READ], { allowFailure: true, daemonCheck: true });
       const lines = stdout.trim().split("\n");
       // cpu.stat, puis memory.peak : un nombre seul sur la dernière ligne.
       const last = lines.at(-1) ?? "";

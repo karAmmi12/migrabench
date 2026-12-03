@@ -233,6 +233,16 @@ describe("underLoadValues", () => {
     expect(() => underLoadValues(stopped)).toThrow("The calibration measure did not run entirely: gates stack-down-while-candidate");
   });
 
+  // « `migrabench calibrate` s'arrête sur le même message » (#118).
+  it("quotes the evidence of a docker daemon that did not answer", () => {
+    const stopped = measure();
+    const gates = stopped.phases.find(({ name }) => name === "gates")!;
+    gates.outcome = "docker-unresponsive";
+    gates.detail = "Docker did not answer within 120000 ms, the bench killed the command: docker compose ps";
+
+    expect(() => underLoadValues(stopped)).toThrow("gates docker-unresponsive (Docker did not answer within 120000 ms, the bench killed the command: docker compose ps)");
+  });
+
   it("refuses a measure without a peak: nothing read is never a peak of 0", () => {
     const unread = measure();
     delete unread.candidateUsage!.peakCpus;

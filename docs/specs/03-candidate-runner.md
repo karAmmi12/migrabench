@@ -322,9 +322,34 @@ Règles des issues :
     command: docker …`. La phase en cours est fermée `docker-unresponsive`,
     même si l'appelant avale l'erreur (porte, sonde des ressources,
     `docker kill`), et la mesure s'arrête comme une mesure interrompue :
-    conteneurs de la construction supprimés, candidat tué, oracle non promu.
+    conteneurs de la construction supprimés, candidat tué (la suppression est
+    tentée même après une première commande sans réponse), oracle non promu.
     La clôture tourne ; le journal d'accès n'y est pas contrôlé. Une commande
     sans réponse pendant la clôture est rangée dans la clôture ;
+  - **écart à la consigne, décidé par Karim le 03/12.** La consigne de #118
+    était : toute commande docker au-delà de son délai arrête la mesure,
+    invalide. La revue de spec a montré qu'elle laissait le candidat
+    fabriquer une mesure invalide, contre la règle 7. Démonstration, au
+    commit `489a96e`, sur un conteneur jetable isolé comme le candidat (non
+    root, sans capacité ni nouveau privilège, limites de mémoire, de CPU et
+    de processus) : un processus du conteneur envoie `SIGSTOP` à tout `cat`
+    qui y apparaît ; le `docker exec … cat` de la sonde des ressources,
+    coupé au bout de 5 s, est resté figé **10 fois sur 10**, **le démon
+    répondant** (29.1.3). Trois commandes ont ainsi une durée qui ne dépend
+    pas du seul démon : la sonde des ressources (`docker exec` dans le
+    candidat), la lecture de l'API interne du legacy (`compose exec` : le
+    legacy, que le candidat peut charger) et `compose logs candidate` (ses
+    sorties) ; les deux dernières n'ont pas été démontrées. Au délai de
+    l'une d'elles, le banc interroge le démon seul (`docker version`, 30 s).
+    Muet ou en échec : `docker-unresponsive`. Il répond : la commande échoue
+    comme une commande ordinaire, sans invalider (relevé de la sonde ignoré,
+    lecture en échec, `start.log` coupé avec la raison écrite à la fin).
+    Toutes les autres commandes gardent la consigne ;
+  - **classement** : `docker-unresponsive` suit la règle commune, seule
+    l'interruption passe devant. Un échec du candidat déjà relevé reste le
+    sien si le démon ne se tait qu'ensuite (en clôture, par exemple). De
+    même une `stack-down-while-candidate` constatée, quand seul le relevé
+    des sorties de la pile reste sans réponse ;
   - `npm run oracle` et `migrabench calibrate` s'arrêtent sur le même
     message. Les scripts hors mesure qui lancent `docker` eux-mêmes
     (`scripts/`, sauf l'audit Maven du legacy) n'ont pas ce délai.

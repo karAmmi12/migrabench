@@ -30,6 +30,6 @@ fetch(url, JSON.parse(request)).then(
 
 /** Requête HTTP émise depuis mb-internal. Rejette si la connexion échoue. */
 export async function fetchFromInternal(url: string, request: InternalRequest = {}): Promise<InternalResponse> {
-  const stdout = await stdoutOf("docker", ["compose", "exec", "-T", "archive", "node", "-e", PROBE, url, JSON.stringify(request)]);
+  const stdout = await stdoutOf("docker", ["compose", "exec", "-T", "archive", "node", "-e", PROBE, url, JSON.stringify(request)], { daemonCheck: true });
   return JSON.parse(stdout) as InternalResponse;
 }
