@@ -63,6 +63,13 @@ describe("the demonstration campaign 20261203-25755f0", () => {
     for (const text of pages.values()) expect(text).not.toContain("refusé");
   });
 
+  it("shows a refusal for a configuration without run apart, never « non tranchée » (#233, F1)", () => {
+    const refused: ReportModel = { ...model, hypothesis: { status: "refused-no-run", message: "Configuration x has no run in N" } };
+    expect(renderTechnical(refused)).toContain("Pas de verdict : configuration sans run.");
+    expect(renderPublic(refused)).toContain("Pas de verdict : une configuration comparée n'a aucun run.");
+    expect(renderPublic(refused)).not.toContain("non tranchée");
+  });
+
   it("names the tool that produced the trial candidate and its date, from its journal", () => {
     expect(model.sections[0]!.producedBy).toMatchObject({ tool: "claude-code", startedAt: "2026-11-26T15:45:46.874Z" });
     expect(pages.get(`${SITE}/public.html`)).toContain(escapeHtml("Le candidat d'essai claude-code-20261126, produit par Claude Code (Anthropic) le 26/11/2026, a été mesuré 5 fois"));

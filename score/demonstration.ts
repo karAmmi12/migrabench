@@ -16,7 +16,7 @@
 import { dirname } from "node:path";
 import { cited, sha256 } from "../shared/digest.ts";
 import type { Campaign } from "./campaign-file.ts";
-import { type Configuration, CONFIGURATION_FORMAT, type ConfigurationRun } from "./configuration.ts";
+import type { Configuration, ConfigurationRun } from "./configuration.ts";
 import { ciRunId, ScoreError, type ScoreInput, type ScoreMeasure } from "./input.ts";
 import { benchCommit } from "./profile.ts";
 
@@ -94,7 +94,7 @@ export function checkDemonstration(file: DemonstrationFile, campaign: { path: st
   }
 
   return {
-    file: { format: CONFIGURATION_FORMAT, id: file.id, tool: file.tool, framing: DEMONSTRATION_FRAMING, campaign: file.campaign, directory: dirname(file.candidate), runs: [file.candidate] },
+    file: { id: file.id, tool: file.tool, framing: DEMONSTRATION_FRAMING, campaign: file.campaign, directory: dirname(file.candidate), runs: [file.candidate] },
     campaignPath: campaign.path,
     campaign: campaign.campaign,
     runs,

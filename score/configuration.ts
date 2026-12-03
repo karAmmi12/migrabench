@@ -1,28 +1,69 @@
 // Configuration d'un outil (spec de l'étape 5, « Profil d'outil et
-// hypothèse », ADR 0011 ; revue de conception de #202, validée par Karim le
-// 03/12, points A1 et A2). Un fichier versionné de results/configurations/
-// nomme l'outil, le cadrage et la campagne, et liste chaque run lancé : N est
-// le nombre de runs listés, jamais le nombre de mesures trouvées. Un run
-// qu'on oublierait de lister disparaîtrait du dénominateur : le score refuse
-// une configuration qui omet un dossier de son répertoire de runs.
+// hypothèse », ADR 0011 ; revue de conception de #202, points A1 et A2). Un
+// fichier versionné de results/configurations/ nomme l'outil, le cadrage et
+// la campagne, et liste chaque run lancé : N est le nombre de runs comptés,
+// jamais le nombre de mesures trouvées. Un run qu'on oublierait de lister
+// disparaîtrait du dénominateur : le score refuse une configuration qui omet
+// un dossier de son répertoire de runs.
 //
 // Un run est représenté par la première mesure comptée non invalide de son
 // candidat dans la campagne ; les mesures invalides qui la précèdent sont
 // comptées à part, comme remesures dues au banc. Une seconde mesure non
 // invalide permettrait de choisir sa mesure : refusée.
 //
+// `configuration/2` (spec de l'étape 6, « Configuration `configuration/2` » et
+// « `migrabench agent-run` » ; revue de conception de #233, validée par Karim
+// le 04/12) déclare aussi le modèle, les modèles annexes permis, l'effort,
+// le mode d'accès et les empreintes du kit, et le score les confronte aux
+// relevés d'agent-run :
+//
+// - B2 : chaque run porte dans sa provenance le relevé d'agent-run
+//   (`agent-run/1`), dont le kit doit être celui de la configuration ;
+// - C1, C5 : le modèle du run se lit dans son journal (score/session-models.ts).
+//   Un run substitué sort de N et se liste dans `substituted` ; le score
+//   refuse un run de N substitué, et un run « substitué » qui ne l'est pas ;
+// - D1, D2 : un run interrompu n'a pas de sortie brute ; agent-run écrit son
+//   relevé (`interruption/1`) sous results/interruptions/<configuration>/.
+//   La première interruption, dans l'ordre des heures, est relancée hors de
+//   N ; chaque interruption suivante compte dans N, run non complet ;
+// - C7 : une interruption dont le journal partiel montre un autre modèle est
+//   une substitution, et ne consomme pas la relance ;
+// - C8 (corrigé) : une panne du banc pendant un run, détectée par agent-run,
+//   porte son motif, d'une liste fermée, et la sortie de son diagnostic.
+//
 // Fonctions pures, sur des fichiers déjà lus.
+import { cited, sha256 } from "../shared/digest.ts";
 import type { Campaign, VersionedMeasure } from "./campaign-file.ts";
 import { ScoreError, type ScoreInput } from "./input.ts";
 import { benchCommit } from "./profile.ts";
+import { type SessionModels, type Substitution, sessionModels, substitution } from "./session-models.ts";
 
-export const CONFIGURATION_FORMAT = "configuration/1";
+export const CONFIGURATION_FORMAT = "configuration/2";
 export const CANDIDATES = "candidates/";
+export const AGENT_RUN_FORMAT = "agent-run/1";
+// Relevé d'agent-run, dans le dossier d'un run.
+export const AGENT_RUN_FILE = "provenance/agent-run.json";
+export const INTERRUPTION_FORMAT = "interruption/1";
+export const INTERRUPTIONS = "results/interruptions/";
+export const INTERRUPTION_FILE = "interruption.json";
+// Pannes du banc qu'agent-run détecte lui-même pendant un run (spec de
+// l'étape 6 : « verrou, Docker ») : le démon Docker sans réponse dans son
+// délai (#118), et le verrou du banc perdu.
+export const BENCH_FAILURE_REASONS = ["docker-unresponsive", "bench-lock-lost"] as const;
+export type BenchFailureReason = (typeof BENCH_FAILURE_REASONS)[number];
+export const ACCESS_MODES = ["subscription", "api-key", "local"] as const;
 
 // Chemin relatif de `segments` noms, sans `.` ni `..` ni segment vide.
 function isPlainPath(path: string, segments: number): boolean {
   const parts = path.split("/");
   return parts.length === segments && parts.every((part) => part !== "" && part !== "." && part !== "..");
+}
+
+// Empreintes sha256 du kit figé (prompts/as-is/).
+export interface Kit {
+  prompt: string;
+  brief: string;
+  copyDigest: string;
 }
 
 export interface ConfigurationFile {
@@ -31,12 +72,69 @@ export interface ConfigurationFile {
   id: string;
   tool: string;
   framing: string;
-  // Fichier de campagne, sous results/campaigns/.
-  campaign: string;
+  // Fichier de campagne, sous results/campaigns/ : absent jusqu'à la phase D.
+  campaign?: string;
   // Répertoire des runs, sous candidates/ : chacun de ses dossiers est un run.
   directory: string;
-  // Chemins des candidats, un par run lancé.
+  // Identifiant exact passé à l'outil, et modèles annexes permis, relevés sur
+  // le run de contrôle (C1).
+  model: string;
+  annexModels: string[];
+  effort: string;
+  access: { mode: (typeof ACCESS_MODES)[number]; offer: string };
+  kit: Kit;
+  // Runs comptés dans N, chemins de leurs candidats.
   runs: string[];
+  // Runs au modèle substitué, hors de N.
+  substituted: string[];
+  // Dossiers des relevés d'interruption et de panne du banc.
+  interruptions: string[];
+}
+
+// Ce qu'un profil lit d'une configuration ; une démonstration en donne
+// autant (score/demonstration.ts).
+export interface ConfigurationIdentity {
+  id: string;
+  tool: string;
+  framing: string;
+  campaign: string;
+  directory: string;
+  runs: string[];
+}
+
+export interface AgentRunRecord {
+  format: typeof AGENT_RUN_FORMAT;
+  configuration: string;
+  run: string;
+  kit: Kit;
+  startedAt: string;
+  endedAt: string;
+  stoppedAtCeiling: boolean;
+}
+
+export interface InterruptionRecord {
+  format: typeof INTERRUPTION_FORMAT;
+  configuration: string;
+  run: string;
+  kit: Kit;
+  startedAt: string;
+  stoppedAt: string;
+  cause: "interrupted" | "bench";
+  // Signal reçu, pour une interruption.
+  signal?: string;
+  // Motif et diagnostic, pour une panne du banc (C8).
+  bench?: { reason: string; diagnostic: { file: string; digest: string } };
+  // Journal partiel expurgé.
+  journal?: { file: string; digest: string };
+}
+
+// Ce que l'appelant lit pour une configuration : les dossiers de son
+// répertoire de runs, la provenance de chacun, et les dossiers de relevés
+// de results/interruptions/<configuration>/ avec leurs fichiers.
+export interface ConfigurationTree {
+  candidateDirs: readonly string[];
+  provenance: (candidate: string) => { journal?: string; agentRun?: string };
+  interruptions: readonly { path: string; files: Readonly<Record<string, string>> }[];
 }
 
 export interface ConfigurationRun {
@@ -46,39 +144,77 @@ export interface ConfigurationRun {
   input: ScoreInput;
   // Mesures invalides du run, remesurées : comptées à part, jamais retirées.
   remeasured: { measure: string; reason: string }[];
+  // Relevés d'agent-run ; absents pour une démonstration.
+  agent?: { stoppedAtCeiling: boolean; effortChecked: boolean; annex: string[]; outputTokens?: { total: number; annex: number } };
+}
+
+export interface StoppedRun {
+  record: string;
+  stoppedAt: string;
+  signal?: string;
+  // Journal partiel, pour le coût d'un run interrompu compté.
+  journal?: { path: string; text: string };
+}
+
+export interface AgentRuns {
+  // Runs et relevés au modèle substitué, hors de N.
+  substituted: { run: string; models: string[]; effort?: string }[];
+  // Première interruption, relancée, hors de N.
+  relaunched: StoppedRun[];
+  // Interruptions suivantes, comptées dans N.
+  interrupted: StoppedRun[];
+  benchFailures: (StoppedRun & { reason: BenchFailureReason; diagnostic: string })[];
 }
 
 export interface Configuration {
-  file: ConfigurationFile;
+  file: ConfigurationIdentity;
   campaignPath: string;
   campaign: Campaign;
   runs: ConfigurationRun[];
+  // Absent pour une démonstration.
+  agent?: AgentRuns;
 }
 
 // Contrôle une configuration contre sa campagne, les mesures comptées
-// versionnées et les dossiers de son répertoire de runs (`candidateDirs`,
-// lus par l'appelant).
-export function checkConfiguration(file: ConfigurationFile, campaign: { path: string; campaign: Campaign }, versioned: readonly VersionedMeasure[], candidateDirs: readonly string[]): Configuration {
-  if (file.format !== CONFIGURATION_FORMAT) throw new ScoreError(`A configuration file is in format ${String(file.format)}, where ${CONFIGURATION_FORMAT} is expected`);
+// versionnées et ce que l'appelant a lu de l'arbre.
+export function checkConfiguration(file: ConfigurationFile, campaign: { path: string; campaign: Campaign }, versioned: readonly VersionedMeasure[], tree: ConfigurationTree): Configuration {
+  checkDeclaration(file);
+  if (file.campaign === undefined) throw new ScoreError(`Configuration ${file.id} names no campaign`);
   if (file.campaign !== campaign.path) throw new ScoreError(`The configuration names campaign ${file.campaign}, where ${campaign.path} is given`);
   // Le répertoire est un dossier de candidates/ : un run rangé ailleurs ne
   // compte jamais pour un outil (revue de spec de #202).
   if (!isPlainPath(file.directory, 2) || !file.directory.startsWith(CANDIDATES)) throw new ScoreError(`Directory ${file.directory} is not a folder of ${CANDIDATES}`);
   const prefix = `${file.directory}/`;
-  const twice = file.runs.find((run, index) => file.runs.indexOf(run) !== index);
+  const listed = [...file.runs, ...file.substituted];
+  const twice = listed.find((run, index) => listed.indexOf(run) !== index);
   if (twice !== undefined) throw new ScoreError(`The configuration lists run ${twice} twice`);
-  for (const run of file.runs) {
+  for (const run of listed) {
     if (!run.startsWith(prefix) || !isPlainPath(run, 3)) throw new ScoreError(`Run ${run} is not inside ${file.directory}`);
-    if (!candidateDirs.includes(run)) throw new ScoreError(`Run ${run} is not a directory of ${file.directory}`);
+    if (!tree.candidateDirs.includes(run)) throw new ScoreError(`Run ${run} is not a directory of ${file.directory}`);
   }
-  const omitted = candidateDirs.filter((dir) => !file.runs.includes(dir));
+  const omitted = tree.candidateDirs.filter((dir) => !listed.includes(dir));
   if (omitted.length > 0) throw new ScoreError(`The configuration leaves out ${omitted.join(", ")}`);
 
+  const evidence = new Map(listed.map((candidate) => [candidate, runEvidence(file, candidate, tree.provenance(candidate))]));
+  const substituted: AgentRuns["substituted"] = [];
+  for (const candidate of file.runs) {
+    const found = (evidence.get(candidate) as RunEvidence).substitution;
+    if (found.substituted) throw new ScoreError(`Run ${candidate} is counted in N and its journal shows ${describe(found)}: list it as substituted`);
+  }
+  for (const candidate of file.substituted) {
+    const found = (evidence.get(candidate) as RunEvidence).substitution;
+    if (!found.substituted) throw new ScoreError(`Run ${candidate} is listed as substituted and its journal shows only the declared models: it would leave N`);
+    substituted.push(substitutedRun(candidate, found));
+  }
+
   const commit = campaign.campaign.file.benchCommit;
+  const measuresOf = (candidate: string) =>
+    versioned.filter(({ input }) => input.measure.candidate.path === candidate && benchCommit(input.measure) === commit).toSorted((a, b) => a.input.measure.measureId.localeCompare(b.input.measure.measureId));
+  for (const candidate of file.substituted) {
+    if (measuresOf(candidate).length > 0) throw new ScoreError(`Substituted run ${candidate} has a counted measure in the campaign: a substituted run is never measured`);
+  }
   const runs = file.runs.map((candidate): ConfigurationRun => {
-    const measures = versioned
-      .filter(({ input }) => input.measure.candidate.path === candidate && benchCommit(input.measure) === commit)
-      .toSorted((a, b) => a.input.measure.measureId.localeCompare(b.input.measure.measureId));
+    const measures = measuresOf(candidate);
     if (measures.length === 0) throw new ScoreError(`Run ${candidate} has no counted measure in the campaign`);
     for (const { input } of measures) {
       if (!input.measure.counted) throw new ScoreError(`Measure ${input.measure.measureId} of run ${candidate} is not counted`);
@@ -91,7 +227,216 @@ export function checkConfiguration(file: ConfigurationFile, campaign: { path: st
     const later = measures.filter(({ input }) => input.measure.measureId > chosen.input.measure.measureId);
     if (later.length > 0) throw new ScoreError(`Run ${candidate} has measures after ${chosen.input.measure.measureId}: ${later.map(({ path }) => path).join(", ")}`);
     const remeasured = measures.filter((entry) => entry !== chosen).map(({ path, input }) => ({ measure: path, reason: input.measure.verdict.reason }));
-    return { candidate, measure: chosen.path, input: chosen.input, remeasured };
+    const { record, session, substitution: found } = evidence.get(candidate) as RunEvidence;
+    const agent: NonNullable<ConfigurationRun["agent"]> = { stoppedAtCeiling: record.stoppedAtCeiling, effortChecked: found.effortChecked, annex: session.annex, ...(session.outputTokens === undefined ? {} : { outputTokens: session.outputTokens }) };
+    return { candidate, measure: chosen.path, input: chosen.input, remeasured, agent };
   });
-  return { file, campaignPath: campaign.path, campaign: campaign.campaign, runs };
+
+  const stopped = stoppedRuns(file, tree.interruptions);
+  const agent: AgentRuns = { ...stopped, substituted: [...substituted, ...stopped.substituted] };
+  return { file: { id: file.id, tool: file.tool, framing: file.framing, campaign: file.campaign, directory: file.directory, runs: file.runs }, campaignPath: campaign.path, campaign: campaign.campaign, runs, agent };
+}
+
+// Les configurations d'une campagne ont le même kit (B1).
+export function checkSameKit(files: readonly ConfigurationFile[]): void {
+  const first = files[0];
+  if (first === undefined) return;
+  for (const file of files) {
+    if (!sameKit(file.kit, first.kit)) throw new ScoreError(`Configuration ${file.id} declares kit ${JSON.stringify(file.kit)}, where ${first.id} declares ${JSON.stringify(first.kit)}: the configurations of a campaign share one kit`);
+  }
+}
+
+const DIGEST = /^sha256:[0-9a-f]{64}$/;
+
+function checkDeclaration(file: ConfigurationFile): void {
+  if (file.format !== CONFIGURATION_FORMAT) throw new ScoreError(`A configuration file is in format ${String(file.format)}, where ${CONFIGURATION_FORMAT} is expected`);
+  const text = (value: unknown) => typeof value === "string" && value !== "";
+  if (!text(file.model)) throw new ScoreError(`Configuration ${file.id} declares no model`);
+  if (!Array.isArray(file.annexModels) || !file.annexModels.every(text)) throw new ScoreError(`Configuration ${file.id} declares no list of annex models`);
+  if (!text(file.effort)) throw new ScoreError(`Configuration ${file.id} declares no effort`);
+  if (!ACCESS_MODES.includes(file.access?.mode) || !text(file.access.offer)) throw new ScoreError(`Configuration ${file.id} declares no access mode among ${ACCESS_MODES.join(", ")} with its offer`);
+  if (![file.kit?.prompt, file.kit?.brief, file.kit?.copyDigest].every((digest) => typeof digest === "string" && DIGEST.test(digest))) throw new ScoreError(`Configuration ${file.id} declares no kit of three sha256 digests`);
+  for (const list of [file.runs, file.substituted, file.interruptions]) {
+    if (!Array.isArray(list)) throw new ScoreError(`Configuration ${file.id} lacks a list of runs, substituted runs or interruptions`);
+  }
+}
+
+function sameKit(a: Kit, b: Kit): boolean {
+  return a.prompt === b.prompt && a.brief === b.brief && a.copyDigest === b.copyDigest;
+}
+
+function describe(found: Substitution): string {
+  return [...found.models, ...(found.effort === undefined ? [] : [`effort ${found.effort}`])].join(", ");
+}
+
+function parse<T>(text: string, what: string): T {
+  try {
+    return JSON.parse(text) as T;
+  } catch {
+    throw new ScoreError(`${what} is not JSON`);
+  }
+}
+
+// Le relevé d'un lancement (agent-run ou interruption) est celui de cette
+// configuration, de ce run, et de son kit (B2).
+function checkRecord(file: ConfigurationFile, path: string, name: string, record: { configuration: string; run: string; kit: Kit }): void {
+  if (record.configuration !== file.id) throw new ScoreError(`${path} is a record of configuration ${record.configuration}, where ${file.id} is expected`);
+  if (record.run !== name) throw new ScoreError(`${path} is a record of run ${record.run}, where ${name} is expected`);
+  if (!sameKit(record.kit, file.kit)) throw new ScoreError(`${path} was launched with kit ${JSON.stringify(record.kit)}, where the configuration declares ${JSON.stringify(file.kit)}`);
+}
+
+interface RunEvidence {
+  record: AgentRunRecord;
+  session: SessionModels;
+  substitution: Substitution;
+}
+
+function runEvidence(file: ConfigurationFile, candidate: string, provenance: { journal?: string; agentRun?: string }): RunEvidence {
+  const name = candidate.split("/").at(-1) as string;
+  if (provenance.agentRun === undefined) throw new ScoreError(`Run ${candidate} has no record of agent-run (${AGENT_RUN_FILE})`);
+  const path = `${candidate}/${AGENT_RUN_FILE}`;
+  const record = parse<AgentRunRecord>(provenance.agentRun, path);
+  if (record.format !== AGENT_RUN_FORMAT) throw new ScoreError(`${path} is in format ${String(record.format)}, where ${AGENT_RUN_FORMAT} is expected`);
+  checkRecord(file, path, name, record);
+  if (typeof record.stoppedAtCeiling !== "boolean") throw new ScoreError(`${path} does not say whether the run stopped at the ceiling`);
+  if (provenance.journal === undefined) throw new ScoreError(`Run ${candidate} has no journal: its model cannot be checked`);
+  const session = sessionModels(file.tool, provenance.journal);
+  return { record, session, substitution: substitution(file, session) };
+}
+
+// Relevés d'interruption et de panne du banc, rangés (D2, C7, C8). Chaque
+// relevé est contrôlé en entier avant qu'un journal partiel n'en fasse une
+// substitution : sinon un relevé « bench » forgé passerait (revue de #233).
+function stoppedRuns(file: ConfigurationFile, folders: ConfigurationTree["interruptions"]): AgentRuns {
+  const prefix = `${INTERRUPTIONS}${file.id}/`;
+  const paths = folders.map(({ path }) => path);
+  for (const path of file.interruptions) {
+    if (!path.startsWith(prefix) || !isPlainPath(path, 4) || !paths.includes(path)) throw new ScoreError(`Record ${path} is not a folder of ${prefix}`);
+  }
+  const twice = file.interruptions.find((path, index) => file.interruptions.indexOf(path) !== index);
+  if (twice !== undefined) throw new ScoreError(`The configuration lists record ${twice} twice`);
+  const omitted = paths.filter((path) => !file.interruptions.includes(path));
+  if (omitted.length > 0) throw new ScoreError(`The configuration leaves out ${omitted.join(", ")}`);
+
+  const substituted: AgentRuns["substituted"] = [];
+  const interruptions: StoppedRun[] = [];
+  const benchFailures: AgentRuns["benchFailures"] = [];
+  for (const { path, files } of folders) {
+    const { record, stopped, diagnostic } = checkedRecord(file, path, files);
+    // C7 : un journal partiel qui montre un autre modèle fait une
+    // substitution, quelle que soit la cause. Un journal sans ligne de
+    // session (coupé avant le premier échange) n'en montre aucun.
+    const found = stopped.journal === undefined ? undefined : partialSubstitution(file, stopped.journal.text);
+    if (found?.substituted === true) substituted.push(substitutedRun(path, found));
+    else if (record.cause === "interrupted") interruptions.push(stopped);
+    else benchFailures.push({ ...stopped, reason: record.bench?.reason as BenchFailureReason, diagnostic: diagnostic as string });
+  }
+  const ordered = interruptions.toSorted((a, b) => a.stoppedAt.localeCompare(b.stoppedAt));
+  return { substituted, relaunched: ordered.slice(0, 1), interrupted: ordered.slice(1), benchFailures };
+}
+
+// Heure ISO en UTC : l'ordre des chaînes est celui des heures (D2).
+const UTC_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/;
+
+function checkedRecord(file: ConfigurationFile, path: string, files: Readonly<Record<string, string>>): { record: InterruptionRecord; stopped: StoppedRun; diagnostic?: string } {
+  const name = path.split("/").at(-1) as string;
+  const recordPath = `${path}/${INTERRUPTION_FILE}`;
+  const text = files[INTERRUPTION_FILE];
+  if (text === undefined) throw new ScoreError(`Record ${path} has no ${INTERRUPTION_FILE}`);
+  const record = parse<InterruptionRecord>(text, recordPath);
+  if (record.format !== INTERRUPTION_FORMAT) throw new ScoreError(`${recordPath} is in format ${String(record.format)}, where ${INTERRUPTION_FORMAT} is expected`);
+  checkRecord(file, recordPath, name, record);
+  for (const time of [record.startedAt, record.stoppedAt]) {
+    if (typeof time !== "string" || !UTC_TIME.test(time)) throw new ScoreError(`${recordPath} gives time ${String(time)}, where an ISO time in UTC is expected`);
+  }
+  let diagnostic: string | undefined;
+  if (record.cause === "interrupted") {
+    if (typeof record.signal !== "string" || record.signal === "") throw new ScoreError(`${recordPath} is an interruption and gives no signal`);
+    if (record.bench !== undefined) throw new ScoreError(`${recordPath} is an interruption and carries a bench failure`);
+  } else if (record.cause === "bench") {
+    const reason = record.bench?.reason;
+    if (!BENCH_FAILURE_REASONS.includes(reason as BenchFailureReason)) throw new ScoreError(`${recordPath}: reason ${String(reason)} is not a bench failure that agent-run detects (${BENCH_FAILURE_REASONS.join(", ")})`);
+    const ref = record.bench?.diagnostic;
+    if (ref === undefined || files[ref.file] === undefined || files[ref.file] === "") throw new ScoreError(`${recordPath} is a bench failure and has no diagnostic`);
+    diagnostic = digested(files, path, ref);
+  } else {
+    throw new ScoreError(`${recordPath} has cause ${String(record.cause)}, where interrupted or bench is expected`);
+  }
+  const journal = record.journal === undefined ? undefined : { path: `${path}/${record.journal.file}`, text: digested(files, path, record.journal) };
+  const stopped: StoppedRun = { record: path, stoppedAt: record.stoppedAt, ...(record.signal === undefined ? {} : { signal: record.signal }), ...(journal === undefined ? {} : { journal }) };
+  return { record, stopped, ...(diagnostic === undefined ? {} : { diagnostic }) };
+}
+
+function substitutedRun(run: string, found: Substitution): AgentRuns["substituted"][number] {
+  return { run, models: found.models, ...(found.effort === undefined ? {} : { effort: found.effort }) };
+}
+
+// Le texte d'un fichier du relevé, dont l'empreinte est celle que le relevé
+// cite.
+function digested(files: Readonly<Record<string, string>>, path: string, ref: { file: string; digest: string }): string {
+  const text = files[ref.file];
+  if (text === undefined) throw new ScoreError(`Record ${path} cites ${ref.file}, which is not in its folder`);
+  const actual = cited(sha256(text));
+  if (actual !== ref.digest) throw new ScoreError(`Record ${path} cites ${ref.file} with digest ${ref.digest}, where the file has ${actual}`);
+  return text;
+}
+
+function partialSubstitution(file: ConfigurationFile, journal: string): Substitution | undefined {
+  try {
+    return substitution(file, sessionModels(file.tool, journal));
+  } catch (error) {
+    if (error instanceof ScoreError) return undefined;
+    throw error;
+  }
+}
+
+// Historique Git d'un fichier de configuration (score/configuration-git.ts).
+export interface ConfigurationHistory {
+  file: string;
+  // Versions du fichier, de la plus ancienne à la plus récente.
+  versions: { commit: string; text: string }[];
+  // Le fichier diffère de son dernier commit, ou n'est pas commité.
+  modified: boolean;
+  // Fichiers supprimés de son répertoire de runs ou de ses relevés.
+  deleted: string[];
+  // Commit qui ajoute un run ou un relevé.
+  addedIn: (path: string) => string;
+  isAncestor: (ancestor: string, descendant: string) => boolean;
+}
+
+// Champs déclarés, immuables (A2) ; la campagne et les listes s'allongent.
+const DECLARED_FIELDS = ["format", "id", "tool", "framing", "directory", "model", "annexModels", "effort", "access", "kit"] as const;
+
+function declared(file: ConfigurationFile): string {
+  return JSON.stringify(DECLARED_FIELDS.map((field) => file[field]));
+}
+
+// Les déclarations d'une configuration ne changent plus après son premier
+// run (A3) ; aucun run ni relevé ne quitte l'historique (A4). Le commit de
+// déclaration est le dernier commit qui change un champ déclaré : il doit
+// précéder strictement le commit qui ajoute chaque run et chaque relevé.
+export function checkConfigurationHistory(file: ConfigurationFile, history: ConfigurationHistory): { declarationCommit: string } {
+  const { file: path, versions } = history;
+  if (versions.length === 0) throw new ScoreError(`${path} has no commit: the declaration is not frozen`);
+  if (history.modified) throw new ScoreError(`${path} differs from its last commit: the declaration is not frozen`);
+  const parsed = versions.map(({ commit, text }) => ({ commit, file: parse<ConfigurationFile>(text, `${path} at ${commit}`) }));
+  const last = parsed.at(-1) as (typeof parsed)[number];
+  if (JSON.stringify(last.file) !== JSON.stringify(file)) throw new ScoreError(`The configuration given is not the file at its last commit ${last.commit}`);
+  const first = parsed[0] as (typeof parsed)[number];
+  if ([first.file.runs, first.file.substituted, first.file.interruptions].some((list) => Array.isArray(list) && list.length > 0)) {
+    throw new ScoreError(`The first version of ${path} lists runs: a configuration is committed with no run, before its first run`);
+  }
+  let declarationCommit = first.commit;
+  parsed.forEach((version, index) => {
+    const previous = parsed[index - 1];
+    if (previous !== undefined && declared(version.file) !== declared(previous.file)) declarationCommit = version.commit;
+  });
+  for (const added of [...file.runs, ...file.substituted, ...file.interruptions]) {
+    const commit = history.addedIn(added);
+    if (commit === declarationCommit || !history.isAncestor(declarationCommit, commit)) {
+      throw new ScoreError(`The declaration of ${path} changes in ${declarationCommit}, after ${added} (added in ${commit}): the declarations do not change after the first run`);
+    }
+  }
+  if (history.deleted.length > 0) throw new ScoreError(`The history of ${path} deletes ${history.deleted.join(", ")}: a run or a record never leaves the history`);
+  return { declarationCommit };
 }

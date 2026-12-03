@@ -9,7 +9,7 @@
 import type { Campaign } from "../score/campaign-file.ts";
 import { type Interval, LIGHTHOUSE_METRICS, type LighthouseMetric, lighthouseIntervals } from "../score/campaign.ts";
 import type { Configuration } from "../score/configuration.ts";
-import { DemonstrationRefusal, type DeclarationFacts, type HypothesisFile, type HypothesisVerdict, hypothesisVerdict } from "../score/hypothesis.ts";
+import { DemonstrationRefusal, type DeclarationFacts, NoRunRefusal, type HypothesisFile, type HypothesisVerdict, hypothesisVerdict } from "../score/hypothesis.ts";
 import { npmDatabaseDay } from "../score/audit-comparison.ts";
 import type { TrialSession } from "../score/demonstration.ts";
 import { ciRunId, ScoreError, type ScoreInput } from "../score/input.ts";
@@ -70,6 +70,7 @@ export interface ReportSection {
 export type HypothesisStatus =
   | { status: "decided"; verdict: HypothesisVerdict }
   | { status: "refused-demonstration"; message: string }
+  | { status: "refused-no-run"; message: string }
   | { status: "refused"; message: string };
 
 export interface ReportModel {
@@ -137,6 +138,7 @@ function hypothesisStatus({ hypothesis, facts }: ReportInputs["declaration"], pr
     return { status: "decided", verdict: hypothesisVerdict(hypothesis, profiles, facts) };
   } catch (error) {
     if (error instanceof DemonstrationRefusal) return { status: "refused-demonstration", message: error.message };
+    if (error instanceof NoRunRefusal) return { status: "refused-no-run", message: error.message };
     if (error instanceof ScoreError) return { status: "refused", message: error.message };
     throw error;
   }

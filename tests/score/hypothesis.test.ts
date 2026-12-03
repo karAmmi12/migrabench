@@ -10,8 +10,9 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { ROOT } from "../../shared/root.ts";
 import type { VersionedMeasure } from "../../score/campaign-file.ts";
-import { checkConfiguration, CONFIGURATION_FORMAT, type ConfigurationFile } from "../../score/configuration.ts";
-import { type DeclarationFacts, DemonstrationRefusal, HYPOTHESIS_FORMAT, type HypothesisFile, hypothesisVerdict, indicatorGap, readHypothesis } from "../../score/hypothesis.ts";
+import { checkConfiguration } from "../../score/configuration.ts";
+import { configurationFile, tree } from "./agent-records.ts";
+import { type DeclarationFacts, DemonstrationRefusal, NoRunRefusal, HYPOTHESIS_FORMAT, type HypothesisFile, hypothesisVerdict, indicatorGap, readHypothesis } from "../../score/hypothesis.ts";
 import { ScoreError } from "../../score/input.ts";
 import { INDICATOR_DOMAINS, INDICATORS, type ToolProfile, toolProfile } from "../../score/tool-profile.ts";
 import { asRun, CAMPAIGN_25755F0, campaign25755f0, type Input, MIGRATED, versionedMeasures, withFailedScenario } from "./score-variants.ts";
@@ -69,8 +70,12 @@ function realProfileOf({ id, tool, framing, runs }: Config): ToolProfile {
     return { path: `results/counted/${input.measure.measureId}`, input };
   });
   const candidates = runs.map((_, index) => `${directory}/run-${index + 1}`);
-  const file: ConfigurationFile = { format: CONFIGURATION_FORMAT, id, tool, framing, campaign: CAMPAIGN_25755F0, directory, runs: candidates };
-  return toolProfile(checkConfiguration(file, { path: CAMPAIGN_25755F0, campaign }, [...versionedMeasures(), ...measures], candidates));
+  // Le seul journal d'agent versionné est celui de Claude Code : chaque
+  // configuration est contrôlée comme un run de claude-code, puis le profil
+  // reçoit l'outil qu'elle nomme.
+  const file = configurationFile(id, directory, CAMPAIGN_25755F0, { runs: candidates }, { framing });
+  const profile = toolProfile(checkConfiguration(file, { path: CAMPAIGN_25755F0, campaign }, [...versionedMeasures(), ...measures], tree(id, candidates)));
+  return { ...profile, configuration: { ...profile.configuration, tool } };
 }
 
 // Piège des tableaux corrigé (aucun résultat bloquant), XSS de la recherche
@@ -149,7 +154,7 @@ describe("the verdict of the hypothesis (C3 to C5)", () => {
     const profiles = [
       profileOf(legacyLike(X_WITHOUT, "claude-code", "without-framing")),
       // Aucun run complet : le relais échoue.
-      profileOf({ id: X_WITH, tool: "claude-code", framing: "with-framing", runs: [{ changes: { "relay legacy-port-untouched": { outcome: "failed" } } }] }),
+      profileOf({ id: X_WITH, tool: "claude-code", framing: "with-framing", runs: [{ changes: { "relay legacy-port-untouched": { outcome: "failed" } } }, { changes: { "relay legacy-port-untouched": { outcome: "failed" } } }] }),
       profileOf(legacyLike(Y_WITH, "gemini-cli", "with-framing")),
     ];
     const verdict = hypothesisVerdict(declaration, profiles, before);
@@ -244,6 +249,15 @@ describe("the refusals to decide (D2 to D5)", () => {
     expect(hypothesisVerdict(declaration, profiles(), { ...facts, candidates: facts.candidates.slice(0, 2) }).outcome).toBe("undecided");
   });
 
+  it("counts a substituted run of candidates/ as belonging to its configuration, out of N (review of #233)", () => {
+    const [a, b, c] = profiles();
+    const substituted = `candidates/${Y_WITH}/run-9`;
+    const withSubstitution = { ...c!, header: { ...c!.header!, substituted: [{ run: substituted, models: ["claude-haiku-5-5"] }] } };
+    const facts = { ...before, candidates: [`candidates/${X_WITH}/run-1`, substituted] };
+    expect(() => hypothesisVerdict(declaration, [a!, b!, c!], facts)).toThrow(`Runs of candidates/ are in no configuration given: ${substituted}`);
+    expect(hypothesisVerdict(declaration, [a!, b!, withSubstitution], facts).outcome).toBe("undecided");
+  });
+
   it("refuses a declaration that is not the file at the declaration commit", () => {
     const edited = { ...declaration, pairs: { framing: [X_WITHOUT, X_WITH], tool: [X_WITH, "codex-with-framing"] } } as HypothesisFile;
     expect(() => hypothesisVerdict(declaration, profiles(), { ...before, declared: edited })).toThrow(`The declaration given is not score/hypothesis.json at its commit ${DECLARATION_COMMIT}`);
@@ -257,11 +271,25 @@ describe("the refusals to decide (D2 to D5)", () => {
 
   it("refuses a declared configuration without a profile, and pairs that do not compare what they claim", () => {
     const [a, b] = profiles();
+    expect(() => hypothesisVerdict(declaration, [a!, b!], before)).toThrow(NoRunRefusal);
     expect(() => hypothesisVerdict(declaration, [a!, b!], before)).toThrow(`The declaration names configuration ${Y_WITH}, which has no profile`);
     const crossed = { ...declaration, pairs: { framing: [X_WITHOUT, Y_WITH], tool: [X_WITH, Y_WITH] } } as HypothesisFile;
     expect(() => hypothesisVerdict(crossed, profiles(), { ...before, declared: crossed })).toThrow("The framing pair must compare one tool with two framings");
     const otherX = { ...declaration, pairs: { framing: [X_WITHOUT, X_WITH], tool: [Y_WITH, X_WITH] } } as HypothesisFile;
     expect(() => hypothesisVerdict(otherX, profiles(), { ...before, declared: otherX })).toThrow(`The tool pair must start from ${X_WITH}`);
+  });
+
+  it("refuses a pair that names a configuration without run, never undecided (F1, witness of the issue)", () => {
+    const [a, b] = profiles();
+    const empty = profileOf({ id: Y_WITH, tool: "gemini-cli", framing: "with-framing", runs: [] });
+    expect(() => hypothesisVerdict(declaration, [a!, b!, empty], before)).toThrow(NoRunRefusal);
+    expect(() => hypothesisVerdict(declaration, [a!, b!, empty], before)).toThrow(`Configuration ${Y_WITH} has no run in N`);
+  });
+
+  it("refuses configurations whose N differ (F2)", () => {
+    const [a, b] = profiles();
+    const three = profileOf({ id: Y_WITH, tool: "gemini-cli", framing: "with-framing", runs: [{}, {}, {}] });
+    expect(() => hypothesisVerdict(declaration, [a!, b!, three], before)).toThrow(`Configuration ${Y_WITH} has N = 3, where ${X_WITHOUT} has N = 2`);
   });
 
   it("refuses a declaration that does not name exactly the three indicators of ADR 0011", () => {

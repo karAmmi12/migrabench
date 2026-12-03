@@ -14,6 +14,14 @@
 // actuelles : la campagne de l'étape 6 refige les deux bases le même jour et ne
 // le porte pas (décision de Karim du 03/12).
 //
+// `campaign/2` (spec de l'étape 6, « Les quatre phases » ; revue de
+// conception de #233, points G1 à G4, validée par Karim le 04/12) porte aussi
+// le commit de gel des critères, les corrections de bug admises après le gel,
+// les relances de tous les lancements de son commit (références et runs) et
+// les mesures abandonnées quand la phase D recommence. Le contrôle Git du gel
+// est dans score/freeze.ts. `campaign/1` n'est plus lu que pour une campagne
+// de démonstration.
+//
 // Fonctions pures, sur des fichiers déjà lus.
 import { cited, sha256 } from "../shared/digest.ts";
 import { databaseDatesMention } from "./audit-comparison.ts";
@@ -24,16 +32,38 @@ import { checkLegacyAudit, type LegacyAudit, type VersionedLegacyAudit } from ".
 import { benchCommit, calibration, campaignDifferences, checkCalibrationInputs, checkReferences, REFERENCE_CANDIDATE } from "./profile.ts";
 import { TRAPS, type TrapsFile } from "./traps.ts";
 
-export const CAMPAIGN_FORMAT = "campaign/1";
+export const CAMPAIGN_FORMAT = "campaign/2";
+export const DEMONSTRATION_CAMPAIGN_FORMAT = "campaign/1";
+
+export interface AdmittedFix {
+  commit: string;
+  pr: number;
+  // La correction ne s'appuie sur aucun candidat : la PR le dit.
+  reason: string;
+}
+
+// Mesures d'une phase D abandonnée, à un autre commit du banc (G4).
+export interface AbandonedMeasures {
+  benchCommit: string;
+  measures: string[];
+  reason: string;
+  // Commit de la correction du banc qui a fait recommencer la phase D.
+  fix: string;
+}
 
 export interface CampaignFile {
-  format: typeof CAMPAIGN_FORMAT;
+  format: typeof CAMPAIGN_FORMAT | typeof DEMONSTRATION_CAMPAIGN_FORMAT;
+  // campaign/2 : commit de gel des critères, corrections admises après lui,
+  // mesures abandonnées.
+  criteriaFreeze?: string;
+  admittedFixes?: AdmittedFix[];
+  abandoned?: AbandonedMeasures[];
   benchCommit: string;
   calibration: { file: string; digest: string };
   // Dossiers des mesures de référence, sous results/counted/.
   references: string[];
   // Mesures invalides du candidat de référence, remesurées : comptées à
-  // part, jamais retirées (point A2).
+  // part, jamais retirées (point A2). En campaign/2, celles des runs aussi.
   remeasured: { measure: string; reason: string }[];
   // Mesure Maven du legacy (results/legacy-audit/) : son legacy-audit.json et
   // son empreinte. Absente, l'audit des runs est sans référence (#201).
@@ -71,7 +101,11 @@ export interface Campaign {
 // moins toutes les mesures comptées du candidat de référence du dépôt : une
 // mesure de son commit qu'elle ne liste pas la fait refuser (point A2).
 export function checkCampaign(file: CampaignFile, versioned: readonly VersionedMeasure[], { table = CRITERIA_TABLE, traps = TRAPS, legacy }: CampaignInputs = {}): Campaign {
-  if (file.format !== CAMPAIGN_FORMAT) throw new ScoreError(`A campaign file is in format ${String(file.format)}, where ${CAMPAIGN_FORMAT} is expected`);
+  if (file.format === DEMONSTRATION_CAMPAIGN_FORMAT) {
+    if (file.demonstration !== true) throw new ScoreError(`${DEMONSTRATION_CAMPAIGN_FORMAT} is read only for a demonstration campaign: a counted campaign is in ${CAMPAIGN_FORMAT}`);
+  } else if (file.format !== CAMPAIGN_FORMAT) {
+    throw new ScoreError(`A campaign file is in format ${String(file.format)}, where ${CAMPAIGN_FORMAT} is expected`);
+  }
   checkDemonstration(file);
   const byPath = new Map(versioned.map((entry) => [entry.path, entry.input]));
   const find = (path: string) => {
@@ -79,8 +113,19 @@ export function checkCampaign(file: CampaignFile, versioned: readonly VersionedM
     if (found === undefined) throw new ScoreError(`The campaign cites ${path}, which is not a versioned measure`);
     return found;
   };
+  if (file.format === CAMPAIGN_FORMAT) checkFreezeFields(file, find);
   const references = file.references.map(find);
-  const remeasured = file.remeasured.map(({ measure }) => find(measure));
+  // En campaign/2, les relances des runs se listent aussi (G1) : elles ne
+  // sont pas des références.
+  const isRun = (path: string) => file.format === CAMPAIGN_FORMAT && find(path).measure.candidate.path !== REFERENCE_CANDIDATE;
+  const runRemeasured = file.remeasured.filter(({ measure }) => isRun(measure));
+  for (const { measure: path } of runRemeasured) {
+    const { measure } = find(path);
+    if (!measure.counted) throw new ScoreError(`Measure ${measure.measureId} of the campaign is not counted`);
+    if (benchCommit(measure) !== file.benchCommit) throw new ScoreError(`Measure ${measure.measureId} has bench commit ${benchCommit(measure)}, where the campaign declares ${file.benchCommit}`);
+    if (measure.verdict.category !== "invalid") throw new ScoreError(`Measure ${measure.measureId} is listed as remeasured and is not invalid (${measure.verdict.category}): only an invalid measure is remeasured`);
+  }
+  const remeasured = file.remeasured.filter((entry) => !runRemeasured.includes(entry)).map(({ measure }) => find(measure));
 
   const listed = [...references, ...remeasured];
   const first = listed[0];
@@ -108,11 +153,39 @@ export function checkCampaign(file: CampaignFile, versioned: readonly VersionedM
     if (measure.counted && measure.candidate.path === REFERENCE_CANDIDATE && benchCommit(measure) === file.benchCommit && !cited.has(path)) {
       throw new ScoreError(`The campaign leaves out ${path}, a counted reference measure of its commit`);
     }
+    if (file.format === CAMPAIGN_FORMAT && measure.counted && measure.verdict.category === "invalid" && benchCommit(measure) === file.benchCommit && !cited.has(path)) {
+      throw new ScoreError(`The campaign leaves out ${path}, an invalid counted measure of its commit: a relaunch is listed`);
+    }
   }
   if (references.length !== CAMPAIGN_REFERENCES) throw new ScoreError(`The campaign lists ${references.length} reference measures, where a campaign has ${CAMPAIGN_REFERENCES}`);
   checkReferences(references, table, traps);
   const legacyAudit = citedLegacyAudit(file, references, legacy);
   return { file, references, remeasured: file.remeasured, readings: campaignReadings(references), ...(legacyAudit === undefined ? {} : { legacyAudit }) };
+}
+
+const COMMIT = /^[0-9a-f]{40}$/;
+
+// Les champs du gel des critères (G1, G4) ; leur confrontation à
+// l'historique Git est dans score/freeze.ts.
+function checkFreezeFields(file: CampaignFile, find: (path: string) => ScoreInput): void {
+  if (typeof file.criteriaFreeze !== "string" || !COMMIT.test(file.criteriaFreeze)) throw new ScoreError("The campaign gives no commit of the criteria freeze (criteriaFreeze)");
+  if (!Array.isArray(file.admittedFixes) || !Array.isArray(file.abandoned)) throw new ScoreError("The campaign gives no list of admitted fixes or of abandoned measures");
+  for (const fix of file.admittedFixes) {
+    if (typeof fix.commit !== "string" || !COMMIT.test(fix.commit) || !Number.isInteger(fix.pr) || fix.pr <= 0 || typeof fix.reason !== "string" || fix.reason === "") {
+      throw new ScoreError(`The campaign lists an admitted fix without commit, pull request or reason: ${JSON.stringify(fix)}`);
+    }
+  }
+  for (const group of file.abandoned) {
+    if (![group.benchCommit, group.fix].every((commit) => typeof commit === "string" && COMMIT.test(commit)) || typeof group.reason !== "string" || group.reason === "" || !Array.isArray(group.measures) || group.measures.length === 0) {
+      throw new ScoreError(`The campaign lists abandoned measures without bench commit, fix, reason or measures: ${JSON.stringify(group)}`);
+    }
+    if (group.benchCommit === file.benchCommit) throw new ScoreError(`Abandoned measures have bench commit ${group.benchCommit}, which is the commit of the campaign: measures of a restarted phase D never mix`);
+    for (const path of group.measures) {
+      const { measure } = find(path);
+      if (!measure.counted) throw new ScoreError(`Abandoned measure ${measure.measureId} is not counted`);
+      if (benchCommit(measure) !== group.benchCommit) throw new ScoreError(`Abandoned measure ${measure.measureId} has bench commit ${benchCommit(measure)}, where its group declares ${group.benchCommit}`);
+    }
+  }
 }
 
 function checkDemonstration(file: CampaignFile): void {

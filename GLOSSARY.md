@@ -264,7 +264,9 @@ _Éviter_ : faille potentielle
 Un outil, un modèle, un mode d'accès et un cadrage, avec la liste de tous ses
 runs lancés, mesurés dans une campagne. Décrite par un fichier de
 `results/configurations/`, commité avant son premier run ; N est le nombre de
-runs listés, jamais le nombre de mesures trouvées (#202). Un autre modèle ou
+runs listés, jamais le nombre de mesures trouvées (#202). Ses déclarations
+(outil, modèle, modèles annexes permis, effort, mode d'accès, kit) ne
+changent plus après son premier run, contrôlé dans l'historique Git (#233). Un autre modèle ou
 un autre mode d'accès fait une autre configuration. Son profil sur N runs est
 le **profil d'outil**.
 _Éviter_ : setup, variante d'outil
@@ -277,8 +279,10 @@ fixe les conditions d'utilisation applicables et le coût réellement payé.
 _Éviter_ : authentification, compte
 
 **Modèle substitué** :
-Run dont le journal de l'agent montre un autre modèle que celui déclaré par
-sa configuration. Il ne mesure pas cette configuration : il n'entre pas dans
+Run dont le journal de l'agent montre, sur le fil principal, un autre modèle
+que celui déclaré par sa configuration, un modèle annexe (sous-agent, tâche
+annexe) hors de la liste qu'elle permet, ou un autre effort quand le journal
+l'écrit (#233). Il ne mesure pas cette configuration : il n'entre pas dans
 N, il est listé à part avec le modèle réellement utilisé, et il est relancé,
 comme une mesure invalide est remesurée. Le constat se fait sur le journal,
 jamais sur le résultat. Le nombre de substitutions s'affiche en tête du
@@ -292,8 +296,35 @@ d'interruptions s'affiche en tête du profil d'outil. La première
 interruption d'une configuration se relance, comme une panne du banc ; à
 partir de la deuxième, le run compte dans N comme run non complet
 « interrompu », sans relance. Ne pas confondre avec un run arrêté au
-plafond de durée, qui garde sa sortie brute et sa mesure.
+plafond de durée, qui garde sa sortie brute et sa mesure, ni avec une
+**panne du banc pendant un run**, détectée par `agent-run` lui-même, d'un
+motif d'une liste fermée, avec son diagnostic versionné : relancée, hors de
+N, sans plafond (#233).
 _Éviter_ : run annulé, run avorté
+
+**Kit** :
+Ce que reçoit l'agent d'un run compté, identique pour toutes les
+configurations d'une campagne : le prompt, le brief et la copie expurgée du
+legacy, figés sous `prompts/as-is/` avec le plafond, N et l'ordre des
+lancements de la mesure. Chaque configuration déclare les empreintes du
+prompt, du brief et de la copie ; le relevé d'`agent-run` de chaque run les
+répète, et le score refuse un écart (#233).
+_Éviter_ : prompt seul, consignes
+
+**Modèle annexe** :
+Modèle qu'un outil emploie de lui-même hors du fil principal (sous-agent,
+tâche annexe). La configuration liste les modèles annexes permis, relevés
+sur le run de contrôle ; un autre rend le run **substitué**. La part des
+jetons de sortie des modèles annexes s'affiche dans le profil (#233).
+_Éviter_ : petit modèle, modèle secondaire
+
+**Gel des critères** :
+Commit, antérieur au premier run compté, qui fige le kit, les
+configurations et `score/hypothesis.json`. Après lui, `gates/`, `oracle/` et
+`score/` ne changent plus que par une **correction admise**, listée par le
+fichier de campagne ; le legacy et le kit ne changent plus du tout. Seules
+les deux bases d'avis se refigent en phase D (#233).
+_Éviter_ : verrou, figeage
 
 **Adaptateur d'outil** :
 Ce qu'il faut au banc pour lancer un outil agentique dans le conteneur isolé

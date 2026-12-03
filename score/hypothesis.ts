@@ -16,6 +16,10 @@
 //   dont le commit ne précède pas chaque mesure comparée et chaque candidat
 //   comparé (D2, D3), campagne de démonstration (D4), configurations de
 //   campagnes différentes (C4), candidat corrigé par un humain (A3).
+// - Refus aussi (#233, revue de conception validée par Karim le 04/12) :
+//   une paire qui nomme une configuration sans run dans N, ou sans profil
+//   (F1, NoRunRefusal) ; des configurations aux N différents (F2, ADR 0011 :
+//   des intervalles sur des N différents ne se jugent pas à égalité).
 //
 // Fonctions pures, sauf readHypothesis qui lit la déclaration : les faits Git
 // et la liste des runs de candidates/ sont lus par score/declaration-git.ts
@@ -24,7 +28,7 @@ import { readFileSync } from "node:fs";
 import type { Interval } from "./campaign.ts";
 import { CANDIDATES } from "./configuration.ts";
 import { ScoreError } from "./input.ts";
-import { INDICATOR_DOMAINS, INDICATORS, type IndicatorDomain, type IndicatorId, type ToolProfile } from "./tool-profile.ts";
+import { INDICATOR_DOMAINS, INDICATORS, type IndicatorDomain, type IndicatorId, runCountOf, type ToolProfile } from "./tool-profile.ts";
 
 export const HYPOTHESIS_FORMAT = "hypothesis/1";
 
@@ -34,6 +38,14 @@ export class DemonstrationRefusal extends ScoreError {
   override name = "DemonstrationRefusal";
 }
 export const HYPOTHESIS_FILE = "score/hypothesis.json";
+
+// Refus de trancher sur une paire qui nomme une configuration sans run (F1) :
+// le rapport l'affiche « refusé : configuration sans run ». Sans ce refus,
+// une configuration sans run donnerait des indicateurs non évaluables, donc
+// « non tranchée ».
+export class NoRunRefusal extends ScoreError {
+  override name = "NoRunRefusal";
+}
 
 export interface HypothesisFile {
   format: typeof HYPOTHESIS_FORMAT;
@@ -108,7 +120,8 @@ export function hypothesisVerdict(declaration: HypothesisFile, profiles: readonl
   const byId = new Map(profiles.map((profile) => [profile.configuration.id, profile]));
   const find = (id: string): ToolProfile => {
     const found = byId.get(id);
-    if (found === undefined) throw new ScoreError(`The declaration names configuration ${id}, which has no profile`);
+    if (found === undefined) throw new NoRunRefusal(`The declaration names configuration ${id}, which has no profile`);
+    if (runCountOf(found) === 0) throw new NoRunRefusal(`Configuration ${id} has no run in N: a pair that names it does not decide`);
     return found;
   };
   const [without, framed] = declaration.pairs.framing.map(find) as [ToolProfile, ToolProfile];
@@ -161,13 +174,17 @@ function checkComparable(profiles: readonly ToolProfile[], facts: DeclarationFac
   for (const profile of profiles) {
     const { id } = profile.configuration;
     if (campaignOf(profile) !== campaignOf(first)) throw new ScoreError(`Configuration ${id} is not of the campaign of ${first.configuration.id}`);
+    if (runCountOf(profile) !== runCountOf(first)) throw new ScoreError(`Configuration ${id} has N = ${runCountOf(profile)}, where ${first.configuration.id} has N = ${runCountOf(first)}: intervals over different N are not judged alike (ADR 0011)`);
     for (const run of profile.runs) {
       if (!run.counted) throw new ScoreError(`Measure ${run.measureId} of configuration ${id} is not counted: only counted measures decide the hypothesis`);
       if (!run.candidate.startsWith(CANDIDATES) || run.candidate.split("/").includes("..")) throw new ScoreError(`Candidate ${run.candidate} of configuration ${id} is not under ${CANDIDATES}: only the runs of candidates/ decide the hypothesis`);
     }
   }
   const owners = new Map<string, string[]>();
-  for (const profile of profiles) for (const { candidate } of profile.runs) owners.set(candidate, [...(owners.get(candidate) ?? []), profile.configuration.id]);
+  // Un run substitué (#233, C5) est un dossier de candidates/ de sa
+  // configuration, hors de N ; un relevé d'interruption n'en est pas un.
+  const owned = (profile: ToolProfile) => [...profile.runs.map(({ candidate }) => candidate), ...(profile.header?.substituted ?? []).map(({ run }) => run).filter((run) => run.startsWith(CANDIDATES))];
+  for (const profile of profiles) for (const candidate of owned(profile)) owners.set(candidate, [...(owners.get(candidate) ?? []), profile.configuration.id]);
   const shared = [...owners].filter(([, ids]) => ids.length > 1);
   if (shared.length > 0) throw new ScoreError(`Runs belong to several configurations: ${shared.map(([candidate, ids]) => `${candidate} (${ids.join(", ")})`).join(", ")}`);
   const orphans = facts.candidates.filter((candidate) => !owners.has(candidate));
