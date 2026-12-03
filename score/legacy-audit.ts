@@ -80,6 +80,9 @@ export interface VersionedLegacyAudit {
   run: string;
 }
 
+const SHA256 = /^(sha256:)?[0-9a-f]{64}$/;
+const PINNED = /@sha256:[0-9a-f]{64}$/;
+
 const COORDINATE = /^([A-Za-z0-9_.-]+):([A-Za-z0-9_.-]+):jar:([A-Za-z0-9_.-]+):(compile|runtime)$/;
 // Ligne d'en-tête du fichier qu'écrit `mvn dependency:list -DoutputFile`.
 const HEADER = "The following files have been resolved:";
@@ -212,6 +215,10 @@ export function checkLegacyAudit({ path, text, pom, run }: VersionedLegacyAudit)
   if (audit.worktree !== "clean") refuse(`worktree ${String(audit.worktree)}`);
   if (!/^[0-9a-f]{40}$/.test(audit.benchCommit)) refuse(`no full bench commit (${String(audit.benchCommit)})`);
   if (!/^[0-9a-f]{64}$/.test(audit.database?.sha256 ?? "") || Number.isNaN(Date.parse(audit.database?.date ?? "")) || !audit.database.release) refuse("the database is not named by its release, sha256 and date");
+  if (!SHA256.test(audit.legacyPom?.sha256 ?? "")) refuse("no digest of the legacy pom.xml");
+  if (!audit.scanner?.version || !PINNED.test(audit.scanner?.image ?? "")) refuse("the scanner is not named by its version and an image pinned by digest");
+  if (!(audit.dependencies?.length > 0)) refuse("no dependency");
+  if (audit.dependencyList?.sha256 !== cited(sha256(formatDependencyList(audit.dependencies)))) refuse("the digest of the dependency list is not the one of its dependencies");
   const jars = jarsProblem(audit.dependencies, audit.warJars);
   if (jars !== undefined) refuse(jars);
   if (cited(sha256(pom)) !== audit.scan.pom) refuse(`pom.xml does not have the cited digest ${audit.scan.pom}`);

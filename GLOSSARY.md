@@ -181,6 +181,13 @@ images, dont cinq mesures du candidat de référence. Décrite par un fichier de
 `results/campaigns/` (#200).
 _Éviter_ : session de mesures, benchmark
 
+**Audit du legacy** :
+Mesure des seules dépendances Maven du legacy par `osv-scanner` hors ligne,
+sur la base OSV Maven figée, versionnée sous `results/legacy-audit/`. Ce
+n'est pas une mesure d'un candidat. Une campagne la cite par son empreinte,
+et l'audit des runs s'y compare, par gravité (#201).
+_Éviter_ : audit de référence, audit du candidat de référence
+
 **Relevé bruité** :
 Relevé qui varie entre les cinq mesures de référence d'une campagne, ou
 déclaré tel (Lighthouse). Il porte l'intervalle [min, max] des cinq mesures ;

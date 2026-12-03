@@ -27,6 +27,9 @@ function versionedMeasures(): VersionedMeasure[] {
   });
 }
 
+// La mesure du legacy se rapproche du pom.xml du commit de la campagne.
+const legacyOf = (file: CampaignFile) => ({ legacy: { audits: versionedLegacyAudits(), legacyPomSha256: legacyPomAt(file.benchCommit) } });
+
 const campaignFiles = readdirSync(join(ROOT, CAMPAIGNS)).filter((name) => name.endsWith(".json"));
 
 describe("the versioned campaigns", () => {
@@ -36,9 +39,7 @@ describe("the versioned campaigns", () => {
 
   it.each(campaignFiles)("%s holds against the versioned counted measures", (name) => {
     const file = JSON.parse(readFileSync(join(ROOT, CAMPAIGNS, name), "utf8")) as CampaignFile;
-    const campaign = checkCampaign(file, versionedMeasures(), undefined, undefined, versionedLegacyAudits());
-    // La mesure du legacy citée porte sur le pom.xml du commit de la campagne.
-    if (campaign.legacyAudit !== undefined) expect(campaign.legacyAudit.legacyPom.sha256).toBe(legacyPomAt(file.benchCommit));
+    const campaign = checkCampaign(file, versionedMeasures(), legacyOf(file));
 
     // Lighthouse a un intervalle pour chaque métrique comparée.
     for (const metric of Object.keys(LIGHTHOUSE_METRICS)) {
@@ -51,7 +52,7 @@ describe("the versioned campaigns", () => {
 // 47001873716, 47002032782, 47002185559, 47002337751 et 47002499541.
 describe("the reference campaign of #200, on its real measures", () => {
   const file = JSON.parse(readFileSync(join(ROOT, CAMPAIGNS, "20261203-25755f0-reference.json"), "utf8")) as CampaignFile;
-  const campaign = checkCampaign(file, versionedMeasures(), undefined, undefined, versionedLegacyAudits());
+  const campaign = checkCampaign(file, versionedMeasures(), legacyOf(file));
   const key = ({ gate, name, key: value }: { gate: string; name: string; key: string }) => `${gate} ${name} ${value}`;
 
   it("moves the readings that vary into the noisy category, without any declaration", () => {
@@ -96,7 +97,7 @@ describe("the reference campaign of #200, on its real measures", () => {
 // elles sont meilleures sur `audit/high`, égales ailleurs.
 describe("the reference campaign with the legacy audit of #201", () => {
   const file = JSON.parse(readFileSync(join(ROOT, CAMPAIGNS, "20261203-25755f0-reference.json"), "utf8")) as CampaignFile;
-  const campaign = checkCampaign(file, versionedMeasures(), undefined, undefined, versionedLegacyAudits());
+  const campaign = checkCampaign(file, versionedMeasures(), legacyOf(file));
 
   it("holds the 7 high advisories of the legacy, and none elsewhere", () => {
     expect(campaign.legacyAudit?.counts).toEqual({ malicious: 0, critical: 0, high: 7, moderate: 0, low: 0, unknown: 0 });
@@ -113,6 +114,6 @@ describe("the reference campaign with the legacy audit of #201", () => {
   it("is refused without the indicator, while the two databases are not of the same day", () => {
     const strict: CampaignFile = { ...file };
     delete strict.differingAuditDatabaseDates;
-    expect(() => checkCampaign(strict, versionedMeasures(), undefined, undefined, versionedLegacyAudits())).toThrow("npm : 2026-12-01, Maven : 2026-12-02");
+    expect(() => checkCampaign(strict, versionedMeasures(), legacyOf(strict))).toThrow("npm : 2026-12-01, Maven : 2026-12-02");
   });
 });

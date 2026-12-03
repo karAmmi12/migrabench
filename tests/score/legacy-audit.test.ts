@@ -104,6 +104,9 @@ describe("a versioned legacy audit", () => {
     ["another raw digest", (audit) => void (audit.scan.run = cited(sha256("other"))), "run.json"],
     ["another pom digest", (audit) => void (audit.scan.pom = cited(sha256("other"))), "pom.xml"],
     ["no database date", (audit) => void (audit.database.date = ""), "database"],
+    ["a dependency list digest that is not the one of its dependencies", (audit) => void (audit.dependencyList.sha256 = cited(sha256("other"))), "dependency list"],
+    ["no digest of the legacy pom.xml", (audit) => void (audit.legacyPom.sha256 = ""), "legacy pom.xml"],
+    ["a scanner image not pinned by digest", (audit) => void (audit.scanner.image = "ghcr.io/google/osv-scanner:latest"), "scanner"],
   ])("is refused with %s", (_, change, message) => {
     expect(() => checkLegacyAudit(probeFiles(change))).toThrow(message);
   });
@@ -114,6 +117,10 @@ describe("a versioned legacy audit", () => {
     const audit = JSON.parse(files.text) as LegacyAudit;
     audit.scan.pom = cited(sha256(pom));
     expect(() => checkLegacyAudit({ ...files, text: JSON.stringify(audit), pom })).toThrow("pom.xml");
+  });
+
+  it("is refused without any dependency", () => {
+    expect(() => checkLegacyAudit(probeFiles((audit) => void ((audit.dependencies = []), (audit.warJars = []))))).toThrow("no dependency");
   });
 
   it("names its file in a refusal", () => {

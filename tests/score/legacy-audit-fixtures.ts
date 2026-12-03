@@ -5,7 +5,7 @@
 import type { OsvRun } from "../../gates/audit.ts";
 import { OSV_SCANNER_IMAGE, OSV_SCANNER_VERSION } from "../../gates/audit.ts";
 import { cited, sha256 } from "../../shared/digest.ts";
-import { buildLegacyAudit, type LegacyAudit, legacyPom, parseDependencyList, parseWarJars, type VersionedLegacyAudit } from "../../score/legacy-audit.ts";
+import { buildLegacyAudit, formatDependencyList, type LegacyAudit, legacyPom, parseDependencyList, parseWarJars, type VersionedLegacyAudit } from "../../score/legacy-audit.ts";
 import { readFixture, readJsonFixture } from "../real-fixtures.ts";
 
 const PROBE = "probe201-7bccdfa";
@@ -21,6 +21,10 @@ export const PROBE_DATABASE = {
   date: "2026-12-02T16:30:04.144723922Z",
 };
 
+// Empreinte du pom.xml du legacy au commit des mesures de référence : une
+// valeur de test, que seule la campagne rapproche de la mesure.
+export const PROBE_LEGACY_POM = cited(sha256("pom"));
+
 export const AUDIT_PATH = "results/legacy-audit/20261203T100000Z-7bccdfa/legacy-audit.json";
 
 export function probeFiles(change: (audit: LegacyAudit) => void = () => {}): VersionedLegacyAudit {
@@ -31,8 +35,8 @@ export function probeFiles(change: (audit: LegacyAudit) => void = () => {}): Ver
     measureId: "20261203T100000Z-7bccdfa",
     measuredAt: "2026-12-03T10:00:00.000Z",
     benchCommit: "7bccdfa72be375514d36c977fe9d7e28a1e93563",
-    legacyPomSha256: cited(sha256("pom")),
-    dependencyListSha256: cited(sha256("list")),
+    legacyPomSha256: PROBE_LEGACY_POM,
+    dependencyListSha256: cited(sha256(formatDependencyList(dependencies))),
     dependencies,
     warJars: probeJars(),
     scanner: { version: OSV_SCANNER_VERSION, image: OSV_SCANNER_IMAGE },

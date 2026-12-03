@@ -30,6 +30,11 @@ describe("the versioned audits of the legacy", () => {
     const list = fileAt(audit.benchCommit, DEPENDENCY_LIST);
     expect(audit.dependencyList.sha256).toBe(cited(sha256(list)));
     expect(formatDependencyList(audit.dependencies)).toBe(list.toString("utf8"));
+    // La base et l'outil que la mesure déclare sont ceux de son commit : sa
+    // date n'est pas crue sur parole.
+    const { release, size, sha256: digest, date } = JSON.parse(fileAt(audit.benchCommit, "score/maven/db.json").toString("utf8")) as typeof MAVEN_DB;
+    expect(audit.database).toEqual({ release, size, sha256: digest, date });
+    expect(fileAt(audit.benchCommit, "gates/audit.ts").toString("utf8")).toContain(`"${audit.scanner.image}"`);
   });
 
   it("measure the current legacy, dependency list, database and scanner", () => {

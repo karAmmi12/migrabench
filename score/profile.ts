@@ -140,7 +140,7 @@ export interface RunProfile {
   // Les références de la campagne (cinq pour une campagne, #200).
   // `legacyAudit` : la mesure Maven du legacy à laquelle l'audit se compare,
   // absente quand il est sans référence (#201).
-  reference: { measureIds: string[]; counted: boolean; legacyAudit?: { measureId: string; databaseDate: string } };
+  reference: { measureIds: string[]; counted: boolean; legacyAudit?: { measureId: string; databaseDate: string; databaseSha256: string } };
   category: RunCategory;
   // Issue de la phase qui a décidé du verdict de la mesure.
   reason: string;
@@ -188,7 +188,7 @@ export function runProfile(run: ScoreInput, references: References, table: Crite
     reference: {
       measureIds: list.map(({ measure: entry }) => entry.measureId),
       counted: list.every(({ measure: entry }) => entry.counted),
-      ...(legacyAudit === undefined ? {} : { legacyAudit: { measureId: legacyAudit.measureId, databaseDate: legacyAudit.database.date } }),
+      ...(legacyAudit === undefined ? {} : { legacyAudit: { measureId: legacyAudit.measureId, databaseDate: legacyAudit.database.date, databaseSha256: legacyAudit.database.sha256 } }),
     },
     category,
     reason: measure.verdict.reason,

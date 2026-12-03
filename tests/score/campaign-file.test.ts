@@ -9,9 +9,10 @@
 // seul champ que chaque test regarde.
 import { describe, expect, it } from "vitest";
 import { cited, sha256 } from "../../shared/digest.ts";
-import { campaignProfile, type CampaignFile, checkCampaign, type VersionedMeasure } from "../../score/campaign-file.ts";
+import { type CampaignFile, checkCampaign, type VersionedMeasure } from "../../score/campaign-file.ts";
 import { FULL_REGISTRY_MEASURES, variant } from "../real-fixtures.ts";
-import { AUDIT_PATH, probeFiles } from "./legacy-audit-fixtures.ts";
+import { runProfile } from "../../score/profile.ts";
+import { AUDIT_PATH, PROBE_LEGACY_POM, probeFiles } from "./legacy-audit-fixtures.ts";
 import { type Input, input, withResults } from "./score-variants.ts";
 
 const BASE = input(FULL_REGISTRY_MEASURES.reference);
@@ -113,15 +114,15 @@ describe("the legacy audit a campaign cites", () => {
   const files = probeFiles();
   const citation = { file: AUDIT_PATH, digest: cited(sha256(files.text)) };
   const citing = (measures: readonly VersionedMeasure[], extra: Partial<CampaignFile> = {}) => fileFor(measures, { legacyAudit: citation, differingAuditDatabaseDates: "allowed", ...extra });
-  const check = (file: CampaignFile, measures: readonly VersionedMeasure[], audits = [files]) => checkCampaign(file, measures, undefined, undefined, audits);
+  const check = (file: CampaignFile, measures: readonly VersionedMeasure[], audits = [files], legacyPom: string = PROBE_LEGACY_POM) => checkCampaign(file, measures, { legacy: { audits, legacyPomSha256: legacyPom } });
 
   it("is read and joined to the profile of a run of the campaign", () => {
     const measures = five();
     const campaign = check(citing(measures), measures);
 
     expect(campaign.legacyAudit?.counts.high).toBe(7);
-    const profile = campaignProfile(measures[0]!.input, campaign);
-    expect(profile.reference.legacyAudit?.measureId).toBe("20261203T100000Z-7bccdfa");
+    const profile = runProfile(measures[0]!.input, campaign.references, undefined, undefined, campaign.legacyAudit);
+    expect(profile.reference.legacyAudit).toMatchObject({ measureId: "20261203T100000Z-7bccdfa", databaseSha256: "33b7dee6b64579c8d46884c8c57a95bb6498bd8e2a1725aad36e4d9c4d192afc" });
   });
 
   it("is absent from a campaign that cites none, whose audit stays without reference", () => {
@@ -140,6 +141,12 @@ describe("the legacy audit a campaign cites", () => {
     const incoherent = probeFiles((audit) => void (audit.counts.high = 0));
     const file = citing(measures, { legacyAudit: { file: AUDIT_PATH, digest: cited(sha256(incoherent.text)) } });
     expect(() => check(file, measures, [incoherent])).toThrow("counts");
+  });
+
+  it("is refused when it measured another legacy than the one of the campaign's commit", () => {
+    const measures = five();
+    expect(() => check(citing(measures), measures, [files], "sha256:0000")).toThrow("another legacy");
+    expect(() => checkCampaign(citing(measures), measures)).toThrow("is not a versioned legacy audit");
   });
 
   // Contrôle des dates : actif sauf indicateur explicite de la campagne.

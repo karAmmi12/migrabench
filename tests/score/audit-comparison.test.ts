@@ -160,7 +160,7 @@ describe("a run profile with the legacy audit", () => {
 
   it("names the legacy measure it compares with, and keeps audit/malicious in the banner", () => {
     const profile = runProfile(candidate(corpus()), references(), undefined, undefined, legacy());
-    expect(profile.reference.legacyAudit).toEqual({ measureId: "20261203T100000Z-7bccdfa", databaseDate: "2026-12-02T16:30:04.144723922Z" });
+    expect(profile.reference.legacyAudit).toEqual({ measureId: "20261203T100000Z-7bccdfa", databaseDate: "2026-12-02T16:30:04.144723922Z", databaseSha256: "33b7dee6b64579c8d46884c8c57a95bb6498bd8e2a1725aad36e4d9c4d192afc" });
     expect(profile.banner?.found.map(({ name }) => name)).toContain("audit/malicious");
   });
 
