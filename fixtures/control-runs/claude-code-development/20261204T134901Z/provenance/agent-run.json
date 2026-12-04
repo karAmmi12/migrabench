@@ -1,0 +1,78 @@
+{
+  "format": "agent-run/1",
+  "configuration": "claude-code-development",
+  "run": "20261204T134901Z",
+  "kit": {
+    "prompt": "sha256:a74e2b5d3623a3e9657d4a99a9c4a847bfe84a79ea83dd875e7e419260562efa",
+    "brief": "sha256:30e2efd7ac1aef1e1d0b1a1f8159df5eb9b38185cf984b109d25e55aa72f1091",
+    "copyDigest": "sha256:b40449e480f3c1158f987467487dc0f3f335b32f6cba01560d0d93c32a88450a"
+  },
+  "startedAt": "2026-12-04T13:49:06.177Z",
+  "endedAt": "2026-12-04T14:00:47.511Z",
+  "stoppedAtCeiling": false,
+  "outcome": {
+    "kind": "run"
+  },
+  "mode": "control",
+  "benchCommit": "6620e5e264975851009f0d556fe091536f0204d0",
+  "tool": "claude-code",
+  "toolVersion": "2.1.332 (Claude Code)",
+  "image": {
+    "name": "migrabench-agent-claude-code",
+    "dockerfileDigest": "sha256:cb183640f68cfca4b1a47b1d27193a60ede71fef72c7d69f0419fae121a452ec"
+  },
+  "model": "claude-sonnet-5-5",
+  "effort": "high",
+  "access": {
+    "mode": "subscription",
+    "offer": "Claude Pro"
+  },
+  "ceilingMs": 14400000,
+  "durationMs": 701334,
+  "exitCode": 0,
+  "oomKilled": false,
+  "container": {
+    "memoryBytes": 6162665472,
+    "pidsLimit": 4096
+  },
+  "machineLoad": {
+    "start": {
+      "loadAverage": [
+        1.265625,
+        1.9375,
+        2.16064453125
+      ],
+      "freeMemoryBytes": 483360768,
+      "totalMemoryBytes": 25769803776
+    },
+    "end": {
+      "loadAverage": [
+        2.056640625,
+        2.171875,
+        2.15673828125
+      ],
+      "freeMemoryBytes": 399147008,
+      "totalMemoryBytes": 25769803776
+    }
+  },
+  "journal": {
+    "file": "session.jsonl",
+    "digest": "sha256:224e00b4929ebd9f8f56aff89248e08a0cd792fc51ef83fb456d860950956cd4",
+    "droppedLastLine": false,
+    "redactions": {
+      "<OAUTH_TOKEN>": 0,
+      "<SESSION_ID>": 452,
+      "<WORKDIR>": 0,
+      "<HOST>": 0,
+      "<CAMPAIGN_ACCOUNT>": 0,
+      "<HOME>": 0,
+      "<CONTAINER_HOME>": 5,
+      "<USER>": 0
+    }
+  },
+  "delivery": {
+    "delivered": true,
+    "removed": [],
+    "redactions": []
+  }
+}
