@@ -1,0 +1,25 @@
+exit=0 seconds=0
+--- stdout
+{"event":"step_update","step_update":{"conversation_id":"<SESSION_ID>","step_index":0,"state":"DONE","step_type":"user_input"}}
+{"event":"step_update","step_update":{"conversation_id":"<SESSION_ID>","step_index":1,"state":"DONE","step_type":"agent_response","text_delta":"done\n","duration_seconds":0.00616925,"usage":{"input_tokens":100,"output_tokens":5,"thinking_tokens":0,"cache_read_tokens":0,"total_tokens":105}}}
+{"event":"result","result":{"conversation_id":"<SESSION_ID>","status":"SUCCESS","response":"done\n","duration_seconds":0.020971458,"num_turns":1,"usage":{"input_tokens":100,"output_tokens":5,"thinking_tokens":0,"cache_read_tokens":0,"total_tokens":105}}}
+--- stub
+STUB {"method":"POST","url":"/v1beta/models/gemini-4-hydrogen:streamGenerateContent?alt=sse","headers":{"host":"127.0.0.1:9000","user-agent":"google-genai-sdk/1.80.0 gl-go/go1.28-20261102-RC01 cl/1012564305 +298f53e483 X:fieldtrack,boringcrypto,nogolistexportnewformat","content-length":"40226","content-type":"application/json","x-goog-api-client":"google-genai-sdk/1.80.0 gl-go/go1.28-20261102-RC01 cl/1012564305 +298f53e483 X:fieldtrack,boringcrypto,nogolistexportnewformat","x-goog-api-key":"fake-probe-k…","accept-encoding":"gzip"},"keys":["contents","generationConfig","systemInstruction","tools"],"generationConfig":{"maxOutputTokens":65536,"thinkingConfig":{"includeThoughts":true,"thinkingLevel":"HIGH"}},"partKeys":["text"],"topKeys":["contents","generationConfig","systemInstruction","tools"],"bytes":40224,"toolShapes":["-:functionDeclarations"],"toolNames":[]}
+STUB {"proxyConnect":"play.googleapis.com:443","refused":true}
+STUB {"proxyConnect":"play.googleapis.com:443","refused":true}
+--- tool log (filtered)
+I1204 22:16:41.394995       1 resolver.go:85] Model ID gemini-4-hydrogen-high not in local config, defaulting to CCPA
+I1204 22:16:41.395024       1 resolver.go:111] Model resolved via default
+I1204 22:16:41.398846      82 server.go:1413] Language server listening on random port at 37743 for HTTPS (gRPC)
+I1204 22:16:41.398900      82 server.go:1421] Language server listening on random port at 42013 for HTTP
+I1204 22:16:41.438779     244 server.go:6673] [RemoteControl] Resolved proxyServerURL: ""
+I1204 22:16:41.439990       1 printmode.go:209] Print mode: starting (promptLength=2, model="gemini-4-hydrogen-high", conversationID="")
+I1204 22:16:41.443095       1 model_resolver.go:107] Resolving model gemini-4-hydrogen-high
+I1204 22:16:41.443107       1 model_config_manager.go:375] Propagating selected model override to backend: label="Gemini 4 Hydrogen (High)"
+I1204 22:16:41.443247     295 server.go:6673] [RemoteControl] Resolved proxyServerURL: ""
+I1204 22:16:41.443730     332 model_config_manager.go:375] Propagating selected model override to backend: label="Gemini 4 Hydrogen (High)"
+I1204 22:16:41.443819     295 server.go:6673] [RemoteControl] Resolved proxyServerURL: ""
+I1204 22:16:41.494560       1 model_resolver.go:107] Resolving model gemini-4-hydrogen-high
+I1204 22:16:41.507403       1 manager.go:1739] Slash commands unchanged, skipping update
+E1204 22:16:41.541403     119 file_watcher.go:194] skipping empty or temp file: 
+E1204 22:16:41.544085     967 server.go:5299] Failed to shutdown telemetry client: Post "https://play.googleapis.com/log": Forbidden
