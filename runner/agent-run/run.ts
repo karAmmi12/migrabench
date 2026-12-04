@@ -512,8 +512,9 @@ function finish(host: Host, adapter: AgentAdapter, configuration: ConfigurationF
   const journalFile = { file: adapter.journalName, digest: cited(sha256(redacted.text)), droppedLastLine, redactions: redacted.counts };
   // Ce que le relevé cite à côté du journal (#236), expurgé comme lui.
   const beside: Record<string, string> = {};
-  const toolLogPath = adapter.toolLog === undefined ? undefined : state.stderrPath;
-  for (const [name, path] of [[GATEWAY_FILE, state.gateway?.logPath], [ROLLOUT_FILE, state.rolloutPath], [SERVER_LOG_FILE, agent.modelServerLost?.logPath], [adapter.toolLog ?? "", toolLogPath]] as const) {
+  const sources: [string, string | undefined][] = [[GATEWAY_FILE, state.gateway?.logPath], [ROLLOUT_FILE, state.rolloutPath], [SERVER_LOG_FILE, agent.modelServerLost?.logPath]];
+  if (adapter.toolLog !== undefined) sources.push([adapter.toolLog, state.stderrPath]);
+  for (const [name, path] of sources) {
     const content = redactedFile(path);
     if (content !== undefined) beside[name] = content;
   }

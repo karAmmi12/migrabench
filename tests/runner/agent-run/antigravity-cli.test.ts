@@ -7,9 +7,10 @@
 // an event object whose `event` field names its type » ; un `init`, des
 // `step_update` (`step_type` `user_input`, `agent_response`, `tool`,
 // `checkpoint` ; `state` `ACTIVE` puis `DONE`), un `result` de la forme du
-// JSON (`status`, `error` en cas d'échec, `usage`). Aucun vrai journal n'est
-// encore versionné : le run de contrôle de #235 donnera le vrai, qui remplacera
-// celui-ci.
+// JSON (`status`, `error` en cas d'échec, `usage`). Le seul vrai flux versionné
+// est celui de la sonde sans réseau (fixtures/agent-probes/antigravity-cli/),
+// sans réponse du modèle ; le run de contrôle de #235 donnera un vrai journal
+// complet, qui remplacera cette fixture.
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { ANTIGRAVITY_CLI } from "../../../runner/agents/antigravity-cli.ts";
@@ -111,5 +112,7 @@ describe("the reading of the journal of Antigravity CLI", () => {
     const said = event("result", { status: "SUCCESS", response: QUOTA, num_turns: 1 });
     expect(ANTIGRAVITY_CLI.readSession(journal(INIT, ANSWER, said)).usageLimit).toBeUndefined();
     expect(ANTIGRAVITY_CLI.readSession(journal(INIT, ANSWER, result("ERROR", "invalid model selection"))).usageLimit).toBeUndefined();
+    // « 429 » seul n'est pas un quota : un nombre de lignes, une taille, un identifiant.
+    expect(ANTIGRAVITY_CLI.readSession(journal(INIT, ANSWER, result("ERROR", "request too large: 429 lines over the limit"))).usageLimit).toBeUndefined();
   });
 });

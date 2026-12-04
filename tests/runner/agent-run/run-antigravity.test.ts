@@ -50,6 +50,9 @@ describe("a run of Antigravity CLI", () => {
     const log = readFileSync(join(host.root, `${RUN}/provenance/tool.log`), "utf8");
     expect(log).toContain("ChainedAuth: authenticated via gemini_api_key");
     expect(log).not.toContain(KEY);
+    const journal = readFileSync(join(host.root, `${RUN}/provenance/session.jsonl`), "utf8");
+    expect(journal).toContain('"conversation_id":"<SESSION_ID>"');
+    expect(journal).not.toContain("c0ffee00-0000-4000-8000-000000000000");
     expect(readJson<object>(host, `${RUN}/provenance/agent-run.json`)).toMatchObject({ toolLog: { file: "tool.log" } });
   });
 

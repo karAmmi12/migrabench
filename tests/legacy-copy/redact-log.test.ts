@@ -55,6 +55,12 @@ describe("sessionIdsOf", () => {
 
     expect(sessionIdsOf(log)).toEqual(["11111111-2222-3333-4444-555555555555"]);
   });
+
+  it("finds the conversation ids of an Antigravity CLI stream, as session ids (#235)", () => {
+    const log = readFileSync("fixtures/agent-probes/antigravity-cli/no-network-20261204/session.jsonl", "utf8");
+
+    expect(sessionIdsOf(log)).toEqual(["f9a4fc67-720b-4893-8e9b-17c01e8643f8"]);
+  });
 });
 
 describe("filesContaining", () => {

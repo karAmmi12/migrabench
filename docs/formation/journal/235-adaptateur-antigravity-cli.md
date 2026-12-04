@@ -122,6 +122,33 @@ jusque-là.
   trois outils.
 - **Push refusé après le rebase sur `main`** : la branche déjà poussée avait
   divergé. Repoussée avec `--force-with-lease`, sans PR ouverte à ce moment.
+- **Un commit cité qui n'existe plus.** Le plan de test de la PR citait la
+  sonde au commit d'avant le rebase ; le contrôle « Fiche de formation » l'a
+  refusé (« ce commit n'existe pas dans le dépôt »). La sonde a été refaite au
+  dernier commit, arbre propre, et le README de la sonde nomme le commit
+  réécrit et son équivalent.
+- **Une preuve prise sur un arbre modifié.** `npm test` avait été lancé avant
+  le commit qu'il prétendait prouver. Relancé sur le commit, arbre propre :
+  un passage a montré 1 échec sur 2 568, non reproduit sur les quatre
+  suivants ; la sortie n'avait pas été gardée, le test n'est pas identifié
+  (limite de la PR).
+- **Identifiant de conversation laissé en clair** (revue des normes) :
+  l'expurgation ne remplaçait que le `session_id` de Claude Code ; le
+  `conversation_id` d'Antigravity restait dans le journal et dans le journal
+  de l'outil. `sessionIdsOf` reconnaît maintenant les deux, test rouge
+  d'abord sur le vrai flux de la sonde.
+- **Version citée d'une autre exécution** (revue des normes) : l'adaptateur
+  citait `agy --help` de la version 1.5.21 de l'hôte, alors que l'image
+  épingle la 1.5.24. Aide relevée à nouveau dans l'image : mêmes options.
+- **En-tête de test périmé** (revue des normes) : il disait qu'aucun vrai
+  journal n'était versionné, alors que la sonde l'était. Corrigé.
+- **Motif de quota trop large** (revue de la spec) : « 429 » seul suffisait ;
+  une erreur citant ce nombre pour une autre raison serait passée pour une
+  limite d'usage, donc une relance hors budget. Le statut
+  `RESOURCE_EXHAUSTED` est maintenant exigé, test rouge d'abord.
+- **Valeur sentinelle dans `run.ts`** (revue des normes) : une entrée au nom
+  vide servait quand l'adaptateur n'a pas de journal d'outil. Remplacée par
+  un ajout conditionnel.
 
 ## Leçons
 
@@ -136,6 +163,13 @@ jusque-là.
 - **Après une commande de contrôle passée dans un tube, enchaîner par `&&`
   sur une commande qui échoue vraiment**, jamais par `;` : le premier commit
   de l'adaptateur, amendé avant tout push, le montre.
+
+- **Un motif qui décide d'une relance doit être le plus étroit que la
+  documentation permet** : un « 429 » isolé aurait donné à une erreur
+  ordinaire une relance hors budget. La revue de la spec l'a montré.
+- **Chaque nouvel outil apporte ses identifiants à expurger** : la liste de
+  l'expurgation se relit à chaque adaptateur, pas seulement les secrets. La
+  revue des normes l'a montré avec `conversation_id`.
 
 ## Vérifier soi-même
 

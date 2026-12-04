@@ -3,7 +3,7 @@
 //
 // Options relevées le 04/12 dans la documentation (antigravity.google, pages
 // `docs/cli/headless`, `docs/cli/reference`, `docs/install`) et dans
-// `agy --help` (1.5.21) : `-p`, `--model`, `--effort` (low à max),
+// `agy --help` de l'image (1.5.24) : `-p`, `--model`, `--effort` (low à max),
 // `--dangerously-skip-permissions`, `--output-format stream-json`,
 // `--log-file`, `--settings` (« Settings for this session only, never
 // saved »).
@@ -36,7 +36,9 @@
 // Sans elle, l'accès n'est pas relevé : `classify` refuse le run.
 // Erreur de quota (D2) : `429 RESOURCE_EXHAUSTED` (aistudio.google.com,
 // `docs/rate-limits`), lue seulement dans `error` d'un résultat en erreur,
-// jamais dans la réponse de l'agent.
+// jamais dans la réponse de l'agent ni dans le journal de l'outil, où l'agent
+// peut ajouter des lignes et provoquer une relance hors budget. Le statut
+// `RESOURCE_EXHAUSTED` est exigé : « 429 » seul peut être un autre nombre.
 import { jsonLines, type Line } from "../../score/cost.ts";
 import type { SessionContext } from "../../score/session-models.ts";
 import type { AccessMode, AgentAdapter, SessionReading } from "./adapter.ts";
@@ -47,7 +49,7 @@ const BASE_URL = "GOOGLE_GEMINI_BASE_URL";
 
 const AUTHENTICATED = /ChainedAuth: authenticated via \S+ \(effective: ([^)\s]+)\)/;
 const ACCESS_METHODS: Readonly<Record<string, AccessMode>> = { gemini_api_key: "api-key" };
-const QUOTA = /\b429\b|RESOURCE_EXHAUSTED/;
+const QUOTA = /RESOURCE_EXHAUSTED/;
 const SETTINGS = { modelProvider: "gemini", enableTerminalSandbox: false };
 
 function payload(line: Line, name: string): Line | undefined {
