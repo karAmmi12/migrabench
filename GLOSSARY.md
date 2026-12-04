@@ -59,6 +59,26 @@ plateforme de construction. Une mesure prévue pour compter ne s'en sert pas
 (#113).
 _Éviter_ : étalonnage invalide, étalonnage obsolète
 
+**Plan déclaré** :
+Répartition des relevés d'un étalonnage de CI, écrite dans le code du banc
+avant son exécution : cinq parties, de cinq relevés de construction et de
+démarrage chacune, et trois relevés sous charge, un pour chacune des trois
+premières. Un étalonnage de CI qui s'en écarte est refusé (#89).
+_Éviter_ : matrice, répartition
+
+**Partie** :
+Relevés qu'un seul job fait selon le plan déclaré, donc sur une seule machine.
+Sans maximum ni limites, ce n'est pas un résultat d'étalonnage : elle n'est
+jamais appliquée à une mesure (#89).
+_Éviter_ : lot, shard, étalonnage partiel
+
+**Assemblage** :
+Réunion des parties d'une même exécution de CI et d'une même tentative en un
+résultat d'étalonnage : le maximum sur tous les relevés, et la borne de CPU de
+la plus petite machine. Il ne donne aucun résultat si une partie ou un relevé
+prévu manque, ou si les parties ne sont pas comparables (#89).
+_Éviter_ : fusion, agrégation
+
 **Candidat défectueux** :
 Candidat écrit par le banc pour une porte ou une phase de la mesure, qui
 enfreint volontairement sa règle et doit la faire échouer. C'est le témoin

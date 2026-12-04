@@ -75,8 +75,9 @@ Décision de Karim le 25/11.
 - D'abord vérifier que la PR est fusionnable (`gh pr view <n> --json
   mergeable` répond `MERGEABLE` ; `UNKNOWN` se redemande) et que des checks
   existent (`gh pr checks <n>` les liste, au lieu de « no checks reported »).
-- Puis une seule commande, bornée à 100 minutes (la plus longue chaîne de
-  `timeout-minutes` des workflows en compte 95, étalonnage, #100) et lancée en arrière-plan.
+- Puis une seule commande, bornée à 100 minutes et lancée en arrière-plan.
+  La chaîne de `timeout-minutes` de l'étalonnage compte 60 min (5 + 45 + 10,
+  #89) ; la plus longue des workflows en compte 65, oracle (5 + 30 + 30).
   macOS n'a pas `timeout`, et `gh` ignore `SIGALRM`
   (`perl -e 'alarm …; exec'` ne le borne pas) : le lanceur ci-dessous lui
   envoie `SIGTERM` au délai et sort avec le code 124. Sinon, il rend le code
