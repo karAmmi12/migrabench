@@ -1,0 +1,12 @@
+{
+ "total_count": 1,
+ "jobs": [
+  {
+   "name": "fiche-ticket",
+   "status": "completed",
+   "conclusion": "success",
+   "started_at": "2026-12-02T15:34:32Z",
+   "run_attempt": 1
+  }
+ ]
+}
