@@ -10,6 +10,7 @@
 // JSON (`status`, `error` en cas d'échec, `usage`). Aucun vrai journal n'est
 // encore versionné : le run de contrôle de #235 donnera le vrai, qui remplacera
 // celui-ci.
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { ANTIGRAVITY_CLI } from "../../../runner/agents/antigravity-cli.ts";
 import { configurationFile } from "../../score/agent-records.ts";
@@ -74,6 +75,11 @@ describe("the command and the container of Antigravity CLI", () => {
 describe("the reading of the journal of Antigravity CLI", () => {
   it("reads a session opened, an answer of the model, and no access written in the stream (D1, B2)", () => {
     expect(ANTIGRAVITY_CLI.readSession(journal(INIT, ANSWER, result("SUCCESS")))).toEqual({ started: true, modelAnswered: true });
+  });
+
+  it("reads the real stream of the probe without network: a session opened, error steps that are no answer, no quota (fixtures/agent-probes/antigravity-cli)", () => {
+    const probe = readFileSync("fixtures/agent-probes/antigravity-cli/no-network-20261204/session.jsonl", "utf8");
+    expect(ANTIGRAVITY_CLI.readSession(probe)).toEqual({ started: true, modelAnswered: false });
   });
 
   it("reads a session that never opened: no init event, an empty journal, a line that is not JSON", () => {
