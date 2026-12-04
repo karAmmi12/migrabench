@@ -184,7 +184,7 @@ function correctionsText({ corrections }: RunCost): string {
 }
 
 function runCostText(cost: RunCost): string {
-  return COST_KEYS.map((key) => `<code>${key}</code>&nbsp;=&nbsp;${escapeHtml(cost.values[key] === undefined ? "non mesuré" : formatNumber(cost.values[key] as number, 4))}`).join(", ");
+  return COST_KEYS.filter((key) => key !== "declaredDurationMs" || cost.values[key] !== undefined).map((key) => `<code>${key}</code>&nbsp;=&nbsp;${escapeHtml(cost.values[key] === undefined ? "non mesuré" : formatNumber(cost.values[key] as number, 4))}`).join(", ");
 }
 
 function lighthouseTable(section: ReportSection): string {

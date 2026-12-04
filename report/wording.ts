@@ -28,6 +28,7 @@ export const COST_WORDING: Record<CostKey, string> = {
   outputTokens: "jetons produits",
   thinkingTokens: "dont jetons de réflexion",
   declaredCostUsd: "coût déclaré par l'outil (son estimation, pas une facture)",
+  declaredDurationMs: "durée déclarée par l'outil (à titre d'information)",
   humanCorrections: "corrections faites par un humain sur le code",
 };
 
@@ -40,6 +41,10 @@ export const COST_REASON_WORDING: Record<CostReason, string> = {
   zeroed: "l'outil a planté et son bilan est vide",
   "several-results": "le journal contient plusieurs bilans : la durée totale ne peut pas s'en déduire",
   "missing-field": "le bilan du journal ne donne pas certaines des valeurs de la liste",
+  "local-usage-missing": "usage non renseigné par le fournisseur local",
+  "zero-unconfirmed": "l'outil donne zéro pour certaines valeurs, sans rien qui le confirme",
+  "input-scope-unknown": "le journal ne dit pas si les jetons lus comptent ceux relus du cache",
+  "not-exposed": "l'outil n'expose pas cette clé",
 };
 
 export type Tone = "good" | "bad" | "neutral";
@@ -135,6 +140,7 @@ export const LIGHTHOUSE_COMPARISON_WORDING: Record<MedianComparison["comparison"
 // Outils agentiques, par identifiant de configuration ou de démonstration.
 export const TOOL_WORDING: Record<string, string> = {
   "claude-code": "Claude Code (Anthropic)",
+  "codex-cli": "Codex CLI (OpenAI)",
 };
 
 // Parties d'un critère, pour la case du tableau comparatif (#203, relecture

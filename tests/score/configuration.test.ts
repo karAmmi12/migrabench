@@ -216,7 +216,7 @@ describe("one relaunch budget for the stops during the agent (#250, decision of 
 
   it("splits the reasons in two closed lists, shared with agent-run", () => {
     expect([...BUDGET_BENCH_FAILURES, ...BEFORE_AGENT_BENCH_FAILURES].toSorted()).toEqual([...BENCH_FAILURE_REASONS].toSorted());
-    expect(BEFORE_AGENT_BENCH_FAILURES).toEqual(["session-not-started", "usage-limit-before-start"]);
+    expect(BEFORE_AGENT_BENCH_FAILURES).toEqual(["session-not-started", "usage-limit-before-start", "model-server-unavailable"]);
   });
 });
 
@@ -227,7 +227,8 @@ describe("a bench failure during a run (C8 corrected)", () => {
 
   it("lists a bench failure detected by agent-run, with its diagnostic; the first stop of the budget is relaunched, out of N (#250)", () => {
     const configuration = withBench({ reason: "docker-unresponsive", diagnostic: DIAGNOSTIC });
-    const stopped = { record: interruptionPath(ID, "run-3"), stoppedAt: "2026-12-10T09:00:00Z", cause: "bench", reason: "docker-unresponsive" };
+    // Durée du lancement jusqu'à l'arrêt, mesurée par le banc (#236, D4).
+    const stopped = { record: interruptionPath(ID, "run-3"), stoppedAt: "2026-12-10T09:00:00Z", cause: "bench", reason: "docker-unresponsive", durationMs: 7_200_000 };
     expect(configuration.agent?.benchFailures).toEqual([{ ...stopped, diagnostic: DIAGNOSTIC }]);
     expect(configuration.agent?.counted).toEqual([]);
     expect(configuration.agent?.relaunched).toEqual([stopped]);
@@ -246,8 +247,9 @@ describe("a bench failure during a run (C8 corrected)", () => {
   });
 
   it("accepts the reasons that agent-run detects before the session or on the access (C2 and C3 of #234)", () => {
-    expect(BENCH_FAILURE_REASONS).toEqual(["docker-unresponsive", "bench-lock-lost", "session-not-started", "access-mismatch", "usage-limit-before-start"]);
-    for (const reason of BENCH_FAILURE_REASONS) expect(withBench({ reason, diagnostic: DIAGNOSTIC }).agent?.benchFailures.map((failure) => failure.reason)).toEqual([reason]);
+    expect(BENCH_FAILURE_REASONS).toEqual(["docker-unresponsive", "bench-lock-lost", "session-not-started", "access-mismatch", "usage-limit-before-start", "model-server-unavailable", "model-server-lost", "gateway-lost"]);
+    // Le serveur tombé exige en plus ses preuves (codex-configuration.test.ts).
+    for (const reason of BENCH_FAILURE_REASONS.filter((reason) => reason !== "model-server-lost")) expect(withBench({ reason, diagnostic: DIAGNOSTIC }).agent?.benchFailures.map((failure) => failure.reason)).toEqual([reason]);
   });
 
   it("reads the real bench record and the real partial journal of the control runs of #234", () => {

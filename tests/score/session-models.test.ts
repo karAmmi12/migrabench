@@ -77,7 +77,7 @@ describe("the models of a Claude Code journal (C1, C2)", () => {
     });
     expect(() => sessionModels("claude-code", noInit)).toThrow(ScoreError);
     expect(() => sessionModels("claude-code", `${JOURNAL}\nnot json`)).toThrow("is not readable");
-    expect(() => sessionModels("codex-cli", JOURNAL)).toThrow("Tool codex-cli has no model reader");
+    expect(() => sessionModels("antigravity-cli", JOURNAL)).toThrow("Tool antigravity-cli has no model reader");
   });
 });
 

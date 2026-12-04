@@ -6,9 +6,10 @@
 // Un lecteur par outil, chacun écrit sur la documentation de son outil et sur
 // un vrai journal. Un outil sans lecteur, un journal absent, illisible ou
 // d'un autre format, une valeur absente : « non mesuré », avec sa raison,
-// jamais 0 ni une valeur déduite. Gemini CLI et Codex CLI (le troisième
-// outil, docs/etat-de-l-art.md) n'auront leur lecteur qu'une fois le journal
-// d'une vraie exécution versionné.
+// jamais 0 ni une valeur déduite. Le lecteur de Codex CLI (#236) est écrit sur
+// une vraie sortie de la sonde derrière la passerelle ; le run de contrôle le
+// confirme (dont le sens de `input_tokens` face au cache). Antigravity CLI
+// n'aura son lecteur qu'une fois son journal versionné.
 //
 // Les corrections humaines, elles, viennent de l'historique Git du candidat
 // (règle 5 de PROTOCOL.md, score/declaration-git.ts).
@@ -23,7 +24,10 @@ export const JOURNAL_COST_KEYS = ["durationMs", "durationApiMs", "inputTokens", 
 export type JournalCostKey = (typeof JOURNAL_COST_KEYS)[number];
 
 // Valeurs du coût d'un run : celles du journal, et les corrections humaines.
-export const COST_KEYS = [...JOURNAL_COST_KEYS, "humanCorrections"] as const;
+// `declaredDurationMs` : pour un run d'agent-run, la durée comparée est celle
+// que mesure le banc, et la durée que l'outil déclare passe à part, à titre
+// d'information (#236, D4, score/tool-profile.ts).
+export const COST_KEYS = [...JOURNAL_COST_KEYS, "declaredDurationMs", "humanCorrections"] as const;
 export type CostKey = (typeof COST_KEYS)[number];
 
 // Pourquoi une valeur n'est pas mesurée :
@@ -35,8 +39,12 @@ export type CostKey = (typeof COST_KEYS)[number];
 // - `zeroed` : résultat d'un plantage, aux coûts remis à zéro ;
 // - `several-results` : plusieurs lignes de résultat, les durées ne se
 //   relèvent pas ;
-// - `missing-field` : la ligne de résultat ne porte pas la valeur.
-export type CostReason = "unknown-format" | "no-journal" | "unreadable" | "no-result" | "unfinished" | "zeroed" | "several-results" | "missing-field";
+// - `missing-field` : la ligne de résultat ne porte pas la valeur ;
+// - `local-usage-missing` : usage tout à zéro après des sorties (#236, D2) ;
+// - `zero-unconfirmed` : un compte à zéro que rien ne confirme ;
+// - `input-scope-unknown` : le journal ne dit pas si l'entrée compte le cache ;
+// - `not-exposed` : l'outil n'a pas la clé.
+export type CostReason = "unknown-format" | "no-journal" | "unreadable" | "no-result" | "unfinished" | "zeroed" | "several-results" | "missing-field" | "local-usage-missing" | "zero-unconfirmed" | "input-scope-unknown" | "not-exposed";
 
 export interface AgentCost {
   // Outil nommé par la configuration ou la démonstration.
@@ -87,7 +95,10 @@ interface JournalReader {
 
 export type Line = Record<string, unknown>;
 
-const READERS: ReadonlyMap<string, JournalReader> = new Map([["claude-code", { file: "session.jsonl", read: claudeCode }]]);
+const READERS: ReadonlyMap<string, JournalReader> = new Map([
+  ["claude-code", { file: "session.jsonl", read: claudeCode }],
+  ["codex-cli", { file: "session.jsonl", read: codex }],
+]);
 
 // Nom du journal d'un outil ; `undefined` sans lecteur.
 export function journalName(tool: string): string | undefined {
@@ -190,4 +201,27 @@ function claudeCode(lines: readonly Line[]): Reading {
 function opensOrContinuesTurn(line: Line): boolean {
   const type = line["type"];
   return type === "assistant" || type === "user" || type === "stream_event" || (type === "system" && line["subtype"] === "init");
+}
+
+// Codex CLI, flux `codex exec --json` (0.174.0 : `exec/src/exec_events.rs`,
+// `event_processor_with_jsonl_output.rs` ; vraie sortie : tests/fixtures/
+// probe236-0.174.0/). `turn.completed.usage` reprend le total cumulé du fil :
+// le dernier fait foi. Le flux ne porte ni version, ni durée, ni montant.
+// `input_tokens` n'est pas relevé : le flux ne dit pas si le cache lu y est
+// compris, à trancher sur le journal du run de contrôle.
+function codex(lines: readonly Line[]): Reading {
+  if (!lines.some((line) => line["type"] === "thread.started")) return { values: {}, notMeasured: ["unknown-format"] };
+  const nothing = (reason: CostReason): Reading => ({ values: {}, notMeasured: [reason] });
+  const completed = lines.filter((line) => line["type"] === "turn.completed");
+  const last = completed.at(-1);
+  if (last === undefined) return nothing("no-result");
+  if (lines.slice(lines.lastIndexOf(last) + 1).some((line) => line["type"] === "turn.started" || String(line["type"]).startsWith("item."))) return nothing("unfinished");
+  const usage = isObject(last["usage"]) ? last["usage"] : {};
+  const fields = { cacheReadTokens: "cached_input_tokens", cacheCreationTokens: "cache_write_input_tokens", outputTokens: "output_tokens", thinkingTokens: "reasoning_output_tokens" } as const;
+  const counts = Object.entries(fields).map(([key, field]) => [key as JournalCostKey, amount(usage[field])] as const);
+  const produced = lines.some((line) => line["type"] === "item.completed" && isObject(line["item"]) && line["item"]["type"] !== "error");
+  if (produced && amount(usage["input_tokens"]) === 0 && counts.every(([, count]) => count === 0)) return { values: {}, notMeasured: ["local-usage-missing", "not-exposed"] };
+  const values = Object.fromEntries(counts.filter(([, count]) => count !== undefined && count > 0)) as Reading["values"];
+  const reasons: CostReason[] = [...(counts.some(([, count]) => count === undefined) ? (["missing-field"] as const) : []), ...(counts.some(([, count]) => count === 0) ? (["zero-unconfirmed"] as const) : []), "input-scope-unknown", "not-exposed"];
+  return { values, notMeasured: reasons };
 }

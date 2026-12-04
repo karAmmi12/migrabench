@@ -178,6 +178,7 @@ const COST_FORMAT: Record<CostKey, (value: number) => string> = {
   outputTokens: formatCount,
   thinkingTokens: formatCount,
   declaredCostUsd: formatDollars,
+  declaredDurationMs: formatDuration,
   humanCorrections: (value) => formatNumber(value, 1),
 };
 
