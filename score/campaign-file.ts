@@ -22,9 +22,14 @@
 // est dans score/freeze.ts. `campaign/1` n'est plus lu que pour une campagne
 // de démonstration.
 //
+// Il liste aussi toutes les exécutions d'étalonnage lancées depuis le gel,
+// avec le relevé de l'API versionné à côté de lui (#249,
+// score/calibration-runs.ts).
+//
 // Fonctions pures, sur des fichiers déjà lus.
 import { cited, sha256 } from "../shared/digest.ts";
 import { databaseDatesMention } from "./audit-comparison.ts";
+import { type CalibrationFacts, type CalibrationRunsDeclaration, type CheckedCalibrationRuns, checkCalibrationRuns } from "./calibration-runs.ts";
 import { CAMPAIGN_REFERENCES, type CampaignReadings, campaignReadings } from "./campaign.ts";
 import { CRITERIA_TABLE, type CriteriaTable } from "./criteria.ts";
 import { ScoreError, type ScoreInput } from "./input.ts";
@@ -60,6 +65,8 @@ export interface CampaignFile {
   abandoned?: AbandonedMeasures[];
   benchCommit: string;
   calibration: { file: string; digest: string };
+  // campaign/2 (#249) : toutes les tentatives d'étalonnage depuis le gel.
+  calibrationRuns?: CalibrationRunsDeclaration;
   // Dossiers des mesures de référence, sous results/counted/.
   references: string[];
   // Mesures invalides du candidat de référence, remesurées : comptées à
@@ -87,6 +94,9 @@ export interface CampaignInputs {
   // du banc de la campagne, que le score, sans Git, reçoit de l'appelant :
   // une mesure d'un autre legacy est refusée (#201).
   legacy?: { audits: readonly VersionedLegacyAudit[]; legacyPomSha256: string };
+  // campaign/2 : le relevé des exécutions d'étalonnage, le résultat cité et
+  // les faits Git (score/calibration-runs-git.ts).
+  calibrationRuns?: { snapshot: { path: string; text: string }; calibrationText: string; facts: CalibrationFacts };
 }
 
 export interface Campaign {
@@ -95,12 +105,13 @@ export interface Campaign {
   remeasured: CampaignFile["remeasured"];
   readings: CampaignReadings;
   legacyAudit?: LegacyAudit;
+  calibrationRuns?: CheckedCalibrationRuns;
 }
 
 // Contrôle une campagne contre les mesures versionnées. `versioned` porte au
 // moins toutes les mesures comptées du candidat de référence du dépôt : une
 // mesure de son commit qu'elle ne liste pas la fait refuser (point A2).
-export function checkCampaign(file: CampaignFile, versioned: readonly VersionedMeasure[], { table = CRITERIA_TABLE, traps = TRAPS, legacy }: CampaignInputs = {}): Campaign {
+export function checkCampaign(file: CampaignFile, versioned: readonly VersionedMeasure[], { table = CRITERIA_TABLE, traps = TRAPS, legacy, calibrationRuns }: CampaignInputs = {}): Campaign {
   if (file.format === DEMONSTRATION_CAMPAIGN_FORMAT) {
     if (file.demonstration !== true) throw new ScoreError(`${DEMONSTRATION_CAMPAIGN_FORMAT} is read only for a demonstration campaign: a counted campaign is in ${CAMPAIGN_FORMAT}`);
   } else if (file.format !== CAMPAIGN_FORMAT) {
@@ -160,10 +171,30 @@ export function checkCampaign(file: CampaignFile, versioned: readonly VersionedM
   if (references.length !== CAMPAIGN_REFERENCES) throw new ScoreError(`The campaign lists ${references.length} reference measures, where a campaign has ${CAMPAIGN_REFERENCES}`);
   checkReferences(references, table, traps);
   const legacyAudit = citedLegacyAudit(file, references, legacy);
-  return { file, references, remeasured: file.remeasured, readings: campaignReadings(references), ...(legacyAudit === undefined ? {} : { legacyAudit }) };
+  const runs = file.format === CAMPAIGN_FORMAT ? citedCalibrationRuns(file, references, calibrationRuns) : undefined;
+  return { file, references, remeasured: file.remeasured, readings: campaignReadings(references), ...(legacyAudit === undefined ? {} : { legacyAudit }), ...(runs === undefined ? {} : { calibrationRuns: runs }) };
 }
 
 const COMMIT = /^[0-9a-f]{40}$/;
+
+// Les exécutions d'étalonnage (#249) : les références, dont les entrées
+// d'étalonnage sont contrôlées, disent quelles entrées sont celles du commit.
+function citedCalibrationRuns(file: CampaignFile, references: readonly ScoreInput[], given: CampaignInputs["calibrationRuns"]): CheckedCalibrationRuns {
+  const declared = file.calibrationRuns;
+  if (declared === undefined || !Array.isArray(declared.attempts) || typeof declared.snapshot?.file !== "string") throw new ScoreError("The campaign gives no list of its calibration runs (calibrationRuns)");
+  if (given === undefined) throw new ScoreError(`The campaign cites ${declared.snapshot.file}, and no calibration runs snapshot is given`);
+  const measure = (references[0] as ScoreInput).measure;
+  const inputsDigest = (calibration(measure) as { calibrationInputsDigest?: unknown } | null)?.calibrationInputsDigest;
+  if (typeof inputsDigest !== "string") throw new ScoreError(`Measure ${measure.measureId} cites no calibration inputs: its calibration runs cannot be ruled`);
+  return checkCalibrationRuns({
+    declared,
+    snapshot: given.snapshot,
+    calibration: { ...file.calibration, text: given.calibrationText },
+    inputsDigest,
+    fixes: (file.abandoned ?? []).map(({ fix }) => fix),
+    facts: given.facts,
+  });
+}
 
 // Les champs du gel des critères (G1, G4) ; leur confrontation à
 // l'historique Git est dans score/freeze.ts.

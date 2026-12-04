@@ -6,8 +6,10 @@
 // change l'événement et la branche de la vraie exécution (`asMainDispatch`).
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { cited, sha256 } from "../../shared/digest.ts";
 import { ROOT } from "../../shared/root.ts";
-import { type ApiRun, type CalibrationSnapshot, SNAPSHOT_FORMAT } from "../../score/calibration-runs.ts";
+import type { CampaignInputs } from "../../score/campaign-file.ts";
+import { type ApiRun, type CalibrationFacts, type CalibrationRunsDeclaration, type CalibrationSnapshot, proposedAttempts, SNAPSHOT_FORMAT } from "../../score/calibration-runs.ts";
 
 const API = "tests/fixtures/github-api/calibration-runs";
 export const read = (path: string) => readFileSync(join(ROOT, path), "utf8");
@@ -40,4 +42,18 @@ export function runNumbered(snapshot: CalibrationSnapshot, number: number): ApiR
 export function asMainDispatch(snapshot: CalibrationSnapshot, ...numbers: number[]): CalibrationSnapshot {
   for (const number of numbers) Object.assign(runNumbered(snapshot, number), { event: "workflow_dispatch", head_branch: "main" });
   return snapshot;
+}
+
+export const CALIBRATION = { file: RESULT_FILE, digest: cited(sha256(RESULT_TEXT)) };
+export const INPUTS_DIGEST = (JSON.parse(RESULT_TEXT) as { environment: { calibrationInputs: { digest: string } } }).environment.calibrationInputs.digest;
+export const SNAPSHOT_FILE = "results/campaigns/test.calibration-runs.json";
+
+// La déclaration et les entrées d'une campagne qui retient l'exécution
+// 47228518130, présentée en workflow_dispatch sur main.
+export function campaignCalibration(): { declaration: CalibrationRunsDeclaration; inputs: NonNullable<CampaignInputs["calibrationRuns"]> } {
+  const snapshot = asMainDispatch(realSnapshot(), 169);
+  const text = JSON.stringify(snapshot);
+  const facts: CalibrationFacts = { frozenAt: FROZEN_AT, sameInputs: () => true, descendsFrom: () => true };
+  const declaration = { snapshot: { file: SNAPSHOT_FILE, digest: cited(sha256(text)) }, attempts: proposedAttempts(snapshot, facts, [], [], "not the first successful attempt on main") };
+  return { declaration, inputs: { snapshot: { path: SNAPSHOT_FILE, text }, calibrationText: RESULT_TEXT, facts } };
 }

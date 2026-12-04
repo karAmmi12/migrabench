@@ -7,9 +7,7 @@ import { cited, sha256 } from "../../shared/digest.ts";
 import { type CalibrationFacts, type CalibrationRunsDeclaration, type CalibrationSnapshot, calibrationAttempts, checkCalibrationRuns, proposedAttempts } from "../../score/calibration-runs.ts";
 import { asMainDispatch, FROZEN_AT, realSnapshot, RESULT_FILE, RESULT_TEXT, runNumbered } from "./calibration-run-fixtures.ts";
 
-const record = JSON.parse(RESULT_TEXT) as { environment: { benchCommit: string; calibrationInputs: { digest: string } } };
-const BENCH = "b".repeat(40);
-
+const record = JSON.parse(RESULT_TEXT) as { environment: { calibrationInputs: { digest: string } } };
 // Faits Git donnés en entrée : le commit de la campagne a les entrées
 // d'étalonnage de tous les commits, sauf ceux nommés.
 function facts({ otherInputs = [] as string[], notDescending = [] as string[] } = {}): CalibrationFacts {
@@ -25,13 +23,12 @@ const matrix = () => asMainDispatch(realSnapshot(), 169);
 function check(snapshot: CalibrationSnapshot, change: (declared: CalibrationRunsDeclaration) => void = () => {}, given: CalibrationFacts = facts(), fixes: string[] = []) {
   const text = JSON.stringify(snapshot);
   const declared: CalibrationRunsDeclaration = { snapshot: { file: "results/campaigns/x.calibration-runs.json", digest: cited(sha256(text)) }, attempts: [] };
-  declared.attempts = proposedAttempts(snapshot, given, fixes, "an earlier or ineligible attempt");
+  declared.attempts = proposedAttempts(snapshot, given, [], fixes, "an earlier or ineligible attempt");
   change(declared);
   return checkCalibrationRuns({
     declared,
     snapshot: { path: declared.snapshot.file, text },
     calibration: { file: RESULT_FILE, digest: cited(sha256(RESULT_TEXT)), text: RESULT_TEXT },
-    benchCommit: BENCH,
     inputsDigest: record.environment.calibrationInputs.digest,
     fixes,
     facts: given,

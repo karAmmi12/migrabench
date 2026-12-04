@@ -180,7 +180,7 @@ const key = ({ runId, attempt }: { runId: string; attempt: number }) => `run ${r
 
 // La liste qu'un fichier de campagne doit porter : toutes les tentatives, la
 // désignée retenue, les autres abandonnées avec `reason`, à préciser à la main.
-export function proposedAttempts(snapshot: CalibrationSnapshot, facts: CalibrationFacts, fixes: readonly string[], reason: string, paths: readonly string[] = []): DeclaredAttempt[] {
+export function proposedAttempts(snapshot: CalibrationSnapshot, facts: CalibrationFacts, paths: readonly string[], fixes: readonly string[], reason: string): DeclaredAttempt[] {
   const list = found(snapshot, facts.frozenAt);
   const chosen = ruled(list, facts, paths, fixes);
   return list.map(({ entry }) => (key(entry) === key(chosen.entry) ? { ...entry, status: "retained" } : { ...entry, status: "abandoned", reason }));
@@ -191,7 +191,6 @@ export interface CalibrationRunsInputs {
   snapshot: { path: string; text: string };
   // Le résultat d'étalonnage que cite la campagne.
   calibration: { file: string; digest: string; text: string };
-  benchCommit: string;
   // Empreinte des entrées d'étalonnage que citent les mesures de la campagne.
   inputsDigest: string;
   // Corrections des phases D abandonnées.
