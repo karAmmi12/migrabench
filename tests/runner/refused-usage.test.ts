@@ -13,6 +13,11 @@ function entries(dir: string): string[] {
   return existsSync(full) ? readdirSync(full) : [];
 }
 
+// Chaque appel lance la ligne de commande dans un nouveau processus. Sous la
+// charge d'un runner, les quatre lancements d'un même test ont dépassé le délai
+// par défaut de 5 s (5170 ms, exécution 47355999622, tentative 1).
+const CLI_TIMEOUT = { timeout: 60_000 };
+
 function measure(...args: string[]) {
   const before = [entries(DIAGNOSTIC_DIR_FROM_ROOT), entries(ARTIFACTS_DIR_FROM_ROOT)];
   const { status, stderr } = spawnSync(process.execPath, ["runner/cli.ts", ...args], { cwd: ROOT, encoding: "utf8" });
@@ -20,7 +25,7 @@ function measure(...args: string[]) {
   return { status, stderr, written: after.map((names, index) => names.filter((name) => !before[index]!.includes(name))).flat() };
 }
 
-describe("migrabench measure refused before any measure", () => {
+describe("migrabench measure refused before any measure", CLI_TIMEOUT, () => {
   it("refuses invalid options with exit code 4", () => {
     expect(measure("measure")).toMatchObject({ status: 4, written: [] });
     expect(measure("measure", "--candidate", "fixtures/reference-candidate", "--bogus")).toMatchObject({ status: 4, written: [] });
@@ -46,7 +51,7 @@ describe("migrabench measure refused before any measure", () => {
   });
 });
 
-describe("timeout cap of a diagnostic measure", () => {
+describe("timeout cap of a diagnostic measure", CLI_TIMEOUT, () => {
   it("refuses a timeout cap that is not a positive whole number, or that would raise a timeout, with exit code 4", () => {
     for (const value of ["0", "abc", "1.5", "600001"]) {
       const result = measure("measure", "--candidate", "fixtures/reference-candidate", "--timeout-cap-ms", value);
