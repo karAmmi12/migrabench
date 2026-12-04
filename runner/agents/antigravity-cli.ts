@@ -40,8 +40,10 @@
 // peut ajouter des lignes et provoquer une relance hors budget. Le statut
 // `RESOURCE_EXHAUSTED` est exigé : « 429 » seul peut être un autre nombre.
 import { jsonLines, type Line } from "../../score/cost.ts";
+import type { ConfigurationFile } from "../../score/configuration.ts";
 import type { SessionContext } from "../../score/session-models.ts";
-import type { AccessMode, AgentAdapter, SessionReading } from "./adapter.ts";
+import type { AccessMode, AgentAdapter, AgentNetwork, SessionReading } from "./adapter.ts";
+import { GATEWAY_HOST, GATEWAY_PORT } from "./gateway/gateway.ts";
 
 const API_KEY = "GEMINI_API_KEY";
 const ADC = "AGY_ADC_AUTH";
@@ -50,6 +52,21 @@ const BASE_URL = "GOOGLE_GEMINI_BASE_URL";
 const AUTHENTICATED = /ChainedAuth: authenticated via \S+ \(effective: ([^)\s]+)\)/;
 const ACCESS_METHODS: Readonly<Record<string, AccessMode>> = { gemini_api_key: "api-key" };
 const QUOTA = /RESOURCE_EXHAUSTED/;
+const NPM_REGISTRY = "registry.npmjs.org:443";
+const API = "https://generativelanguage.googleapis.com";
+const GATEWAY_URL = `http://${GATEWAY_HOST}:${GATEWAY_PORT}`;
+
+// Réseau d'Antigravity CLI derrière le relais de la passerelle (#256, A1, A5).
+// Sondes hors réseau du 04/12 : avec `GOOGLE_GEMINI_BASE_URL` en HTTP, l'outil
+// envoie ses requêtes à la passerelle et finit quand
+// `play.googleapis.com` est refusé. La variable reste refusée dans le shell :
+// seul le banc la pose, dans le conteneur.
+function network({ model, apiModel = model, annexModels, effort }: ConfigurationFile): AgentNetwork {
+  return {
+    rules: { connect: [NPM_REGISTRY], relay: { api: "gemini", upstream: API, name: apiModel, annex: [...annexModels], effort, credential: { variable: API_KEY, header: "x-goog-api-key" } } },
+    env: { [BASE_URL]: GATEWAY_URL, HTTP_PROXY: GATEWAY_URL, HTTPS_PROXY: GATEWAY_URL, NO_PROXY: GATEWAY_HOST, [API_KEY]: "placeholder-api-key" },
+  };
+}
 const SETTINGS = { modelProvider: "gemini", enableTerminalSandbox: false };
 
 function payload(line: Line, name: string): Line | undefined {
@@ -90,6 +107,8 @@ export const ANTIGRAVITY_CLI: AgentAdapter = {
   dockerfileDir: "runner/agents/antigravity-cli",
   journalName: "session.jsonl",
   toolLog: "tool.log",
+  needsApiModel: true,
+  network,
   versionCommand: ["agy", "--version"],
   credentials(mode) {
     if (mode === "api-key") return { passed: [API_KEY], refused: [ADC, BASE_URL] };

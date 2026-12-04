@@ -7,10 +7,11 @@
 import { describe, expect, it } from "vitest";
 import { classify, type LaunchFacts } from "../../../runner/agent-run/outcome.ts";
 import { CLAUDE_CODE } from "../../../runner/agents/claude-code.ts";
+import { RELAY_LOG, substitutedRelay, unservedRelay } from "../../score/relay-fixtures.ts";
 import { CONTROL_JOURNAL, configurationFile, substitutedJournal, TRIAL_JOURNAL } from "../../score/agent-records.ts";
 
 const CONFIGURATION = configurationFile("claude-code-without-framing", "candidates/claude-code-without-framing", "results/campaigns/x.json");
-const facts = (overrides: Partial<LaunchFacts> = {}): LaunchFacts => ({ journal: TRIAL_JOURNAL, exitCode: 0, stoppedAtCeiling: false, slept: false, ...overrides });
+const facts = (overrides: Partial<LaunchFacts> = {}): LaunchFacts => ({ journal: TRIAL_JOURNAL, gateway: RELAY_LOG, exitCode: 0, stoppedAtCeiling: false, slept: false, ...overrides });
 const outcome = (overrides: Partial<LaunchFacts> = {}, configuration = CONFIGURATION) => classify(CLAUDE_CODE, configuration, facts(overrides));
 
 // Variante du vrai journal : une ligne modifiée par l'appelant.
@@ -44,8 +45,8 @@ describe("a launch that ran to its end", () => {
     expect(outcome({ stoppedAtCeiling: true, exitCode: 143 })).toEqual({ kind: "run" });
   });
 
-  it("lists as substituted a journal that shows another model (C4, witness of the spec)", () => {
-    expect(outcome({ journal: substitutedJournal() })).toEqual({ kind: "substituted", models: ["claude-haiku-5-5"] });
+  it("lists as substituted a run whose provider answered with another model (C4, witness of the spec)", () => {
+    expect(outcome({ gateway: substitutedRelay() })).toEqual({ kind: "substituted", models: ["claude-haiku-5-5"] });
   });
 
   it("counts in N a run stopped by the usage limit after the first answer of the model (C3)", () => {
@@ -58,15 +59,9 @@ describe("a bench failure, never a run (C2, C3, D5)", () => {
     expect(outcome({ journal: "Not logged in · Please run /login\n", exitCode: 1 })).toEqual({ kind: "bench", reason: "session-not-started", detail: "The journal has no session line of Claude Code" });
   });
 
-  it("is an access other than the one declared, or an unknown one (A4)", () => {
-    const apiKey = derived((line) => (line["subtype"] === "init" ? { ...line, apiKeySource: "ANTHROPIC_API_KEY" } : line));
-    expect(outcome({ journal: apiKey })).toEqual({ kind: "bench", reason: "access-mismatch", detail: "The journal shows access ANTHROPIC_API_KEY, where subscription is declared" });
-    expect(outcome({ journal: apiKey }, { ...CONFIGURATION, access: { mode: "api-key", offer: "API" } })).toEqual({ kind: "run" });
-  });
-
   it("is the usage limit reached before any answer of the model", () => {
     const before = derived((line) => (line["type"] === "assistant" || line["type"] === "user" ? undefined : usageLimited(line)));
-    expect(outcome({ journal: before })).toMatchObject({ kind: "bench", reason: "usage-limit-before-start" });
+    expect(outcome({ journal: before, gateway: unservedRelay(429) })).toMatchObject({ kind: "bench", reason: "usage-limit-before-start" });
   });
 
   it("is a failure detected by agent-run itself, before anything read in the journal", () => {

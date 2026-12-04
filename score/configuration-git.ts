@@ -11,7 +11,7 @@ import { join } from "node:path";
 import { AGENT_RUN_FILE, type ConfigurationFile, type ConfigurationHistory, type ConfigurationTree, INTERRUPTIONS } from "./configuration.ts";
 import { journalName } from "./cost.ts";
 import { git, gitOut, isAncestor } from "./git.ts";
-import { GATEWAY_FILE, ROLLOUT_FILE } from "./session-models.ts";
+import { GATEWAY_FILE, ROLLOUT_FILE, TOOL_LOG_FILE } from "./session-models.ts";
 import { ScoreError } from "./input.ts";
 
 function lines(text: string): string[] {
@@ -72,7 +72,9 @@ export function configurationTree(root: string, file: ConfigurationFile): Config
       const text = journal === undefined ? undefined : shown(root, commit, `${candidate}/provenance/${journal}`);
       const gateway = shown(root, commit, `${candidate}/provenance/${GATEWAY_FILE}`);
       const rollout = shown(root, commit, `${candidate}/provenance/${ROLLOUT_FILE}`);
-      return { ...(agentRun === undefined ? {} : { agentRun }), ...(text === undefined ? {} : { journal: text }), ...(gateway === undefined ? {} : { gateway }), ...(rollout === undefined ? {} : { rollout }) };
+      // Journal de l'outil (#235) : témoin d'un run au relais.
+      const toolLog = shown(root, commit, `${candidate}/provenance/${TOOL_LOG_FILE}`);
+      return { ...(toolLog === undefined ? {} : { toolLog }), ...(agentRun === undefined ? {} : { agentRun }), ...(text === undefined ? {} : { journal: text }), ...(gateway === undefined ? {} : { gateway }), ...(rollout === undefined ? {} : { rollout }) };
     },
     interruptions,
   };

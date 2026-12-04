@@ -5,6 +5,7 @@
   "framing": "without-framing",
   "directory": "candidates/antigravity-cli-development",
   "model": "gemini-4-hydrogen-high",
+  "apiModel": "gemini-4-hydrogen",
   "annexModels": [],
   "effort": "high",
   "access": {

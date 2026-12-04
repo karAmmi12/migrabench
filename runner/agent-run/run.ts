@@ -206,7 +206,8 @@ export async function agentRun(host: Host, request: AgentRunRequest): Promise<Ag
     const stops = configuration.interruptions.filter((path) => {
       const record = readJson<{ cause: string; bench?: { reason: string }; journal?: { file: string } }>(host, `${path}/${INTERRUPTION_FILE}`);
       const journal = record.journal === undefined ? undefined : readFileSync(join(host.root, path, record.journal.file), "utf8");
-      return inRelaunchBudget(configuration, record, journal);
+      const gatewayPath = join(host.root, path, GATEWAY_FILE);
+      return inRelaunchBudget(configuration, record, journal, existsSync(gatewayPath) ? readFileSync(gatewayPath, "utf8") : undefined);
     }).length;
     const already = inN({ runs: configuration.runs.length, stops, open: used.open });
     if (already >= campaign.n) return refused([`Configuration ${configuration.id} has ${already} runs in N already, N is ${campaign.n}`]);
@@ -289,7 +290,9 @@ export async function agentRun(host: Host, request: AgentRunRequest): Promise<Ag
     if (network !== undefined) await host.docker.removeGateway(gatewayName, networkName);
     await startGateway();
     const script = network === undefined ? ISOLATION_SCRIPT : GATEWAY_ISOLATION_SCRIPT;
-    const port = network?.rules.model === undefined ? [] : [host.modelServer.port()];
+    const relay = network?.rules.relay;
+    // $4 le port d'un serveur de modèle, $5 l'hôte d'une API relayée.
+    const port = relay !== undefined ? ["", new URL(relay.upstream).host] : network?.rules.model === undefined ? [] : [host.modelServer.port()];
     const isolation = await host.docker.probe([...containerArgs(`${container}-isolation`, ["--rm", ...attached]), adapter.image, "sh", "-c", script, "isolation", host.root, host.machine.home, host.machine.user, ...port]);
     const isolationPath = join(journalDir, "isolation.txt");
     writeFileSync(isolationPath, isolation.output);
@@ -375,7 +378,7 @@ export async function agentRun(host: Host, request: AgentRunRequest): Promise<Ag
     containerStarted = true;
     let exit;
     try {
-      exit = await host.docker.runAgent({ args: [...containerArgs(container, [...attached, ...credentials.passed.flatMap((name) => ["-e", name])]), adapter.image, ...adapter.command(prompt, configuration)], container, workDir, journalPath, stderrPath, ceilingMs, abort: agentAbort.signal });
+      exit = await host.docker.runAgent({ args: [...containerArgs(container, [...attached, ...(relay === undefined ? credentials.passed.flatMap((name) => ["-e", name]) : [])]), adapter.image, ...adapter.command(prompt, configuration)], container, workDir, journalPath, stderrPath, ceilingMs, abort: agentAbort.signal });
     } finally {
       agentEnded = true;
       clearInterval(lockTimer);

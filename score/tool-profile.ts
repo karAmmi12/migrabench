@@ -31,6 +31,7 @@
 // unique. Les comptes sont des listes de runs, dont la longueur est k.
 //
 // Fonctions pures, sur des fichiers déjà lus.
+import type { GatewayCalls } from "./gateway-models.ts";
 import { LIGHTHOUSE_METRICS, type LighthouseMetric, lighthouseMedians, lighthouseValue, type MedianComparison, medianOf } from "./campaign.ts";
 import { type AgentRuns, type BankDurations, type BenchFailureReason, BUDGET_BENCH_FAILURES, type Configuration } from "./configuration.ts";
 import { agentCost, COST_KEYS, type CostKey, type RunCost, runCost, UNREAD_COST } from "./cost.ts";
@@ -166,6 +167,7 @@ export interface ToolHeader {
   relaunch: { relaunched: string[]; counted: string[] };
   effortNotChecked: string[];
   annexModels: { measureId: string; models: string[]; outputTokens?: { total: number; annex: number } }[];
+  gateway: ({ measureId: string; witness: string[] } & GatewayCalls)[];
 }
 
 export interface ToolProfile {
@@ -261,6 +263,9 @@ function header({ runs, agent }: Configuration): ToolHeader {
     relaunch: { relaunched: agent.relaunched.map(({ record }) => record), counted: agent.counted.map(({ record }) => record) },
     effortNotChecked: runs.filter((run) => run.agent?.effortChecked === false).map(measureId),
     annexModels: runs.map((run) => ({ measureId: measureId(run), models: run.agent?.annex ?? [], ...(run.agent?.outputTokens === undefined ? {} : { outputTokens: run.agent.outputTokens }) })),
+    // #256 : requêtes vues par la passerelle, refusées comprises, et modèles
+    // que le journal de l'outil est seul à nommer.
+    gateway: runs.flatMap((run) => (run.agent?.calls === undefined ? [] : [{ measureId: measureId(run), ...run.agent.calls, witness: run.agent.witness ?? [] }])),
   };
 }
 

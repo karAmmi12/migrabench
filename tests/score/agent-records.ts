@@ -29,6 +29,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { cited, sha256 } from "../../shared/digest.ts";
+import { RELAY_LOG } from "./relay-fixtures.ts";
 import { ROOT } from "../../shared/root.ts";
 import {
   AGENT_RUN_FORMAT,
@@ -82,10 +83,12 @@ export function configurationFile(id: string, directory: string, campaign: strin
 // prochain run de contrôle (#237) en donnera une vraie copie.
 export const DOCKER_VM_OF_04_12 = { vmMemoryBytes: 8216887296, desktop: "Docker Desktop 4.55.0 (213807)" };
 
-export function agentRunText(configuration: string, candidate: string, { kit = KIT, stoppedAtCeiling = false, stoppedBy, docker }: { kit?: Kit; stoppedAtCeiling?: boolean; stoppedBy?: string; docker?: typeof DOCKER_VM_OF_04_12 } = {}): string {
+export function agentRunText(configuration: string, candidate: string, { kit = KIT, stoppedAtCeiling = false, stoppedBy, docker, gateway = RELAY_LOG }: { kit?: Kit; stoppedAtCeiling?: boolean; stoppedBy?: string; docker?: typeof DOCKER_VM_OF_04_12; gateway?: string } = {}): string {
   const { stoppedBy: _, ...record } = REAL_AGENT_RUN;
   if (record["format"] !== AGENT_RUN_FORMAT) throw new Error("The real agent-run record is not in format agent-run/1");
-  return JSON.stringify({ ...record, configuration, run: candidate.split("/").at(-1), kit, stoppedAtCeiling, ...(stoppedBy === undefined ? {} : { stoppedBy }), ...(docker === undefined ? {} : { docker }) });
+  // #256 : un run au relais cite le journal de la passerelle, au format
+  // qu'agent-run écrit ; le journal est celui de la sonde du relais.
+  return JSON.stringify({ ...record, gateway: { file: "gateway.jsonl", digest: cited(sha256(gateway)) }, configuration, run: candidate.split("/").at(-1), kit, stoppedAtCeiling, ...(stoppedBy === undefined ? {} : { stoppedBy }), ...(docker === undefined ? {} : { docker }) });
 }
 
 export interface StoppedRunSpec {
@@ -95,6 +98,8 @@ export interface StoppedRunSpec {
   journal?: string;
   // Motif et sortie du diagnostic, pour une panne du banc.
   bench?: { reason: string; diagnostic?: string };
+  // Journal de la passerelle du relevé (#256).
+  gateway?: string;
   overrides?: Partial<InterruptionRecord>;
 }
 
@@ -102,7 +107,7 @@ export function interruptionPath(configuration: string, name: string): string {
   return `${INTERRUPTIONS}${configuration}/${name}`;
 }
 
-export function interruptionFolder(configuration: string, { name, stoppedAt, cause = "interrupted", journal, bench, overrides = {} }: StoppedRunSpec): ConfigurationTree["interruptions"][number] {
+export function interruptionFolder(configuration: string, { name, stoppedAt, cause = "interrupted", journal, bench, gateway, overrides = {} }: StoppedRunSpec): ConfigurationTree["interruptions"][number] {
   const files: Record<string, string> = {};
   if (journal !== undefined) files["session.jsonl"] = journal;
   if (bench?.diagnostic !== undefined) files["diagnostic.txt"] = bench.diagnostic;
@@ -121,18 +126,20 @@ export function interruptionFolder(configuration: string, { name, stoppedAt, cau
     ...(cause === "interrupted" ? { signal: REAL_INTERRUPTION.signal } : {}),
     ...(bench === undefined ? {} : { bench: { reason: bench.reason, diagnostic: { file: "diagnostic.txt", digest: cited(sha256(bench.diagnostic ?? "")) } } }),
     ...(journal === undefined ? {} : { journal: { file: "session.jsonl", digest: cited(sha256(journal)) } }),
+    ...(gateway === undefined ? {} : { gateway: { file: "gateway.jsonl", digest: cited(sha256(gateway)) } }),
     ...overrides,
   } as InterruptionRecord;
+  if (gateway !== undefined) files["gateway.jsonl"] = gateway;
   files[INTERRUPTION_FILE] = JSON.stringify(record);
   return { path: interruptionPath(configuration, name), files };
 }
 
 // Arbre d'une configuration : chaque run a son relevé d'agent-run et le vrai
 // journal, sauf ceux que `provenance` remplace.
-export function tree(id: string, candidates: readonly string[], { provenance = {}, interruptions = [] }: { provenance?: Record<string, { journal?: string; agentRun?: string }>; interruptions?: ConfigurationTree["interruptions"] } = {}): ConfigurationTree {
+export function tree(id: string, candidates: readonly string[], { provenance = {}, interruptions = [] }: { provenance?: Record<string, { journal?: string; agentRun?: string; gateway?: string }>; interruptions?: ConfigurationTree["interruptions"] } = {}): ConfigurationTree {
   return {
     candidateDirs: candidates,
-    provenance: (candidate) => provenance[candidate] ?? { journal: TRIAL_JOURNAL, agentRun: agentRunText(id, candidate) },
+    provenance: (candidate) => (provenance[candidate] === undefined ? { journal: TRIAL_JOURNAL, agentRun: agentRunText(id, candidate), gateway: RELAY_LOG } : { gateway: RELAY_LOG, ...provenance[candidate] }),
     interruptions,
   };
 }

@@ -10,6 +10,7 @@ import type { ModelServerFacts } from "../../../runner/agent-run/model-server.ts
 import { cited, sha256 } from "../../../shared/digest.ts";
 import type { DockerVm } from "../../../score/kit-campaign.ts";
 import type { ConfigurationFile } from "../../../score/configuration.ts";
+import { RELAY_LOG } from "../../score/relay-fixtures.ts";
 import { configurationFile, DOCKER_VM_OF_04_12, TRIAL_JOURNAL } from "../../score/agent-records.ts";
 
 export const TOKEN = "sk-ant-oat01-fake-token-of-the-test";
@@ -150,7 +151,7 @@ export function fakeHost(options: FakeOptions = {}): FakeHost {
       remove: async (name) => void calls.push(`docker rm ${name}`),
       startGateway: async (name, network, rules) => void calls.push(`gateway start ${name} ${network} ${JSON.stringify(rules.connect)}`),
       gatewayRunning: async () => options.gatewayDown !== true,
-      gatewayLog: async () => options.gatewayLog,
+      gatewayLog: async () => ("gatewayLog" in options ? options.gatewayLog : RELAY_LOG),
       removeGateway: async (name) => void calls.push(`gateway remove ${name}`),
       sessionFiles: async () => {
         if (options.sessionFilesFail === true) throw new Error("EISDIR");

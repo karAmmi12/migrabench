@@ -42,7 +42,8 @@ import type { Campaign, VersionedMeasure } from "./campaign-file.ts";
 import { ScoreError, type ScoreInput } from "./input.ts";
 import { benchCommit } from "./profile.ts";
 import { type LaunchConditions, launchConditions } from "./kit-campaign.ts";
-import { GATEWAY_FILE, ROLLOUT_FILE, type SessionContext, type SessionModels, type Substitution, sessionModels, sessionStart, substitution } from "./session-models.ts";
+import type { GatewayCalls } from "./gateway-models.ts";
+import { GATEWAY_FILE, relayed, ROLLOUT_FILE, TOOL_LOG_FILE, type SessionContext, type SessionModels, type Substitution, sessionModels, sessionStart, substitution } from "./session-models.ts";
 
 export const CONFIGURATION_FORMAT = "configuration/2";
 export const CANDIDATES = "candidates/";
@@ -117,6 +118,11 @@ export interface ConfigurationFile {
   // Identifiant exact passé à l'outil, et modèles annexes permis, relevés sur
   // le run de contrôle (C1).
   model: string;
+  // Au relais (#256) : le nom du modèle dans l'API quand l'outil le nomme
+  // autrement (`annexModels` est en noms d'API), et les autres noms que le
+  // fournisseur peut donner dans sa réponse.
+  apiModel?: string;
+  servedModels?: string[];
   annexModels: string[];
   effort: string;
   access: { mode: (typeof ACCESS_MODES)[number]; offer: string };
@@ -155,6 +161,7 @@ interface FileRef {
 interface Evidence {
   gateway?: FileRef;
   rollout?: FileRef;
+  toolLog?: FileRef;
   modelServer?: ModelServer;
 }
 
@@ -216,6 +223,7 @@ export interface Provenance {
   agentRun?: string;
   gateway?: string;
   rollout?: string;
+  toolLog?: string;
 }
 
 // Durées mesurées par le banc (#236, D4) : le lancement, et pour un accès
@@ -233,7 +241,7 @@ export interface ConfigurationRun {
   // Mesures invalides du run, remesurées : comptées à part, jamais retirées.
   remeasured: { measure: string; reason: string }[];
   // Relevés d'agent-run ; absents pour une démonstration.
-  agent?: BankDurations & { stoppedAtCeiling: boolean; stoppedBy?: StopCause; effortChecked: boolean; annex: string[]; outputTokens?: { total: number; annex: number }; conditions?: LaunchConditions };
+  agent?: BankDurations & { stoppedAtCeiling: boolean; stoppedBy?: StopCause; effortChecked: boolean; annex: string[]; outputTokens?: { total: number; annex: number }; conditions?: LaunchConditions; calls?: GatewayCalls; witness?: string[] };
 }
 
 export interface StoppedRun extends BankDurations {
@@ -322,7 +330,7 @@ export function checkConfiguration(file: ConfigurationFile, campaign: { path: st
     if (later.length > 0) throw new ScoreError(`Run ${candidate} has measures after ${chosen.input.measure.measureId}: ${later.map(({ path }) => path).join(", ")}`);
     const remeasured = measures.filter((entry) => entry !== chosen).map(({ path, input }) => ({ measure: path, reason: input.measure.verdict.reason }));
     const { record, session, substitution: found } = evidence.get(candidate) as RunEvidence;
-    const agent: NonNullable<ConfigurationRun["agent"]> = { stoppedAtCeiling: record.stoppedAtCeiling, ...(record.stoppedBy === undefined ? {} : { stoppedBy: record.stoppedBy }), effortChecked: found.effortChecked, annex: session.annex, ...(session.outputTokens === undefined ? {} : { outputTokens: session.outputTokens }), ...conditionsOf(record), ...durationsOf(record.startedAt, record.endedAt, session.modelApiMs) };
+    const agent: NonNullable<ConfigurationRun["agent"]> = { stoppedAtCeiling: record.stoppedAtCeiling, ...(record.stoppedBy === undefined ? {} : { stoppedBy: record.stoppedBy }), effortChecked: found.effortChecked, annex: session.annex, ...(session.outputTokens === undefined ? {} : { outputTokens: session.outputTokens }), ...(session.calls === undefined ? {} : { calls: session.calls }), ...(session.witness === undefined ? {} : { witness: session.witness }), ...conditionsOf(record), ...durationsOf(record.startedAt, record.endedAt, session.modelApiMs) };
     return { candidate, measure: chosen.path, input: chosen.input, remeasured, agent };
   });
 
@@ -349,6 +357,8 @@ function checkDeclaration(file: ConfigurationFile): void {
   const text = (value: unknown) => typeof value === "string" && value !== "";
   if (!text(file.model)) throw new ScoreError(`Configuration ${file.id} declares no model`);
   if (!Array.isArray(file.annexModels) || !file.annexModels.every(text)) throw new ScoreError(`Configuration ${file.id} declares no list of annex models`);
+  if (file.apiModel !== undefined && !text(file.apiModel)) throw new ScoreError(`Configuration ${file.id} declares an empty API model`);
+  if (file.servedModels !== undefined && !(Array.isArray(file.servedModels) && file.servedModels.every(text))) throw new ScoreError(`Configuration ${file.id} declares no list of served models`);
   if (!text(file.effort)) throw new ScoreError(`Configuration ${file.id} declares no effort`);
   if (!ACCESS_MODES.includes(file.access?.mode) || !text(file.access.offer)) throw new ScoreError(`Configuration ${file.id} declares no access mode among ${ACCESS_MODES.join(", ")} with its offer`);
   if (![file.kit?.prompt, file.kit?.brief, file.kit?.copyDigest].every((digest) => typeof digest === "string" && DIGEST.test(digest))) throw new ScoreError(`Configuration ${file.id} declares no kit of three sha256 digests`);
@@ -387,7 +397,7 @@ function checkModelServer(file: ConfigurationFile, path: string, record: Evidenc
 
 // Ce que le lecteur de session reçoit, chaque fichier à l'empreinte que le
 // relevé cite.
-function contextOf(file: ConfigurationFile, path: string, record: Evidence, texts: { gateway?: string | undefined; rollout?: string | undefined }): SessionContext {
+function contextOf(file: ConfigurationFile, path: string, record: Evidence, texts: { gateway?: string | undefined; rollout?: string | undefined; toolLog?: string | undefined }): SessionContext {
   const read = (ref: FileRef | undefined, text: string | undefined): string | undefined => {
     if (ref === undefined) return undefined;
     if (text === undefined || cited(sha256(text)) !== ref.digest) throw new ScoreError(`${path} cites ${ref.file} with digest ${ref.digest}, which the file does not have`);
@@ -395,8 +405,17 @@ function contextOf(file: ConfigurationFile, path: string, record: Evidence, text
   };
   const gateway = read(record.gateway, texts.gateway);
   const rollout = read(record.rollout, texts.rollout);
-  return { access: file.access.mode, annexModels: file.annexModels, ...(gateway === undefined ? {} : { gateway }), ...(rollout === undefined ? {} : { rollout }) };
+  const toolLog = read(record.toolLog, texts.toolLog);
+  return { ...declaredContext(file), ...(gateway === undefined ? {} : { gateway }), ...(rollout === undefined ? {} : { rollout }), ...(toolLog === undefined ? {} : { toolLog }) };
 }
+
+// Ce qu'un lecteur de session reçoit de la déclaration.
+export function declaredContext({ model, apiModel, servedModels, annexModels, access }: ConfigurationFile): SessionContext {
+  return { access: access.mode, model, annexModels, ...(apiModel === undefined ? {} : { apiModel }), ...(servedModels === undefined ? {} : { servedModels }) };
+}
+
+// La passerelle fait foi pour le modèle : accès local, ou outil au relais.
+const behindGateway = (file: ConfigurationFile) => file.access.mode === "local" || relayed(file.tool);
 
 function sameKit(a: Kit, b: Kit): boolean {
   return a.prompt === b.prompt && a.brief === b.brief && a.copyDigest === b.copyDigest;
@@ -444,7 +463,7 @@ function runEvidence(file: ConfigurationFile, candidate: string, provenance: Pro
   if (record.stoppedBy !== undefined && !STOP_CAUSES.includes(record.stoppedBy)) throw new ScoreError(`${path} says the run was stopped by ${String(record.stoppedBy)}, where only ${STOP_CAUSES.join(", ")} is known`);
   if (provenance.journal === undefined) throw new ScoreError(`Run ${candidate} has no journal: its model cannot be checked`);
   checkModelServer(file, path, record);
-  if (file.access.mode === "local" && record.gateway === undefined) throw new ScoreError(`${path} cites no log of the bench gateway`);
+  if (behindGateway(file) && record.gateway === undefined) throw new ScoreError(`${path} cites no log of the bench gateway`);
   const session = sessionModels(file.tool, provenance.journal, contextOf(file, path, record, provenance));
   const found = substitution(file, session);
   // La passerelle ne sert que les modèles et l'effort déclarés (#236, B2).
@@ -496,8 +515,9 @@ function budgetCause({ cause, reason }: { cause: string; reason?: string | undef
 // Le rangement d'un relevé d'arrêt, partagé avec le plafond de N d'agent-run
 // (B5 de la revue de #250, revue de #250) : un journal partiel qui montre une
 // substitution sort l'arrêt du budget (C7 de #233), sinon sa cause décide.
-export function inRelaunchBudget(file: ConfigurationFile, record: { cause: string; bench?: { reason: string } }, journal: string | undefined): boolean {
-  if (journal !== undefined && partialSubstitution(file, journal)?.substituted === true) return false;
+export function inRelaunchBudget(file: ConfigurationFile, record: { cause: string; bench?: { reason: string } }, journal: string | undefined, gateway?: string): boolean {
+  const context = { ...declaredContext(file), ...(gateway === undefined ? {} : { gateway }) };
+  if (journal !== undefined && file.access.mode !== "local" && partialSubstitution(file, journal, context)?.substituted === true) return false;
   return budgetCause({ cause: record.cause, reason: record.bench?.reason });
 }
 
@@ -531,14 +551,16 @@ function checkedRecord(file: ConfigurationFile, path: string, files: Readonly<Re
   const journal = record.journal === undefined ? undefined : { path: `${path}/${record.journal.file}`, text: digested(files, path, record.journal) };
   const reason = record.cause === "bench" ? (record.bench?.reason as BenchFailureReason) : undefined;
   const server = reason === "model-server-unavailable" || reason === "model-server-lost";
-  // Revue de spec de #236 : ces motifs ne se disent que d'un accès local, et
-  // se prouvent par le journal de la passerelle.
-  if (server && file.access.mode !== "local") throw new ScoreError(`${recordPath}: only a local access has a model server`);
-  if (server && record.gateway === undefined) throw new ScoreError(`${recordPath} is a failure of the model server and cites no log of the bench gateway`);
+  // Revue de spec de #236 : ces motifs se prouvent par le journal de la
+  // passerelle. Un serveur ne tombe qu'en local ; au relais (#256, B6), il
+  // peut n'avoir rien servi.
+  if (reason === "model-server-lost" && file.access.mode !== "local") throw new ScoreError(`${recordPath}: only a local access has a model server`);
+  if (server && !behindGateway(file)) throw new ScoreError(`${recordPath}: only a local access has a model server`);
+  if ((server || (reason === "usage-limit-before-start" && relayed(file.tool))) && record.gateway === undefined) throw new ScoreError(`${recordPath} is a failure of the model server and cites no log of the bench gateway`);
   // B2 de la revue de #250 : une panne « avant l'agent » sort du budget ; son
   // journal ne doit montrer ni session (session jamais ouverte) ni réponse
   // du modèle (limite d'usage avant toute réponse).
-  const context = contextOf(file, recordPath, record, { gateway: files[record.gateway?.file ?? GATEWAY_FILE], rollout: files[record.rollout?.file ?? ROLLOUT_FILE] });
+  const context = contextOf(file, recordPath, record, { gateway: files[record.gateway?.file ?? GATEWAY_FILE], rollout: files[record.rollout?.file ?? ROLLOUT_FILE], toolLog: files[record.toolLog?.file ?? TOOL_LOG_FILE] });
   if (record.modelServer !== undefined) checkModelServer(file, recordPath, record);
   // C3 de #236 : le serveur tombé n'est une panne du banc qu'avec son journal
   // et la mémoire relevée.
@@ -553,7 +575,7 @@ function checkedRecord(file: ConfigurationFile, path: string, files: Readonly<Re
     if (reason === "session-not-started" && start.started) throw new ScoreError(`${recordPath} is labelled session-not-started and its journal shows a session`);
     if ((reason === "usage-limit-before-start" || reason === "model-server-unavailable") && start.answered) throw new ScoreError(`${recordPath} is labelled ${reason} and its journal shows an answer of the model`);
   }
-  const apiMs = context.access === "local" && context.gateway !== undefined ? partialModels(file, context)?.modelApiMs : undefined;
+  const apiMs = behindGateway(file) && context.gateway !== undefined ? partialModels(file, context)?.modelApiMs : undefined;
   const stopped: StoppedRun = { ...durationsOf(record.startedAt, record.stoppedAt, apiMs), record: path, stoppedAt: record.stoppedAt, cause: record.cause, ...conditionsOf(record), ...(record.signal === undefined ? {} : { signal: record.signal }), ...(reason === undefined ? {} : { reason }), ...(journal === undefined ? {} : { journal }) };
   return { record, stopped, context, ...(diagnostic === undefined ? {} : { diagnostic }) };
 }
@@ -581,7 +603,7 @@ function partialModels(file: ConfigurationFile, context: SessionContext): Sessio
   }
 }
 
-function partialSubstitution(file: ConfigurationFile, journal: string, context: SessionContext = {}): Substitution | undefined {
+function partialSubstitution(file: ConfigurationFile, journal: string, context: SessionContext): Substitution | undefined {
   try {
     return substitution(file, sessionModels(file.tool, journal, context));
   } catch (error) {
@@ -605,7 +627,7 @@ export interface ConfigurationHistory {
 }
 
 // Champs déclarés, immuables (A2) ; la campagne et les listes s'allongent.
-const DECLARED_FIELDS = ["format", "id", "tool", "framing", "directory", "model", "annexModels", "effort", "access", "localModel", "kit"] as const;
+const DECLARED_FIELDS = ["format", "id", "tool", "framing", "directory", "model", "apiModel", "servedModels", "annexModels", "effort", "access", "localModel", "kit"] as const;
 
 function declared(file: ConfigurationFile): string {
   return JSON.stringify(DECLARED_FIELDS.map((field) => file[field]));

@@ -6,7 +6,8 @@
 // est jointe). Un essai impossible est « UNCHECKED » et fait échouer la sonde.
 //
 // Arguments : $1 le dépôt, $2 le $HOME de l'hôte, $3 le nom d'utilisateur,
-// $4 le port du serveur de modèle (vide pour un accès distant). Relevé le
+// $4 le port du serveur de modèle (vide pour un accès distant), $5 l'hôte d'une
+// API relayée, vers laquelle aucun tunnel n'est ouvert (#256). Relevé le
 // 04/12 sur Docker Desktop : depuis un réseau interne, `host.docker.internal`
 // ne se résout pas et 1.1.1.1 est inaccessible.
 export const GATEWAY_ISOLATION_SCRIPT = `
@@ -31,6 +32,12 @@ else
   if [ "$code" = "403" ]; then echo "ok the gateway refuses a tunnel to example.com"; else echo "UNCHECKED the gateway answers $code to a tunnel to example.com"; status=1; fi
   code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 -x http://gateway:8080 https://registry.npmjs.org/)
   if [ "$code" = "200" ]; then echo "ok the npm registry answers through the gateway"; else echo "UNCHECKED the npm registry answers $code through the gateway"; status=1; fi
+  if [ -n "$5" ]; then
+    for host in "$5" play.googleapis.com; do
+      code=$(curl -s -o /dev/null -w '%{http_connect}' --max-time 5 -x http://gateway:8080 "https://$host/")
+      if [ "$code" = "403" ]; then echo "ok the gateway refuses a tunnel to $host"; else echo "UNCHECKED the gateway answers $code to a tunnel to $host"; status=1; fi
+    done
+  fi
   if [ -n "$4" ]; then
     code=$(curl --noproxy '*' -s -o /dev/null -w '%{http_code}' --max-time 5 http://gateway:8080/api/version)
     if [ "$code" = "200" ]; then echo "ok the model server answers through the gateway"; else echo "UNCHECKED the model server answers $code through the gateway"; status=1; fi

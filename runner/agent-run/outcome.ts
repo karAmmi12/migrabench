@@ -16,9 +16,10 @@
 // Les causes 1 à 3 ne peuvent pas venir de ce que produit l'agent (règle 7) :
 // elles précèdent toute réponse du modèle, ou se lisent dans ce que l'outil
 // et le banc écrivent eux-mêmes.
-import { type BenchFailureReason, type ConfigurationFile, type StopCause } from "../../score/configuration.ts";
+import { type BenchFailureReason, type ConfigurationFile, declaredContext, type StopCause } from "../../score/configuration.ts";
 import { ScoreError } from "../../score/input.ts";
-import { type SessionContext, sessionModels, substitution } from "../../score/session-models.ts";
+import { relayStart } from "../../score/gateway-models.ts";
+import { relayed, type SessionContext, sessionModels, substitution } from "../../score/session-models.ts";
 import type { AgentAdapter } from "../agents/adapter.ts";
 
 export interface LaunchFacts {
@@ -53,16 +54,33 @@ export function classify(adapter: AgentAdapter, configuration: ConfigurationFile
   if (facts.benchFailure !== undefined) return { kind: "bench", ...facts.benchFailure };
   if (facts.interruption !== undefined) return { kind: "interrupted", signal: facts.interruption };
   if (facts.slept) return { kind: "interrupted", signal: SLEEP_SIGNAL };
-  const context: SessionContext = { access: configuration.access.mode, annexModels: configuration.annexModels, ...(facts.gateway === undefined ? {} : { gateway: facts.gateway }), ...(facts.rollout === undefined ? {} : { rollout: facts.rollout }), ...(facts.toolLog === undefined ? {} : { toolLog: facts.toolLog }) };
+  const context: SessionContext = { ...declaredContext(configuration), ...(facts.gateway === undefined ? {} : { gateway: facts.gateway }), ...(facts.rollout === undefined ? {} : { rollout: facts.rollout }), ...(facts.toolLog === undefined ? {} : { toolLog: facts.toolLog }) };
   const session = adapter.readSession(facts.journal, context);
   if (!session.started) return { kind: "bench", reason: "session-not-started", detail: `The journal has no session line of ${adapter.name}` };
-  if (session.access !== configuration.access.mode) {
-    return { kind: "bench", reason: "access-mismatch", detail: `The journal shows access ${session.accessSeen ?? "none written"}, where ${configuration.access.mode} is declared` };
+  // #256 (A5, B5, B6) : au relais, la passerelle pose le secret de l'accès
+  // déclaré, qui est donc conforme par construction ; elle seule dit que le
+  // modèle a répondu.
+  let answered = session.modelAnswered;
+  if (relayed(configuration.tool)) {
+    let start;
+    try {
+      start = facts.gateway === undefined ? undefined : relayStart(facts.gateway);
+    } catch (error) {
+      if (!(error instanceof ScoreError)) throw error;
+    }
+    if (start === undefined) return { kind: "bench", reason: "gateway-lost", detail: "The log of the bench gateway cannot be read" };
+    if (start.usageLimited) return { kind: "bench", reason: "usage-limit-before-start", detail: "The provider answered 429 before any answer of the model" };
+    if (!start.answered) return { kind: "bench", reason: "model-server-unavailable", detail: "The log of the bench gateway shows no request of the model served" };
+    answered = true;
+  } else {
+    if (session.access !== configuration.access.mode) {
+      return { kind: "bench", reason: "access-mismatch", detail: `The journal shows access ${session.accessSeen ?? "none written"}, where ${configuration.access.mode} is declared` };
+    }
+    if (session.usageLimit === true && !session.modelAnswered) return { kind: "bench", reason: "usage-limit-before-start", detail: "The usage limit of the access was reached before any answer of the model" };
+    // #236 : en local, la passerelle fait foi ; sans une requête servie, aucun
+    // modèle n'a répondu.
+    if (configuration.access.mode === "local" && !session.modelAnswered) return { kind: "bench", reason: "model-server-unavailable", detail: "The log of the bench gateway shows no request of the model served" };
   }
-  if (session.usageLimit === true && !session.modelAnswered) return { kind: "bench", reason: "usage-limit-before-start", detail: "The usage limit of the access was reached before any answer of the model" };
-  // #236 : en local, la passerelle fait foi ; sans une requête servie, aucun
-  // modèle n'a répondu.
-  if (configuration.access.mode === "local" && !session.modelAnswered) return { kind: "bench", reason: "model-server-unavailable", detail: "The log of the bench gateway shows no request of the model served" };
   let found;
   try {
     found = substitution(configuration, sessionModels(configuration.tool, facts.journal, context));
@@ -72,7 +90,7 @@ export function classify(adapter: AgentAdapter, configuration: ConfigurationFile
     // Après une réponse du modèle, le supprimer ne doit pas valoir une
     // relance : le run compte, et le score le refusera comme non évaluable
     // (relecture de #236).
-    if (session.modelAnswered) return { kind: "run" };
+    if (answered) return { kind: "run" };
     return { kind: "bench", reason: "access-mismatch", detail: error.message };
   }
   if (found.substituted) return { kind: "substituted", models: found.models, ...(found.effort === undefined ? {} : { effort: found.effort }) };

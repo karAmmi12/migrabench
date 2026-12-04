@@ -12,6 +12,7 @@ import type { VersionedMeasure } from "../../score/campaign-file.ts";
 import { BEFORE_AGENT_BENCH_FAILURES, BENCH_FAILURE_REASONS, BUDGET_BENCH_FAILURES, checkConfiguration, checkSameKit, type ConfigurationFile, type ConfigurationTree, measuredPath, type StoppedRun } from "../../score/configuration.ts";
 import { ScoreError } from "../../score/input.ts";
 import { agentRunText, BENCH_DIAGNOSTIC, configurationFile, INTERRUPTED_JOURNAL, interruptionFolder, interruptionPath, KIT, substitutedJournal, TRIAL_JOURNAL, tree } from "./agent-records.ts";
+import { RELAY_LOG, substitutedRelay, unservedRelay } from "./relay-fixtures.ts";
 import { asRun, CAMPAIGN_25755F0, campaign25755f0, type Input, MIGRATED, versionedMeasures } from "./score-variants.ts";
 
 const campaign = campaign25755f0();
@@ -31,11 +32,11 @@ function check(file: ConfigurationFile, configurationTree: ConfigurationTree, me
 const twoRuns = (overrides: Partial<ConfigurationFile> = {}) => configurationFile(ID, DIRECTORY, CAMPAIGN_25755F0, { runs: [run(1), run(2)] }, overrides);
 
 describe("the declaration of a configuration/2 (A1, B2)", () => {
-  it("reads the runs, their stop at the ceiling, and an effort that the journal does not write (E1, C2)", () => {
+  it("reads the runs, their stop at the ceiling, and the effort the gateway shows (E1, C2; #256)", () => {
     const configuration = check(twoRuns(), tree(ID, [run(1), run(2)], { provenance: { [run(2)]: { journal: TRIAL_JOURNAL, agentRun: agentRunText(ID, run(2), { stoppedAtCeiling: true }) } } }));
     expect(configuration.runs.map(({ candidate, agent }) => [candidate, agent?.stoppedAtCeiling, agent?.effortChecked])).toEqual([
-      [run(1), false, false],
-      [run(2), true, false],
+      [run(1), false, true],
+      [run(2), true, true],
     ]);
     expect(configuration.agent).toEqual({ substituted: [], relaunched: [], counted: [], benchFailures: [] });
   });
@@ -83,38 +84,39 @@ describe("the declaration of a configuration/2 (A1, B2)", () => {
 });
 
 describe("a substituted model (C1, C4, C5)", () => {
-  const withRun3 = (journal: string, lists: Partial<ConfigurationFile> = {}) =>
-    check(configurationFile(ID, DIRECTORY, CAMPAIGN_25755F0, { runs: [run(1), run(2)], substituted: [run(3)], ...lists }), tree(ID, [run(1), run(2), run(3)], { provenance: { [run(3)]: { journal, agentRun: agentRunText(ID, run(3)) } } }));
+  // #256 : la substitution se lit au journal de la passerelle.
+  const withRun3 = (gateway: string, lists: Partial<ConfigurationFile> = {}) =>
+    check(configurationFile(ID, DIRECTORY, CAMPAIGN_25755F0, { runs: [run(1), run(2)], substituted: [run(3)], ...lists }), tree(ID, [run(1), run(2), run(3)], { provenance: { [run(3)]: { journal: TRIAL_JOURNAL, agentRun: agentRunText(ID, run(3), { gateway }), gateway } } }));
 
   it("lists apart, out of N, a run whose journal shows another model (witness of the issue)", () => {
-    const configuration = withRun3(substitutedJournal());
+    const configuration = withRun3(substitutedRelay());
     expect(configuration.runs.map(({ candidate }) => candidate)).toEqual([run(1), run(2)]);
     expect(configuration.agent?.substituted).toEqual([{ run: run(3), models: ["claude-haiku-5-5"] }]);
   });
 
   it("refuses a run counted in N whose journal shows another model", () => {
-    expect(() => check(configurationFile(ID, DIRECTORY, CAMPAIGN_25755F0, { runs: [run(1), run(2), run(3)] }), tree(ID, [run(1), run(2), run(3)], { provenance: { [run(3)]: { journal: substitutedJournal(), agentRun: agentRunText(ID, run(3)) } } }), [measured(1), measured(2), measured(3)])).toThrow(
+    expect(() => check(configurationFile(ID, DIRECTORY, CAMPAIGN_25755F0, { runs: [run(1), run(2), run(3)] }), tree(ID, [run(1), run(2), run(3)], { provenance: { [run(3)]: { journal: substitutedJournal(), agentRun: agentRunText(ID, run(3), { gateway: substitutedRelay() }), gateway: substitutedRelay() } } }), [measured(1), measured(2), measured(3)])).toThrow(
       `Run ${run(3)} is counted in N and its journal shows claude-haiku-5-5`,
     );
   });
 
   it("refuses a run listed as substituted whose journal shows only the declared models: it would leave N (C5)", () => {
-    expect(() => withRun3(TRIAL_JOURNAL)).toThrow(`Run ${run(3)} is listed as substituted and its journal shows only the declared models`);
+    expect(() => withRun3(RELAY_LOG)).toThrow(`Run ${run(3)} is listed as substituted and its journal shows only the declared models`);
   });
 
   it("refuses a substituted run that has a counted measure", () => {
     expect(() =>
-      check(configurationFile(ID, DIRECTORY, CAMPAIGN_25755F0, { runs: [run(1), run(2)], substituted: [run(3)] }), tree(ID, [run(1), run(2), run(3)], { provenance: { [run(3)]: { journal: substitutedJournal(), agentRun: agentRunText(ID, run(3)) } } }), [measured(1), measured(2), measured(3)]),
+      check(configurationFile(ID, DIRECTORY, CAMPAIGN_25755F0, { runs: [run(1), run(2)], substituted: [run(3)] }), tree(ID, [run(1), run(2), run(3)], { provenance: { [run(3)]: { journal: substitutedJournal(), agentRun: agentRunText(ID, run(3), { gateway: substitutedRelay() }), gateway: substitutedRelay() } } }), [measured(1), measured(2), measured(3)]),
     ).toThrow(`Substituted run ${run(3)} has a counted measure`);
   });
 
-  it("refuses a run whose journal is missing or unreadable: the check examined nothing (C4)", () => {
+  it("refuses a run whose journal is missing or whose log of the gateway is unreadable: the check examined nothing (C4)", () => {
     expect(() => check(twoRuns(), tree(ID, [run(1), run(2)], { provenance: { [run(1)]: { agentRun: agentRunText(ID, run(1)) } } }))).toThrow(`Run ${run(1)} has no journal`);
-    expect(() => check(twoRuns(), tree(ID, [run(1), run(2)], { provenance: { [run(1)]: { journal: "not json", agentRun: agentRunText(ID, run(1)) } } }))).toThrow("is not readable");
+    expect(() => check(twoRuns(), tree(ID, [run(1), run(2)], { provenance: { [run(1)]: { journal: TRIAL_JOURNAL, agentRun: agentRunText(ID, run(1), { gateway: "not json" }), gateway: "not json" } } }))).toThrow("is not readable");
   });
 
   it("refuses a run listed twice, and a folder left out of the lists", () => {
-    expect(() => withRun3(substitutedJournal(), { runs: [run(1), run(2), run(3)] })).toThrow(`The configuration lists run ${run(3)} twice`);
+    expect(() => withRun3(substitutedRelay(), { runs: [run(1), run(2), run(3)] })).toThrow(`The configuration lists run ${run(3)} twice`);
     expect(() => check(twoRuns(), tree(ID, [run(1), run(2), run(3)]))).toThrow(`The configuration leaves out ${run(3)}`);
   });
 });
@@ -141,7 +143,7 @@ describe("interrupted runs (D1, D2, C7)", () => {
 
   it("lists as substituted an interruption whose partial journal shows another model, without using the relaunch (C7)", () => {
     const configuration = withInterruptions([
-      interruptionFolder(ID, { name: "run-3", stoppedAt: "2026-12-10T09:00:00Z", journal: substitutedJournal() }),
+      interruptionFolder(ID, { name: "run-3", stoppedAt: "2026-12-10T09:00:00Z", journal: TRIAL_JOURNAL, gateway: substitutedRelay() }),
       interruptionFolder(ID, { name: "run-4", stoppedAt: "2026-12-11T09:00:00Z" }),
     ]);
     expect(configuration.agent?.substituted).toEqual([{ run: interruptionPath(ID, "run-3"), models: ["claude-haiku-5-5"] }]);
@@ -176,7 +178,7 @@ describe("one relaunch budget for the stops during the agent (#250, decision of 
   const stops = (folders: ConfigurationTree["interruptions"]) =>
     check(configurationFile(ID, DIRECTORY, CAMPAIGN_25755F0, { runs: [run(1), run(2)], interruptions: folders.map(({ path }) => path) }), tree(ID, [run(1), run(2)], { interruptions: folders }));
   const interruption = (name: string, stoppedAt: string) => interruptionFolder(ID, { name, stoppedAt, journal: INTERRUPTED_JOURNAL });
-  const bench = (name: string, stoppedAt: string, reason: string, journal: string | null = INTERRUPTED_JOURNAL) => interruptionFolder(ID, { name, stoppedAt, cause: "bench", ...(journal === null ? {} : { journal }), bench: { reason, diagnostic: BENCH_DIAGNOSTIC } });
+  const bench = (name: string, stoppedAt: string, reason: string, journal: string | null = INTERRUPTED_JOURNAL, gateway?: string) => interruptionFolder(ID, { name, stoppedAt, cause: "bench", ...(journal === null ? {} : { journal }), ...(gateway === undefined ? {} : { gateway }), bench: { reason, diagnostic: BENCH_DIAGNOSTIC } });
   const causes = (list: readonly StoppedRun[] | undefined) => (list ?? []).map(({ record, cause, signal, reason }) => [record.split("/").at(-1), cause, signal ?? reason]);
 
   it("counts in N a bench failure after an interruption, with its cause (witness of the spec)", () => {
@@ -200,7 +202,7 @@ describe("one relaunch budget for the stops during the agent (#250, decision of 
     const configuration = stops([
       interruption("run-3", "2026-12-10T09:00:00Z"),
       bench("run-4", "2026-12-11T09:00:00Z", "session-not-started", SESSION_NEVER_OPENED),
-      bench("run-5", "2026-12-12T09:00:00Z", "usage-limit-before-start", null),
+      bench("run-5", "2026-12-12T09:00:00Z", "usage-limit-before-start", null, unservedRelay(429)),
     ]);
     expect(causes(configuration.agent?.relaunched)).toEqual([["run-3", "interrupted", "SIGINT"]]);
     expect(configuration.agent?.counted).toEqual([]);
@@ -211,7 +213,7 @@ describe("one relaunch budget for the stops during the agent (#250, decision of 
     // Le vrai journal partiel du run de contrôle 20261204T140211Z : une
     // session ouverte et des réponses du modèle.
     expect(() => stops([bench("run-3", "2026-12-10T09:00:00Z", "session-not-started")])).toThrow("is labelled session-not-started and its journal shows a session");
-    expect(() => stops([bench("run-3", "2026-12-10T09:00:00Z", "usage-limit-before-start")])).toThrow("is labelled usage-limit-before-start and its journal shows an answer of the model");
+    expect(() => stops([bench("run-3", "2026-12-10T09:00:00Z", "usage-limit-before-start", INTERRUPTED_JOURNAL, RELAY_LOG)])).toThrow("is labelled usage-limit-before-start and its journal shows an answer of the model");
   });
 
   it("splits the reasons in two closed lists, shared with agent-run", () => {
@@ -249,8 +251,9 @@ describe("a bench failure during a run (C8 corrected)", () => {
   it("accepts the reasons that agent-run detects before the session or on the access (C2 and C3 of #234)", () => {
     expect(BENCH_FAILURE_REASONS).toEqual(["docker-unresponsive", "bench-lock-lost", "session-not-started", "access-mismatch", "usage-limit-before-start", "model-server-unavailable", "model-server-lost", "gateway-lost"]);
     // Les motifs du serveur de modèle sont ceux d'un accès local
-    // (codex-configuration.test.ts).
-    for (const reason of BENCH_FAILURE_REASONS.filter((reason) => !reason.startsWith("model-server-"))) expect(withBench({ reason, diagnostic: DIAGNOSTIC }).agent?.benchFailures.map((failure) => failure.reason)).toEqual([reason]);
+    // (codex-configuration.test.ts) ; ceux d'avant la première réponse
+    // exigent le journal de la passerelle (relay-configuration.test.ts).
+    for (const reason of BENCH_FAILURE_REASONS.filter((reason) => !reason.startsWith("model-server-") && reason !== "usage-limit-before-start")) expect(withBench({ reason, diagnostic: DIAGNOSTIC }).agent?.benchFailures.map((failure) => failure.reason)).toEqual([reason]);
   });
 
   it("reads the real bench record and the real partial journal of the control runs of #234", () => {

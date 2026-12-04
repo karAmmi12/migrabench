@@ -43,8 +43,8 @@ const PLACEHOLDERS = { [OAUTH_TOKEN]: "sk-ant-oat01-placeholder", [API_KEY]: "sk
 // Sonde hors réseau du 04/12 (2.1.332, commit 6e268ca) : avec
 // `ANTHROPIC_BASE_URL` en HTTP, l'outil envoie ses requêtes à la passerelle,
 // jeton d'abonnement compris, et finit son tour quand les tunnels vers
-// `api.anthropic.com` sont refusés. Pas encore branché sur `network` de
-// l'adaptateur : la sonde avec le vrai jeton d'abord (E2).
+// `api.anthropic.com` sont refusés ; sonde d'un tour avec le vrai jeton le
+// même jour (fixtures/agent-probes/claude-code-relay/, commit 0cc2fd8).
 export function relayNetwork({ model, annexModels, effort, access }: ConfigurationFile): AgentNetwork {
   const variable = access.mode === "api-key" ? API_KEY : OAUTH_TOKEN;
   return {
@@ -103,5 +103,6 @@ export const CLAUDE_CODE: AgentAdapter = {
   command(prompt, { model, effort }) {
     return ["claude", "-p", prompt, "--model", model, "--effort", effort, "--permission-mode", "bypassPermissions", "--output-format", "stream-json", "--verbose"];
   },
+  network: relayNetwork,
   readSession,
 };

@@ -11,8 +11,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { ROOT } from "../../shared/root.ts";
-import { ScoreError } from "../../score/input.ts";
 import { sessionModels, substitution } from "../../score/session-models.ts";
+import { RELAY_LOG, substitutedRelay } from "./relay-fixtures.ts";
 
 const JOURNAL = readFileSync(join(ROOT, "fixtures/trial-candidates/claude-code-20261126/provenance/session.jsonl"), "utf8");
 const DECLARED = { model: "claude-sonnet-5-5", annexModels: [] as string[], effort: "high" };
@@ -33,69 +33,41 @@ function edited(change: (line: Record<string, unknown>) => void, journal = JOURN
 const message = (line: Record<string, unknown>) => line["message"] as Record<string, unknown>;
 const isAssistant = (line: Record<string, unknown>) => line["type"] === "assistant";
 
-describe("the models of a Claude Code journal (C1, C2)", () => {
-  it("reads the model of the session and of the main thread, and no annex model, in the real journal", () => {
-    expect(sessionModels("claude-code", JOURNAL)).toEqual({ main: ["claude-sonnet-5-5"], annex: [], outputTokens: { total: 49399, annex: 0 } });
+// Depuis #256, Claude Code est au relais : son journal n'est qu'un témoin,
+// le modèle vient du journal de la passerelle (tests/score/relay-fixtures.ts).
+const context = (gateway = RELAY_LOG) => ({ access: "subscription" as const, model: "claude-sonnet-5-5", annexModels: [], gateway });
+const read = (journal: string, gateway?: string) => sessionModels("claude-code", journal, context(gateway));
+
+describe("the journal of Claude Code, a witness (#256, B4)", () => {
+  it("names no model the gateway did not serve, in the real journal", () => {
+    expect(read(JOURNAL)).toMatchObject({ main: ["claude-sonnet-5-5"], annex: [], witness: [] });
   });
 
-  it("does not read the effort: Claude Code 2.1.332 writes only per_turn_effort_active (C2)", () => {
-    expect(sessionModels("claude-code", JOURNAL).effort).toBeUndefined();
-  });
-
-  it("counts a model of a subagent message, and of modelUsage outside the main thread, as an annex model", () => {
-    let first = true;
-    const journal = edited((line) => {
-      if (isAssistant(line) && first) {
-        first = false;
-        line["parent_tool_use_id"] = "toolu_subagent";
-        message(line)["model"] = "claude-haiku-5-5";
-      }
-      if (line["type"] === "result") {
-        const usage = line["modelUsage"] as Record<string, Record<string, unknown>>;
-        usage["claude-haiku-5-5"] = { ...usage["claude-sonnet-5-5"], outputTokens: 601 };
-      }
-    });
-    expect(sessionModels("claude-code", journal)).toEqual({ main: ["claude-sonnet-5-5"], annex: ["claude-haiku-5-5"], outputTokens: { total: 50000, annex: 601 } });
-  });
-
-  it("reads a model change on the main thread as a second main model", () => {
+  it("names the models of its init line, of its messages and of modelUsage, an unreadable line aside", () => {
     let count = 0;
     const journal = edited((line) => {
       if (isAssistant(line) && ++count === 10) message(line)["model"] = "claude-opus-5-5";
+      if (line["type"] === "result") (line["modelUsage"] as Record<string, unknown>)["claude-haiku-5-5"] = {};
     });
-    expect(sessionModels("claude-code", journal).main).toEqual(["claude-sonnet-5-5", "claude-opus-5-5"]);
+    expect(read(`${journal}\nnot json`).witness).toEqual(["claude-opus-5-5", "claude-haiku-5-5"]);
   });
 
-  it("reads a partial journal, without a result line, without the output tokens", () => {
-    const partial = JOURNAL.split("\n").slice(0, 20).join("\n");
-    expect(sessionModels("claude-code", partial)).toEqual({ main: ["claude-sonnet-5-5"], annex: [] });
-  });
-
-  it("refuses a journal without an init line, an unreadable journal, and a tool without a model reader (C4)", () => {
-    const noInit = edited((line) => {
-      if (line["subtype"] === "init") line["subtype"] = "other";
-    });
-    expect(() => sessionModels("claude-code", noInit)).toThrow(ScoreError);
-    expect(() => sessionModels("claude-code", `${JOURNAL}\nnot json`)).toThrow("is not readable");
-    expect(() => sessionModels("antigravity-cli", JOURNAL)).toThrow("Tool antigravity-cli has no model reader");
+  it("refuses a tool without a model reader", () => {
+    expect(() => sessionModels("aider", JOURNAL)).toThrow("Tool aider has no model reader");
   });
 });
 
 describe("the finding « model substituted » (C1 to C3)", () => {
-  it("finds none on the real journal against its declaration, and says the effort is not checked", () => {
-    expect(substitution(DECLARED, sessionModels("claude-code", JOURNAL))).toEqual({ substituted: false, models: [], effortChecked: false });
+  it("finds none on the real logs against their declaration, the effort checked", () => {
+    expect(substitution(DECLARED, read(JOURNAL))).toEqual({ substituted: false, models: [], effortChecked: true });
   });
 
-  it("finds a journal whose model differs from the declaration (witness of the issue)", () => {
-    const journal = edited((line) => {
-      if (line["subtype"] === "init") line["model"] = "claude-haiku-5-5";
-      if (isAssistant(line)) message(line)["model"] = "claude-haiku-5-5";
-    });
-    expect(substitution(DECLARED, sessionModels("claude-code", journal))).toEqual({ substituted: true, models: ["claude-haiku-5-5"], effortChecked: false });
+  it("finds a provider that answers with another model (witness of the issue)", () => {
+    expect(substitution(DECLARED, read(JOURNAL, substitutedRelay()))).toEqual({ substituted: true, models: ["claude-haiku-5-5"], effortChecked: true });
   });
 
   it("compares the exact identifier, without aliases (C3)", () => {
-    expect(substitution({ ...DECLARED, model: "sonnet" }, sessionModels("claude-code", JOURNAL)).substituted).toBe(true);
+    expect(substitution({ ...DECLARED, model: "sonnet" }, read(JOURNAL)).substituted).toBe(true);
   });
 
   it("finds an annex model that the configuration does not allow, and lets a declared one pass (C1 corrected)", () => {
