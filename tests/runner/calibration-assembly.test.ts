@@ -2,10 +2,9 @@
 // « Relevés sur plusieurs machines ») : chaque job écrit une partie,
 // l'assemblage les réunit en un résultat, ou refuse.
 //
-// Parties : découpées dans le vrai étalonnage versionné de l'exécution
-// 46801879667 (results/calibration/, format 2, commit 5e25353) : ses cinq
-// relevés, son environnement, sa machine et, pour les parties 1 à 3, un de ses
-// trois relevés sous charge. Chaque variante ne change que ce que son test
+// Parties et résultat : ceux du vrai étalonnage de l'exécution 47228518130
+// (tests/fixtures/ci47228518130/PROVENANCE.md), cinq jobs sur quatre modèles de
+// CPU. Chaque variante part de la copie et ne change que ce que son test
 // regarde.
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -15,27 +14,14 @@ import { describe, expect, it } from "vitest";
 import { type AssembledCalibration, assembleCalibration, assembleSingleMachine, CALIBRATION_PLAN, calibrationDefects, type CalibrationPart, underLoadReadingsOfPart } from "../../runner/calibration-assembly.ts";
 import { LOCAL_CALIBRATION_DIR_FROM_ROOT } from "../../runner/paths.ts";
 import { ROOT } from "../../shared/root.ts";
-import { variant } from "../real-fixtures.ts";
+import { CALIBRATION_PARTS, readJsonFixture, variant } from "../real-fixtures.ts";
 
-const SOURCE = "results/calibration/20261202T032221Z-5e25353-ci46801879667.1-1.json";
-const RECORD = JSON.parse(readFileSync(join(ROOT, SOURCE), "utf8"));
-const RUN = { runId: "46801879667", attempt: 1, rank: 1 };
+const REAL = readJsonFixture<AssembledCalibration>(CALIBRATION_PARTS.result);
+const RUN = REAL.environment.ciRun!;
+// Dernier étalonnage d'une seule machine versionné avant #89, de format 2.
+const EARLIER = JSON.parse(readFileSync(join(ROOT, "results/calibration/20261202T032221Z-5e25353-ci46801879667.1-1.json"), "utf8"));
 
-function part(number: number): CalibrationPart {
-  const { machine, artifacts, images, imageContexts, runtimeImage, containerUser, ciRun: _ciRun, ...shared } = structuredClone(RECORD.environment);
-  return {
-    partFormat: 3,
-    part: number,
-    plan: { ...CALIBRATION_PLAN },
-    calibratedAt: RECORD.calibratedAt,
-    candidate: structuredClone(RECORD.candidate),
-    // `buildPlatform` : ce format 2 d'avant #108 n'en porte pas.
-    environment: { ...shared, buildPlatform: { os: "linux", arch: "amd64" }, machine, artifacts, images, imageContexts, runtimeImage, containerUser, ciRun: { ...RUN, rank: number } },
-    multiples: structuredClone(RECORD.multiples),
-    readings: structuredClone(RECORD.readings),
-    underLoadReadings: number <= 3 ? [{ ...structuredClone(RECORD.underLoadReadings[number - 1]), reading: 1 }] : [],
-  };
-}
+const part = (number: number) => readJsonFixture<CalibrationPart>(CALIBRATION_PARTS.parts[number - 1]!);
 
 const parts = () => [1, 2, 3, 4, 5].map(part);
 const assemble = (list: CalibrationPart[]) => assembleCalibration(list, RUN);
@@ -50,7 +36,12 @@ describe("the declared plan", () => {
 });
 
 describe("assembleCalibration", () => {
-  it("keeps every reading with its part, the machine of every part, and the limits of the real result they were cut from", () => {
+  it("makes of the real parts the result that the assembly job wrote", () => {
+    expect(assemble(parts())).toEqual(REAL);
+    expect(calibrationDefects(REAL)).toEqual([]);
+  });
+
+  it("keeps every reading with its part, and the machine and the raw directory of every part", () => {
     const result = assemble(parts());
 
     expect(result.format).toBe(3);
@@ -58,38 +49,35 @@ describe("assembleCalibration", () => {
     expect(result.readings).toHaveLength(25);
     expect(result.readings.map(({ part, reading }) => `${part}.${reading}`).slice(4, 7)).toEqual(["1.5", "2.1", "2.2"]);
     expect(result.underLoadReadings.map(({ part }) => part)).toEqual([1, 2, 3]);
-    expect(result.environment.machines).toEqual([1, 2, 3, 4, 5].map((number) => ({ part: number, ...RECORD.environment.machine })));
+    expect(result.environment.machines).toEqual(parts().map(({ part, environment }) => ({ part, ...environment.machine })));
     expect(result.environment).not.toHaveProperty("machine");
     expect(result.environment.ciRun).toEqual(RUN);
-    expect(result.parts.map(({ part, artifacts }) => [part, artifacts])).toEqual([1, 2, 3, 4, 5].map((number) => [number, RECORD.environment.artifacts]));
-    expect(result.limits).toEqual(RECORD.limits);
-    expect(calibrationDefects(result)).toEqual([]);
+    expect(result.parts.map(({ part, artifacts }) => [part, artifacts])).toEqual(parts().map(({ part, environment }) => [part, environment["artifacts"]]));
   });
 
   it("does not depend on the order of the parts, and dates the result from the first one that started", () => {
-    const list = changed(4, (copy) => (copy.calibratedAt = "2026-12-02T03:00:00.000Z")).reverse();
+    const list = changed(2, (copy) => (copy.calibratedAt = "2026-12-03T23:00:00.000Z")).reverse();
 
-    expect(assemble(list).calibratedAt).toBe("2026-12-02T03:00:00.000Z");
+    expect(assemble(list).calibratedAt).toBe("2026-12-03T23:00:00.000Z");
     expect(assemble(list).parts.map(({ part }) => part)).toEqual([1, 2, 3, 4, 5]);
   });
 
-  // Cas 8 : la machine la plus lente fixe le délai, aucun relevé écarté.
+  // Cas 8 : la machine la plus lente fixe le délai, aucun relevé écarté. Ici
+  // un Xeon 8573C (6949 ms), alors que le 6975P-C de la partie 4 plafonne à
+  // 4017 ms.
   it("takes the maximum over all the machines: the slowest one sets the build timeout", () => {
-    const slow = changed(5, (copy) => {
-      copy.readings[2]!.build.durationMs = 10_110;
-      copy.readings[2]!.values.buildDurationMs = 10_110;
-    });
+    expect(Math.max(...part(4).readings.map(({ values }) => values.buildDurationMs))).toBe(4017);
 
-    const result = assemble(slow);
+    const result = assemble(parts());
 
-    expect(result.maximum.buildDurationMs).toBe(10_110);
-    expect(result.limits.buildTimeoutMs).toBe(10_110 * 5);
+    expect(result.maximum.buildDurationMs).toBe(6949);
+    expect(result.limits.buildTimeoutMs).toBe(6949 * 5);
   });
 
-  // Cas 7 : la borne de CPU est le minimum des machines. Le vrai étalonnage,
-  // sur 4 CPU, donne 2,57 ; une seule machine à 2 CPU ramène à 2.
+  // Cas 7 : la borne de CPU est le minimum des machines. Les cinq vraies ont 4
+  // CPU et donnent 2,55 ; une seule machine à 2 CPU ramène à 2.
   it("bounds the CPU limits by the smallest machine, for the build and for the start", () => {
-    expect(assemble(parts()).limits.buildCpus).toBe(2.57);
+    expect(assemble(parts()).limits.buildCpus).toBe(2.55);
 
     const { limits } = assemble(changed(3, (copy) => (copy.environment.machine = { ...copy.environment.machine, cpus: 2, docker: { ...copy.environment.machine.docker, cpus: 2 } })));
 
@@ -128,14 +116,14 @@ describe("assembleCalibration", () => {
   it("refuses parts of two attempts of the run, and an assembly from another attempt or run than its parts", () => {
     const rerun = changed(4, (copy) => (copy.environment.ciRun = { ...RUN, attempt: 2, rank: 4 }));
 
-    expect(() => assemble(rerun)).toThrow("part 4 is of CI run 46801879667 attempt 2, the assembly of 46801879667 attempt 1");
-    expect(() => assembleCalibration(parts(), { ...RUN, attempt: 2 })).toThrow("part 1 is of CI run 46801879667 attempt 1");
+    expect(() => assemble(rerun)).toThrow("part 4 is of CI run 47228518130 attempt 2, the assembly of 47228518130 attempt 1");
+    expect(() => assembleCalibration(parts(), { ...RUN, attempt: 2 })).toThrow("part 1 is of CI run 47228518130 attempt 1");
     expect(() => assembleCalibration(parts(), { ...RUN, runId: "1" })).toThrow("the assembly of 1 attempt 1");
   });
 
   // Des artefacts de parties ne se réunissent pas à la main, hors du run.
   it("refuses CI parts assembled outside CI, and local parts assembled in CI", () => {
-    expect(() => assembleCalibration(parts(), undefined)).toThrow("part 1 is of CI run 46801879667 attempt 1, the assembly of no CI run");
+    expect(() => assembleCalibration(parts(), undefined)).toThrow("part 1 is of CI run 47228518130 attempt 1, the assembly of no CI run");
     expect(() => assemble(changed(1, (copy) => delete copy.environment.ciRun))).toThrow("part 1 is of no CI run");
   });
 
@@ -184,12 +172,12 @@ describe("assembleCalibration", () => {
   it("assembles a single machine in CI, a result that the versioned check refuses", () => {
     const single = variant(part(1), (copy) => {
       copy.plan = { parts: 1, readingsPerPart: 5, underLoadReadings: 3 };
-      copy.underLoadReadings = RECORD.underLoadReadings.map((reading: object) => structuredClone(reading));
+      copy.underLoadReadings = [1, 2, 3].map((number) => ({ ...part(number).underLoadReadings[0]!, reading: number }));
     });
 
     const result = assembleSingleMachine(single);
 
-    expect(result.limits).toEqual(RECORD.limits);
+    expect(result.limits.buildTimeoutMs).toBe(Math.max(...single.readings.map(({ values }) => values.buildDurationMs)) * 5);
     expect(calibrationDefects(result).join("; ")).toContain("is not the declared plan");
   });
 
@@ -207,7 +195,7 @@ describe("calibrationDefects", () => {
   const defects = (change: (copy: AssembledCalibration) => void) => calibrationDefects(variant(result(), change)).join("; ");
 
   it("finds nothing to say of a result of an earlier format", () => {
-    expect(calibrationDefects(RECORD)).toEqual([]);
+    expect(calibrationDefects(EARLIER)).toEqual([]);
   });
 
   // Revue de #89 : une partie seule, versionnée à la main, laisserait choisir
@@ -215,7 +203,7 @@ describe("calibrationDefects", () => {
   it.each([
     ["a part alone", part(1)],
     ["a record without a format", {}],
-    ["a record of an unknown format", { ...RECORD, format: 4 }],
+    ["a record of an unknown format", { ...EARLIER, format: 4 }],
   ])("refuses %s", (_name, record) => {
     expect(calibrationDefects(record)).toEqual([expect.stringContaining("not a calibration result")]);
   });
@@ -228,7 +216,7 @@ describe("calibrationDefects", () => {
     ["a reading of a part outside the plan", (copy) => void copy.readings.push({ ...structuredClone(copy.readings[0]!), part: 9 }), "a reading is of part 9"],
     ["a peak under load edited", (copy) => (copy.underLoadReadings[0]!.values.peakMemoryBytes = 1), "the peaks of reading under load 1.1"],
     ["a part removed", (copy) => void copy.parts.pop(), "parts 5 missing"],
-    ["a part of another attempt", (copy) => (copy.parts[1]!.ciRun = { ...RUN, attempt: 2, rank: 2 }), "part 2 is of CI run 46801879667 attempt 2"],
+    ["a part of another attempt", (copy) => (copy.parts[1]!.ciRun = { ...RUN, attempt: 2, rank: 2 }), "part 2 is of CI run 47228518130 attempt 2"],
     ["a smaller plan in CI", (copy) => (copy.plan = { ...CALIBRATION_PLAN, parts: 4 }), "is not the declared plan"],
     ["limits edited", (copy) => (copy.limits.buildTimeoutMs += 1), "limits"],
     ["a maximum edited", (copy) => (copy.maximum.buildDurationMs = 1), "maximum"],

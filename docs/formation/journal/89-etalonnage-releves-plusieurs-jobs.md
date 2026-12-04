@@ -114,8 +114,10 @@ refuse. Chaque mesure relève aussi les CPU de sa machine.
   l'assemblage le refuse.
 - **Parties de test construites, pas copiées** (revue des normes) : le vrai
   résultat dont elles sont découpées est de format 2 et ne porte ni
-  `buildPlatform` ni `calibrationInputs`. Le test le dit ; aucune vraie partie
-  n'existait avant la CI de cette PR.
+  `buildPlatform` ni `calibrationInputs`, et aucune vraie partie n'existait
+  avant la CI de la PR. Correction : après elle, les parties et le résultat
+  réels sont copiés sous `tests/fixtures/ci47228518130/`, avec leur provenance,
+  et un test refait ce résultat depuis ces parties.
 
 ## Leçons
 
@@ -123,6 +125,8 @@ refuse. Chaque mesure relève aussi les CPU de sa machine.
   résultat : la première version répondait « rien à dire » à une partie seule.
 - Compter ne suffit pas à prouver qu'aucun élément ne manque : il faut
   vérifier leur identité (les numéros des relevés).
+- Une fixture d'un format neuf n'existe qu'après le premier vrai run : prévoir
+  de la remplacer avant la fusion.
 - Quand un format ancien échappe à un contrôle, il faut fermer la liste des
   fichiers anciens, sinon le contrôle se contourne en rétrogradant.
 - Un ticket annoncé léger qui change une limite appliquée aux candidats est un

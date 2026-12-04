@@ -117,6 +117,21 @@ export const CALIBRATION = {
   usage: "ci45509307133/oracle-artifacts/calibration-20261124T232316Z-aeb3037-ci45509307133.1-1/reading-1/usage",
 } as const;
 
+// Exécution 47228518130, étalonnage de la PR #245, commit 083410e : les cinq
+// parties d'un étalonnage réparti sur plusieurs jobs (#89) et le résultat que
+// son job d'assemblage en a fait (tests/fixtures/ci47228518130/PROVENANCE.md).
+const PARTS_RUN = "ci47228518130/results";
+export const CALIBRATION_PARTS = {
+  parts: [
+    "20261203T233549Z-083410e-ci47228518130.1-1-part1.json",
+    "20261203T233543Z-083410e-ci47228518130.1-2-part2.json",
+    "20261203T233552Z-083410e-ci47228518130.1-3-part3.json",
+    "20261203T233524Z-083410e-ci47228518130.1-4-part4.json",
+    "20261203T233554Z-083410e-ci47228518130.1-5-part5.json",
+  ].map((name) => `${PARTS_RUN}/diagnostic/calibration-parts/${name}`),
+  result: `${PARTS_RUN}/calibration/20261203T233524Z-083410e-ci47228518130.1-1.json`,
+} as const;
+
 // Exécution 45041781224, job de preuve de l'oracle, commit a664b7b : ses cinq
 // résultats, rangs 1 à 5.
 export const PROOF_RESULTS = [
