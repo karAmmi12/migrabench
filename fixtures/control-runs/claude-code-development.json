@@ -1,0 +1,22 @@
+{
+  "format": "configuration/2",
+  "id": "claude-code-development",
+  "tool": "claude-code",
+  "framing": "without-framing",
+  "directory": "candidates/claude-code-development",
+  "model": "claude-sonnet-5-5",
+  "annexModels": [],
+  "effort": "high",
+  "access": {
+    "mode": "subscription",
+    "offer": "abonnement Claude du compte de campagne"
+  },
+  "kit": {
+    "prompt": "sha256:a74e2b5d3623a3e9657d4a99a9c4a847bfe84a79ea83dd875e7e419260562efa",
+    "brief": "sha256:30e2efd7ac1aef1e1d0b1a1f8159df5eb9b38185cf984b109d25e55aa72f1091",
+    "copyDigest": "sha256:b40449e480f3c1158f987467487dc0f3f335b32f6cba01560d0d93c32a88450a"
+  },
+  "runs": [],
+  "substituted": [],
+  "interruptions": []
+}
