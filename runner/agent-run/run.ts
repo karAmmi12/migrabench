@@ -34,15 +34,19 @@ import {
   inRelaunchBudget,
   type Kit,
   MEASURED_FOLDER,
+  type ModelServer,
 } from "../../score/configuration.ts";
 import { ScoreError } from "../../score/input.ts";
+import { GATEWAY_FILE, ROLLOUT_FILE, served } from "../../score/session-models.ts";
 import { checkKitCampaign, CONTAINER_PIDS_LIMIT, containerMemoryBytes, dockerVmProblem, KIT_CAMPAIGN_PATH, type DockerVm, type KitCampaign } from "../../score/kit-campaign.ts";
 import type { AgentAdapter } from "../agents/adapter.ts";
-import { ADAPTERS } from "../agents/claude-code.ts";
+import { ADAPTERS } from "../agents/index.ts";
+import { GATEWAY_ISOLATION_SCRIPT } from "./isolation.ts";
+import { modelRequests, modelServerProblems, serverFailure } from "./model-server.ts";
 import type { AgentFacts, Host, RunState } from "./host.ts";
 import { classify, type Outcome } from "./outcome.ts";
 import { completeJournal, copyDelivery, type Secret } from "./output.ts";
-import { CAMPAIGN_ACCOUNT_VARIABLE, DOCKERFILE_LABEL, inN, kitProblems, prerequisiteProblems, repositoryProblems, runNameProblem, sleptBetween, toolVersionProblem } from "./plan.ts";
+import { CAMPAIGN_ACCOUNT_VARIABLE, DOCKERFILE_LABEL, inN, kitProblems, prerequisiteProblems, repositoryProblems, runNameProblem, serverVersionProblem, sleptBetween, toolVersionProblem } from "./plan.ts";
 
 export const CONFIGURATIONS = "results/configurations";
 export const AS_IS_KIT = "prompts/as-is";
@@ -55,6 +59,13 @@ export const DELIVERY = "nouvelle-application";
 const LOCK_CHECK_MS = 30_000;
 const PROGRESS_MS = 60_000;
 const AGENT_WORKDIR = "/work";
+// La passerelle du banc (#236) : son image et son dossier.
+export const GATEWAY_IMAGE = "migrabench-gateway";
+export const GATEWAY_DIRECTORY = "runner/agents/gateway";
+// Nombre de contrôles manqués d'affilée avant de tenir le serveur de modèle
+// pour muet (#236, C3).
+const MODEL_SERVER_MISSES = 3;
+const SERVER_LOG_FILE = "ollama.log";
 
 export type AgentRunRequest = { mode: "counted"; configuration: string; run: string } | { mode: "control"; configuration: string; kit: string };
 
@@ -95,6 +106,38 @@ function fileDigest(host: Host, path: string): string {
   return cited(sha256(readFileSync(join(host.root, path))));
 }
 
+// Empreinte du dossier d'une image : celle de son Dockerfile seul s'il est
+// seul (#234), sinon celle de tous ses fichiers.
+export function imageDigest(root: string, directory: string): string {
+  const files = readdirSync(join(root, directory)).toSorted();
+  if (files.length === 1) return cited(sha256(readFileSync(join(root, directory, "Dockerfile"))));
+  return cited(sha256(files.map((name) => `${name}\n${cited(sha256(readFileSync(join(root, directory, name))))}\n`).join("")));
+}
+
+// Les prérequis d'un agent derrière la passerelle (#236) : son image, et pour
+// un accès local le serveur de modèle, chargé puis contrôlé (C5, B4, mémoire).
+async function networkPrerequisites(host: Host, configuration: ConfigurationFile): Promise<{ problems: string[]; modelServer?: ModelServer }> {
+  const image = await host.docker.image(GATEWAY_IMAGE);
+  const expected = imageDigest(host.root, GATEWAY_DIRECTORY);
+  if (!image.present || image.dockerfileDigest !== expected) return { problems: [`Image ${GATEWAY_IMAGE} is not built from ${GATEWAY_DIRECTORY}: npm run migrabench -- agent-run --build ${configuration.tool}`] };
+  if (configuration.access.mode !== "local") return { problems: [] };
+  const declared = configuration.localModel;
+  if (declared === undefined) return { problems: [`Configuration ${configuration.id} declares no local model`] };
+  try {
+    await host.modelServer.load(configuration.model);
+  } catch (error) {
+    host.print(`agent-run: the model could not be loaded: ${(error as Error).message}`);
+  }
+  let facts;
+  try {
+    facts = await host.modelServer.facts();
+  } catch (error) {
+    return { problems: [`The model server does not answer: ${(error as Error).message}`] };
+  }
+  const problems = modelServerProblems(configuration.model, declared, facts);
+  return { problems, ...(problems.length > 0 ? {} : { modelServer: { version: facts.version, digest: declared.digest, contextLength: declared.contextLength } }) };
+}
+
 // Empreintes du kit et de la copie que recevra l'agent.
 function actualKit(host: Host, kitDir: string): Kit {
   return { prompt: fileDigest(host, `${kitDir}/prompt.md`), brief: fileDigest(host, `${kitDir}/brief.md`), copyDigest: `sha256:${copyDigest(host.legacyCopy())}` };
@@ -109,10 +152,16 @@ export async function agentRun(host: Host, request: AgentRunRequest): Promise<Ag
   const { configuration, adapter } = found;
   const leftover = host.state.read();
   if (leftover !== undefined) return refused([`Run ${leftover.run} of ${leftover.configuration}, launched ${leftover.startedAt}, has no record: npm run migrabench -- agent-run --recover`]);
-  const dockerfileDigest = fileDigest(host, `${adapter.dockerfileDir}/Dockerfile`);
+  const dockerfileDigest = imageDigest(host.root, adapter.dockerfileDir);
   const image = await host.docker.image(adapter.image);
   const prerequisites = prerequisiteProblems(adapter, configuration, { env: host.env, image, dockerfileDigest });
   if (prerequisites.length > 0) return refused(prerequisites);
+  let modelServer: ModelServer | undefined;
+  if (adapter.network !== undefined) {
+    const network = await networkPrerequisites(host, configuration);
+    if (network.problems.length > 0) return refused(network.problems);
+    modelServer = network.modelServer;
+  }
 
   // Étape 1 : l'arbre, le commit, le kit, le nom du run, N, la version.
   const counted = request.mode === "counted";
@@ -166,6 +215,10 @@ export async function agentRun(host: Host, request: AgentRunRequest): Promise<Ag
   const toolVersion = await host.docker.version(adapter.image, adapter.versionCommand);
   const versionIssue = toolVersionProblem(toolVersion, previousVersions(host, configuration));
   if (versionIssue !== undefined) return refused([versionIssue]);
+  if (modelServer !== undefined) {
+    const serverIssue = serverVersionProblem(modelServer.version, previousServerVersions(host, configuration));
+    if (serverIssue !== undefined) return refused([serverIssue]);
+  }
 
   const base = counted ? undefined : `${CONTROL_RUNS}/${configuration.id}`;
   const runDir = base === undefined ? `${configuration.directory}/${run}` : `${base}/${run}`;
@@ -196,6 +249,9 @@ export async function agentRun(host: Host, request: AgentRunRequest): Promise<Ag
   };
   const container = `agent-run-${configuration.id}-${run}`.toLowerCase();
   let containerStarted = false;
+  const gatewayName = `${container}-gateway`;
+  const networkName = `${container}-net`;
+  let gatewayStarted = false;
   try {
     await host.stack.stop();
     checkpoint();
@@ -218,10 +274,25 @@ export async function agentRun(host: Host, request: AgentRunRequest): Promise<Ag
     const memoryBytes = containerMemoryBytes(vm.memoryBytes);
     const credentials = adapter.credentials(configuration.access.mode);
     const containerArgs = (name: string, extra: string[]) => ["run", "--name", name, "--hostname", "workstation", "--cap-drop", "ALL", "--security-opt", "no-new-privileges", "--memory", String(memoryBytes), "--pids-limit", String(CONTAINER_PIDS_LIMIT), "--mount", `type=bind,source=${workDir},target=${AGENT_WORKDIR}`, ...extra];
-    const isolation = await host.docker.probe([...containerArgs(`${container}-isolation`, ["--rm"]), adapter.image, "sh", "-c", ISOLATION_SCRIPT, "isolation", host.root, host.machine.home, host.machine.user]);
+    const network = adapter.network?.(configuration, host.modelServer.upstream());
+    const attached = network === undefined ? [] : ["--network", networkName, ...Object.entries(network.env).flatMap(([name, value]) => ["-e", `${name}=${value}`])];
+    const startGateway = async () => {
+      if (network === undefined) return;
+      gatewayStarted = true;
+      await host.docker.startGateway(gatewayName, networkName, network.rules);
+    };
+    await startGateway();
+    const script = network === undefined ? ISOLATION_SCRIPT : GATEWAY_ISOLATION_SCRIPT;
+    const port = network?.rules.model === undefined ? [] : [host.modelServer.port()];
+    const isolation = await host.docker.probe([...containerArgs(`${container}-isolation`, ["--rm", ...attached]), adapter.image, "sh", "-c", script, "isolation", host.root, host.machine.home, host.machine.user, ...port]);
     const isolationPath = join(journalDir, "isolation.txt");
     writeFileSync(isolationPath, isolation.output);
     if (isolation.code !== 0) return refused([`The isolation probe failed, nothing was launched:\n${isolation.output}`]);
+    // Une passerelle neuve pour l'agent : son journal ne porte pas la sonde.
+    if (network !== undefined) {
+      await host.docker.removeGateway(gatewayName, networkName);
+      await startGateway();
+    }
     checkpoint();
     if (counted) host.repo.startBranch(`agent-run/${configuration.id}/${run}`, `Run ${run} of ${configuration.id}`);
 
@@ -255,6 +326,8 @@ export async function agentRun(host: Host, request: AgentRunRequest): Promise<Ag
       pidsLimit: CONTAINER_PIDS_LIMIT,
       dockerVm: vm,
       loadStart,
+      ...(network === undefined ? {} : { gateway: { name: gatewayName, network: networkName, logPath: join(journalDir, GATEWAY_FILE) }, rolloutPath: join(journalDir, ROLLOUT_FILE) }),
+      ...(modelServer === undefined ? {} : { modelServer }),
     };
     host.state.write(state);
     phase = "agent";
@@ -265,22 +338,72 @@ export async function agentRun(host: Host, request: AgentRunRequest): Promise<Ag
       }
     };
     const lockTimer = setInterval(lockLost, host.lockCheckMs ?? LOCK_CHECK_MS);
+    // #236 : la passerelle et le serveur de modèle, contrôlés au même rythme.
+    let misses = 0;
+    let silent: { availableMemoryBytes: number } | undefined;
+    let checking = false;
+    const watch = async () => {
+      if (network === undefined || checking || benchFailure !== undefined || interruption !== undefined || silent !== undefined) return;
+      checking = true;
+      try {
+        if (!(await host.docker.gatewayRunning(gatewayName))) {
+          if (benchFailure === undefined && interruption === undefined && !agentEnded) {
+            benchFailure = { reason: "gateway-lost", detail: `The gateway of the bench ${gatewayName} no longer runs` };
+            agentAbort.abort();
+          }
+        } else if (modelServer !== undefined) {
+          misses = (await host.modelServer.alive()) ? 0 : misses + 1;
+          if (misses >= MODEL_SERVER_MISSES && !agentEnded && interruption === undefined) {
+            silent = { availableMemoryBytes: host.modelServer.availableMemory() };
+            agentAbort.abort();
+          }
+        }
+      } finally {
+        checking = false;
+      }
+    };
+    let agentEnded = false;
+    const watchTimer = setInterval(() => void watch().catch(() => undefined), host.lockCheckMs ?? LOCK_CHECK_MS);
     const progress = setInterval(() => host.print(`agent-run: ${configuration.id} ${run}, ${elapsed(host.now().getTime() - startedAt.getTime())} elapsed`), PROGRESS_MS);
     const awake = host.machine.keepAwake();
     host.print(`agent-run: ${configuration.id} ${run} started, journal in ${journalPath}`);
     containerStarted = true;
     let exit;
     try {
-      exit = await host.docker.runAgent({ args: [...containerArgs(container, credentials.passed.flatMap((name) => ["-e", name])), adapter.image, ...adapter.command(prompt, configuration)], container, workDir, journalPath, stderrPath, ceilingMs, abort: agentAbort.signal });
+      exit = await host.docker.runAgent({ args: [...containerArgs(container, [...attached, ...credentials.passed.flatMap((name) => ["-e", name])]), adapter.image, ...adapter.command(prompt, configuration)], container, workDir, journalPath, stderrPath, ceilingMs, abort: agentAbort.signal });
     } finally {
+      agentEnded = true;
       clearInterval(lockTimer);
+      clearInterval(watchTimer);
       clearInterval(progress);
       awake();
     }
     lockLost();
     const endedAt = host.now();
     phase = "finishing";
+    const collected = await collect(host, adapter, state);
+    let modelServerLost: AgentFacts["modelServerLost"];
+    if (network !== undefined && interruption === undefined && benchFailure === undefined) {
+      if (collected.gateway === undefined) benchFailure = { reason: "gateway-lost", detail: `The log of the gateway ${gatewayName} cannot be read` };
+      else if (modelServer !== undefined) {
+        const answered = served(modelRequests(collected.gateway)).length > 0;
+        const failure = silent !== undefined ? (answered ? "lost" : "unavailable") : serverFailure(collected.gateway, exit.exitCode);
+        if (failure === "unavailable") benchFailure = { reason: "model-server-unavailable", detail: "The model server did not serve any request of the model" };
+        else if (failure === "lost") {
+          const log = host.modelServer.log();
+          const availableMemoryBytes = silent?.availableMemoryBytes ?? host.modelServer.availableMemory();
+          if (log === undefined || log === "") modelServerLost = { availableMemoryBytes };
+          else {
+            const logPath = join(journalDir, SERVER_LOG_FILE);
+            writeFileSync(logPath, log);
+            modelServerLost = { logPath, availableMemoryBytes };
+            benchFailure = { reason: "model-server-lost", detail: "The model server failed after its first answer" };
+          }
+        }
+      }
+    }
     const facts: AgentFacts = {
+      ...(modelServerLost === undefined ? {} : { modelServerLost }),
       exit,
       endedAt: endedAt.toISOString(),
       slept: sleptBetween(host.machine.pmsetLog(), startedAt, endedAt),
@@ -299,6 +422,7 @@ export async function agentRun(host: Host, request: AgentRunRequest): Promise<Ag
   } finally {
     stopListening();
     if (containerStarted) await host.docker.remove(container);
+    if (gatewayStarted) await host.docker.removeGateway(gatewayName, networkName);
     await host.stack.up();
     lock.release();
   }
@@ -316,6 +440,12 @@ export async function recoverRun(host: Host): Promise<AgentRunResult> {
   const lock = host.lock.acquire();
   if (!lock.ok) return refused([`The bench lock is held: ${lock.message}`]);
   try {
+    // Le journal de la passerelle et la session, avant de retirer les
+    // conteneurs d'un lancement tué.
+    if (state.gateway !== undefined) {
+      await collect(host, adapter, state);
+      await host.docker.removeGateway(state.gateway.name, state.gateway.network);
+    }
     await host.docker.remove(state.container);
     if (state.phase === "finishing" && state.agent !== undefined) return finish(host, adapter, configuration, state);
     const journalWritten = existsSync(state.journalPath) ? statSync(state.journalPath).mtime : new Date(state.startedAt);
@@ -327,6 +457,19 @@ export async function recoverRun(host: Host): Promise<AgentRunResult> {
   }
 }
 
+// Le journal de la passerelle et les fichiers de session, copiés dans le
+// dossier du lancement tant que les conteneurs existent (#236).
+async function collect(host: Host, adapter: AgentAdapter, state: RunState): Promise<{ gateway?: string }> {
+  if (state.gateway === undefined) return {};
+  const gateway = await host.docker.gatewayLog(state.gateway.name);
+  if (gateway !== undefined) writeFileSync(state.gateway.logPath, gateway);
+  if (adapter.sessionDirectory !== undefined && state.rolloutPath !== undefined) {
+    const rollout = await host.docker.sessionFiles(state.container, adapter.sessionDirectory);
+    if (rollout !== undefined) writeFileSync(state.rolloutPath, rollout);
+  }
+  return gateway === undefined ? {} : { gateway };
+}
+
 // Étapes 6 à 9 : contrôle du journal, expurgation, provenance, commit.
 // Refaite par --recover si agent-run est tué avant le commit : les dossiers
 // du run sont réécrits de zéro, et le run n'est listé qu'une fois.
@@ -334,7 +477,10 @@ function finish(host: Host, adapter: AgentAdapter, configuration: ConfigurationF
   const agent = state.agent as AgentFacts;
   const raw = existsSync(state.journalPath) ? readFileSync(state.journalPath, "utf8") : "";
   const { text: journal, droppedLastLine } = completeJournal(raw);
-  const outcome = classify(adapter, configuration, { journal, exitCode: agent.exit.exitCode, stoppedAtCeiling: agent.exit.stoppedAtCeiling, oomKilled: agent.exit.oomKilled, slept: agent.slept, ...(agent.interruption === undefined ? {} : { interruption: agent.interruption }), ...(agent.benchFailure === undefined ? {} : { benchFailure: agent.benchFailure }) });
+  const read = (path: string | undefined) => (path !== undefined && existsSync(path) ? readFileSync(path, "utf8") : undefined);
+  const gatewayLog = read(state.gateway?.logPath);
+  const rolloutText = read(state.rolloutPath);
+  const outcome = classify(adapter, configuration, { ...(gatewayLog === undefined ? {} : { gateway: gatewayLog }), ...(rolloutText === undefined ? {} : { rollout: rolloutText }), modelServerStopped: agent.modelServerLost !== undefined && agent.modelServerLost.logPath === undefined, journal, exitCode: agent.exit.exitCode, stoppedAtCeiling: agent.exit.stoppedAtCeiling, oomKilled: agent.exit.oomKilled, slept: agent.slept, ...(agent.interruption === undefined ? {} : { interruption: agent.interruption }), ...(agent.benchFailure === undefined ? {} : { benchFailure: agent.benchFailure }) });
 
   const secrets = secretsOf(host, adapter, configuration);
   const replacements = journalReplacements(host, secrets, state.workDir, journal);
@@ -343,7 +489,20 @@ function finish(host: Host, adapter: AgentAdapter, configuration: ConfigurationF
   const isolation = redactedFile(state.isolationPath);
   const stderr = redactedFile(state.stderrPath) ?? "";
   const journalFile = { file: adapter.journalName, digest: cited(sha256(redacted.text)), droppedLastLine, redactions: redacted.counts };
-  const facts = launchFacts(adapter, configuration, state, agent, journal);
+  // Ce que le relevé cite à côté du journal (#236), expurgé comme lui.
+  const beside: Record<string, string> = {};
+  for (const [name, path] of [[GATEWAY_FILE, state.gateway?.logPath], [ROLLOUT_FILE, state.rolloutPath], [SERVER_LOG_FILE, agent.modelServerLost?.logPath]] as const) {
+    const content = redactedFile(path);
+    if (content !== undefined) beside[name] = content;
+  }
+  const refOf = (name: string) => (beside[name] === undefined ? undefined : { file: name, digest: cited(sha256(beside[name])) });
+  const evidence = {
+    ...(refOf(GATEWAY_FILE) === undefined ? {} : { gateway: refOf(GATEWAY_FILE) }),
+    ...(refOf(ROLLOUT_FILE) === undefined ? {} : { rollout: refOf(ROLLOUT_FILE) }),
+    ...(state.modelServer === undefined ? {} : { modelServer: state.modelServer }),
+  };
+  const lost = refOf(SERVER_LOG_FILE) === undefined ? undefined : { log: refOf(SERVER_LOG_FILE), memory: { availableBytes: agent.modelServerLost?.availableMemoryBytes } };
+  const facts = { ...launchFacts(adapter, configuration, state, agent, journal), ...evidence };
 
   const delivered = outcome.kind === "run" || outcome.kind === "substituted";
   const dir = delivered ? state.runDir : state.recordDir;
@@ -351,11 +510,15 @@ function finish(host: Host, adapter: AgentAdapter, configuration: ConfigurationF
   if (delivered) {
     written[`provenance/${adapter.journalName}`] = redacted.text;
     if (isolation !== undefined) written["provenance/isolation.txt"] = isolation;
+    for (const [name, content] of Object.entries(beside)) written[`provenance/${name}`] = content;
   } else {
+    Object.assign(written, beside);
     if (redacted.text !== "") written[adapter.journalName] = redacted.text;
     if (outcome.kind === "bench") written["diagnostic.txt"] = diagnosticOf(outcome.detail, stderr);
     if (isolation !== undefined) written["isolation.txt"] = isolation;
-    written[INTERRUPTION_FILE] = `${JSON.stringify(stopRecord(outcome, state, agent, facts, journalFile, written["diagnostic.txt"]), null, 2)}\n`;
+    const stop = stopRecord(outcome, state, agent, facts, journalFile, written["diagnostic.txt"]);
+    if (outcome.kind === "bench" && outcome.reason === "model-server-lost" && "bench" in stop) Object.assign(stop.bench as object, { modelServer: lost });
+    written[INTERRUPTION_FILE] = `${JSON.stringify(stop, null, 2)}\n`;
   }
   // Aucun secret ni l'adresse du compte dans ce qui va être versionné :
   // vérifié avant d'écrire quoi que ce soit.
@@ -475,9 +638,20 @@ function elapsed(ms: number): string {
   return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 }
 
+// Versions du serveur de modèle des runs et relevés déjà versionnés (#236).
+function previousServerVersions(host: Host, configuration: ConfigurationFile): string[] {
+  const records = [...configuration.runs, ...configuration.substituted].map((run) => `${run}/${AGENT_RUN_FILE}`).concat(configuration.interruptions.map((path) => `${path}/${INTERRUPTION_FILE}`));
+  return records.flatMap((path) => {
+    if (!existsSync(join(host.root, path))) return [];
+    const version = readJson<{ modelServer?: { version?: unknown } }>(host, path).modelServer?.version;
+    return typeof version === "string" ? [version] : [];
+  });
+}
+
 // Image de l'adaptateur, avec l'empreinte de son Dockerfile en label (A3).
 export async function buildImage(host: Host, tool: string): Promise<void> {
   const adapter = ADAPTERS.get(tool);
   if (adapter === undefined) throw new Error(`No adapter for tool ${tool}`);
-  await host.docker.build(adapter.image, adapter.dockerfileDir, { [DOCKERFILE_LABEL]: fileDigest(host, `${adapter.dockerfileDir}/Dockerfile`) });
+  await host.docker.build(adapter.image, adapter.dockerfileDir, { [DOCKERFILE_LABEL]: imageDigest(host.root, adapter.dockerfileDir) });
+  if (adapter.network !== undefined) await host.docker.build(GATEWAY_IMAGE, GATEWAY_DIRECTORY, { [DOCKERFILE_LABEL]: imageDigest(host.root, GATEWAY_DIRECTORY) });
 }

@@ -4,6 +4,8 @@
 // le modèle, l'effort et le mode d'accès viennent toujours de la
 // configuration, jamais de l'adaptateur (exigence « entreprise »).
 import type { ACCESS_MODES, ConfigurationFile } from "../../score/configuration.ts";
+import type { SessionContext } from "../../score/session-models.ts";
+import type { GatewayRules } from "./gateway/gateway.ts";
 
 export type AccessMode = (typeof ACCESS_MODES)[number];
 
@@ -23,6 +25,13 @@ export interface SessionReading {
   modelAnswered: boolean;
   // L'outil s'est arrêté sur la limite d'usage de son accès.
   usageLimit?: true;
+}
+
+// Réseau d'un agent derrière la passerelle du banc (#236) : la liste de ce
+// qu'elle laisse passer, et les variables qui y conduisent l'outil.
+export interface AgentNetwork {
+  rules: GatewayRules;
+  env: Record<string, string>;
 }
 
 export interface AgentAdapter {
@@ -46,6 +55,12 @@ export interface AgentAdapter {
   // Étiquette qui remplace chaque secret passé, dans les journaux et la
   // sortie versionnés.
   secretLabels: Readonly<Record<string, string>>;
-  command(prompt: string, configuration: Pick<ConfigurationFile, "model" | "effort">): string[];
-  readSession(journal: string): SessionReading;
+  command(prompt: string, configuration: ConfigurationFile): string[];
+  readSession(journal: string, context?: SessionContext): SessionReading;
+  // Absent : le conteneur de l'agent garde le réseau ordinaire de Docker
+  // (Claude Code, jusqu'à #256). `modelServer` : le serveur de modèle local,
+  // vu de la passerelle.
+  network?(configuration: ConfigurationFile, modelServer: string): AgentNetwork;
+  // Dossier des fichiers de session de l'outil dans le conteneur.
+  sessionDirectory?: string;
 }

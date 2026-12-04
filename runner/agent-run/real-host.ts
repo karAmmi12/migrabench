@@ -10,7 +10,7 @@
 // hors de spawnCommand (tests/docker-timeout.test.ts) : son journal s'écrit au
 // fil de l'eau dans un fichier, et son échéance est celle du plafond.
 import { type ChildProcess, spawn, spawnSync } from "node:child_process";
-import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { freemem, homedir, hostname, loadavg, platform, totalmem, userInfo } from "node:os";
 import { dirname, join } from "node:path";
 import { expurgate, readLegacyFiles, workDirRefusal } from "../../scripts/legacy-copy.ts";
@@ -22,6 +22,10 @@ import { spawnCommand } from "../../shared/process.ts";
 import { ROOT } from "../../shared/root.ts";
 import type { AgentExit, Host, RunState, UsedRuns } from "./host.ts";
 import { DOCKERFILE_LABEL } from "./plan.ts";
+import { GATEWAY_HOST } from "../agents/codex.ts";
+import { RULES_VARIABLE } from "../agents/gateway/gateway.ts";
+import { availableMemoryOf, DEFAULT_OLLAMA_URL, OLLAMA_LOG_VARIABLE, OLLAMA_URL_VARIABLE } from "./model-server.ts";
+import { GATEWAY_IMAGE } from "./run.ts";
 
 // État d'un lancement en cours (D3), dans le dossier d'état du banc.
 export const RUN_STATE_FILE = join(BENCH_STATE_DIR, "agent-run-state.json");
@@ -123,6 +127,76 @@ export async function runAgent({ args, container, journalPath, stderrPath, ceili
   return { exitCode: Number(code), stoppedAtCeiling, oomKilled: oom === "true", ...(dockerFailure === undefined ? {} : { dockerFailure }) };
 }
 
+export async function startGateway(name: string, network: string, rules: Parameters<Host["docker"]["startGateway"]>[2]): Promise<void> {
+  const checked = async (args: string[]) => {
+    const result = await docker(args);
+    if (result.code !== 0) throw new Error(`docker ${args.slice(0, 3).join(" ")} failed: ${result.stderr.trim()}`);
+    return result;
+  };
+  await checked(["network", "create", "--internal", network]);
+  await checked(["run", "--detach", "--name", name, "--cap-drop", "ALL", "--security-opt", "no-new-privileges", "--env", `${RULES_VARIABLE}=${JSON.stringify(rules)}`, GATEWAY_IMAGE]);
+  await checked(["network", "connect", "--alias", GATEWAY_HOST, network, name]);
+  // La passerelle écoute dès sa première ligne.
+  for (let attempt = 0; attempt < 50; attempt++) {
+    if ((await checked(["logs", name])).stdout.includes('"kind":"started"')) return;
+    await new Promise((done) => setTimeout(done, 200));
+  }
+  throw new Error(`The gateway ${name} does not listen`);
+}
+
+export async function sessionFiles(container: string, directory: string): Promise<string | undefined> {
+  const target = mkdtempSync(join("/tmp", "agent-run-session-"));
+  try {
+    const result = await docker(["cp", `${container}:${directory}/.`, target]);
+    if (result.code !== 0) return undefined;
+    const files = (readdirSync(target, { recursive: true, encoding: "utf8" }) as string[]).filter((name) => name.endsWith(".jsonl")).toSorted();
+    return files.length === 0 ? undefined : files.map((name) => readFileSync(join(target, name), "utf8")).join("");
+  } finally {
+    rmSync(target, { recursive: true, force: true });
+  }
+}
+
+// Fin du journal du serveur de modèle que garde le diagnostic.
+const SERVER_LOG_TAIL = 200_000;
+// Charger un modèle de 14 Go prend des minutes.
+const MODEL_LOAD_MS = 10 * 60_000;
+
+export function ollama(env: NodeJS.ProcessEnv): Host["modelServer"] {
+  const url = env[OLLAMA_URL_VARIABLE] || DEFAULT_OLLAMA_URL;
+  const port = () => new URL(url).port || "11434";
+  const get = async (path: string, init: RequestInit = {}, timeoutMs = 10_000): Promise<any> => {
+    const response = await fetch(new URL(path, url), { ...init, signal: AbortSignal.timeout(timeoutMs) });
+    if (!response.ok) throw new Error(`${path} answers ${response.status}: ${(await response.text()).slice(0, 500)}`);
+    return response.json();
+  };
+  const log = () => {
+    const path = env[OLLAMA_LOG_VARIABLE];
+    if (path === undefined || path === "" || !existsSync(path)) return undefined;
+    return readFileSync(path, "utf8");
+  };
+  const availableMemory = () => (platform() === "darwin" ? availableMemoryOf(run("vm_stat", [])) : Number(/^MemAvailable:\s+(\d+) kB/m.exec(readFileSync("/proc/meminfo", "utf8"))?.[1]) * 1024);
+  return {
+    upstream: () => `http://host.docker.internal:${port()}`,
+    port,
+    // Chargé sans prompt, et gardé le temps d'un run.
+    load: async (model) => void (await get("/api/generate", { method: "POST", body: JSON.stringify({ model, keep_alive: "24h", stream: false }) }, MODEL_LOAD_MS)),
+    facts: async () => {
+      const text = log();
+      return {
+        version: (await get("/api/version")).version,
+        models: (await get("/api/tags")).models,
+        loaded: (await get("/api/ps")).models,
+        // La ligne de configuration du cloud est écrite au démarrage.
+        log: text,
+        availableMemoryBytes: availableMemory(),
+      };
+    },
+    alive: async () => get("/api/version").then(() => true, () => false),
+    log: () => log()?.slice(-SERVER_LOG_TAIL),
+    availableMemory,
+  };
+}
+
 export function realHost(): Host {
   // Après la fermeture du terminal, écrire sur la sortie échoue : jamais fatal.
   process.stdout.on("error", () => undefined);
@@ -192,7 +266,20 @@ export function realHost(): Host {
       benchContainers: async () => benchContainers((await docker(["ps", "--format", "{{.Names}}"])).stdout),
       runAgent,
       remove: async (name) => void (await docker(["rm", "--force", name])),
+      startGateway,
+      gatewayRunning: async (name) => (await docker(["inspect", name, "--format", "{{.State.Running}}"])).stdout.trim() === "true",
+      gatewayLog: async (name) => {
+        const result = await docker(["logs", name]);
+        return result.code === 0 ? result.stdout : undefined;
+      },
+      // Sans échec : le conteneur ou le réseau peuvent n'avoir jamais existé.
+      removeGateway: async (name, network) => {
+        await docker(["rm", "--force", name]);
+        await docker(["network", "rm", network]);
+      },
+      sessionFiles,
     },
+    modelServer: ollama(process.env),
     stack: {
       stop: async () => {
         const result = await docker(["compose", "stop"]);
