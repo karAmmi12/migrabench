@@ -1,0 +1,175 @@
+# #235 · Étape 6 · S3. Adaptateur d'Antigravity CLI, run de contrôle et lecteur de coût
+
+## Objectif
+
+La campagne AS-IS compare trois outils, dont Antigravity CLI, l'outil de
+Google retenu par l'ADR 0012 à la place de Gemini CLI. `migrabench agent-run`
+sait lancer Claude Code (#234) et Codex CLI (#236). Ce ticket lui apprend à
+lancer Antigravity : une image à version fixe, l'accès par clé d'API, la
+lecture de son journal et la conservation de son journal d'outil. Cette PR
+fusionne l'adaptateur **sans lecteurs** : sur décision de Karim, le run de
+contrôle se fera derrière la passerelle du banc (#256). Les lecteurs de coût
+et de modèle s'écriront ensuite sur ce journal-là, et l'issue reste ouverte
+jusque-là.
+
+## Notions à connaître
+
+- **Antigravity CLI sans interface** : `agy -p` lance une session non
+  interactive ; `--output-format stream-json` écrit un événement JSON par
+  ligne, nommé par son champ `event` (`init`, `step_update`, `result`).
+  Documentation de l'éditeur : https://antigravity.google/docs/cli/headless
+- **Accès par clé d'API** : il faut la variable `GEMINI_API_KEY` **et** le
+  réglage `modelProvider: "gemini"` ; la variable seule ne fait rien. La
+  connexion d'un compte personnel passe par un navigateur et le trousseau du
+  système. Documentation : https://antigravity.google/docs/install
+- **Mise à jour automatique** : l'outil se met à jour seul en arrière-plan,
+  sauf si `AGY_CLI_DISABLE_AUTO_UPDATE=true`. Documentation :
+  https://antigravity.google/docs/cli/troubleshooting
+- **Quota de l'API Gemini** : un dépassement rend une erreur
+  `429 RESOURCE_EXHAUSTED`, et le quota quotidien se remet à zéro à minuit,
+  heure du Pacifique. Documentation : https://aistudio.google.com/docs/rate-limits
+- **Sortie d'erreur d'un conteneur** : `agent-run` attache le conteneur de
+  l'agent et écrit sa sortie standard dans le journal, sa sortie d'erreur dans
+  un fichier de l'hôte. Ce qui part sur la sortie d'erreur quitte donc le
+  conteneur au moment où l'outil l'écrit.
+
+## Ce qui a été construit
+
+- `runner/agents/antigravity-cli.ts` : l'adaptateur. Il passe la seule
+  `GEMINI_API_KEY` au conteneur et refuse `AGY_ADC_AUTH` et
+  `GOOGLE_GEMINI_BASE_URL` dans le shell. Il refuse l'abonnement, avec le
+  constat de la documentation. Sa commande lit le modèle et l'effort dans la
+  configuration, coupe les permissions de l'outil et envoie son journal sur
+  la sortie d'erreur. Il lit dans le flux le début de session, la réponse du
+  modèle et une erreur de quota de l'outil, et dans le journal de l'outil le
+  mode d'accès.
+- `runner/agents/antigravity-cli/Dockerfile` : l'image, sur la même base que
+  celle de Claude Code. Elle télécharge l'archive versionnée 1.5.24 et vérifie
+  son sha512. Le binaire `agy` appartient à root.
+- `runner/agents/adapter.ts`, `runner/agent-run/outcome.ts`,
+  `runner/agent-run/run.ts`, `score/session-models.ts` : un champ optionnel
+  `toolLog`. Quand un adaptateur le déclare, `agent-run` passe la sortie
+  d'erreur au lecteur de session et la versionne, expurgée, à côté du
+  journal (`provenance/tool.log`, cité dans `agent-run.json`).
+- `runner/agents/index.ts` : Antigravity CLI rejoint la table des adaptateurs.
+- `fixtures/agent-probes/antigravity-cli/` : les sorties brutes d'une sonde
+  sans réseau, avec leur provenance (commit, image, heure, commande).
+- `fixtures/control-runs/antigravity-cli-development.json` : la configuration
+  du futur run de contrôle, sur le kit de celui de Claude Code.
+- `docs/campagne-entreprise.md` : la ligne d'Antigravity, la clé payante
+  d'une entreprise (même mode d'accès) et le constat sur l'abonnement.
+- `tests/runner/agent-run/antigravity-cli.test.ts`,
+  `tests/runner/agent-run/run-antigravity.test.ts` : l'adaptateur seul, puis
+  `agent-run` de bout en bout sur l'hôte factice, avec le vrai journal de
+  l'outil de la sonde.
+
+## Les choix faits et pourquoi
+
+- **Version fixe par l'archive versionnée**, plutôt que le script
+  d'installation : le script prend toujours la dernière version du manifeste.
+  L'image refait ses étapes, avec l'URL et le sha512 relevés le 04/12.
+- **Binaire à root**, en plus de la variable qui coupe la mise à jour
+  automatique : l'agent pourrait lancer `agy update` en cours de run. Écarté :
+  se fier à la seule variable, qui ne couvre pas une mise à jour demandée.
+- **Clé d'API seule** (B3, validé par Karim avec sa condition) : une
+  entreprise passe par une clé payante, le même mode avec une autre
+  facturation. L'abonnement est refusé : connexion interactive et trousseau,
+  impossibles dans le conteneur. Écarté : monter un fichier d'identifiants
+  Google Cloud, puisque `agent-run` ne lit un secret que par son nom.
+- **`--dangerously-skip-permissions`** : en mode `auto`, l'outil refuse
+  certaines actions et sort avec le code 0. L'agent serait bridé par un
+  filtre que Claude Code n'a pas. Écarté : le mode `auto` par défaut.
+- **Réglages par `--settings`** plutôt que par `settings.json` : rien n'est
+  écrit dans le conteneur, et la sonde a montré que le réglage est lu.
+- **Journal de l'outil sur la sortie d'erreur** (C2, correction de Karim : le
+  journal hors de portée de l'agent). `agy` et les commandes de l'agent ont
+  le même utilisateur : un montage où `agy` écrit, l'agent peut le réécrire.
+  La sortie d'erreur part vers l'hôte au fil de l'eau ; l'agent peut au plus
+  y ajouter des lignes. Écarté : un montage en lecture seule pour l'agent,
+  que Unix ne sait pas distinguer d'`agy`.
+- **Accès lu dans le journal de l'outil** (B2) : le flux n'en dit rien, mais
+  la sonde a trouvé « ChainedAuth: authenticated via gemini_api_key ». Seule
+  la première ligne compte, écrite avant tout travail de l'agent. Écarté :
+  l'accès « conforme par construction », que la revue avait refusé.
+- **Champ `toolLog` dans les fichiers communs** : sans lui, `agent-run` ne
+  garde la sortie d'erreur que dans le diagnostic d'une panne. Le changement
+  tient en quelques lignes, et la PR est fusionnée vite pour que #256, qui
+  touche les mêmes fichiers, rebase derrière.
+- **Aucun lecteur de coût ni de modèle** dans cette PR : ils s'écrivent sur
+  le vrai journal du run de contrôle (spec, « Lecteurs de journal de coût »),
+  et ce run attend la passerelle de #256 (décision de Karim).
+
+## Difficultés rencontrées
+
+- **La documentation ne se recopie pas telle quelle.** L'agent de lecture du
+  web ne cite pas plus de 125 caractères d'une page de ce site : les exemples
+  JSON du mode sans interface n'ont pas pu être copiés. Résolution : la
+  fixture du test unitaire est construite d'après la structure décrite et
+  marquée comme telle, puis une sonde sans réseau a donné un vrai flux.
+- **Un commit avec une erreur de type.** La commande `npx tsc --noEmit | tail
+  -5; git add … && git commit` a commité malgré l'erreur : le `;` après le
+  tube ne s'arrête pas sur l'échec de `tsc`. Erreur vue dans la sortie
+  (`TS7053` sur `result["status"]`), corrigée par un typage explicite, et le
+  commit amendé avant tout push.
+- **Un `step_type` non documenté.** Sans réseau, le flux écrit des
+  `error_message` à la place d'une réponse. Le lecteur ne compte comme
+  réponse qu'un `agent_response` terminé ; un test sur le vrai flux le fixe.
+- **L'accès ne figure pas dans le flux** : tel quel, chaque run aurait fini en
+  `access-mismatch`. Résolution : la ligne d'authentification du journal de
+  l'outil, et le champ `toolLog` pour la donner au lecteur.
+- **Le test de Codex listait les adaptateurs connus** : il a échoué à
+  l'enregistrement d'Antigravity. La liste attendue compte maintenant les
+  trois outils.
+- **Push refusé après le rebase sur `main`** : la branche déjà poussée avait
+  divergé. Repoussée avec `--force-with-lease`, sans PR ouverte à ce moment.
+
+## Leçons
+
+- **Une sonde sans réseau, avec une clé factice, donne le vrai format sans
+  secret ni quota** : la session s'ouvre, le journal de l'outil nomme l'accès,
+  le modèle résolu et l'URL appelée. À faire avant tout run qui consomme un
+  quota.
+- **« Hors de portée de l'agent » ne s'obtient pas par des droits de fichier
+  quand l'outil et l'agent ont le même utilisateur** : il faut un flux qui
+  quitte le conteneur au moment où il est écrit. La correction de C2 l'a
+  montré.
+- **Après une commande de contrôle passée dans un tube, enchaîner par `&&`
+  sur une commande qui échoue vraiment**, jamais par `;` : le commit
+  `d2f0252`, amendé ensuite en `facc93f`, le montre.
+
+## Vérifier soi-même
+
+```sh
+npx vitest run tests/runner/agent-run/antigravity-cli.test.ts tests/runner/agent-run/run-antigravity.test.ts
+```
+
+Attendu : les deux fichiers passent, 11 et 4 tests.
+
+```sh
+docker build -q -t migrabench-agent-antigravity-cli runner/agents/antigravity-cli
+docker run --rm migrabench-agent-antigravity-cli agy --version
+docker run --rm migrabench-agent-antigravity-cli agy update
+```
+
+Attendu : `1.5.24`, puis
+`Error: directory /opt/agy/bin is not fully accessible (readable: true, writable: false)`.
+
+```sh
+grep "ChainedAuth" fixtures/agent-probes/antigravity-cli/no-network-20261204/tool.log
+```
+
+Attendu : `... ChainedAuth: authenticated via gemini_api_key (effective: gemini_api_key)`.
+
+## Pour aller plus loin
+
+- #256 : la passerelle pour Claude Code et Antigravity. Elle devient la
+  source de vérité du modèle pour les trois outils ; le journal de l'outil
+  reste un témoin.
+- La suite de #235 : le run de contrôle derrière la passerelle, puis les
+  lecteurs de coût et de modèle sur son journal, avant le gel (#237).
+- Limite connue : au démarrage, l'outil écrit « Model ID
+  gemini-4-hydrogen-high not in local config, defaulting to CCPA ». Rien n'en
+  est conclu avant le run de contrôle : si la passerelle voit
+  `gemini-4-hydrogen` avec l'effort `high` dans le corps, la déclaration est
+  respectée.
+- ADR 0012 : pourquoi Antigravity CLI, et le repli sur Gemini CLI.
