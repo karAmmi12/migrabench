@@ -315,3 +315,22 @@ et `tests/report/report.test.ts` échoue si elles diffèrent de ce que la
 commande produit : après tout changement d'un résultat versionné ou du
 score, relancer la commande et versionner les pages. Pas de publication sur
 GitHub Pages avant le jalon 6 bis.
+
+### Scanner `site/`
+
+`tests/report/site-scan.test.ts` refuse un `site/` qui contient une donnée
+personnelle ou un secret : chemins `/Users/` et `/home/`, adresse
+électronique, préfixes `sk-ant`, `AIza`, `ghp_` et `github_pat_`, et
+`Bearer`. Il lit chaque fichier de `site/`, ligne par ligne, en clair puis
+décodé une fois (entités HTML, `%xx`, `\uXXXX`). Avant une publication, sur
+la machine de la campagne :
+
+```sh
+MIGRABENCH_CAMPAIGN_ACCOUNT=<adresse du compte de campagne> npm run site:scan
+```
+
+La commande cherche en plus le nom de la session (`os.userInfo()`, sans la
+casse) et l'adresse du compte de campagne, et refuse sans la variable. Un
+constat donne le fichier, la ligne et le motif, jamais la valeur trouvée. Le
+compte GitHub du dépôt et le nom civil de l'auteur ne sont pas cherchés :
+ils sont publics, dans les liens vers le dépôt et dans la licence.
