@@ -46,7 +46,7 @@ export interface ModelRules {
 }
 
 export interface RelayRules {
-  api: "anthropic";
+  api: "anthropic" | "gemini";
   // Adresse de l'API du fournisseur.
   upstream: string;
   name: string;
@@ -54,7 +54,7 @@ export interface RelayRules {
   effort: string;
   // Le secret de l'accès déclaré : la variable de l'environnement de la
   // passerelle qui le porte, et l'en-tête où elle le pose.
-  credential: { variable: string; header: "authorization" | "x-api-key" };
+  credential: { variable: string; header: "authorization" | "x-api-key" | "x-goog-api-key" };
 }
 
 export interface GatewayRules {
@@ -237,6 +237,65 @@ function askedOfAnthropic(rules: RelayRules, content: Buffer | undefined): Asked
   return { ...found, forwarded: Buffer.from(JSON.stringify(request)) };
 }
 
+// API Gemini, pour Antigravity CLI. Le modèle est dans le chemin, sans le
+// suffixe d'effort du slug de l'outil (sonde de #235) ; la réflexion dans
+// `generationConfig.thinkingConfig`. Champs : ceux que 1.5.24 envoie (sonde
+// du 04/12) et ceux de l'API qui ne changent ni le modèle ni la réflexion.
+// L'orthographe à soulignés, que Google accepte aussi, n'est d'aucune liste.
+const GEMINI_ROUTE = /^\/v1beta\/models\/([A-Za-z0-9._-]+):(streamGenerateContent\?alt=sse|generateContent|countTokens)$/;
+const GEMINI_FIELDS = new Set(["contents", "generationConfig", "systemInstruction", "tools", "toolConfig", "safetySettings"]);
+const GENERATION_FIELDS = new Set(["maxOutputTokens", "thinkingConfig", "temperature", "topP", "topK", "candidateCount", "stopSequences", "responseMimeType", "responseSchema", "responseJsonSchema", "seed", "presencePenalty", "frequencyPenalty"]);
+const GEMINI_THINKING_FIELDS = new Set(["includeThoughts", "thinkingLevel", "thinkingBudget"]);
+// En-têtes relayés vers Google.
+const GEMINI_SENT_HEADERS = /^(content-type|accept|user-agent|x-goog-api-client)$/;
+const GEMINI_RETURNED_HEADERS = /^(content-type|retry-after)$/;
+
+// A4 : seules les fonctions déclarées sont exécutées par le client.
+function googleTool(tools: unknown): string | undefined {
+  if (tools === undefined) return undefined;
+  if (!Array.isArray(tools)) return "tools are not a list";
+  for (const tool of tools) {
+    const object = record(tool);
+    if (object === undefined) return "a tool is not an object";
+    const other = Object.keys(object).find((key) => key !== "functionDeclarations");
+    if (other !== undefined) return `tool ${shown(other)} is run by Google`;
+  }
+  return undefined;
+}
+
+// A4 : un fichier que Google irait chercher, dans un contenu ou dans la
+// réponse d'une fonction. Les arguments d'une fonction sont libres.
+function fetchedPart(content: unknown): boolean {
+  return list(record(content)?.["parts"]).some((part) => {
+    const object = record(part);
+    if (object === undefined) return false;
+    return "fileData" in object || "file_data" in object || fetchedPart(object["functionResponse"]) || fetchedPart(object["function_response"]);
+  });
+}
+
+function askedOfGemini(rules: RelayRules, model: string, content: Buffer | undefined): Asked {
+  const request = content === undefined ? undefined : parsed(content.toString("utf8"));
+  if (request === undefined) return { model: shown(model), refusal: "the body is not a JSON object of a readable size" };
+  const generation = record(request["generationConfig"]);
+  const thinking = record(generation?.["thinkingConfig"]);
+  const level = thinking?.["thinkingLevel"];
+  // Comparé à la déclaration en minuscules (C1) : `HIGH` est `high`.
+  const effort = typeof level === "string" ? level.toLowerCase() : undefined;
+  const found: Asked = { model: shown(model), ...(effort === undefined ? {} : { effort: shown(effort) }) };
+  const refused = (refusal: string): Asked => ({ ...found, refusal });
+  if (fetchedPart(request["systemInstruction"]) || list(request["contents"]).some(fetchedPart)) return refused("a part names a URL Google would fetch");
+  const field = Object.keys(request).find((key) => !GEMINI_FIELDS.has(key)) ?? unknownField(request["generationConfig"], "generationConfig", GENERATION_FIELDS) ?? unknownField(generation?.["thinkingConfig"], "generationConfig.thinkingConfig", GEMINI_THINKING_FIELDS);
+  if (field !== undefined) return refused(`field ${shown(field)} is not relayed`);
+  if (model !== rules.name && !rules.annex.includes(model)) return refused(`model ${shown(model)} is neither ${rules.name} nor a declared annex model`);
+  if (model === rules.name && rules.effort !== "default") {
+    if (effort !== undefined && effort !== rules.effort) return refused(`effort ${shown(effort)} is not the declared ${rules.effort}`);
+    if (thinking?.["thinkingBudget"] !== undefined) return refused(`a thinking budget would replace the declared effort ${rules.effort}`);
+  }
+  const tool = googleTool(request["tools"]);
+  if (tool !== undefined) return refused(tool);
+  return { ...found, forwarded: Buffer.from(JSON.stringify(request)) };
+}
+
 interface Read {
   completed: boolean;
   usage?: unknown;
@@ -256,7 +315,18 @@ function messageOf(text: string): Read {
 
 function errorOf(text: string): string | undefined {
   const error = record(parsed(text)?.["error"]);
-  return error === undefined ? undefined : shown(`${String(error["type"])}: ${String(error["message"])}`);
+  return error === undefined ? undefined : shown(`${String(error["type"] ?? error["status"])}: ${String(error["message"])}`);
+}
+
+// Une réponse de Gemini : un flux de morceaux, ou un objet ; entière quand un
+// candidat dit pourquoi il s'est arrêté.
+function candidatesOf(text: string): Read {
+  const events = text.split("\n").flatMap((line) => (line.startsWith("data:") ? [parsed(line.slice(5).trim())] : []));
+  const chunks = (events.length === 0 ? [parsed(text)] : events).flatMap((chunk) => (chunk === undefined ? [] : [chunk]));
+  const served = chunks.map((chunk) => chunk["modelVersion"]).find((version) => typeof version === "string");
+  const usage = chunks.map((chunk) => chunk["usageMetadata"]).filter((found) => found !== undefined).at(-1);
+  const completed = chunks.some((chunk) => list(chunk["candidates"]).some((candidate) => typeof record(candidate)?.["finishReason"] === "string"));
+  return { completed, ...(usage === undefined ? {} : { usage }), ...(typeof served === "string" ? { served: shown(served) } : {}) };
 }
 
 // Ce que la passerelle fait d'une requête : la refuser, ou l'envoyer.
@@ -281,18 +351,50 @@ function ofModelServer(model: ModelRules, method: string, path: string, received
   };
 }
 
-function ofAnthropic(rules: RelayRules, secret: string, method: string, path: string, incoming: IncomingHttpHeaders, received: Buffer | undefined): Plan {
-  if (!MESSAGE_ROUTES.includes(`${method} ${path}`)) return { wanted: { refusal: `route ${method} ${path} is not allowed` } };
+// Ce qu'un fournisseur relayé a de propre.
+interface Dialect {
+  // La requête de cette route, ou son absence si la route n'est pas relayée.
+  route(method: string, path: string): { asked: (received: Buffer | undefined) => Asked; read: (text: string) => Read } | undefined;
+  sent: RegExp;
+  returned: RegExp;
+}
+
+const counted = (): Read => ({ completed: true });
+
+function dialect(rules: RelayRules): Dialect {
+  if (rules.api === "anthropic") {
+    return {
+      route: (method, path) => (MESSAGE_ROUTES.includes(`${method} ${path}`) ? { asked: (received) => askedOfAnthropic(rules, received), read: path.includes("/count_tokens") ? counted : messageOf } : undefined),
+      sent: SENT_HEADERS,
+      returned: RETURNED_HEADERS,
+    };
+  }
+  return {
+    route: (method, path) => {
+      const found = method === "POST" ? GEMINI_ROUTE.exec(path) : null;
+      if (found === null) return undefined;
+      return { asked: (received) => askedOfGemini(rules, found[1] as string, received), read: found[2] === "countTokens" ? counted : candidatesOf };
+    },
+    sent: GEMINI_SENT_HEADERS,
+    returned: GEMINI_RETURNED_HEADERS,
+  };
+}
+
+const only = (headers: IncomingHttpHeaders, names: RegExp): OutgoingHttpHeaders => Object.fromEntries(Object.entries(headers).filter(([name]) => names.test(name)));
+
+function ofRelay(rules: RelayRules, secret: string, method: string, path: string, incoming: IncomingHttpHeaders, received: Buffer | undefined): Plan {
+  const spoken = dialect(rules);
+  const route = spoken.route(method, path);
+  if (route === undefined) return { wanted: { refusal: `route ${method} ${path} is not allowed` } };
   if (incoming["content-encoding"] !== undefined) return { wanted: { refusal: "a compressed body cannot be checked" } };
   const { header } = rules.credential;
-  const headers = Object.fromEntries(Object.entries(incoming).filter(([name]) => SENT_HEADERS.test(name)));
   return {
-    wanted: askedOfAnthropic(rules, received),
+    wanted: route.asked(received),
     upstream: rules.upstream,
     // Réponse non compressée : la passerelle y lit le modèle et l'usage.
-    headers: { ...headers, "accept-encoding": "identity", [header]: header === "authorization" ? `Bearer ${secret}` : secret },
-    returned: (found) => Object.fromEntries(Object.entries(found).filter(([name]) => RETURNED_HEADERS.test(name))),
-    read: path.includes("/count_tokens") ? () => ({ completed: true }) : messageOf,
+    headers: { ...only(incoming, spoken.sent), "accept-encoding": "identity", [header]: header === "authorization" ? `Bearer ${secret}` : secret },
+    returned: (found) => only(found, spoken.returned),
+    read: route.read,
   };
 }
 
@@ -303,7 +405,7 @@ function planner(rules: GatewayRules, env: Readonly<Record<string, string | unde
   if (relay !== undefined) {
     const secret = env[relay.credential.variable] ?? "";
     if (secret === "") throw new Error(`${relay.credential.variable} is not set in the environment of the gateway: no secret for the declared access`);
-    return (method, path, headers, received) => ofAnthropic(relay, secret, method, path, headers, received);
+    return (method, path, headers, received) => ofRelay(relay, secret, method, path, headers, received);
   }
   if (model !== undefined) return (method, path, _, received) => ofModelServer(model, method, path, received);
   return (method, path) => ({ wanted: { refusal: `route ${method} ${path} is not allowed` } });
@@ -320,8 +422,9 @@ async function forward(planned: Planner, log: Log, incoming: IncomingMessage, an
   const done = (rest: { status: number; completed: boolean; usage?: unknown; served?: string; upstreamError?: string }) =>
     log({ kind: "request", at, method: shown(method), path: shown(path), ...(wanted.model === undefined ? {} : { model: wanted.model }), ...(wanted.effort === undefined ? {} : { effort: wanted.effort }), allowed: wanted.refusal === undefined, ...(wanted.refusal === undefined ? {} : { refusal: wanted.refusal }), ...rest, durationMs: Date.now() - startedAt });
   if (wanted.refusal !== undefined || upstream === undefined) {
-    // La forme d'erreur que lisent les deux API : `error.type` et `.message`.
-    answer.writeHead(403, { "content-type": "application/json" }).end(JSON.stringify({ type: "error", error: { type: "permission_error", message: `refused by the bench gateway: ${wanted.refusal}` } }));
+    // Une forme d'erreur que lisent les trois API : `error.type` (Anthropic,
+    // OpenAI), `error.code` et `error.status` (Google).
+    answer.writeHead(403, { "content-type": "application/json" }).end(JSON.stringify({ type: "error", error: { type: "permission_error", code: 403, status: "PERMISSION_DENIED", message: `refused by the bench gateway: ${wanted.refusal}` } }));
     done({ status: 403, completed: false });
     return;
   }
