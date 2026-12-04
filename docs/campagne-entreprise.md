@@ -1,0 +1,132 @@
+# Procédure : lancer une campagne en entreprise
+
+Source : ADR 0012 (« Exigence entreprise ») et spec de l'étape 6
+(`docs/specs/06-campagne-as-is.md`, « Outils, modèles et accès » et
+« `migrabench agent-run` »). La campagne AS-IS de Karim se fait à budget nul ;
+une entreprise lance la même campagne avec ses propres clés et des modèles
+plus forts, **sans modifier le code du banc** : tout ce qui change est écrit
+dans les configurations et le kit.
+
+Aujourd'hui, seul l'adaptateur de Claude Code existe (#234). Ceux
+d'Antigravity CLI et de Codex CLI viennent en #235 et #236 : cette procédure
+les complétera.
+
+## 1. Ce qu'il faut fournir
+
+| Outil | Mode d'accès | Variable du shell | Refusée si présente |
+|---|---|---|---|
+| Claude Code | `subscription` (`claude setup-token`) | `CLAUDE_CODE_OAUTH_TOKEN`, et `MIGRABENCH_CAMPAIGN_ACCOUNT` (l'adresse du compte, expurgée des journaux) | `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN` |
+| Claude Code | `api-key` (clé Anthropic) | `ANTHROPIC_API_KEY` | `CLAUDE_CODE_OAUTH_TOKEN`, `ANTHROPIC_AUTH_TOKEN` |
+
+- Les secrets vivent dans le shell qui lance `agent-run`, jamais dans un
+  fichier du dépôt. `agent-run` les passe au conteneur par leur seul nom
+  (`docker run -e NOM`) : leur valeur n'apparaît dans aucune ligne de
+  commande.
+- Une variable « refusée » donnerait un autre accès que celui déclaré : en
+  mode non interactif, Claude Code prend `ANTHROPIC_API_KEY` avant
+  `CLAUDE_CODE_OAUTH_TOKEN` (documentation de Claude Code, page
+  `authentication`, lue le 04/12). `agent-run` refuse de démarrer tant
+  qu'elle est dans le shell.
+- **Aucun secret de CI n'est nécessaire.** `agent-run` tourne sur un poste,
+  jamais dans la CI ; les mesures de la phase D, elles, tournent dans la CI
+  et n'appellent aucun modèle (`.github/workflows/` ne lit aucun secret du
+  dépôt, seulement le jeton `github.token` que GitHub donne à chaque job,
+  relevé le 04/12).
+
+## 2. Ce qu'il faut déclarer
+
+Une configuration `configuration/2` par outil, sous
+`results/configurations/<configuration>.json`, commitée avec `runs: []`
+avant son premier run (le score refuse une déclaration qui change ensuite) :
+
+```json
+{
+  "format": "configuration/2",
+  "id": "claude-code-without-framing",
+  "tool": "claude-code",
+  "framing": "without-framing",
+  "directory": "candidates/claude-code-without-framing",
+  "model": "<identifiant exact passé à l'outil>",
+  "annexModels": [],
+  "effort": "high",
+  "access": { "mode": "api-key", "offer": "<libellé de l'offre>" },
+  "kit": { "prompt": "sha256:…", "brief": "sha256:…", "copyDigest": "sha256:…" },
+  "runs": [],
+  "substituted": [],
+  "interruptions": []
+}
+```
+
+- `model` et `effort` sont passés à l'outil tels quels (`claude --model …
+  --effort …`) ; le score compare `model` à ce que le journal montre, sans
+  table d'alias.
+- `annexModels` : les modèles que l'outil lance de lui-même pour des tâches
+  annexes, relevés sur le run de contrôle. Un modèle absent de cette liste
+  rend le run « substitué ».
+- `kit` : les empreintes du kit `prompts/as-is/` et de la copie expurgée du
+  legacy. Toutes les configurations d'une campagne ont le même kit.
+- **À confirmer par la sonde de session d'une entreprise en mode clé
+  d'API** : `agent-run` attend `apiKeySource: "ANTHROPIC_API_KEY"` dans
+  l'événement `system/init` du journal. Cette valeur n'est pas documentée
+  et n'a encore été relevée sur aucun journal (seule `none`, avec le jeton
+  d'abonnement, l'est). Si la sonde montre une autre valeur, le run est une
+  panne du banc `access-mismatch` : corriger l'adaptateur avant le premier
+  run compté, par une PR qui cite la sonde.
+
+Le kit `prompts/as-is/campaign.json` porte le plafond (`ceilingMs`) et N
+(`n`), fixés par la règle de la spec sur les runs de contrôle de
+l'entreprise.
+
+## 3. Lancer
+
+Une fois par outil, l'image de son adaptateur :
+
+```sh
+npm run migrabench -- agent-run --build claude-code
+```
+
+Un run de contrôle (jamais compté), sur un arbre propre :
+
+```sh
+npm run migrabench -- agent-run --control <fichier de configuration> <dossier du kit>
+```
+
+Un run compté, depuis `origin/main`, arbre propre :
+
+```sh
+npm run migrabench -- agent-run <configuration> <run>
+```
+
+`<run>` est le prochain nom libre (`run-01`, `run-02`, …) : `agent-run`
+refuse tout autre nom. Il pousse une branche et ouvre une PR en brouillon
+avant de lancer l'agent, puis commite sur cette branche la sortie brute (ou
+le relevé d'une interruption ou d'une panne du banc). La PR se fusionne en
+merge commit (ADR 0010).
+
+Le relevé du run cite l'image (nom, identifiant, empreinte du Dockerfile),
+la version de l'outil donnée par l'image et celle lue dans le journal. Quand
+l'agent ne livre rien, `agent-run` écrit `candidate/NO-DELIVERY.txt` : ce
+fichier vient du banc, pas de l'agent.
+
+Si `agent-run` a été tué sans relevé (machine éteinte, `kill -9`) :
+
+```sh
+npm run migrabench -- agent-run --recover
+```
+
+## 4. Coût et durée
+
+Aucun chiffre ci-dessous n'est une estimation calculée par le banc : ce sont
+des mesures, citées avec leur source.
+
+- **Durée d'un run de Claude Code** : 332 462 ms pour le candidat d'essai
+  (Claude Code 2.1.332, `claude-sonnet-5-5`, `result.duration_ms` de
+  `fixtures/trial-candidates/claude-code-20261126/provenance/session.jsonl`).
+  Le plafond de la campagne en découle par la règle de la spec.
+- **Coût d'un run de Claude Code** : 0,9500074 USD au prix public, déclaré
+  par l'outil (`result.total_cost_usd` du même journal). En mode clé
+  d'API, c'est l'ordre de ce qui est facturé ; en abonnement, le coût payé est
+  celui de l'abonnement.
+- **Une campagne** : 3 × N runs d'agents, puis la phase D en CI (étalonnage,
+  cinq références et 3 × N mesures). Les durées des runs de contrôle de
+  l'entreprise donnent la durée de ses runs ; ce document ne la devine pas.

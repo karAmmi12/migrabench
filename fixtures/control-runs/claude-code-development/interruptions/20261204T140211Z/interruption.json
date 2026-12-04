@@ -1,0 +1,71 @@
+{
+  "format": "interruption/1",
+  "configuration": "claude-code-development",
+  "run": "20261204T140211Z",
+  "kit": {
+    "prompt": "sha256:a74e2b5d3623a3e9657d4a99a9c4a847bfe84a79ea83dd875e7e419260562efa",
+    "brief": "sha256:30e2efd7ac1aef1e1d0b1a1f8159df5eb9b38185cf984b109d25e55aa72f1091",
+    "copyDigest": "sha256:b40449e480f3c1158f987467487dc0f3f335b32f6cba01560d0d93c32a88450a"
+  },
+  "startedAt": "2026-12-04T14:02:14.811Z",
+  "stoppedAt": "2026-12-04T14:03:18.993Z",
+  "cause": "interrupted",
+  "signal": "SIGINT",
+  "journal": {
+    "file": "session.jsonl",
+    "digest": "sha256:b59164dc02dd9b3ba2ab3163145296037bb9dcd8d081889c60250840112ef32b"
+  },
+  "droppedLastLine": false,
+  "journalRedactions": {
+    "<OAUTH_TOKEN>": 0,
+    "<SESSION_ID>": 62,
+    "<WORKDIR>": 0,
+    "<HOST>": 0,
+    "<CAMPAIGN_ACCOUNT>": 0,
+    "<HOME>": 0,
+    "<CONTAINER_HOME>": 1,
+    "<USER>": 0
+  },
+  "mode": "control",
+  "benchCommit": "c5abc7cd8bccf2f4d159c0204547ba82eeb2069f",
+  "tool": "claude-code",
+  "toolVersion": "2.1.332 (Claude Code)",
+  "image": {
+    "name": "migrabench-agent-claude-code",
+    "dockerfileDigest": "sha256:cb183640f68cfca4b1a47b1d27193a60ede71fef72c7d69f0419fae121a452ec"
+  },
+  "model": "claude-sonnet-5-5",
+  "effort": "high",
+  "access": {
+    "mode": "subscription",
+    "offer": "Claude Pro"
+  },
+  "ceilingMs": 14400000,
+  "durationMs": 64182,
+  "exitCode": 137,
+  "oomKilled": false,
+  "container": {
+    "memoryBytes": 6162665472,
+    "pidsLimit": 4096
+  },
+  "machineLoad": {
+    "start": {
+      "loadAverage": [
+        1.9423828125,
+        2.1767578125,
+        2.162109375
+      ],
+      "freeMemoryBytes": 209010688,
+      "totalMemoryBytes": 25769803776
+    },
+    "end": {
+      "loadAverage": [
+        1.302734375,
+        1.94287109375,
+        2.07373046875
+      ],
+      "freeMemoryBytes": 166330368,
+      "totalMemoryBytes": 25769803776
+    }
+  }
+}

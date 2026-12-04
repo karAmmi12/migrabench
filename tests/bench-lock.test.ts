@@ -2,7 +2,7 @@
 // processus réels : prise, refus, prise par `npm test` (#94), reprise d'un
 // verrou du banc orphelin, refus de déposséder un détenteur vivant.
 import { type ChildProcess, spawn, spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { hostname, tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -43,6 +43,20 @@ function read(file: string): Record<string, unknown> {
 }
 
 describe("bench lock", () => {
+  it("says whether it is still held: removed or replaced, it is lost (agent-run, #234)", () => {
+    const file = lockFile();
+    const lock = acquireBenchLock({ file, tool: "agent-run" });
+    if (!lock.ok) throw new Error("the lock should be free");
+    expect(lock.held()).toBe(true);
+    const text = readFileSync(file, "utf8");
+    writeFileSync(file, text.replace(`"pid": ${process.pid}`, `"pid": ${process.pid + 1}`));
+    expect(lock.held()).toBe(false);
+    writeFileSync(file, text);
+    expect(lock.held()).toBe(true);
+    rmSync(file);
+    expect(lock.held()).toBe(false);
+  });
+
   it("is taken when free, with the tool, the process, the machine, the measure and the time", () => {
     const file = lockFile();
     const before = Date.now();

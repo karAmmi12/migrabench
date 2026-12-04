@@ -12,7 +12,7 @@ import { linkSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from "no
 import { homedir, hostname } from "node:os";
 import { dirname, isAbsolute, join } from "node:path";
 
-export type BenchTool = "measure" | "calibrate" | "oracle" | "stack-up" | "test" | "trial-agent";
+export type BenchTool = "measure" | "calibrate" | "oracle" | "stack-up" | "test" | "trial-agent" | "agent-run";
 
 // Dossier d'état du banc, dans celui de l'utilisateur (#92) : la pile est
 // commune à toute la machine, donc à toutes les copies du dépôt.
@@ -52,7 +52,9 @@ export interface BenchLockHolder extends ProcessIdentity {
 export type TakenOver = Pick<BenchLockHolder, "tool" | "pid" | "startedAt" | "command">;
 
 export type BenchLock =
-  | { ok: true; holder: BenchLockHolder; takenOver?: TakenOver; release: () => void }
+  // `held` : le fichier du verrou du banc est encore celui de cette prise
+  // (agent-run le relit pendant l'agent, #234).
+  | { ok: true; holder: BenchLockHolder; takenOver?: TakenOver; release: () => void; held: () => boolean }
   // Refus : le verrou du banc est tenu, par `holder`.
   | { ok: false; holder: BenchLockHolder; message: string };
 
@@ -81,6 +83,7 @@ export function acquireBenchLock({ tool, measureId, file = BENCH_LOCK_FILE }: Ac
     holder,
     ...(takenOver === undefined ? {} : { takenOver }),
     release: () => release(file, text),
+    held: () => readText(file) === text,
   });
   // Quelques tentatives : entre deux lectures, un autre outil peut libérer,
   // prendre ou reprendre le verrou du banc.

@@ -145,7 +145,7 @@ describe("migrabench measure --counted", { timeout: 60_000 }, () => {
     const copy = publishedCopy();
     const versioned = entries(copy, "results/counted");
 
-    const result = measure(copy, [], { GITHUB_ACTIONS: "true", GITHUB_RUN_ID: "45630451023" });
+    const result = measure(copy, [], { GITHUB_ACTIONS: "true", GITHUB_RUN_ID: "45630451023", GITHUB_RUN_ATTEMPT: "1" });
 
     expect(result.status).toBe(4);
     expect(result.stderr).toContain(`  - the calibration is stale: ${VERSIONED}: it records no calibration inputs`);
@@ -159,7 +159,7 @@ describe("migrabench measure --counted", { timeout: 60_000 }, () => {
     appendFileSync(join(copy, "gates/role.ts"), "// changed since the calibration\n");
     publish(copy, "change a gate");
 
-    const result = measure(copy, [], { GITHUB_ACTIONS: "true", GITHUB_RUN_ID: "45630451023" });
+    const result = measure(copy, [], { GITHUB_ACTIONS: "true", GITHUB_RUN_ID: "45630451023", GITHUB_RUN_ATTEMPT: "1" });
 
     expect(result.status).toBe(4);
     expect(result.stderr).toContain(`  - the calibration is stale: ${VALID}: its inputs differ from this copy: gates/role.ts`);
@@ -172,7 +172,7 @@ describe("migrabench measure --counted", { timeout: 60_000 }, () => {
     await publishValidCalibration(copy);
     const versioned = entries(copy, "results/counted");
 
-    const result = measure(copy, [], { GITHUB_ACTIONS: "true", GITHUB_RUN_ID: "45630451023" }, "linux arm64");
+    const result = measure(copy, [], { GITHUB_ACTIONS: "true", GITHUB_RUN_ID: "45630451023", GITHUB_RUN_ATTEMPT: "1" }, "linux arm64");
 
     expect(result.status).toBe(3);
     const [written] = added(copy, "results/counted", versioned);
@@ -192,7 +192,7 @@ describe("migrabench measure --counted", { timeout: 60_000 }, () => {
     await publishValidCalibration(copy);
     const versioned = entries(copy, "results/counted");
 
-    const result = measure(copy, [], { GITHUB_ACTIONS: "true", GITHUB_RUN_ID: "45630451023" });
+    const result = measure(copy, [], { GITHUB_ACTIONS: "true", GITHUB_RUN_ID: "45630451023", GITHUB_RUN_ATTEMPT: "1" });
 
     // Le faux `docker` arrête la mesure à la construction de l'image d'exécution.
     expect(result.stderr).not.toContain("refused-counted");

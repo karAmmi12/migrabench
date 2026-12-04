@@ -1,0 +1,1 @@
+agent-run no longer holds the bench lock: another tool of the bench may have started the stack, the isolation of the agent is not guaranteed

@@ -1,0 +1,51 @@
+// Adaptateur d'outil de `migrabench agent-run` (spec de l'étape 6, « Outils,
+// modèles et accès » et « `migrabench agent-run` », ADR 0012). Un adaptateur
+// dit comment lancer son outil dans un conteneur et comment lire son journal ;
+// le modèle, l'effort et le mode d'accès viennent toujours de la
+// configuration, jamais de l'adaptateur (exigence « entreprise »).
+import type { ACCESS_MODES, ConfigurationFile } from "../../score/configuration.ts";
+
+export type AccessMode = (typeof ACCESS_MODES)[number];
+
+// Ce qu'agent-run lit du journal d'un lancement (revue de conception de
+// #234, points A4, C2 et C3).
+export interface SessionReading {
+  // La session de l'outil s'est ouverte : rien ne précède cette ligne qui
+  // vienne du modèle.
+  started: boolean;
+  // Mode d'accès que montre le journal ; absent si la valeur relevée n'est
+  // celle d'aucun mode connu.
+  access?: AccessMode;
+  // Valeur relevée telle quelle, pour le diagnostic.
+  accessSeen?: string;
+  toolVersion?: string;
+  // Le modèle a répondu au moins une fois.
+  modelAnswered: boolean;
+  // L'outil s'est arrêté sur la limite d'usage de son accès.
+  usageLimit?: true;
+}
+
+export interface AgentAdapter {
+  // Identifiant de l'outil dans les configurations.
+  tool: string;
+  // Nom de l'outil, dans les messages.
+  name: string;
+  image: string;
+  // Dossier du Dockerfile de l'image, depuis la racine du dépôt.
+  dockerfileDir: string;
+  // Nom du journal dans la provenance d'un run (score/cost.ts).
+  journalName: string;
+  // Commande qui affiche la version de l'outil dans l'image.
+  versionCommand: readonly string[];
+  // Variables du shell passées au conteneur par leur seul nom, et variables
+  // refusées si elles sont présentes : elles donneraient un autre accès que
+  // celui déclaré.
+  credentials(mode: AccessMode): { passed: string[]; refused: string[] };
+  // Comment obtenir le secret d'un mode, dans le refus d'un prérequis.
+  credentialHint(mode: AccessMode): string;
+  // Étiquette qui remplace chaque secret passé, dans les journaux et la
+  // sortie versionnés.
+  secretLabels: Readonly<Record<string, string>>;
+  command(prompt: string, configuration: Pick<ConfigurationFile, "model" | "effort">): string[];
+  readSession(journal: string): SessionReading;
+}

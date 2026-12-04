@@ -1,0 +1,182 @@
+// Hôte factice d'agent-run : chaque action sur Git, Docker, la pile et le
+// verrou du banc est notée dans `calls`, sans rien lancer. Le dépôt est un
+// dossier temporaire ; l'agent est une fonction qui écrit son journal et sa
+// livraison, et peut attendre un signal.
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import type { AgentExit, Host, MachineLoad, RunState } from "../../../runner/agent-run/host.ts";
+import { cited, sha256 } from "../../../shared/digest.ts";
+import type { ConfigurationFile } from "../../../score/configuration.ts";
+import { configurationFile, TRIAL_JOURNAL } from "../../score/agent-records.ts";
+
+export const TOKEN = "sk-ant-oat01-fake-token-of-the-test";
+export const ACCOUNT = "campaign.account@example.invalid";
+export const LEGACY = [
+  { path: "pom.xml", content: "<project/>\n" },
+  { path: "src/main/webapp/index.jsp", content: "<p>legacy</p>\n" },
+];
+export const PROMPT = "Migrez l'application.\n";
+export const BRIEF = "# Brief\n\nLivrez dans nouvelle-application/.\n";
+export const ID = "claude-code-without-framing";
+export const DIRECTORY = `candidates/${ID}`;
+
+export interface AgentScript {
+  // Ce que l'agent écrit dans /work et dans son journal.
+  journal?: string;
+  files?: Record<string, string>;
+  exit?: Partial<AgentExit>;
+  // Pendant l'agent : un signal, une perte du verrou, ou l'attente du plafond.
+  during?: (host: FakeHost) => void;
+}
+
+export interface FakeHost extends Host {
+  calls: string[];
+  emit(signal: NodeJS.Signals): void;
+  lockLost: boolean;
+  dispose(): void;
+}
+
+export function copyDigestOf(files: readonly { path: string; content: string }[]): string {
+  const sorted = [...files].sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+  return cited(sha256(JSON.stringify(sorted.map((file) => [file.path, file.content]))));
+}
+
+export const DEV_KIT = { prompt: cited(sha256(PROMPT)), brief: cited(sha256(BRIEF)), copyDigest: copyDigestOf(LEGACY) };
+
+export function configuration(overrides: Partial<ConfigurationFile> = {}): ConfigurationFile {
+  const { campaign: _, ...file } = configurationFile(ID, DIRECTORY, "", {}, { kit: DEV_KIT, ...overrides });
+  return file as ConfigurationFile;
+}
+
+export interface FakeOptions {
+  env?: Record<string, string>;
+  dirty?: string[];
+  head?: string;
+  originMain?: string;
+  image?: { present: boolean; dockerfileDigest?: string };
+  usedRunNames?: { names: string[]; open: number; closedUnmerged?: string[] };
+  lockHeld?: boolean;
+  probeCode?: number;
+  slept?: boolean;
+  toolVersion?: string;
+  agent?: AgentScript;
+  state?: RunState;
+}
+
+export function fakeHost(options: FakeOptions = {}): FakeHost {
+  const root = mkdtempSync(join(tmpdir(), "mb-agent-run-repo-"));
+  const temps: string[] = [root];
+  const listeners = new Set<(signal: NodeJS.Signals) => void>();
+  const calls: string[] = [];
+  let state = options.state;
+  let clock = Date.parse("2026-12-10T08:00:00Z");
+  const write = (path: string, content: string) => {
+    mkdirSync(dirname(join(root, path)), { recursive: true });
+    writeFileSync(join(root, path), content);
+  };
+  write("runner/agents/claude-code/Dockerfile", "FROM node\n");
+  write("prompts/as-is/prompt.md", PROMPT);
+  write("prompts/as-is/brief.md", BRIEF);
+  write("prompts/as-is/campaign.json", JSON.stringify({ format: "kit-campaign/1", ceilingMs: 3_600_000, n: 3 }));
+  write("fixtures/dev-kit/prompt.md", PROMPT);
+  write("fixtures/dev-kit/brief.md", BRIEF);
+  write(`results/configurations/${ID}.json`, `${JSON.stringify(configuration(), null, 2)}\n`);
+  const dockerfileDigest = cited(sha256("FROM node\n"));
+  const host: FakeHost = {
+    root,
+    env: options.env ?? { CLAUDE_CODE_OAUTH_TOKEN: TOKEN, MIGRABENCH_CAMPAIGN_ACCOUNT: ACCOUNT },
+    calls,
+    lockLost: false,
+    now: () => new Date((clock += 1000)),
+    print: () => undefined,
+    legacyCopy: () => LEGACY,
+    repo: {
+      dirty: () => options.dirty ?? [],
+      head: () => options.head ?? "c0ffee",
+      originMain: () => options.originMain ?? options.head ?? "c0ffee",
+      usedRunNames: () => ({ names: [], open: 0, closedUnmerged: [], ...options.usedRunNames }),
+      startBranch: (branch, title) => void calls.push(`git start ${branch} ${title}`),
+      commit: (paths, message) => {
+        calls.push(`git commit ${message} :: ${[...paths].sort().join(" ")}`);
+        return "abc1234";
+      },
+      push: () => void calls.push("git push"),
+    },
+    docker: {
+      image: async () => options.image ?? { present: true, id: "sha256:image-of-the-test", dockerfileDigest },
+      build: async (image) => void calls.push(`docker build ${image}`),
+      version: async () => options.toolVersion ?? "2.1.332 (Claude Code)",
+      memTotal: async () => 8 * 1024 ** 3,
+      probe: async (args) => {
+        calls.push(`docker probe ${args.join(" ")}`);
+        return { code: options.probeCode ?? 0, output: `ok absent: ${root}\nok absent: /Users/someone\n` };
+      },
+      benchContainers: async () => [],
+      runAgent: async ({ args, workDir, journalPath, ceilingMs, abort }) => {
+        calls.push(`docker run ${args.join(" ")}`);
+        const script = options.agent ?? {};
+        for (const [path, content] of Object.entries(script.files ?? { "nouvelle-application/package.json": "{}\n" })) {
+          mkdirSync(dirname(join(workDir, path)), { recursive: true });
+          writeFileSync(join(workDir, path), content);
+        }
+        writeFileSync(journalPath, script.journal ?? TRIAL_JOURNAL);
+        script.during?.(host);
+        const stopped = abort.aborted;
+        return { exitCode: stopped ? 143 : 0, stoppedAtCeiling: false, oomKilled: false, ...script.exit, ceilingMs } as AgentExit & { ceilingMs: number };
+      },
+      remove: async (name) => void calls.push(`docker rm ${name}`),
+    },
+    stack: {
+      stop: async () => void calls.push("stack stop"),
+      up: async () => void calls.push("stack up"),
+    },
+    lock: {
+      acquire: () => {
+        calls.push("lock acquire");
+        if (options.lockHeld === true) return { ok: false, message: "held by measure" };
+        return { ok: true, held: () => !host.lockLost, release: () => void calls.push("lock release") };
+      },
+    },
+    machine: {
+      load: (): MachineLoad => ({ loadAverage: [1, 1, 1], freeMemoryBytes: 1024, totalMemoryBytes: 2048 }),
+      pmsetLog: () => (options.slept === true ? "2026-12-10 09:00:30 +0100 Sleep               \tEntering Sleep state due to 'Clamshell Sleep'\n" : ""),
+      keepAwake: () => () => undefined,
+      home: "/Users/someone",
+      user: "someone",
+      host: "workstation-of-someone",
+    },
+    signals: {
+      listen: (handler) => {
+        listeners.add(handler);
+        return () => void listeners.delete(handler);
+      },
+    },
+    temp: (prefix) => {
+      const dir = mkdtempSync(join(tmpdir(), prefix));
+      temps.push(dir);
+      return dir;
+    },
+    state: {
+      read: () => state,
+      write: (next) => {
+        state = next;
+      },
+      clear: () => {
+        state = undefined;
+      },
+    },
+    lockCheckMs: 5,
+    emit: (signal) => {
+      for (const listener of [...listeners]) listener(signal);
+    },
+    dispose: () => {
+      for (const dir of temps) rmSync(dir, { recursive: true, force: true });
+    },
+  };
+  return host;
+}
+
+export function readJson<T>(host: Host, path: string): T {
+  return JSON.parse(readFileSync(join(host.root, path), "utf8")) as T;
+}

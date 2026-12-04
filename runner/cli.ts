@@ -17,6 +17,14 @@
 // l'interrompt : aucun résultat écrit, `interrupted: <signal> during reading
 // <n>/<total>` sur la sortie d'erreur, code 3 comme une mesure invalide (#108).
 //
+// `migrabench agent-run <configuration> <run>` : un run compté d'agent, lancé
+// par Karim sur son Mac (spec de l'étape 6, runner/agent-run/run.ts).
+// `--control <configuration> <kit>` : un run de contrôle, jamais compté.
+// `--recover` : le relevé d'un lancement tué sans relevé. `--build <outil>` :
+// l'image de l'adaptateur. Code 0 quand le lancement est versionné (run,
+// substitution, interruption ou panne du banc), 3 pour un signal reçu avant
+// le lancement de l'agent (rien n'est noté), 4 pour un refus.
+//
 // `migrabench report` : écrit sous site/ la page technique, la page publique
 // et les pages du guide, depuis les seuls fichiers versionnés (#203,
 // report/generate.ts). Sans pile ni verrou du banc. Code 0, ou 1 si le score
@@ -33,6 +41,10 @@ const USAGE = [
   "       migrabench calibrate [--readings <count>] [--under-load-readings <count>]",
   "       migrabench calibrate --part <number>",
   "       migrabench calibrate --assemble <directory>",
+  "       migrabench agent-run <configuration> <run>",
+  "       migrabench agent-run --control <configuration file> <kit directory>",
+  "       migrabench agent-run --recover",
+  "       migrabench agent-run --build <tool>",
   "       migrabench report",
 ].join("\n");
 
@@ -44,11 +56,39 @@ function refuse(message: string): never {
 
 let parsed;
 try {
-  parsed = parseArgs({ allowPositionals: true, options: { candidate: { type: "string" }, counted: { type: "boolean" }, "timeout-cap-ms": { type: "string" }, readings: { type: "string" }, "under-load-readings": { type: "string" }, part: { type: "string" }, assemble: { type: "string" } } });
+  parsed = parseArgs({ allowPositionals: true, options: { candidate: { type: "string" }, counted: { type: "boolean" }, "timeout-cap-ms": { type: "string" }, readings: { type: "string" }, "under-load-readings": { type: "string" }, part: { type: "string" }, assemble: { type: "string" }, control: { type: "boolean" }, recover: { type: "boolean" }, build: { type: "string" } } });
 } catch (error) {
   refuse((error as Error).message);
 }
 const { positionals, values } = parsed;
+
+if (positionals[0] === "agent-run") {
+  const { control, recover, build, ...others } = values;
+  if (Object.keys(others).length > 0) refuse("agent-run takes only --control, --recover or --build");
+  const { realHost } = await import("./agent-run/real-host.ts");
+  const { agentRun, buildImage, recoverRun } = await import("./agent-run/run.ts");
+  const host = realHost();
+  const args = positionals.slice(1);
+  if (build !== undefined) {
+    if (args.length > 0 || control === true || recover === true) refuse("agent-run --build takes only the tool");
+    await buildImage(host, build);
+    process.exit(0);
+  }
+  if (recover === true && (args.length > 0 || control === true)) refuse("agent-run --recover takes no argument");
+  if (recover !== true && args.length !== 2) refuse("agent-run takes a configuration and a run, or --control with a configuration file and a kit directory");
+  const [first, second] = args as [string, string];
+  const result = recover === true ? await recoverRun(host) : await agentRun(host, control === true ? { mode: "control", configuration: first, kit: second } : { mode: "counted", configuration: first, run: second });
+  if (result.status === "refused") {
+    console.error(`refused: ${result.problems.join("\n")}`);
+    process.exit(4);
+  }
+  if (result.status === "aborted") {
+    console.error(`aborted: ${result.signal} before the agent started, nothing is recorded`);
+    process.exit(3);
+  }
+  console.log(JSON.stringify(result, null, 2));
+  process.exit(0);
+}
 
 if (positionals.length === 1 && positionals[0] === "report") {
   if (Object.keys(values).length > 0) refuse("report takes no option");

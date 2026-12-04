@@ -1,0 +1,49 @@
+/*
+ * Même présentation que l'application actuelle : bandeau bleu #336699 avec le
+ * titre en blanc, formulaires en tableau, contrôles et polices du navigateur.
+ */
+body {
+  margin: 8px;
+}
+
+.titlebar {
+  background: #336699;
+  color: #ffffff;
+  padding: 4px;
+}
+
+.titlebar h1 {
+  margin: 0.67em 0;
+}
+
+.content {
+  padding: 2px 4px;
+}
+
+table.fields {
+  border-spacing: 0;
+}
+
+table.fields td {
+  padding: 2px;
+}
+
+table.results {
+  border: 1px solid #808080;
+  border-collapse: collapse;
+}
+
+table.results th,
+table.results td {
+  border: 1px solid #808080;
+  padding: 3px;
+  text-align: left;
+}
+
+table.results th {
+  text-align: center;
+}
+
+ul.errors {
+  color: #cc0000;
+}

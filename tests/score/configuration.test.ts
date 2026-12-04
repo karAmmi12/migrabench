@@ -9,9 +9,9 @@
 import { describe, expect, it } from "vitest";
 import { cited, sha256 } from "../../shared/digest.ts";
 import type { VersionedMeasure } from "../../score/campaign-file.ts";
-import { checkConfiguration, checkSameKit, type ConfigurationFile, type ConfigurationTree } from "../../score/configuration.ts";
+import { BENCH_FAILURE_REASONS, checkConfiguration, checkSameKit, type ConfigurationFile, type ConfigurationTree, measuredPath } from "../../score/configuration.ts";
 import { ScoreError } from "../../score/input.ts";
-import { agentRunText, configurationFile, interruptionFolder, interruptionPath, KIT, substitutedJournal, TRIAL_JOURNAL, tree } from "./agent-records.ts";
+import { agentRunText, BENCH_DIAGNOSTIC, configurationFile, INTERRUPTED_JOURNAL, interruptionFolder, interruptionPath, KIT, substitutedJournal, TRIAL_JOURNAL, tree } from "./agent-records.ts";
 import { asRun, CAMPAIGN_25755F0, campaign25755f0, type Input, MIGRATED, versionedMeasures } from "./score-variants.ts";
 
 const campaign = campaign25755f0();
@@ -20,7 +20,7 @@ const DIRECTORY = "candidates/claude-code-without-framing";
 const run = (n: number) => `${DIRECTORY}/run-${n}`;
 const id = (n: number) => `20261204T00000${n}Z-25755f0-candidates-claude-code-without-framing-run-${n}`;
 const measured = (n: number): VersionedMeasure => {
-  const input = asRun(campaign.references[n % 5] as Input, run(n), id(n), MIGRATED);
+  const input = asRun(campaign.references[n % 5] as Input, measuredPath(run(n)), id(n), MIGRATED);
   return { path: `results/counted/${input.measure.measureId}`, input };
 };
 
@@ -38,6 +38,21 @@ describe("the declaration of a configuration/2 (A1, B2)", () => {
       [run(2), true, false],
     ]);
     expect(configuration.agent).toEqual({ substituted: [], relaunched: [], interrupted: [], benchFailures: [] });
+  });
+
+  it("measures the candidate in the candidate/ folder of a run, never the run folder that holds the provenance (#234)", () => {
+    expect(measuredPath(run(1))).toBe(`${run(1)}/candidate`);
+    const ofRunFolder = (n: number): VersionedMeasure => {
+      const input = asRun(campaign.references[n % 5] as Input, run(n), id(n), MIGRATED);
+      return { path: `results/counted/${input.measure.measureId}`, input };
+    };
+    expect(() => check(twoRuns(), tree(ID, [run(1), run(2)]), [ofRunFolder(1), measured(2)])).toThrow(`Run ${run(1)} has no counted measure in the campaign`);
+  });
+
+  it("reads a run stopped by the usage limit of its access, and refuses any other cause of stop (C3 of #234)", () => {
+    const configuration = check(twoRuns(), tree(ID, [run(1), run(2)], { provenance: { [run(2)]: { journal: TRIAL_JOURNAL, agentRun: agentRunText(ID, run(2), { stoppedBy: "usage-limit" }) } } }));
+    expect(configuration.runs.map(({ agent }) => agent?.stoppedBy)).toEqual([undefined, "usage-limit"]);
+    expect(() => check(twoRuns(), tree(ID, [run(1), run(2)], { provenance: { [run(2)]: { journal: TRIAL_JOURNAL, agentRun: agentRunText(ID, run(2), { stoppedBy: "human" }) } } }))).toThrow("stopped by human");
   });
 
   it("refuses the format configuration/1, and a configuration that names no campaign (A1)", () => {
@@ -178,6 +193,25 @@ describe("a bench failure during a run (C8 corrected)", () => {
     expect(() =>
       check(configurationFile(ID, DIRECTORY, CAMPAIGN_25755F0, { runs: [run(1), run(2)], interruptions: [interruptionPath(ID, "run-3")] }), tree(ID, [run(1), run(2)], { interruptions: [interruptionFolder(ID, { name: "run-3", stoppedAt: "2026-12-10T09:00:00Z", cause: "bench", bench: { reason: "agent-was-bad" }, journal: substitutedJournal() })] })),
     ).toThrow("reason agent-was-bad is not a bench failure");
+  });
+
+  it("accepts the reasons that agent-run detects before the session or on the access (C2 and C3 of #234)", () => {
+    expect(BENCH_FAILURE_REASONS).toEqual(["docker-unresponsive", "bench-lock-lost", "session-not-started", "access-mismatch", "usage-limit-before-start"]);
+    for (const reason of BENCH_FAILURE_REASONS) expect(withBench({ reason, diagnostic: DIAGNOSTIC }).agent?.benchFailures.map((failure) => failure.reason)).toEqual([reason]);
+  });
+
+  it("reads the real bench record and the real partial journal of the control runs of #234", () => {
+    const configuration = check(
+      configurationFile(ID, DIRECTORY, CAMPAIGN_25755F0, { runs: [run(1), run(2)], interruptions: [interruptionPath(ID, "run-3"), interruptionPath(ID, "run-4")] }),
+      tree(ID, [run(1), run(2)], {
+        interruptions: [
+          interruptionFolder(ID, { name: "run-3", stoppedAt: "2026-12-10T09:00:00Z", journal: INTERRUPTED_JOURNAL }),
+          interruptionFolder(ID, { name: "run-4", stoppedAt: "2026-12-10T10:00:00Z", cause: "bench", journal: INTERRUPTED_JOURNAL, bench: { reason: "bench-lock-lost", diagnostic: BENCH_DIAGNOSTIC } }),
+        ],
+      }),
+    );
+    expect(configuration.agent?.relaunched.map(({ record, signal }) => [record, signal])).toEqual([[interruptionPath(ID, "run-3"), "SIGINT"]]);
+    expect(configuration.agent?.benchFailures.map(({ reason, diagnostic }) => [reason, diagnostic])).toEqual([["bench-lock-lost", BENCH_DIAGNOSTIC]]);
   });
 
   it("refuses a reason outside the closed list: a label typed by hand", () => {
