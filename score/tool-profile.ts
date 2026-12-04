@@ -158,6 +158,8 @@ export interface ToolHeader {
   stoppedAtCeiling: string[];
   // Runs arrêtés par la limite d'usage de leur accès (C3 de #234).
   stoppedAtUsageLimit: string[];
+  // Runs arrêtés par la chute du serveur de modèle, sans diagnostic (#236).
+  stoppedAtModelServer: string[];
   // Mesures invalides des runs, remesurées.
   remeasured: string[];
   benchFailures: { record: string; reason: BenchFailureReason; duringAgent: boolean }[];
@@ -253,6 +255,7 @@ function header({ runs, agent }: Configuration): ToolHeader {
     interruptions: [...agent.relaunched, ...agent.counted].filter(({ cause }) => cause === "interrupted").map(({ record }) => record),
     stoppedAtCeiling: runs.filter((run) => run.agent?.stoppedAtCeiling === true).map(measureId),
     stoppedAtUsageLimit: runs.filter((run) => run.agent?.stoppedBy === "usage-limit").map(measureId),
+    stoppedAtModelServer: runs.filter((run) => run.agent?.stoppedBy === "model-server").map(measureId),
     remeasured: runs.flatMap((run) => run.remeasured.map(({ measure }) => measure)),
     benchFailures: agent.benchFailures.map(({ record, reason }) => ({ record, reason, duringAgent: BUDGET_BENCH_FAILURES.includes(reason) })),
     relaunch: { relaunched: agent.relaunched.map(({ record }) => record), counted: agent.counted.map(({ record }) => record) },
@@ -261,9 +264,6 @@ function header({ runs, agent }: Configuration): ToolHeader {
   };
 }
 
-// Coût sur les N runs : les lancements mesurés, désignés par leur run (le
-// dossier du run, pas le dossier mesuré, #234), et les runs interrompus
-// comptés, lus dans leur journal partiel.
 // #236, D4 : la durée comparée entre outils est celle que mesure le banc ; la
 // durée que l'outil déclare passe à part. Une démonstration n'en a pas.
 function banked(cost: RunCost, { durationMs, modelApiMs }: BankDurations): RunCost {
@@ -272,6 +272,9 @@ function banked(cost: RunCost, { durationMs, modelApiMs }: BankDurations): RunCo
   return { ...cost, values: { ...cost.values, ...(declared === undefined ? {} : { declaredDurationMs: declared }), durationMs, ...(modelApiMs === undefined ? {} : { durationApiMs: modelApiMs }) } };
 }
 
+// Coût sur les N runs : les lancements mesurés, désignés par leur run (le
+// dossier du run, pas le dossier mesuré, #234), et les runs interrompus
+// comptés, lus dans leur journal partiel.
 function cost(measured: readonly { candidate: string; measureId: string; cost: RunProfile["cost"] }[], countedStops: readonly CostRun[] = []): ToolProfile["cost"] {
   const launches = new Map<string, CostRun>();
   for (const { candidate, measureId, cost } of measured) {

@@ -106,7 +106,8 @@ export function sessionStart(tool: string, journal: string, context: SessionCont
 
 export function substitution(declared: DeclaredModels, session: SessionModels): Substitution {
   const models = [...session.main.filter((model) => model !== declared.model), ...session.annex.filter((model) => model !== declared.model && !declared.annexModels.includes(model))];
-  const effortChecked = session.effort !== undefined;
+  // `default` : le niveau du modèle, que rien ne demande ni ne juge (#236).
+  const effortChecked = session.effort !== undefined && declared.effort !== "default";
   const effortDiffers = effortChecked && session.effort !== declared.effort;
   return { substituted: models.length > 0 || effortDiffers, models: [...new Set(models)], effortChecked, ...(effortDiffers ? { effort: session.effort as string } : {}) };
 }
@@ -184,6 +185,8 @@ function codexLocal({ gateway, annexModels = [] }: SessionContext): SessionModel
     const model = request["model"] as string;
     const isAnnex = annexModels.includes(model);
     add(isAnnex ? annex : main, model);
+    // Le modèle que le serveur nomme, s'il diffère de celui demandé.
+    if (typeof request["served"] === "string" && request["served"] !== model) add(main, request["served"]);
     if (!isAnnex) add(efforts, request["effort"]);
     const tokens = object(request["usage"])?.["output_tokens"];
     if (typeof tokens === "number") {
@@ -191,6 +194,7 @@ function codexLocal({ gateway, annexModels = [] }: SessionContext): SessionModel
       if (isAnnex) other += tokens;
     } else readable = false;
   }
+  if (main.length === 0) throw new ScoreError("The log of the bench gateway shows no request of the model served, only annex ones: the model of the run cannot be checked");
   const duration = requests.reduce((sum, request) => sum + (typeof request["durationMs"] === "number" ? (request["durationMs"] as number) : 0), 0);
   return { main, annex, ...(efforts.length === 1 ? { effort: efforts[0] as string } : {}), ...(readable ? { outputTokens: { total, annex: other } } : {}), modelApiMs: duration };
 }

@@ -66,6 +66,11 @@ export function classify(adapter: AgentAdapter, configuration: ConfigurationFile
     found = substitution(configuration, sessionModels(configuration.tool, facts.journal, context));
   } catch (error) {
     if (!(error instanceof ScoreError)) throw error;
+    // Accès distant : le fichier de session est écrit là où l'agent écrit.
+    // Après une réponse du modèle, le supprimer ne doit pas valoir une
+    // relance : le run compte, et le score le refusera comme non évaluable
+    // (relecture de #236).
+    if (session.modelAnswered) return { kind: "run" };
     return { kind: "bench", reason: "access-mismatch", detail: error.message };
   }
   if (found.substituted) return { kind: "substituted", models: found.models, ...(found.effort === undefined ? {} : { effort: found.effort }) };

@@ -530,6 +530,11 @@ function checkedRecord(file: ConfigurationFile, path: string, files: Readonly<Re
   }
   const journal = record.journal === undefined ? undefined : { path: `${path}/${record.journal.file}`, text: digested(files, path, record.journal) };
   const reason = record.cause === "bench" ? (record.bench?.reason as BenchFailureReason) : undefined;
+  const server = reason === "model-server-unavailable" || reason === "model-server-lost";
+  // Revue de spec de #236 : ces motifs ne se disent que d'un accès local, et
+  // se prouvent par le journal de la passerelle.
+  if (server && file.access.mode !== "local") throw new ScoreError(`${recordPath}: only a local access has a model server`);
+  if (server && record.gateway === undefined) throw new ScoreError(`${recordPath} is a failure of the model server and cites no log of the bench gateway`);
   // B2 de la revue de #250 : une panne « avant l'agent » sort du budget ; son
   // journal ne doit montrer ni session (session jamais ouverte) ni réponse
   // du modèle (limite d'usage avant toute réponse).
@@ -538,6 +543,7 @@ function checkedRecord(file: ConfigurationFile, path: string, files: Readonly<Re
   // C3 de #236 : le serveur tombé n'est une panne du banc qu'avec son journal
   // et la mémoire relevée.
   if (reason === "model-server-lost") {
+    if (!sessionStart(file.tool, journal?.text ?? "", context).answered) throw new ScoreError(`${recordPath} is a lost model server and its log of the gateway shows no answer of the model: it was unavailable`);
     const evidence = record.bench?.modelServer;
     const log = evidence?.log === undefined ? undefined : digested(files, path, evidence.log);
     if (log === undefined || log === "" || typeof evidence?.memory?.availableBytes !== "number") throw new ScoreError(`${recordPath} is a lost model server and gives no log of the model server and a reading of the memory`);

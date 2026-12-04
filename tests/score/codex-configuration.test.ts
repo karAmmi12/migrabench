@@ -107,6 +107,14 @@ describe("a failure of the model server (C2 to C4)", () => {
     expect(configuration.agent?.relaunched).toMatchObject([{ reason: "model-server-lost" }]);
   });
 
+  it("cannot be claimed without the log of the gateway, nor after no answer for a lost one, nor on a remote access", () => {
+    const bare = interruptionFolder(ID, { name: "run-3", stoppedAt: "2026-12-10T07:10:00Z", cause: "bench", bench: { reason: "model-server-unavailable", diagnostic: "silent" } });
+    expect(() => withStop(bare)).toThrow("cites no log of the bench gateway");
+    expect(() => withStop(folder({ reason: "model-server-lost", gateway: none, modelServer: EVIDENCE }))).toThrow("shows no answer of the model");
+    const remote = declared({ access: { mode: "api-key", offer: "x" }, localModel: undefined } as unknown as Partial<ConfigurationFile>, [], [interruptionPath(ID, "run-3")]);
+    expect(() => checkConfiguration(remote, { path: CAMPAIGN_25755F0, campaign }, versionedMeasures(), { candidateDirs: [], provenance: () => ({}), interruptions: [bare] })).toThrow("only a local access");
+  });
+
   it.each([
     ["no evidence", undefined],
     ["no memory reading", { log: EVIDENCE.log }],

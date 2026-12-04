@@ -143,6 +143,8 @@ export interface Host {
     load(model: string): Promise<void>;
     facts(): Promise<ModelServerFacts>;
     alive(): Promise<boolean>;
+    // Le modèle répond-il encore à une génération d'un jeton ?
+    generates(model: string): Promise<boolean>;
     // Fin du journal du serveur ; absent s'il ne se lit pas.
     log(): string | undefined;
     availableMemory(): number;

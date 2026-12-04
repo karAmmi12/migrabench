@@ -344,6 +344,7 @@ describe("the counters at the head of the profile of a configuration/2 (H)", () 
       relaunch: { relaunched: [interruptionPath(ID, "run-3")], counted: [counted, countedBench] },
       stoppedAtCeiling: [id(2)],
       stoppedAtUsageLimit: [id(1)],
+      stoppedAtModelServer: [],
       remeasured: ["results/counted/20261204T000001Z-25755f0-candidates-claude-code-run-2-invalid"],
       benchFailures: [
         { record: countedBench, reason: "docker-unresponsive", duringAgent: true },

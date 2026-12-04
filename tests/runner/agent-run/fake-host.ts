@@ -72,6 +72,8 @@ export interface FakeOptions {
   modelServer?: Partial<ModelServerFacts>;
   serverLog?: string;
   serverDown?: boolean;
+  serverGenerates?: boolean;
+  sessionFilesFail?: boolean;
 }
 
 // VM de Docker relevée le 04/12 sur la machine de campagne (`docker info`,
@@ -146,7 +148,10 @@ export function fakeHost(options: FakeOptions = {}): FakeHost {
       gatewayRunning: async () => options.gatewayDown !== true,
       gatewayLog: async () => options.gatewayLog,
       removeGateway: async (name) => void calls.push(`gateway remove ${name}`),
-      sessionFiles: async () => options.rollout,
+      sessionFiles: async () => {
+        if (options.sessionFilesFail === true) throw new Error("EISDIR");
+        return options.rollout;
+      },
     },
     modelServer: {
       upstream: () => "http://host.docker.internal:11434",
@@ -154,6 +159,7 @@ export function fakeHost(options: FakeOptions = {}): FakeHost {
       load: async (model) => void calls.push(`model load ${model}`),
       facts: async () => ({ version: "0.16.2", models: [], loaded: [], log: "Ollama cloud disabled: true", availableMemoryBytes: 10 ** 10, ...options.modelServer }),
       alive: async () => options.serverDown !== true,
+      generates: async () => options.serverGenerates === true,
       log: () => options.serverLog,
       availableMemory: () => 4321,
     },

@@ -6,6 +6,7 @@
 // mode et enterprise/access-tokens, lues le 04/12) et ne sont pas éprouvées.
 import { describe, expect, it } from "vitest";
 import { ADAPTERS } from "../../../runner/agents/index.ts";
+import { classify } from "../../../runner/agent-run/outcome.ts";
 import { CODEX } from "../../../runner/agents/codex.ts";
 import type { ConfigurationFile } from "../../../score/configuration.ts";
 import { CODEX_JOURNAL, GATEWAY_LOG, gatewayWith, MODEL, ROLLOUT } from "../../score/codex-fixtures.ts";
@@ -59,5 +60,20 @@ describe("the adapter of Codex CLI", () => {
     expect(CODEX.readSession("Error: OSS setup failed\n", { access: "local" })).toEqual({ started: false, modelAnswered: false });
     expect(CODEX.readSession(CODEX_JOURNAL, { access: "local", gateway: gatewayWith(() => undefined) })).toMatchObject({ started: true, modelAnswered: false });
     expect(CODEX.readSession(CODEX_JOURNAL, { access: "api-key", rollout: ROLLOUT })).toEqual({ started: true, access: "api-key", modelAnswered: true });
+  });
+});
+
+// Relecture ciblée de #236 : sur un accès distant, l'agent qui supprime son
+// fichier de session après une réponse ne doit pas y gagner une relance.
+describe("a remote run of Codex without its session file", () => {
+  const facts = { journal: CODEX_JOURNAL, exitCode: 0, stoppedAtCeiling: false, slept: false };
+
+  it("counts in N once the model answered: the score will find it not evaluable", () => {
+    expect(classify(CODEX, configuration("api-key"), facts)).toEqual({ kind: "run" });
+  });
+
+  it("is a bench failure before any answer", () => {
+    const silent = CODEX_JOURNAL.split("\n").slice(0, 3).join("\n");
+    expect(classify(CODEX, configuration("api-key"), { ...facts, journal: silent })).toMatchObject({ kind: "bench", reason: "access-mismatch" });
   });
 });

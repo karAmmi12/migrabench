@@ -248,8 +248,9 @@ describe("a bench failure during a run (C8 corrected)", () => {
 
   it("accepts the reasons that agent-run detects before the session or on the access (C2 and C3 of #234)", () => {
     expect(BENCH_FAILURE_REASONS).toEqual(["docker-unresponsive", "bench-lock-lost", "session-not-started", "access-mismatch", "usage-limit-before-start", "model-server-unavailable", "model-server-lost", "gateway-lost"]);
-    // Le serveur tombé exige en plus ses preuves (codex-configuration.test.ts).
-    for (const reason of BENCH_FAILURE_REASONS.filter((reason) => reason !== "model-server-lost")) expect(withBench({ reason, diagnostic: DIAGNOSTIC }).agent?.benchFailures.map((failure) => failure.reason)).toEqual([reason]);
+    // Les motifs du serveur de modèle sont ceux d'un accès local
+    // (codex-configuration.test.ts).
+    for (const reason of BENCH_FAILURE_REASONS.filter((reason) => !reason.startsWith("model-server-"))) expect(withBench({ reason, diagnostic: DIAGNOSTIC }).agent?.benchFailures.map((failure) => failure.reason)).toEqual([reason]);
   });
 
   it("reads the real bench record and the real partial journal of the control runs of #234", () => {

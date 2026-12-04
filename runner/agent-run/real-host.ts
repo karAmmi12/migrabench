@@ -10,7 +10,7 @@
 // hors de spawnCommand (tests/docker-timeout.test.ts) : son journal s'écrit au
 // fil de l'eau dans un fichier, et son échéance est celle du plafond.
 import { type ChildProcess, spawn, spawnSync } from "node:child_process";
-import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { freemem, homedir, hostname, loadavg, platform, totalmem, userInfo } from "node:os";
 import { dirname, join } from "node:path";
 import { expurgate, readLegacyFiles, workDirRefusal } from "../../scripts/legacy-copy.ts";
@@ -22,10 +22,9 @@ import { spawnCommand } from "../../shared/process.ts";
 import { ROOT } from "../../shared/root.ts";
 import type { AgentExit, Host, RunState, UsedRuns } from "./host.ts";
 import { DOCKERFILE_LABEL } from "./plan.ts";
-import { GATEWAY_HOST } from "../agents/codex.ts";
-import { RULES_VARIABLE } from "../agents/gateway/gateway.ts";
+import { GATEWAY_HOST, GATEWAY_IMAGE, RULES_VARIABLE } from "../agents/gateway/gateway.ts";
+import { readSessionFiles } from "./session-files.ts";
 import { availableMemoryOf, DEFAULT_OLLAMA_URL, OLLAMA_LOG_VARIABLE, OLLAMA_URL_VARIABLE } from "./model-server.ts";
-import { GATEWAY_IMAGE } from "./run.ts";
 
 // État d'un lancement en cours (D3), dans le dossier d'état du banc.
 export const RUN_STATE_FILE = join(BENCH_STATE_DIR, "agent-run-state.json");
@@ -149,8 +148,7 @@ export async function sessionFiles(container: string, directory: string): Promis
   try {
     const result = await docker(["cp", `${container}:${directory}/.`, target]);
     if (result.code !== 0) return undefined;
-    const files = (readdirSync(target, { recursive: true, encoding: "utf8" }) as string[]).filter((name) => name.endsWith(".jsonl")).toSorted();
-    return files.length === 0 ? undefined : files.map((name) => readFileSync(join(target, name), "utf8")).join("");
+    return readSessionFiles(target);
   } finally {
     rmSync(target, { recursive: true, force: true });
   }
@@ -192,6 +190,8 @@ export function ollama(env: NodeJS.ProcessEnv): Host["modelServer"] {
       };
     },
     alive: async () => get("/api/version").then(() => true, () => false),
+    // Une réponse d'un jeton, après l'agent : le serveur génère-t-il encore ?
+    generates: async (model) => get("/api/generate", { method: "POST", body: JSON.stringify({ model, prompt: "ok", stream: false, options: { num_predict: 1 } }) }, MODEL_LOAD_MS).then(() => true, () => false),
     log: () => log()?.slice(-SERVER_LOG_TAIL),
     availableMemory,
   };

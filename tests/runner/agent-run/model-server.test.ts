@@ -31,6 +31,7 @@ describe("the prerequisites of a local model", () => {
     ["another model loaded", { loaded: [...facts().loaded, { name: "llama3:latest", digest: "c", context_length: 4096 }] }, "llama3:latest"],
     ["another context", { loaded: [{ name: "gpt-oss:20b", digest: DIGEST, context_length: 4096 }] }, "context 4096"],
     ["the cloud not shown off", { log: "listening\n" }, "OLLAMA_NO_CLOUD=1"],
+    ["the cloud turned on again after an older start", { log: 'Ollama cloud disabled: true\nOllama cloud disabled: false\n' }, "OLLAMA_NO_CLOUD=1"],
     ["no log of the server", { log: undefined }, "MIGRABENCH_OLLAMA_LOG"],
     ["too little memory", { availableMemoryBytes: 999 }, "999"],
   ])("refuse %s", (_, change, message) => {

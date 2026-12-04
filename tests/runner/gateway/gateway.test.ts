@@ -84,6 +84,11 @@ describe("the model API behind the gateway", () => {
     ["another effort", ask({ reasoning: { effort: "low" } }), "effort"],
     ["no effort at all", ask({ reasoning: undefined }), "effort"],
     ["a body that is not JSON", "{", "body"],
+    // Revue de spec de #236 : Go lit les clés sans la casse, la dernière gagne.
+    ["a second model under another case", ask({ Model: "other:7b" }), "field Model"],
+    ["a second effort under another case", ask({ Reasoning: { effort: "low" } }), "field Reasoning"],
+    ["a case variant inside the reasoning", ask({ reasoning: { effort: "high", Effort: "low" } }), "field reasoning.Effort"],
+    ["the thinking switch of Ollama", ask({ think: false }), "field think"],
   ])("refuses %s, without reaching the model server", async (_, body, refusal) => {
     const { call, entries, seen } = await gateway();
     const answer = await call("POST", "/v1/responses", body);
@@ -99,6 +104,26 @@ describe("the model API behind the gateway", () => {
     expect((await call(method, path, { model: "gpt-oss:20b" })).status).toBe(403);
     expect(seen).toEqual([]);
     expect(requests(entries)[0]).toMatchObject({ allowed: false });
+  });
+
+  it("relays the body it has checked, never the bytes of the agent", async () => {
+    let received = "";
+    const server = await listening(createServer((incoming, answer) => {
+      incoming.on("data", (chunk) => (received += chunk));
+      incoming.on("end", () => answer.writeHead(200).end("{}"));
+    }));
+    closers.push(server);
+    const { call } = await gateway({}, `http://127.0.0.1:${port(server)}`);
+    await call("POST", "/v1/responses", `{"model":"other:7b","model":"gpt-oss:20b","reasoning":{"effort":"high"}}`);
+
+    expect(received).toBe(`{"model":"gpt-oss:20b","reasoning":{"effort":"high"}}`);
+  });
+
+  it("bounds what the agent can write in its log", async () => {
+    const { call, entries } = await gateway();
+    await call("POST", "/v1/responses", ask({ model: "x".repeat(100_000) }));
+
+    expect(JSON.stringify(entries).length).toBeLessThan(5_000);
   });
 
   it("serves a declared annex model whatever its effort, and any effort when the declared one is the default", async () => {

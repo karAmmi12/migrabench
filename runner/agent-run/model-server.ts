@@ -16,7 +16,10 @@ import { jsonLines, type Line } from "../../score/cost.ts";
 export const OLLAMA_URL_VARIABLE = "MIGRABENCH_OLLAMA_URL";
 export const OLLAMA_LOG_VARIABLE = "MIGRABENCH_OLLAMA_LOG";
 export const DEFAULT_OLLAMA_URL = "http://127.0.0.1:11434";
-const CLOUD_OFF = "Ollama cloud disabled: true";
+// La dernière ligne de ce réglage fait foi : le journal peut en porter
+// plusieurs démarrages.
+const CLOUD_SETTING = "Ollama cloud disabled: ";
+const cloudOff = (log: string) => log.slice(log.lastIndexOf(CLOUD_SETTING)).startsWith(`${CLOUD_SETTING}true`);
 
 export interface ModelServerFacts {
   version: string;
@@ -40,7 +43,7 @@ export function modelServerProblems(model: string, declared: LocalModel, facts: 
   if (loaded === undefined) problems.push(`Model ${model} is not loaded`);
   else if (loaded.context_length !== declared.contextLength) problems.push(`Model ${model} is loaded with context ${String(loaded.context_length)}, where the configuration declares ${declared.contextLength}: start Ollama with OLLAMA_CONTEXT_LENGTH=${declared.contextLength}`);
   if (facts.log === undefined) problems.push(`${OLLAMA_LOG_VARIABLE} does not name a readable log of the model server`);
-  else if (!facts.log.includes(CLOUD_OFF)) problems.push(`The log of the model server does not show "${CLOUD_OFF}": start Ollama with OLLAMA_NO_CLOUD=1`);
+  else if (!facts.log.includes(CLOUD_SETTING) || !cloudOff(facts.log)) problems.push(`The log of the model server does not show "${CLOUD_SETTING}true" at its last start: start Ollama with OLLAMA_NO_CLOUD=1`);
   if (facts.availableMemoryBytes < declared.minAvailableMemoryBytes) problems.push(`Available memory is ${facts.availableMemoryBytes} bytes, where the configuration requires ${declared.minAvailableMemoryBytes}`);
   return problems;
 }
@@ -69,4 +72,17 @@ export function availableMemoryOf(vmStat: string): number {
   const counts = ["free", "inactive", "speculative", "purgeable"].map(pages);
   if (size === undefined || counts.some((count) => count === undefined)) throw new Error(`The output of vm_stat is not read: ${vmStat.slice(0, 200)}`);
   return counts.reduce((sum, count) => sum + Number(count), 0) * Number(size);
+}
+
+// Le serveur de modèle est sur la machine : les contrôles et la passerelle
+// doivent viser le même.
+export function serverUrlProblem(url: string | undefined): string | undefined {
+  if (url === undefined || url === "") return undefined;
+  let host: string;
+  try {
+    host = new URL(url).hostname;
+  } catch {
+    return `${OLLAMA_URL_VARIABLE} is not an address: ${url}`;
+  }
+  return ["127.0.0.1", "localhost", "[::1]"].includes(host) ? undefined : `${OLLAMA_URL_VARIABLE} ${url} is not on this machine: the gateway reaches the model server of this machine only`;
 }

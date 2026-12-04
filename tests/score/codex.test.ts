@@ -25,6 +25,22 @@ describe("the models of a local run of Codex, read in the log of the gateway (B1
     expect(() => sessionModels("codex-cli", CODEX_JOURNAL, { access: "local", ...(gateway === undefined ? {} : { gateway }) })).toThrow(message);
   });
 
+  it("take the model the server names when it is not the one asked (review of #236)", () => {
+    const served = gatewayWith((request) => ({ ...request, served: "other:7b" }));
+
+    expect(substitution(DECLARED, sessionModels("codex-cli", CODEX_JOURNAL, local(served))).models).toEqual(["other:7b"]);
+  });
+
+  it("are not evaluable when only annex models were served", () => {
+    const annex = gatewayWith((request) => ({ ...request, model: "small", served: "small" }));
+
+    expect(() => sessionModels("codex-cli", CODEX_JOURNAL, { access: "local", gateway: annex, annexModels: ["small"] })).toThrow("no request of the model served");
+  });
+
+  it("judge no effort against the declared default of the model", () => {
+    expect(substitution({ ...DECLARED, effort: "default" }, sessionModels("codex-cli", CODEX_JOURNAL, local()))).toMatchObject({ substituted: false, effortChecked: false });
+  });
+
   it("ignore a request the gateway refused, whatever the agent asked (B2)", () => {
     const curl = gatewayWith((request) => [request, { ...request, model: "llama3", allowed: false, refusal: "model", status: 403, completed: false }]);
 

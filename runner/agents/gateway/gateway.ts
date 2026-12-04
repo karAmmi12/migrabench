@@ -11,6 +11,10 @@
 //   l'agent pourrait sinon supprimer le modèle, en télécharger un autre ou en
 //   appeler un hébergé ailleurs.
 //
+// Le corps relayé à `POST /v1/responses` est réécrit depuis l'objet contrôlé,
+// et ses champs sont d'une liste fermée : un serveur qui lit les noms sans la
+// casse prendrait sinon `Model` à la place de `model` (revue de spec de #236).
+//
 // Chaque tentative, acceptée ou refusée, fait une ligne JSON sur la sortie de
 // ce conteneur, hors de portée de l'agent : sans le contenu des messages.
 // L'effort `default` laisse passer tout effort.
@@ -61,8 +65,16 @@ export type GatewayEntry =
 type Log = (entry: GatewayEntry) => void;
 
 // Corps d'une requête au modèle : le prompt entier y passe.
-const MAX_BODY = 64 * 1024 * 1024;
+const MAX_BODY = 16 * 1024 * 1024;
 const RESPONSES = "/v1/responses";
+// Champs relayés : ceux que Codex 0.174.0 envoie (sonde du 04/12) et ceux de
+// l'API Responses qui ne changent ni le modèle ni l'effort. `think` et
+// `options`, propres à Ollama, n'y sont pas.
+const FIELDS = new Set(["model", "input", "instructions", "stream", "tools", "tool_choice", "parallel_tool_calls", "reasoning", "store", "include", "prompt_cache_key", "client_metadata", "text", "max_output_tokens", "temperature", "top_p", "service_tier", "metadata"]);
+const REASONING_FIELDS = new Set(["effort", "summary"]);
+// Bornes du journal : l'agent n'y écrit ni sans fin ni de longues chaînes.
+const SHOWN = 200;
+const MAX_REFUSALS = 1_000;
 
 const now = () => new Date().toISOString();
 
@@ -93,7 +105,11 @@ interface Asked {
   model?: string;
   effort?: string;
   refusal?: string;
+  // Corps à relayer, réécrit.
+  forwarded?: Buffer;
 }
+
+const shown = (value: string) => (value.length > SHOWN ? `${value.slice(0, SHOWN)}…` : value);
 
 // Ce qu'une requête demande au modèle, et pourquoi elle est refusée.
 function asked(rules: ModelRules, content: Buffer | undefined): Asked {
@@ -101,10 +117,13 @@ function asked(rules: ModelRules, content: Buffer | undefined): Asked {
   if (request === undefined) return { refusal: "the body is not a JSON object of a readable size" };
   const model = typeof request["model"] === "string" ? request["model"] : undefined;
   const effort = record(request["reasoning"])?.["effort"];
-  const found: Asked = { ...(model === undefined ? {} : { model }), ...(typeof effort === "string" ? { effort } : {}) };
-  if (model !== rules.name && !rules.annex.includes(model ?? "")) return { ...found, refusal: `model ${String(model)} is neither ${rules.name} nor a declared annex model` };
-  if (model === rules.name && rules.effort !== "default" && effort !== rules.effort) return { ...found, refusal: `effort ${String(effort)} is not the declared ${rules.effort}` };
-  return found;
+  const found: Asked = { ...(model === undefined ? {} : { model: shown(model) }), ...(typeof effort === "string" ? { effort: shown(effort) } : {}) };
+  const reasoning = request["reasoning"] === undefined || request["reasoning"] === null ? [] : Object.keys(record(request["reasoning"]) ?? { "(not an object)": 0 }).map((key) => [key, `reasoning.${key}`, REASONING_FIELDS] as const);
+  const unknown = [...Object.keys(request).map((key) => [key, key, FIELDS] as const), ...reasoning].find(([key, , allowed]) => !allowed.has(key));
+  if (unknown !== undefined) return { ...found, refusal: `field ${shown(unknown[1])} is not relayed` };
+  if (model !== rules.name && !rules.annex.includes(model ?? "")) return { ...found, refusal: `model ${shown(String(model))} is neither ${rules.name} nor a declared annex model` };
+  if (model === rules.name && rules.effort !== "default" && effort !== rules.effort) return { ...found, refusal: `effort ${shown(String(effort))} is not the declared ${rules.effort}` };
+  return { ...found, forwarded: Buffer.from(JSON.stringify(request)) };
 }
 
 // Usage et modèle de la réponse : le dernier événement `response.completed`
@@ -115,7 +134,7 @@ function responseOf(text: string): { completed: boolean; usage?: unknown; served
   const response = streamed === undefined ? (events.length === 0 ? parsed(text) : undefined) : record(streamed["response"]);
   if (response === undefined) return { completed: false };
   const served = response["model"];
-  return { completed: true, ...(response["usage"] === undefined ? {} : { usage: response["usage"] }), ...(typeof served === "string" ? { served } : {}) };
+  return { completed: true, ...(response["usage"] === undefined ? {} : { usage: response["usage"] }), ...(typeof served === "string" ? { served: shown(served) } : {}) };
 }
 
 async function relay(rules: GatewayRules, log: Log, incoming: IncomingMessage, answer: ServerResponse): Promise<void> {
@@ -123,12 +142,13 @@ async function relay(rules: GatewayRules, log: Log, incoming: IncomingMessage, a
   const at = now();
   const method = incoming.method ?? "";
   const path = incoming.url ?? "";
-  const content = await body(incoming);
+  const received = await body(incoming);
   const model = rules.model;
   const routed = model?.routes.includes(`${method} ${path}`) === true;
-  const wanted: Asked = !routed ? { refusal: `route ${method} ${path} is not allowed` } : path === RESPONSES ? asked(model as ModelRules, content) : {};
+  const wanted: Asked = !routed ? { refusal: `route ${method} ${path} is not allowed` } : path === RESPONSES ? asked(model as ModelRules, received) : {};
+  const content = path === RESPONSES ? wanted.forwarded : received;
   const done = (rest: { status: number; completed: boolean; usage?: unknown; served?: string; upstreamError?: string }) =>
-    log({ kind: "request", at, method, path, ...(wanted.model === undefined ? {} : { model: wanted.model }), ...(wanted.effort === undefined ? {} : { effort: wanted.effort }), allowed: wanted.refusal === undefined, ...(wanted.refusal === undefined ? {} : { refusal: wanted.refusal }), ...rest, durationMs: Date.now() - startedAt });
+    log({ kind: "request", at, method: shown(method), path: shown(path), ...(wanted.model === undefined ? {} : { model: wanted.model }), ...(wanted.effort === undefined ? {} : { effort: wanted.effort }), allowed: wanted.refusal === undefined, ...(wanted.refusal === undefined ? {} : { refusal: wanted.refusal }), ...rest, durationMs: Date.now() - startedAt });
   if (wanted.refusal !== undefined) {
     answer.writeHead(403, { "content-type": "application/json" }).end(JSON.stringify({ error: { message: `refused by the bench gateway: ${wanted.refusal}` } }));
     done({ status: 403, completed: false });
@@ -173,14 +193,20 @@ async function relay(rules: GatewayRules, log: Log, incoming: IncomingMessage, a
   sent.end(content);
 }
 
-export function startGateway(rules: GatewayRules, log: Log, port: number, host: string): Server {
+export function startGateway(rules: GatewayRules, write: Log, port: number, host: string): Server {
+  let refusals = 0;
+  const log: Log = (entry) => {
+    const refused = (entry.kind === "request" || entry.kind === "connect") && !entry.allowed;
+    if (refused && ++refusals > MAX_REFUSALS) return;
+    write(entry);
+  };
   const server = createServer((incoming, answer) => void relay(rules, log, incoming, answer));
   server.on("connect", (incoming: IncomingMessage, socket, head: Buffer) => {
     const target = incoming.url ?? "";
     const at = now();
     socket.on("error", () => undefined);
     if (!rules.connect.includes(target)) {
-      log({ kind: "connect", at, target, allowed: false });
+      log({ kind: "connect", at, target: shown(target), allowed: false });
       socket.end("HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\n\r\n");
       return;
     }
@@ -209,6 +235,9 @@ export function startGateway(rules: GatewayRules, log: Log, port: number, host: 
 }
 
 export const GATEWAY_PORT = 8080;
+// Son nom sur le réseau interne, et son image.
+export const GATEWAY_HOST = "gateway";
+export const GATEWAY_IMAGE = "migrabench-gateway";
 export const RULES_VARIABLE = "GATEWAY_RULES";
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

@@ -41,8 +41,9 @@ import { GATEWAY_FILE, ROLLOUT_FILE, served } from "../../score/session-models.t
 import { checkKitCampaign, CONTAINER_PIDS_LIMIT, containerMemoryBytes, dockerVmProblem, KIT_CAMPAIGN_PATH, type DockerVm, type KitCampaign } from "../../score/kit-campaign.ts";
 import type { AgentAdapter } from "../agents/adapter.ts";
 import { ADAPTERS } from "../agents/index.ts";
+import { GATEWAY_IMAGE } from "../agents/gateway/gateway.ts";
 import { GATEWAY_ISOLATION_SCRIPT } from "./isolation.ts";
-import { modelRequests, modelServerProblems, serverFailure } from "./model-server.ts";
+import { modelRequests, modelServerProblems, OLLAMA_URL_VARIABLE, serverFailure, serverUrlProblem } from "./model-server.ts";
 import type { AgentFacts, Host, RunState } from "./host.ts";
 import { classify, type Outcome } from "./outcome.ts";
 import { completeJournal, copyDelivery, type Secret } from "./output.ts";
@@ -59,8 +60,7 @@ export const DELIVERY = "nouvelle-application";
 const LOCK_CHECK_MS = 30_000;
 const PROGRESS_MS = 60_000;
 const AGENT_WORKDIR = "/work";
-// La passerelle du banc (#236) : son image et son dossier.
-export const GATEWAY_IMAGE = "migrabench-gateway";
+// La passerelle du banc (#236) : le dossier de son image.
 export const GATEWAY_DIRECTORY = "runner/agents/gateway";
 // Nombre de contrôles manqués d'affilée avant de tenir le serveur de modèle
 // pour muet (#236, C3).
@@ -123,6 +123,8 @@ async function networkPrerequisites(host: Host, configuration: ConfigurationFile
   if (configuration.access.mode !== "local") return { problems: [] };
   const declared = configuration.localModel;
   if (declared === undefined) return { problems: [`Configuration ${configuration.id} declares no local model`] };
+  const urlIssue = serverUrlProblem(host.env[OLLAMA_URL_VARIABLE]);
+  if (urlIssue !== undefined) return { problems: [urlIssue] };
   try {
     await host.modelServer.load(configuration.model);
   } catch (error) {
@@ -237,10 +239,12 @@ export async function agentRun(host: Host, request: AgentRunRequest): Promise<Ag
   // et sortir du budget d'une relance.
   let interruption: NodeJS.Signals | undefined;
   let benchFailure: AgentFacts["benchFailure"];
+  // Serveur de modèle trouvé muet pendant l'agent (#236).
+  let silent: { availableMemoryBytes: number } | undefined;
   const stopListening = host.signals.listen((signal) => {
     if (phase === "prepare") pending ??= signal;
     else if (phase === "agent") {
-      if (benchFailure === undefined) interruption ??= signal;
+      if (benchFailure === undefined && silent === undefined) interruption ??= signal;
       agentAbort.abort();
     } else host.print(`agent-run: ${signal} received after the end of the agent, the run is finished first`);
   });
@@ -281,6 +285,8 @@ export async function agentRun(host: Host, request: AgentRunRequest): Promise<Ag
       gatewayStarted = true;
       await host.docker.startGateway(gatewayName, networkName, network.rules);
     };
+    // Les restes d'un lancement tué avant son état.
+    if (network !== undefined) await host.docker.removeGateway(gatewayName, networkName);
     await startGateway();
     const script = network === undefined ? ISOLATION_SCRIPT : GATEWAY_ISOLATION_SCRIPT;
     const port = network?.rules.model === undefined ? [] : [host.modelServer.port()];
@@ -340,7 +346,6 @@ export async function agentRun(host: Host, request: AgentRunRequest): Promise<Ag
     const lockTimer = setInterval(lockLost, host.lockCheckMs ?? LOCK_CHECK_MS);
     // #236 : la passerelle et le serveur de modèle, contrôlés au même rythme.
     let misses = 0;
-    let silent: { availableMemoryBytes: number } | undefined;
     let checking = false;
     const watch = async () => {
       if (network === undefined || checking || benchFailure !== undefined || interruption !== undefined || silent !== undefined) return;
@@ -387,7 +392,10 @@ export async function agentRun(host: Host, request: AgentRunRequest): Promise<Ag
       if (collected.gateway === undefined) benchFailure = { reason: "gateway-lost", detail: `The log of the gateway ${gatewayName} cannot be read` };
       else if (modelServer !== undefined) {
         const answered = served(modelRequests(collected.gateway)).length > 0;
-        const failure = silent !== undefined ? (answered ? "lost" : "unavailable") : serverFailure(collected.gateway, exit.exitCode);
+        let failure = silent !== undefined ? (answered ? "lost" : "unavailable") : serverFailure(collected.gateway, exit.exitCode);
+        // Un serveur qui génère encore n'est pas tombé : une erreur que
+        // l'agent a pu provoquer ne vaut pas une relance (revue de #236).
+        if (silent === undefined && failure !== undefined && (await host.modelServer.generates(configuration.model))) failure = undefined;
         if (failure === "unavailable") benchFailure = { reason: "model-server-unavailable", detail: "The model server did not serve any request of the model" };
         else if (failure === "lost") {
           const log = host.modelServer.log();
@@ -461,10 +469,22 @@ export async function recoverRun(host: Host): Promise<AgentRunResult> {
 // dossier du lancement tant que les conteneurs existent (#236).
 async function collect(host: Host, adapter: AgentAdapter, state: RunState): Promise<{ gateway?: string }> {
   if (state.gateway === undefined) return {};
-  const gateway = await host.docker.gatewayLog(state.gateway.name);
-  if (gateway !== undefined) writeFileSync(state.gateway.logPath, gateway);
-  if (adapter.sessionDirectory !== undefined && state.rolloutPath !== undefined) {
-    const rollout = await host.docker.sessionFiles(state.container, adapter.sessionDirectory);
+  // Aucune erreur ici ne doit faire d'un run fini un run à reprendre : un
+  // fichier qui manque se juge ensuite.
+  const attempt = async (what: string, read: () => Promise<string | undefined>): Promise<string | undefined> => {
+    try {
+      return await read();
+    } catch (error) {
+      host.print(`agent-run: ${what} not collected: ${(error as Error).message}`);
+      return undefined;
+    }
+  };
+  const { name, logPath } = state.gateway;
+  const gateway = await attempt("the log of the gateway", () => host.docker.gatewayLog(name));
+  if (gateway !== undefined) writeFileSync(logPath, gateway);
+  const directory = adapter.sessionDirectory;
+  if (directory !== undefined && state.rolloutPath !== undefined) {
+    const rollout = await attempt("the session files", () => host.docker.sessionFiles(state.container, directory));
     if (rollout !== undefined) writeFileSync(state.rolloutPath, rollout);
   }
   return gateway === undefined ? {} : { gateway };

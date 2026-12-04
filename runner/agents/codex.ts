@@ -21,7 +21,7 @@
 // déclaré.
 import { sessionStart, type SessionContext } from "../../score/session-models.ts";
 import type { AccessMode, AgentAdapter, SessionReading } from "./adapter.ts";
-import { GATEWAY_PORT } from "./gateway/gateway.ts";
+import { GATEWAY_HOST, GATEWAY_PORT } from "./gateway/gateway.ts";
 
 const API_KEY = "CODEX_API_KEY";
 const ACCESS_TOKEN = "CODEX_ACCESS_TOKEN";
@@ -30,7 +30,6 @@ const NPM_REGISTRY = "registry.npmjs.org:443";
 const REMOTE_HOSTS: Record<Exclude<AccessMode, "local">, string[]> = { "api-key": ["api.openai.com:443"], subscription: ["chatgpt.com:443", "auth.openai.com:443"] };
 // Routes d'Ollama que Codex 0.174.0 appelle (sonde du 04/12).
 const LOCAL_ROUTES = ["GET /v1/models", "GET /api/version", "GET /api/tags", "POST /v1/responses"];
-export const GATEWAY_HOST = "gateway";
 const GATEWAY_URL = `http://${GATEWAY_HOST}:${GATEWAY_PORT}`;
 
 function readSession(journal: string, context: SessionContext = {}): SessionReading {
@@ -60,14 +59,16 @@ export const CODEX: AgentAdapter = {
   command(prompt, { model, effort, access, localModel }) {
     const local = access.mode === "local" ? ["--oss", "--local-provider", "ollama"] : [];
     const context = localModel === undefined ? [] : ["-c", `model_context_window=${localModel.contextLength}`];
-    return ["codex", "exec", "--json", "--dangerously-bypass-approvals-and-sandbox", "--skip-git-repo-check", ...local, "--model", model, "-c", `model_reasoning_effort="${effort}"`, ...context, prompt];
+    // `default` : le niveau du modèle, sans rien demander (règle de la spec).
+    const asked = effort === "default" ? [] : ["-c", `model_reasoning_effort="${effort}"`];
+    return ["codex", "exec", "--json", "--dangerously-bypass-approvals-and-sandbox", "--skip-git-repo-check", ...local, "--model", model, ...asked, ...context, prompt];
   },
   network({ model, annexModels, effort, access }, modelServer) {
-    const proxy = { HTTP_PROXY: GATEWAY_URL, HTTPS_PROXY: GATEWAY_URL, NO_PROXY: GATEWAY_HOST };
-    if (access.mode !== "local") return { rules: { connect: [NPM_REGISTRY, ...REMOTE_HOSTS[access.mode]] }, env: proxy };
+    const toGateway = { HTTP_PROXY: GATEWAY_URL, HTTPS_PROXY: GATEWAY_URL, NO_PROXY: GATEWAY_HOST };
+    if (access.mode !== "local") return { rules: { connect: [NPM_REGISTRY, ...REMOTE_HOSTS[access.mode]] }, env: toGateway };
     return {
       rules: { connect: [NPM_REGISTRY], model: { upstream: modelServer, name: model, annex: [...annexModels], effort, routes: LOCAL_ROUTES } },
-      env: { CODEX_OSS_BASE_URL: `${GATEWAY_URL}/v1`, ...proxy },
+      env: { CODEX_OSS_BASE_URL: `${GATEWAY_URL}/v1`, ...toGateway },
     };
   },
   readSession,

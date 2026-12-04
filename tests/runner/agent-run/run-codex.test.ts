@@ -37,8 +37,8 @@ describe("a local run of Codex", () => {
 
     expect(result).toMatchObject({ status: "done", outcome: { kind: "run" }, runDir: RUN });
     const gateway = host.calls.filter((call) => call.startsWith("gateway "));
-    expect(gateway.map((call) => call.split(" ").slice(0, 2).join(" "))).toEqual(["gateway start", "gateway remove", "gateway start", "gateway remove"]);
-    expect(gateway[0]).toContain('["registry.npmjs.org:443"]');
+    expect(gateway.map((call) => call.split(" ").slice(0, 2).join(" "))).toEqual(["gateway remove", "gateway start", "gateway remove", "gateway start", "gateway remove"]);
+    expect(gateway[1]).toContain('["registry.npmjs.org:443"]');
     const agent = host.calls.find((call) => call.startsWith("docker run "))!;
     expect(agent).toContain("--network agent-run-codex-cli-without-framing-run-01-net");
     expect(agent).toContain("CODEX_OSS_BASE_URL=http://gateway:8080/v1");
@@ -86,16 +86,34 @@ describe("a model server or a gateway that fails", () => {
     expect(text(`${RECORD}/ollama.log`)).toContain("llama runner");
   });
 
+  it("is not lost when the server still generates after the agent: the run counts (review of #236)", async () => {
+    const result = await start({ ...lost, serverLog: "x\n", serverGenerates: true });
+
+    expect(result).toMatchObject({ outcome: { kind: "run" } });
+  });
+
   it("after an answer, without a log to version, counts as a run stopped by the model server", async () => {
     const result = await start(lost);
 
     expect(result).toMatchObject({ outcome: { kind: "run", stoppedBy: "model-server" } });
   });
 
+  it("a session file that cannot be copied never loses the end of the run", async () => {
+    const result = await start({ sessionFilesFail: true });
+
+    expect(result).toMatchObject({ status: "done", outcome: { kind: "run" } });
+  });
+
+  it("refuses a model server that is not on this machine", async () => {
+    const result = await start({ env: { MIGRABENCH_OLLAMA_URL: "http://10.0.0.5:11434" } });
+
+    expect(result).toMatchObject({ status: "refused", problems: [expect.stringContaining("is not on this machine")] });
+  });
+
   it("a gateway that cannot be read is a bench failure gateway-lost, and the gateway is removed", async () => {
     const result = await start({ gatewayLog: undefined as unknown as string });
 
     expect(result).toMatchObject({ outcome: { kind: "bench", reason: "gateway-lost" } });
-    expect(host.calls.filter((call) => call.startsWith("gateway remove"))).toHaveLength(2);
+    expect(host.calls.filter((call) => call.startsWith("gateway ")).at(-1)).toContain("gateway remove");
   });
 });

@@ -16,7 +16,6 @@ d'Antigravity CLI vient en #235 : cette procédure le complétera.
 |---|---|---|---|
 | Claude Code | `subscription` (`claude setup-token`) | `CLAUDE_CODE_OAUTH_TOKEN`, et `MIGRABENCH_CAMPAIGN_ACCOUNT` (l'adresse du compte, expurgée des journaux) | `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN` |
 | Claude Code | `api-key` (clé Anthropic) | `ANTHROPIC_API_KEY` | `CLAUDE_CODE_OAUTH_TOKEN`, `ANTHROPIC_AUTH_TOKEN` |
-
 | Codex CLI | `api-key` (clé OpenAI) | `CODEX_API_KEY` | `OPENAI_API_KEY`, `CODEX_ACCESS_TOKEN` |
 | Codex CLI | `subscription` (jeton d'accès Codex d'un espace ChatGPT Business ou Enterprise) | `CODEX_ACCESS_TOKEN`, et `MIGRABENCH_CAMPAIGN_ACCOUNT` | `CODEX_API_KEY`, `OPENAI_API_KEY` |
 | Codex CLI | `local` (Ollama) | `MIGRABENCH_OLLAMA_LOG` (journal du serveur), `MIGRABENCH_OLLAMA_URL` si autre que `http://127.0.0.1:11434` | `CODEX_API_KEY`, `OPENAI_API_KEY`, `CODEX_ACCESS_TOKEN` |
@@ -182,6 +181,7 @@ Codex tourne derrière la passerelle du banc (#236). Sur la machine qui lance :
 3. `fixtures/control-runs/codex-cli-development.json`, commité avant le run :
    la configuration de `claude-code-development.json` avec
    `"id": "codex-cli-development"`, `"tool": "codex-cli"`,
+   `"directory": "candidates/codex-cli-development"`,
    `"model": "gpt-oss:20b"`, `"effort": "high"`,
    `"access": { "mode": "local", "offer": "Ollama, en local" }`, et
 
