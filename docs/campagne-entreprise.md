@@ -92,9 +92,10 @@ Le kit `prompts/as-is/campaign.json` porte le plafond (`ceilingMs`), N
   '{{.Server.Platform.Name}}'`. Relevé le 04/12 sur la machine de Karim :
   `8216887296` et `Docker Desktop 4.55.0 (213807)`.
 - **Avant la phase B, désactiver les mises à jour automatiques de Docker
-  Desktop**, et ne pas le mettre à jour avant la fin de la phase D. Une mise
-  à jour peut changer de quelques Mo la mémoire vue par la VM, même avec le
-  même réglage : `agent-run` refuserait alors tout run compté, et le kit est
+  Desktop**, et ne pas le mettre à jour avant la fin de la phase D. Cause
+  probable d'un écart, avancée par Karim le 04/12 et non relevée à ce jour :
+  une mise à jour peut changer de quelques Mo la mémoire vue par la VM, même
+  avec le même réglage : `agent-run` refuserait alors tout run compté, et le kit est
   gelé. Le refus cite la version attendue et la version trouvée.
 - La limite de mémoire du conteneur de l'agent est les trois quarts de
   cette VM ; chaque relevé la cite en octets (`container.memoryBytes`), avec

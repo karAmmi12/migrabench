@@ -27,17 +27,16 @@ import { cited, sha256 } from "../../shared/digest.ts";
 import {
   AGENT_RUN_FILE,
   AGENT_RUN_FORMAT,
-  type BenchFailureReason,
-  BUDGET_BENCH_FAILURES,
   type ConfigurationFile,
   INTERRUPTION_FILE,
   INTERRUPTION_FORMAT,
   INTERRUPTIONS,
+  inRelaunchBudget,
   type Kit,
   MEASURED_FOLDER,
 } from "../../score/configuration.ts";
 import { ScoreError } from "../../score/input.ts";
-import { checkKitCampaign, CONTAINER_PIDS_LIMIT, containerMemoryBytes, dockerVmProblem, KIT_CAMPAIGN_PATH, type KitCampaign } from "../../score/kit-campaign.ts";
+import { checkKitCampaign, CONTAINER_PIDS_LIMIT, containerMemoryBytes, dockerVmProblem, KIT_CAMPAIGN_PATH, type DockerVm, type KitCampaign } from "../../score/kit-campaign.ts";
 import type { AgentAdapter } from "../agents/adapter.ts";
 import { ADAPTERS } from "../agents/claude-code.ts";
 import type { AgentFacts, Host, RunState } from "./host.ts";
@@ -53,10 +52,6 @@ export const CONTROL_CEILING_MS = 4 * 3_600_000;
 // Dossier de livraison que nomme le brief (kit du candidat d'essai, repris
 // par prompts/as-is/).
 export const DELIVERY = "nouvelle-application";
-// Limites du conteneur (D5) : une part fixe de la mémoire de la VM de
-// Docker, et un nombre de processus large pour npm et un build. Le score les
-// contrôle avec les mêmes valeurs (score/kit-campaign.ts, #250).
-export const PIDS_LIMIT = CONTAINER_PIDS_LIMIT;
 const LOCK_CHECK_MS = 30_000;
 const PROGRESS_MS = 60_000;
 const AGENT_WORKDIR = "/work";
@@ -130,7 +125,12 @@ export async function agentRun(host: Host, request: AgentRunRequest): Promise<Ag
   if (kitIssues.length > 0) return refused(kitIssues);
   let ceilingMs = CONTROL_CEILING_MS;
   let run: string;
-  const vm = await host.docker.vm();
+  let vm: DockerVm;
+  try {
+    vm = await host.docker.vm();
+  } catch (error) {
+    return refused([`Docker gives no VM: ${(error as Error).message}`]);
+  }
   if (request.mode === "counted") {
     if (configuration.id !== request.configuration) return refused([`${configurationPath} declares id ${configuration.id}`]);
     let campaign: KitCampaign;
@@ -151,11 +151,11 @@ export async function agentRun(host: Host, request: AgentRunRequest): Promise<Ag
     const names = [...used.names, ...folders(host, configuration.directory), ...folders(host, `${INTERRUPTIONS}${configuration.id}`)];
     const nameIssue = runNameProblem(request.run, names);
     if (nameIssue !== undefined) return refused([nameIssue]);
-    // #250 : les arrêts du budget unique, interruptions et pannes du banc
-    // pendant l'agent, avec la liste du score.
+    // #250 : les arrêts du budget unique, rangés comme le score les range.
     const stops = configuration.interruptions.filter((path) => {
-      const record = readJson<{ cause: string; bench?: { reason: BenchFailureReason } }>(host, `${path}/${INTERRUPTION_FILE}`);
-      return record.cause === "interrupted" || (record.bench !== undefined && BUDGET_BENCH_FAILURES.includes(record.bench.reason));
+      const record = readJson<{ cause: string; bench?: { reason: string }; journal?: { file: string } }>(host, `${path}/${INTERRUPTION_FILE}`);
+      const journal = record.journal === undefined ? undefined : readFileSync(join(host.root, path, record.journal.file), "utf8");
+      return inRelaunchBudget(configuration, record, journal);
     }).length;
     const already = inN({ runs: configuration.runs.length, stops, open: used.open });
     if (already >= campaign.n) return refused([`Configuration ${configuration.id} has ${already} runs in N already, N is ${campaign.n}`]);
@@ -217,7 +217,7 @@ export async function agentRun(host: Host, request: AgentRunRequest): Promise<Ag
     // Étape 4 : sonde d'isolement à chaque run.
     const memoryBytes = containerMemoryBytes(vm.memoryBytes);
     const credentials = adapter.credentials(configuration.access.mode);
-    const containerArgs = (name: string, extra: string[]) => ["run", "--name", name, "--hostname", "workstation", "--cap-drop", "ALL", "--security-opt", "no-new-privileges", "--memory", String(memoryBytes), "--pids-limit", String(PIDS_LIMIT), "--mount", `type=bind,source=${workDir},target=${AGENT_WORKDIR}`, ...extra];
+    const containerArgs = (name: string, extra: string[]) => ["run", "--name", name, "--hostname", "workstation", "--cap-drop", "ALL", "--security-opt", "no-new-privileges", "--memory", String(memoryBytes), "--pids-limit", String(CONTAINER_PIDS_LIMIT), "--mount", `type=bind,source=${workDir},target=${AGENT_WORKDIR}`, ...extra];
     const isolation = await host.docker.probe([...containerArgs(`${container}-isolation`, ["--rm"]), adapter.image, "sh", "-c", ISOLATION_SCRIPT, "isolation", host.root, host.machine.home, host.machine.user]);
     const isolationPath = join(journalDir, "isolation.txt");
     writeFileSync(isolationPath, isolation.output);
@@ -252,7 +252,7 @@ export async function agentRun(host: Host, request: AgentRunRequest): Promise<Ag
       dockerfileDigest,
       ceilingMs,
       memoryBytes,
-      pidsLimit: PIDS_LIMIT,
+      pidsLimit: CONTAINER_PIDS_LIMIT,
       dockerVm: vm,
       loadStart,
     };

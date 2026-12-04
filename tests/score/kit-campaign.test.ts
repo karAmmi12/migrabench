@@ -8,10 +8,11 @@
 // contrôle 20261204T134901Z (6162665472) en est la part fixe.
 import { describe, expect, it } from "vitest";
 import { ScoreError } from "../../score/input.ts";
+import { DOCKER_VM_OF_04_12 } from "./agent-records.ts";
 import { checkKitCampaign, containerMemoryBytes, dockerVmProblem, KIT_CAMPAIGN_FORMAT } from "../../score/kit-campaign.ts";
 
-const DESKTOP = "Docker Desktop 4.55.0 (213807)";
-const VM = { memoryBytes: 8216887296, desktop: DESKTOP };
+const DESKTOP = DOCKER_VM_OF_04_12.desktop;
+const VM = { memoryBytes: DOCKER_VM_OF_04_12.vmMemoryBytes, desktop: DESKTOP };
 const KIT = { format: KIT_CAMPAIGN_FORMAT, ceilingMs: 3_600_000, n: 5, dockerVm: VM };
 
 describe("the campaign file of the kit", () => {

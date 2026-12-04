@@ -232,7 +232,8 @@ stade, il n'y a encore rien à lire.
   consommée, on corrige le réglage et on relance.
 - **La version de Docker Desktop** (`docker version`, plateforme du serveur)
   est relevée avec la mémoire, dans le kit et dans la provenance de chaque
-  run (revue de conception de #250). Une mise à jour de Docker Desktop peut
+  run (revue de conception de #250). Cause probable d'un écart, avancée par
+  Karim et non relevée à ce jour : une mise à jour de Docker Desktop peut
   changer de quelques Mo la mémoire vue par la VM à réglage égal, et
   bloquerait la campagne puisque le kit est gelé : le refus cite la version
   attendue et la version trouvée quand elles diffèrent. Les mises à jour

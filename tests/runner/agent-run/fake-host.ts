@@ -9,7 +9,7 @@ import type { AgentExit, Host, MachineLoad, RunState } from "../../../runner/age
 import { cited, sha256 } from "../../../shared/digest.ts";
 import type { DockerVm } from "../../../score/kit-campaign.ts";
 import type { ConfigurationFile } from "../../../score/configuration.ts";
-import { configurationFile, TRIAL_JOURNAL } from "../../score/agent-records.ts";
+import { configurationFile, DOCKER_VM_OF_04_12, TRIAL_JOURNAL } from "../../score/agent-records.ts";
 
 export const TOKEN = "sk-ant-oat01-fake-token-of-the-test";
 export const ACCOUNT = "campaign.account@example.invalid";
@@ -68,7 +68,7 @@ export interface FakeOptions {
 
 // VM de Docker relevée le 04/12 sur la machine de campagne (`docker info`,
 // `docker version`).
-export const VM_OF_04_12: DockerVm = { memoryBytes: 8216887296, desktop: "Docker Desktop 4.55.0 (213807)" };
+export const VM_OF_04_12: DockerVm = { memoryBytes: DOCKER_VM_OF_04_12.vmMemoryBytes, desktop: DOCKER_VM_OF_04_12.desktop };
 
 export function fakeHost(options: FakeOptions = {}): FakeHost {
   const root = mkdtempSync(join(tmpdir(), "mb-agent-run-repo-"));

@@ -13,8 +13,8 @@ import { KIT_CAMPAIGN_FORMAT, type KitCampaign } from "../../score/kit-campaign.
 import { agentRunText, configurationFile, DOCKER_VM_OF_04_12, INTERRUPTED_JOURNAL, interruptionFolder, interruptionPath, TRIAL_JOURNAL, tree } from "./agent-records.ts";
 import { asRun, CAMPAIGN_25755F0, campaign25755f0, type Input, MIGRATED, versionedMeasures } from "./score-variants.ts";
 
-const DESKTOP = "Docker Desktop 4.55.0 (213807)";
-const CONDITIONS = { memoryBytes: 6162665472, pidsLimit: 4096, docker: { vmMemoryBytes: 8216887296, desktop: DESKTOP } };
+const DESKTOP = DOCKER_VM_OF_04_12.desktop;
+const CONDITIONS = { memoryBytes: 6162665472, pidsLimit: 4096, docker: { ...DOCKER_VM_OF_04_12 } };
 const runOf = (dir: string, name: string) => `candidates/${dir}/${name}`;
 
 // Trois configurations sans cadrage, N = 2 chacune.

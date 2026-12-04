@@ -5,9 +5,9 @@
 //
 // VM de Docker (revue de conception de #250, C1 corrigé par Karim le
 // 04/12) : sa mémoire est figée à l'octet, avec la version de Docker Desktop
-// qui l'a donnée. Une mise à jour de Docker Desktop peut changer de quelques
-// Mo la mémoire vue par la VM à réglage égal : la version est relevée pour
-// nommer cette cause dans le refus.
+// qui l'a donnée. Cause probable d'un écart selon Karim, non relevée : une
+// mise à jour de Docker Desktop, qui changerait de quelques Mo la mémoire
+// vue par la VM à réglage égal. La version est relevée pour la nommer.
 import { ScoreError } from "./input.ts";
 
 export const KIT_CAMPAIGN_FORMAT = "kit-campaign/1";

@@ -22,7 +22,8 @@ export interface CampaignRuns {
     n: number;
     // Runs de candidates/ de la configuration : en N et substitués.
     owned: string[];
-    // Lancements qui ont un relevé : runs, substitués, arrêts.
+    // Lancements dont les conditions comptent : runs en N et arrêts du
+    // budget. Les runs substitués et les pannes avant l'agent sont hors de N.
     launches: { path: string; conditions?: LaunchConditions }[];
   }[];
   // Dossiers de runs sous candidates/<dossier>/.

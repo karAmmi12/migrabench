@@ -376,11 +376,25 @@ function stoppedRuns(file: ConfigurationFile, folders: ConfigurationTree["interr
     if (found?.substituted === true) substituted.push(substitutedRun(path, found));
     else {
       if (stopped.reason !== undefined) benchFailures.push({ ...stopped, reason: stopped.reason, diagnostic: diagnostic as string });
-      if (stopped.reason === undefined || BUDGET_BENCH_FAILURES.includes(stopped.reason)) budget.push(stopped);
+      if (budgetCause(stopped)) budget.push(stopped);
     }
   }
   const ordered = budget.toSorted((a, b) => a.stoppedAt.localeCompare(b.stoppedAt));
   return { substituted, relaunched: ordered.slice(0, 1), counted: ordered.slice(1), benchFailures };
+}
+
+// Cause qui entre dans le budget unique : une interruption, ou une panne du
+// banc pendant l'agent (#250).
+function budgetCause({ cause, reason }: { cause: string; reason?: string | undefined }): boolean {
+  return cause === "interrupted" || BUDGET_BENCH_FAILURES.includes(reason as BenchFailureReason);
+}
+
+// Le rangement d'un relevé d'arrêt, partagé avec le plafond de N d'agent-run
+// (B5 de la revue de #250, revue de #250) : un journal partiel qui montre une
+// substitution sort l'arrêt du budget (C7 de #233), sinon sa cause décide.
+export function inRelaunchBudget(file: ConfigurationFile, record: { cause: string; bench?: { reason: string } }, journal: string | undefined): boolean {
+  if (journal !== undefined && partialSubstitution(file, journal)?.substituted === true) return false;
+  return budgetCause({ cause: record.cause, reason: record.bench?.reason });
 }
 
 // Heure ISO en UTC : l'ordre des chaînes est celui des heures (D2).

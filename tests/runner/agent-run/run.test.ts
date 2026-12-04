@@ -91,6 +91,33 @@ describe("the refusals before the stack (steps 0 and 1)", () => {
     expect(await agentRun(h, { ...COUNTED, run: "run-05" })).toMatchObject({ status: "refused", problems: ["Configuration claude-code-without-framing has 2 runs in N already, N is 2"] });
   });
 
+  it("leaves out of the budget a stop whose partial journal shows a substitution, as the score does (review of #250)", async () => {
+    const h = host({ usedRunNames: { names: ["run-01", "run-02", "run-03"], open: 0 } });
+    const records: Record<string, { record: object; journal?: string }> = {
+      "run-01": { record: { cause: "interrupted", signal: "SIGINT", journal: { file: "session.jsonl", digest: "x" } }, journal: substitutedJournal() },
+      "run-02": { record: { cause: "interrupted", signal: "SIGINT" } },
+    };
+    for (const [name, { record, journal }] of Object.entries(records)) {
+      const dir = mkdirSafe(h.root, `results/interruptions/${ID}/${name}`);
+      writeFileSync(join(dir, "interruption.json"), JSON.stringify(record));
+      if (journal !== undefined) writeFileSync(join(dir, "session.jsonl"), journal);
+    }
+    writeFileSync(join(h.root, `results/configurations/${ID}.json`), JSON.stringify(configuration({ runs: [`${DIRECTORY}/run-03`], interruptions: Object.keys(records).map((name) => `results/interruptions/${ID}/${name}`) })));
+    mkdirSafe(h.root, `${DIRECTORY}/run-03`);
+    // Score : 1 run, run-01 substitué hors budget, run-02 relancé : 1 dans N.
+    writeFileSync(join(h.root, "prompts/as-is/campaign.json"), JSON.stringify({ format: "kit-campaign/1", ceilingMs: 3_600_000, n: 2, dockerVm: VM_OF_04_12 }));
+    expect(await agentRun(h, { ...COUNTED, run: "run-04" })).toMatchObject({ status: "done" });
+  });
+
+  it("refuses, without touching the stack, when Docker gives no VM", async () => {
+    const h = host();
+    h.docker.vm = async () => {
+      throw new Error("Docker did not answer within 120000 ms, the bench killed the command: docker info");
+    };
+    expect(await agentRun(h, CONTROL)).toMatchObject({ status: "refused", problems: ["Docker gives no VM: Docker did not answer within 120000 ms, the bench killed the command: docker info"] });
+    expect(touchesTheStack(h.calls)).toEqual([]);
+  });
+
   it("refuses while a run of the configuration was closed without merge: a run is never set aside (B2)", async () => {
     expect(await agentRun(host({ usedRunNames: { names: ["run-01"], open: 0, closedUnmerged: ["run-01"] } }), { ...COUNTED, run: "run-02" })).toMatchObject({
       status: "refused",

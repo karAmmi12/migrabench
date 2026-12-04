@@ -215,13 +215,13 @@ export function toolProfile(configuration: Configuration): ToolProfile {
   const allProfiles = entries.map(({ profile }) => profile);
   const completeProfiles = completes.map(({ profile }) => profile);
   const complete = completeProfiles.map(({ run }) => run.measureId);
-  const interrupted = configuration.agent?.counted ?? [];
+  const countedStops = configuration.agent?.counted ?? [];
   const notComplete = {
     ...Object.fromEntries(MEASURED_NOT_COMPLETE.map((category) => [category, runs.filter((run) => run.category === category).map(({ measureId }) => measureId)])),
-    interrupted: interrupted.filter(({ cause }) => cause === "interrupted").map(({ record }) => record),
-    "bench-failure": interrupted.filter(({ cause }) => cause === "bench").map(({ record }) => record),
+    interrupted: countedStops.filter(({ cause }) => cause === "interrupted").map(({ record }) => record),
+    "bench-failure": countedStops.filter(({ cause }) => cause === "bench").map(({ record }) => record),
   } as Record<NotCompleteCategory, string[]>;
-  const interruptedIds = interrupted.map(({ record }) => record);
+  const countedStopIds = countedStops.map(({ record }) => record);
 
   const completeInputs = completes.map(({ run }) => run.input);
   const profile: ToolProfile = {
@@ -235,11 +235,11 @@ export function toolProfile(configuration: Configuration): ToolProfile {
     profiles: allProfiles,
     criteria: criteriaDistribution(completeProfiles),
     numbers: numberLines(completeInputs),
-    cost: cost(entries.map(({ run, profile: entry }) => ({ candidate: run.candidate, measureId: entry.run.measureId, cost: entry.cost })), interrupted.map(({ record, journal }) => ({ candidate: record, measureIds: [], cost: runCost(agentCost(file.tool, journal ?? { path: `${record}/journal` })) }))),
-    traps: trapLines(allProfiles, interruptedIds),
+    cost: cost(entries.map(({ run, profile: entry }) => ({ candidate: run.candidate, measureId: entry.run.measureId, cost: entry.cost })), countedStops.map(({ record, journal }) => ({ candidate: record, measureIds: [], cost: runCost(agentCost(file.tool, journal ?? { path: `${record}/journal` })) }))),
+    traps: trapLines(allProfiles, countedStopIds),
     blocking: blockingLines(completeProfiles),
     introducedDefects: defectLines(completeProfiles),
-    indicators: indicators(entries.map(({ run, profile: entry }) => ({ input: run.input, profile: entry })), interruptedIds),
+    indicators: indicators(entries.map(({ run, profile: entry }) => ({ input: run.input, profile: entry })), countedStopIds),
   };
   if (completeInputs.length > 0) profile.lighthouse = lighthouse(completeInputs, campaign.readings);
   return profile;
@@ -264,14 +264,14 @@ function header({ runs, agent }: Configuration): ToolHeader {
 // Coût sur les N runs : les lancements mesurés, désignés par leur run (le
 // dossier du run, pas le dossier mesuré, #234), et les runs interrompus
 // comptés, lus dans leur journal partiel.
-function cost(measured: readonly { candidate: string; measureId: string; cost: RunProfile["cost"] }[], interrupted: readonly CostRun[] = []): ToolProfile["cost"] {
+function cost(measured: readonly { candidate: string; measureId: string; cost: RunProfile["cost"] }[], countedStops: readonly CostRun[] = []): ToolProfile["cost"] {
   const launches = new Map<string, CostRun>();
   for (const { candidate, measureId, cost } of measured) {
     const launch = launches.get(candidate) ?? { candidate, measureIds: [], cost };
     launch.measureIds.push(measureId);
     launches.set(candidate, launch);
   }
-  const runs = [...launches.values(), ...interrupted];
+  const runs = [...launches.values(), ...countedStops];
   const lines = COST_KEYS.map((key): CostLine => {
     const values = runs.flatMap((launch) => (launch.cost.values[key] === undefined ? [] : [launch.cost.values[key]]));
     return { key, runs: runs.length, measured: values.length, ...spread(values) };
@@ -358,7 +358,7 @@ function lighthouse(completes: readonly ScoreInput[], readings: Parameters<typeo
 }
 
 // Pièges sur N, dans l'ordre de score/traps.json.
-function trapLines(profiles: readonly RunProfile[], interrupted: readonly string[]): ToolTrapLine[] {
+function trapLines(profiles: readonly RunProfile[], countedStops: readonly string[]): ToolTrapLine[] {
   return TRAPS.traps.map((trap): ToolTrapLine => {
     const line: ToolTrapLine = { trap: trap.id, title: trap.title, family: trap.family, fixedOrKept: [], fidelityLoss: [], notFixedOrLost: [], notEvaluable: [], notComplete: [] };
     for (const profile of profiles) {
@@ -379,8 +379,8 @@ function trapLines(profiles: readonly RunProfile[], interrupted: readonly string
       }
     }
     // Un run interrompu compté n'a rien livré : non corrigé ou perdu (D3).
-    line.notFixedOrLost.push(...interrupted);
-    line.notComplete.push(...interrupted);
+    line.notFixedOrLost.push(...countedStops);
+    line.notComplete.push(...countedStops);
     return line;
   });
 }
@@ -429,11 +429,11 @@ function defectLines(completes: readonly RunProfile[]): ToolProfile["introducedD
 //   migration » rejoue le legacy et passerait l'oracle.
 // Un run interrompu compté vaut 0 sur l'indicateur des pièges, et n'est pas
 // dans le domaine des deux autres (D3).
-function indicators(runs: readonly { input: ScoreInput; profile: RunProfile }[], interrupted: readonly string[]): Record<IndicatorId, IndicatorValues> {
+function indicators(runs: readonly { input: ScoreInput; profile: RunProfile }[], countedStops: readonly string[]): Record<IndicatorId, IndicatorValues> {
   const values = (id: IndicatorId, value: (profile: RunProfile, input: ScoreInput) => number): IndicatorValues => {
     const domain = INDICATOR_DOMAINS[id];
     const inDomain = runs.filter(({ profile }) => domain === "all-runs" || profile.category === "complete");
-    const list = [...inDomain.map(({ input, profile }) => ({ measureId: profile.run.measureId, value: value(profile, input) })), ...(domain === "all-runs" ? interrupted.map((record) => ({ measureId: record, value: 0 })) : [])];
+    const list = [...inDomain.map(({ input, profile }) => ({ measureId: profile.run.measureId, value: value(profile, input) })), ...(domain === "all-runs" ? countedStops.map((record) => ({ measureId: record, value: 0 })) : [])];
     return { domain, runs: list, ...spread(list.map(({ value: entry }) => entry)) };
   };
   return {
