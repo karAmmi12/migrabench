@@ -1,0 +1,30 @@
+{
+  "commit": "0cc2fd8fc1dc04e50f019d05766ed8bd2db01279",
+  "prompt": "Lance la commande `echo relay`, puis réponds exactement : OK.",
+  "command": [
+    "claude",
+    "-p",
+    "Lance la commande `echo relay`, puis réponds exactement : OK.",
+    "--model",
+    "claude-sonnet-5-5",
+    "--effort",
+    "high",
+    "--permission-mode",
+    "bypassPermissions",
+    "--output-format",
+    "stream-json",
+    "--verbose"
+  ],
+  "image": {
+    "agent": "sha256:aca27e762f06759d2e1459414d70146b333c8f6193bc3097a8e9d864cf2656fd",
+    "gateway": "sha256:5b45eea5c8ad1ec8c695df6ac69c566a02b8950a88c73af091c75f8db3c84a72"
+  },
+  "startedAt": "2026-12-04T21:25:06.630Z",
+  "endedAt": "2026-12-04T21:25:10.438Z",
+  "exitCode": 0,
+  "stoppedAtCeiling": false,
+  "refusals": [
+    "ok the gateway refuses a tunnel to api.anthropic.com",
+    "ok the gateway refuses another model"
+  ]
+}
