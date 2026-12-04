@@ -3,13 +3,14 @@
 // de CI, dossier versionné). La page publique renvoie à ses ancres
 // (`mesure-<measureId>`). Mise en forme seulement : tout vient du modèle
 // (report/model.ts), donc de score/.
+import type { CheckedCalibrationRuns } from "../score/calibration-runs.ts";
 import { CRITERIA } from "../score/criteria.ts";
 import type { CriterionProfile, ProfileLine, RunProfile } from "../score/profile.ts";
 import { COST_KEYS, type RunCost } from "../score/cost.ts";
 import { runCountOf, type ToolProfile } from "../score/tool-profile.ts";
 import { ciRunLink, commitLink, escapeHtml, fileLink, formatNumber, link, measureAnchor, page, PUBLIC_PAGE } from "./html.ts";
 import { LIGHTHOUSE_ORDER, type MeasureEntry, type ReferenceEntry, type ReportModel, type ReportSection } from "./model.ts";
-import { demonstrationBanner } from "./public.ts";
+import { demonstrationBanner, frenchDate } from "./public.ts";
 
 export const TECHNICAL_TITLE = "migrabench : page technique du rapport";
 
@@ -34,11 +35,31 @@ function provenance(model: ReportModel): string {
     `<dt>Commit du banc</dt><dd>${commitLink(model.benchCommit)} <code>${escapeHtml(model.benchCommit)}</code></dd>`,
     `<dt>Campagne</dt><dd>${fileLink(campaign.path)}${model.demonstration ? " (<code>demonstration: true</code>)" : ""}</dd>`,
     `<dt>Étalonnage</dt><dd>${fileLink(campaign.calibration.file)} <code>${escapeHtml(campaign.calibration.digest)}</code></dd>`,
+    ...(campaign.calibrationRuns === undefined ? [] : [`<dt>Exécutions d'étalonnage</dt><dd>${calibrationRuns(campaign.calibrationRuns)}</dd>`]),
     `<dt>Mesure Maven du legacy</dt><dd>${campaign.legacyAudit === undefined ? "aucune : l'audit est sans référence" : `${fileLink(campaign.legacyAudit.file)}, <code>${escapeHtml(campaign.legacyAudit.measureId)}</code>, base du ${escapeHtml(campaign.legacyAudit.databaseDate)}`}</dd>`,
     `<dt>Déclaration des indicateurs</dt><dd>${fileLink(model.declaration.file)} au commit ${commitLink(model.declaration.commit)} <code>${escapeHtml(model.declaration.commit)}</code></dd>`,
     `<dt>Remesures de référence</dt><dd>${campaign.remeasured.length === 0 ? "aucune" : campaign.remeasured.map(({ measure, reason }) => `${fileLink(measure)} (${escapeHtml(reason)})`).join("<br>")}</dd>`,
     "</dl>",
   ].join("\n");
+}
+
+// Toutes les tentatives d'étalonnage depuis le gel (#249) : GitHub efface les
+// exécutions, la page dit sur quoi la vérification s'appuie ensuite.
+const RUN_RETENTION_DAYS = 90;
+
+function calibrationRuns({ snapshot, attempts, unsuccessful }: CheckedCalibrationRuns): string {
+  const items = attempts.map(
+    ({ runId, runNumber, attempt, conclusion, status, reason }) =>
+      `<li>${ciRunLink(runId)} (numéro ${runNumber}, tentative ${attempt}, <code>${escapeHtml(conclusion)}</code>) : ${status === "retained" ? "<strong>retenue</strong>" : `abandonnée, ${escapeHtml(reason ?? "")}`}</li>`,
+  );
+  return [
+    `${attempts.length} tentative${attempts.length === 1 ? "" : "s"} depuis le gel des critères, dont ${unsuccessful} sans succès. La règle désigne la tentative retenue : la première réussie sur <code>main</code>.`,
+    `<ul>${items.join("")}</ul>`,
+    escapeHtml(`Vérifiées contre l'API GitHub à l'ajout de la campagne, relevé du ${frenchDate(snapshot.takenAt)} : `),
+    `${ciRunLink(snapshot.producedBy.runId)} (tentative ${snapshot.producedBy.attempt}). `,
+    escapeHtml(`GitHub efface les exécutions après ${RUN_RETENTION_DAYS} jours : passé ce délai, la vérification s'appuie sur le relevé versionné `),
+    `${fileLink(snapshot.file)}.`,
+  ].join("");
 }
 
 function hypothesis(model: ReportModel): string {

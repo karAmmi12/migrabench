@@ -344,6 +344,52 @@ des critères, les corrections de bug admises après le gel, les relances et
 les mesures abandonnées. Ce format se fait **avant le gel** (S1), puisque
 `score/` est gelé ensuite.
 
+#### Exécutions d'étalonnage (#249)
+
+Revue de conception validée par Karim le 04/12, avec sa correction sur
+l'expiration. Elle corrige le complément écrit en commentaire de #239 : « les
+exécutions lancées à `benchCommit` » n'en listait aucune, l'étalonnage étant
+toujours fait avant le commit de la campagne.
+
+- Le fichier `campaign/2` liste **toutes les tentatives d'étalonnage** de
+  `calibration.yml` lancées depuis le commit de gel, quels que soient leur
+  commit, leur branche, leur événement et leur issue : chaque tentative d'une
+  exécution relancée dont un job qui relève n'est pas ignoré.
+- La suite des numéros d'exécution, depuis la dernière exécution créée avant le
+  gel, n'a **aucun trou** : un trou est une exécution effacée, la campagne est
+  refusée, sans exception.
+- **La règle désigne l'étalonnage retenu** : la première tentative réussie, en
+  `workflow_dispatch` sur `main`, dont les entrées d'étalonnage sont celles du
+  commit de la campagne ; après une phase D recommencée, elle descend de la
+  dernière correction, qui est, sur la lignée principale, une correction admise
+  de la campagne ou un commit qui change les entrées d'étalonnage. Pas de repli sur la suivante si
+  son résultat est perdu.
+- Un fichier `campaign/2` est directement sous `results/campaigns/`, sous un
+  nom sans caractère que Git mettrait entre guillemets, son relevé à côté de
+  lui, ni l'un ni l'autre par un lien symbolique : le contrôle en ligne ne les
+  verrait pas.
+- **La vérification contre l'API tourne en CI sur la PR qui versionne le
+  fichier de campagne** (workflow « Provenance de la campagne »). La liste
+  rendue par l'API est versionnée à côté du fichier
+  (`<campagne>.calibration-runs.json`), avec sa date et l'exécution de CI qui
+  l'a produite, dont l'artefact a les mêmes octets. GitHub efface les
+  exécutions après 90 jours : le score vérifie ensuite sur ce relevé, et la
+  page technique le dit.
+- Une PR qui ajoute un résultat sous `results/calibration/` le compare à
+  l'artefact de son exécution.
+
+Limites : ni le commit ni l'issue d'une exécution effacée ne se retrouvent par
+l'API ; le journal de sécurité du compte les garde 90 jours, le banc ne le lit
+pas. Une tentative annulée avant la fin ne compte pas comme réussie : elle
+reste listée et comptée. Le contrôle en ligne ne vaut que si la PR attend son
+résultat. Le début de la fenêtre vient de la date de committer du commit de
+gel, que le score borne par les runs et le commit du banc : un étalonnage de
+phase D ne s'en exclut pas. Le résultat retenu n'est comparé à son artefact
+qu'à son ajout. `scripts/` et le workflow ne sont pas gelés. Un
+`calibration.yml` de branche aux jobs renommés étalonne sans être listé, sans
+pouvoir être retenu. Après 90 jours, changer la liste ou le relevé fait échouer
+le contrôle en ligne.
+
 ### Page publique v1
 
 - Générée sur la vraie campagne AS-IS, sans bandeau de démonstration ;

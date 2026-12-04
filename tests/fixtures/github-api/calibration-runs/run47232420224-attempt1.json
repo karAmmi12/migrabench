@@ -1,0 +1,17 @@
+{
+ "id": 47232420224,
+ "run_number": 171,
+ "run_attempt": 1,
+ "path": ".github/workflows/calibration.yml",
+ "event": "pull_request",
+ "head_branch": "feat/89-calibration-matrix",
+ "head_sha": "b88fbaac34c8a052fd1f6f13c409079c09c8a9f6",
+ "status": "completed",
+ "conclusion": "success",
+ "created_at": "2026-12-04T00:00:12Z",
+ "run_started_at": "2026-12-04T00:00:12Z",
+ "updated_at": "2026-12-04T00:00:29Z",
+ "repository": {
+  "full_name": "karAmmi12/migrabench"
+ }
+}

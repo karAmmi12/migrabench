@@ -1,0 +1,75 @@
+{
+ "takenAt": "2026-12-04T14:21:10Z",
+ "artifacts": {
+  "status": 404,
+  "body": {
+   "message": "Not Found"
+  }
+ },
+ "attempt-1-jobs": {
+  "status": 404,
+  "body": {
+   "message": "Not Found"
+  }
+ },
+ "attempt-1": {
+  "status": 404,
+  "body": {
+   "message": "Not Found"
+  }
+ },
+ "by-head-sha": {
+  "status": 200,
+  "body": {
+   "total_count": 0,
+   "run_numbers": []
+  }
+ },
+ "check-suites": {
+  "status": 200,
+  "body": {
+   "total_count": 5,
+   "ids": [
+    122869721962,
+    122869722080,
+    122869722333,
+    122869725479,
+    122869728461
+   ]
+  }
+ },
+ "logs": {
+  "status": 404,
+  "body": {
+   "message": "Not Found"
+  }
+ },
+ "run": {
+  "status": 404,
+  "body": {
+   "message": "Not Found"
+  }
+ },
+ "total": {
+  "status": 200,
+  "body": {
+   "total_count": 173,
+   "run_numbers": [
+    174
+   ]
+  }
+ },
+ "list": {
+  "count": 173,
+  "run_numbers_8_to_16": [
+   8,
+   9,
+   10,
+   11,
+   13,
+   14,
+   15,
+   16
+  ]
+ }
+}

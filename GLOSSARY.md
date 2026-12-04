@@ -213,6 +213,14 @@ images, dont cinq mesures du candidat de référence. Décrite par un fichier de
 des bases d'avis de dates différentes.
 _Éviter_ : session de mesures, benchmark
 
+**Relevé des exécutions d'étalonnage** :
+Liste, rendue par l'API GitHub, de toutes les exécutions d'étalonnage depuis
+le gel des critères, avec chaque tentative et ses jobs, versionnée à côté du
+fichier d'une campagne `campaign/2` avec sa date et l'exécution de CI qui l'a
+produite. La règle y désigne l'étalonnage retenu : la première tentative
+réussie sur `main` (#249).
+_Éviter_ : journal des étalonnages
+
 **Audit du legacy** :
 Mesure des seules dépendances Maven du legacy par `osv-scanner` hors ligne,
 sur la base OSV Maven figée, versionnée sous `results/legacy-audit/`. Ce

@@ -1,0 +1,26 @@
+{
+ "total_count": 3,
+ "jobs": [
+  {
+   "name": "changes",
+   "status": "completed",
+   "conclusion": "success",
+   "started_at": "2026-12-04T01:05:11Z",
+   "run_attempt": 1
+  },
+  {
+   "name": "calibration",
+   "status": "completed",
+   "conclusion": "skipped",
+   "started_at": "2026-12-04T01:06:54Z",
+   "run_attempt": 1
+  },
+  {
+   "name": "calibration-part",
+   "status": "completed",
+   "conclusion": "skipped",
+   "started_at": "2026-12-04T01:06:54Z",
+   "run_attempt": 1
+  }
+ ]
+}

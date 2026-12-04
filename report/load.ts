@@ -8,10 +8,11 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { JSONReport } from "@playwright/test/reporter";
 import { cited, sha256 } from "../shared/digest.ts";
-import { CAMPAIGN_FORMAT, type CampaignFile, checkCampaign, type VersionedMeasure } from "../score/campaign-file.ts";
+import { CAMPAIGN_FORMAT, type CampaignFile, type CampaignInputs, checkCampaign, type VersionedMeasure } from "../score/campaign-file.ts";
 import { agentCost, journalName, runCost } from "../score/cost.ts";
 import { checkConfiguration, checkConfigurationHistory, checkSameKit, type Configuration, type ConfigurationFile } from "../score/configuration.ts";
 import { configurationHistory, configurationTree } from "../score/configuration-git.ts";
+import { calibrationFacts, readRegularFile } from "../score/calibration-runs-git.ts";
 import { checkCriteriaFreeze, type FreezeInputs } from "../score/freeze.ts";
 import { freezeHistory } from "../score/freeze-git.ts";
 import { candidateHistory, declarationFacts } from "../score/declaration-git.ts";
@@ -40,9 +41,13 @@ export function loadReportInputs(root: string): ReportInputs {
   if (report.format !== REPORT_FORMAT) throw new ScoreError(`${REPORT_FILE} is in format ${String(report.format)}, where ${REPORT_FORMAT} is expected`);
   const campaignFile = readJson<CampaignFile>(root, report.campaign);
   const counted = countedMeasures(root);
+  const calibrationRuns = calibrationRunsInputs(root, report.campaign, campaignFile);
   const campaign = {
     path: report.campaign,
-    campaign: checkCampaign(campaignFile, counted, { legacy: { audits: legacyAudits(root), legacyPomSha256: cited(sha256(gitShow(root, campaignFile.benchCommit, LEGACY_POM))) } }),
+    campaign: checkCampaign(campaignFile, counted, {
+      legacy: { audits: legacyAudits(root), legacyPomSha256: cited(sha256(gitShow(root, campaignFile.benchCommit, LEGACY_POM))) },
+      ...(calibrationRuns === undefined ? {} : { calibrationRuns }),
+    }),
   };
   const versionedDemonstrations = demonstrationMeasures(root);
   const demonstrations = report.demonstrations.map((path): ReportConfiguration => {
@@ -75,6 +80,17 @@ export function loadReportInputs(root: string): ReportInputs {
     configurations: [...demonstrations, ...configurations],
     declaration: { hypothesis: readJson<HypothesisFile>(root, HYPOTHESIS_FILE), facts },
   };
+}
+
+// Le relevé des exécutions d'étalonnage et le résultat cité d'une campagne
+// `campaign/2` (#249). Un champ manquant est refusé par score/campaign-file.ts.
+function calibrationRunsInputs(root: string, campaignPath: string, file: CampaignFile): CampaignInputs["calibrationRuns"] {
+  const path = file.calibrationRuns?.snapshot?.file;
+  if (file.format !== CAMPAIGN_FORMAT || path === undefined || file.criteriaFreeze === undefined) return undefined;
+  const text = (name: string) => readRegularFile(root, name);
+  // La campagne elle-même est un fichier de son chemin.
+  text(campaignPath);
+  return { campaignPath, snapshot: { path, text: text(path) }, calibrationText: text(file.calibration.file), facts: calibrationFacts(root, { freeze: file.criteriaFreeze, benchCommit: file.benchCommit }) };
 }
 
 // Le coût de chaque run (#225) : le journal de l'agent dans la provenance du
