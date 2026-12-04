@@ -1,0 +1,60 @@
+# Provenance d'une campagne (#249). Une PR qui ajoute une campagne campaign/2,
+# ou change son étalonnage ou son relevé d'exécutions : l'API GitHub donne
+# toutes les exécutions d'étalonnage depuis le gel des critères, le job publie
+# le relevé en artefact et refuse tant que le relevé versionné à côté de la
+# campagne ne le confirme pas (scripts/campaign-provenance.ts). Une PR qui
+# ajoute un résultat sous results/calibration/ le confronte à l'artefact de son
+# exécution. Contrôle fait à l'ajout seulement : GitHub efface les exécutions
+# après 90 jours, le score vérifie ensuite sur le relevé versionné. Une PR qui
+# ne touche ni l'un ni l'autre ne fait aucune requête.
+name: Provenance de la campagne
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  campaign-provenance:
+    runs-on: ubuntu-24.04
+    # Attente de l'exécution d'étalonnage de la PR (10 min au plus), puis les
+    # requêtes.
+    timeout-minutes: 20
+    # actions: read : lire les exécutions, leurs jobs et leurs artefacts.
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      # Le commit de la PR, avec tout l'historique : le gel et les commits des
+      # exécutions s'y lisent.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Campagne et étalonnages confrontés à l'API
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          OUTPUT_DIR: ${{ runner.temp }}/calibration-runs
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/check-campaign-provenance.ts
+
+      # Même quand le contrôle échoue : c'est ce relevé qu'on versionne.
+      - name: Publication du relevé
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: calibration-runs-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/calibration-runs/
+          if-no-files-found: ignore
