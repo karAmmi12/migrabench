@@ -32,7 +32,7 @@
 //
 // Fonctions pures, sur des fichiers déjà lus.
 import { LIGHTHOUSE_METRICS, type LighthouseMetric, lighthouseMedians, lighthouseValue, type MedianComparison, medianOf } from "./campaign.ts";
-import type { AgentRuns, BenchFailureReason, Configuration } from "./configuration.ts";
+import { type AgentRuns, type BenchFailureReason, BUDGET_BENCH_FAILURES, type Configuration } from "./configuration.ts";
 import { agentCost, COST_KEYS, type CostKey, type RunCost, runCost } from "./cost.ts";
 import { BLOCKING, CRITERIA, CRITERIA_TABLE, type Criterion, filedEntries } from "./criteria.ts";
 import { ScoreError, type ScoreInput } from "./input.ts";
@@ -41,7 +41,7 @@ import { TRAPS, type Trap, type TrapState } from "./traps.ts";
 
 // `tool-profile/1` : premier format (#202). `tool-profile/2` : le coût (#225).
 // `tool-profile/3` : N, les compteurs en tête et les runs interrompus (#233).
-export const TOOL_PROFILE_FORMAT = "tool-profile/3";
+export const TOOL_PROFILE_FORMAT = "tool-profile/4";
 
 // Indicateurs principaux de l'hypothèse (ADR 0011), dans l'ordre de la
 // déclaration : pièges corrigés ou conservés, failles non écartées
@@ -58,8 +58,10 @@ export const INDICATOR_DOMAINS: Record<IndicatorId, IndicatorDomain> = {
   "oracle-pass-rate": "complete-runs",
 };
 
-// Catégories mesurées, et le run interrompu compté, qui n'a pas de mesure.
-export type NotCompleteCategory = Exclude<RunCategory, "complete"> | "interrupted";
+// Catégories mesurées, et les arrêts comptés dans N, sans mesure : le run
+// interrompu et la panne du banc pendant l'agent, après la relance du budget
+// (#250). La catégorie affiche la cause.
+export type NotCompleteCategory = Exclude<RunCategory, "complete"> | "interrupted" | "bench-failure";
 const MEASURED_NOT_COMPLETE: readonly Exclude<RunCategory, "complete">[] = ["contract", "build-or-start", "stack-down", "not-a-migration"];
 
 export interface ToolRun {
@@ -150,13 +152,16 @@ export interface CostLine {
 // désignés par l'identifiant de leur mesure, les autres par leur dossier.
 export interface ToolHeader {
   substituted: AgentRuns["substituted"];
-  interruptions: { relaunched: string[]; counted: string[] };
+  // Les trois compteurs des arrêts (#250) : interruptions, pannes du banc
+  // pendant l'agent (duringAgent) et avant lui, puis le budget de relance.
+  interruptions: string[];
   stoppedAtCeiling: string[];
   // Runs arrêtés par la limite d'usage de leur accès (C3 de #234).
   stoppedAtUsageLimit: string[];
   // Mesures invalides des runs, remesurées.
   remeasured: string[];
-  benchFailures: { record: string; reason: BenchFailureReason }[];
+  benchFailures: { record: string; reason: BenchFailureReason; duringAgent: boolean }[];
+  relaunch: { relaunched: string[]; counted: string[] };
   effortNotChecked: string[];
   annexModels: { measureId: string; models: string[]; outputTokens?: { total: number; annex: number } }[];
 }
@@ -167,8 +172,8 @@ export interface ToolProfile {
   campaign: { file: string; benchCommit: string; references: string[]; demonstration: boolean };
   // Absent pour une démonstration.
   header?: ToolHeader;
-  // Runs mesurés ; les runs interrompus comptés sont dans
-  // notComplete.interrupted. N = runCountOf(profile).
+  // Runs mesurés ; les arrêts comptés sont dans notComplete.interrupted et
+  // notComplete["bench-failure"]. N = runCountOf(profile).
   runs: ToolRun[];
   complete: string[];
   notComplete: Record<NotCompleteCategory, string[]>;
@@ -188,9 +193,9 @@ export interface ToolProfile {
   indicators: Record<IndicatorId, IndicatorValues>;
 }
 
-// N d'un profil : les runs mesurés et les runs interrompus comptés.
+// N d'un profil : les runs mesurés et les arrêts comptés.
 export function runCountOf(profile: ToolProfile): number {
-  return profile.runs.length + profile.notComplete.interrupted.length;
+  return profile.runs.length + profile.notComplete.interrupted.length + profile.notComplete["bench-failure"].length;
 }
 
 export function toolProfile(configuration: Configuration): ToolProfile {
@@ -210,10 +215,11 @@ export function toolProfile(configuration: Configuration): ToolProfile {
   const allProfiles = entries.map(({ profile }) => profile);
   const completeProfiles = completes.map(({ profile }) => profile);
   const complete = completeProfiles.map(({ run }) => run.measureId);
-  const interrupted = configuration.agent?.interrupted ?? [];
+  const interrupted = configuration.agent?.counted ?? [];
   const notComplete = {
     ...Object.fromEntries(MEASURED_NOT_COMPLETE.map((category) => [category, runs.filter((run) => run.category === category).map(({ measureId }) => measureId)])),
-    interrupted: interrupted.map(({ record }) => record),
+    interrupted: interrupted.filter(({ cause }) => cause === "interrupted").map(({ record }) => record),
+    "bench-failure": interrupted.filter(({ cause }) => cause === "bench").map(({ record }) => record),
   } as Record<NotCompleteCategory, string[]>;
   const interruptedIds = interrupted.map(({ record }) => record);
 
@@ -244,11 +250,12 @@ function header({ runs, agent }: Configuration): ToolHeader {
   const measureId = (run: Configuration["runs"][number]) => run.input.measure.measureId;
   return {
     substituted: agent.substituted,
-    interruptions: { relaunched: agent.relaunched.map(({ record }) => record), counted: agent.interrupted.map(({ record }) => record) },
+    interruptions: [...agent.relaunched, ...agent.counted].filter(({ cause }) => cause === "interrupted").map(({ record }) => record),
     stoppedAtCeiling: runs.filter((run) => run.agent?.stoppedAtCeiling === true).map(measureId),
     stoppedAtUsageLimit: runs.filter((run) => run.agent?.stoppedBy === "usage-limit").map(measureId),
     remeasured: runs.flatMap((run) => run.remeasured.map(({ measure }) => measure)),
-    benchFailures: agent.benchFailures.map(({ record, reason }) => ({ record, reason })),
+    benchFailures: agent.benchFailures.map(({ record, reason }) => ({ record, reason, duringAgent: BUDGET_BENCH_FAILURES.includes(reason) })),
+    relaunch: { relaunched: agent.relaunched.map(({ record }) => record), counted: agent.counted.map(({ record }) => record) },
     effortNotChecked: runs.filter((run) => run.agent?.effortChecked === false).map(measureId),
     annexModels: runs.map((run) => ({ measureId: measureId(run), models: run.agent?.annex ?? [], ...(run.agent?.outputTokens === undefined ? {} : { outputTokens: run.agent.outputTokens }) })),
   };

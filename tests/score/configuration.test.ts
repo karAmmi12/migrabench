@@ -9,7 +9,7 @@
 import { describe, expect, it } from "vitest";
 import { cited, sha256 } from "../../shared/digest.ts";
 import type { VersionedMeasure } from "../../score/campaign-file.ts";
-import { BENCH_FAILURE_REASONS, checkConfiguration, checkSameKit, type ConfigurationFile, type ConfigurationTree, measuredPath } from "../../score/configuration.ts";
+import { BEFORE_AGENT_BENCH_FAILURES, BENCH_FAILURE_REASONS, BUDGET_BENCH_FAILURES, checkConfiguration, checkSameKit, type ConfigurationFile, type ConfigurationTree, measuredPath, type StoppedRun } from "../../score/configuration.ts";
 import { ScoreError } from "../../score/input.ts";
 import { agentRunText, BENCH_DIAGNOSTIC, configurationFile, INTERRUPTED_JOURNAL, interruptionFolder, interruptionPath, KIT, substitutedJournal, TRIAL_JOURNAL, tree } from "./agent-records.ts";
 import { asRun, CAMPAIGN_25755F0, campaign25755f0, type Input, MIGRATED, versionedMeasures } from "./score-variants.ts";
@@ -37,7 +37,7 @@ describe("the declaration of a configuration/2 (A1, B2)", () => {
       [run(1), false, false],
       [run(2), true, false],
     ]);
-    expect(configuration.agent).toEqual({ substituted: [], relaunched: [], interrupted: [], benchFailures: [] });
+    expect(configuration.agent).toEqual({ substituted: [], relaunched: [], counted: [], benchFailures: [] });
   });
 
   it("measures the candidate in the candidate/ folder of a run, never the run folder that holds the provenance (#234)", () => {
@@ -131,12 +131,12 @@ describe("interrupted runs (D1, D2, C7)", () => {
       interruptionFolder(ID, { name: "run-3", stoppedAt: "2026-12-10T09:00:00Z" }),
     ]);
     expect(configuration.agent?.relaunched.map(({ record }) => record)).toEqual([interruptionPath(ID, "run-3")]);
-    expect(configuration.agent?.interrupted.map(({ record, signal }) => [record, signal])).toEqual([[interruptionPath(ID, "run-4"), "SIGINT"]]);
+    expect(configuration.agent?.counted.map(({ record, signal }) => [record, signal])).toEqual([[interruptionPath(ID, "run-4"), "SIGINT"]]);
   });
 
   it("counts every interruption after the first in N", () => {
     const configuration = withInterruptions(["run-3", "run-4", "run-5"].map((name, index) => interruptionFolder(ID, { name, stoppedAt: `2026-12-1${index}T09:00:00Z` })));
-    expect(configuration.agent?.interrupted).toHaveLength(2);
+    expect(configuration.agent?.counted).toHaveLength(2);
   });
 
   it("lists as substituted an interruption whose partial journal shows another model, without using the relaunch (C7)", () => {
@@ -146,7 +146,7 @@ describe("interrupted runs (D1, D2, C7)", () => {
     ]);
     expect(configuration.agent?.substituted).toEqual([{ run: interruptionPath(ID, "run-3"), models: ["claude-haiku-5-5"] }]);
     expect(configuration.agent?.relaunched.map(({ record }) => record)).toEqual([interruptionPath(ID, "run-4")]);
-    expect(configuration.agent?.interrupted).toEqual([]);
+    expect(configuration.agent?.counted).toEqual([]);
   });
 
   it("refuses a record left out of the configuration, and a listed record that does not exist", () => {
@@ -171,16 +171,66 @@ describe("interrupted runs (D1, D2, C7)", () => {
   });
 });
 
+describe("one relaunch budget for the stops during the agent (#250, decision of Karim on 04/12)", () => {
+  const SESSION_NEVER_OPENED = "Not logged in · Please run /login\n";
+  const stops = (folders: ConfigurationTree["interruptions"]) =>
+    check(configurationFile(ID, DIRECTORY, CAMPAIGN_25755F0, { runs: [run(1), run(2)], interruptions: folders.map(({ path }) => path) }), tree(ID, [run(1), run(2)], { interruptions: folders }));
+  const interruption = (name: string, stoppedAt: string) => interruptionFolder(ID, { name, stoppedAt, journal: INTERRUPTED_JOURNAL });
+  const bench = (name: string, stoppedAt: string, reason: string, journal: string | null = INTERRUPTED_JOURNAL) => interruptionFolder(ID, { name, stoppedAt, cause: "bench", ...(journal === null ? {} : { journal }), bench: { reason, diagnostic: BENCH_DIAGNOSTIC } });
+  const causes = (list: readonly StoppedRun[] | undefined) => (list ?? []).map(({ record, cause, signal, reason }) => [record.split("/").at(-1), cause, signal ?? reason]);
+
+  it("counts in N a bench failure after an interruption, with its cause (witness of the spec)", () => {
+    const configuration = stops([interruption("run-3", "2026-12-10T09:00:00Z"), bench("run-4", "2026-12-11T09:00:00Z", "bench-lock-lost")]);
+    expect(causes(configuration.agent?.relaunched)).toEqual([["run-3", "interrupted", "SIGINT"]]);
+    expect(causes(configuration.agent?.counted)).toEqual([["run-4", "bench", "bench-lock-lost"]]);
+  });
+
+  it("counts in N an interruption after a bench failure: the first stop of either cause uses the relaunch", () => {
+    const configuration = stops([interruption("run-4", "2026-12-11T09:00:00Z"), bench("run-3", "2026-12-10T09:00:00Z", "docker-unresponsive")]);
+    expect(causes(configuration.agent?.relaunched)).toEqual([["run-3", "bench", "docker-unresponsive"]]);
+    expect(causes(configuration.agent?.counted)).toEqual([["run-4", "interrupted", "SIGINT"]]);
+  });
+
+  it("puts access-mismatch in the budget: the agent ran and its output could be read (B1)", () => {
+    const configuration = stops([bench("run-3", "2026-12-10T09:00:00Z", "access-mismatch"), bench("run-4", "2026-12-11T09:00:00Z", "access-mismatch")]);
+    expect(causes(configuration.agent?.counted)).toEqual([["run-4", "bench", "access-mismatch"]]);
+  });
+
+  it("leaves out of the budget the failures before the agent: a session never opened, the usage limit before any answer", () => {
+    const configuration = stops([
+      interruption("run-3", "2026-12-10T09:00:00Z"),
+      bench("run-4", "2026-12-11T09:00:00Z", "session-not-started", SESSION_NEVER_OPENED),
+      bench("run-5", "2026-12-12T09:00:00Z", "usage-limit-before-start", null),
+    ]);
+    expect(causes(configuration.agent?.relaunched)).toEqual([["run-3", "interrupted", "SIGINT"]]);
+    expect(configuration.agent?.counted).toEqual([]);
+    expect(configuration.agent?.benchFailures.map(({ reason }) => reason)).toEqual(["session-not-started", "usage-limit-before-start"]);
+  });
+
+  it("refuses a failure labelled before the agent whose journal shows a session or an answer of the model (B2)", () => {
+    // Le vrai journal partiel du run de contrôle 20261204T140211Z : une
+    // session ouverte et des réponses du modèle.
+    expect(() => stops([bench("run-3", "2026-12-10T09:00:00Z", "session-not-started")])).toThrow("is labelled session-not-started and its journal shows a session");
+    expect(() => stops([bench("run-3", "2026-12-10T09:00:00Z", "usage-limit-before-start")])).toThrow("is labelled usage-limit-before-start and its journal shows an answer of the model");
+  });
+
+  it("splits the reasons in two closed lists, shared with agent-run", () => {
+    expect([...BUDGET_BENCH_FAILURES, ...BEFORE_AGENT_BENCH_FAILURES].toSorted()).toEqual([...BENCH_FAILURE_REASONS].toSorted());
+    expect(BEFORE_AGENT_BENCH_FAILURES).toEqual(["session-not-started", "usage-limit-before-start"]);
+  });
+});
+
 describe("a bench failure during a run (C8 corrected)", () => {
   const DIAGNOSTIC = "docker version: Cannot connect to the Docker daemon at unix:///var/run/docker.sock\n";
   const withBench = (bench: { reason: string; diagnostic?: string }, edit: (folder: ConfigurationTree["interruptions"][number]) => ConfigurationTree["interruptions"][number] = (folder) => folder) =>
     check(configurationFile(ID, DIRECTORY, CAMPAIGN_25755F0, { runs: [run(1), run(2)], interruptions: [interruptionPath(ID, "run-3")] }), tree(ID, [run(1), run(2)], { interruptions: [edit(interruptionFolder(ID, { name: "run-3", stoppedAt: "2026-12-10T09:00:00Z", cause: "bench", bench }))] }));
 
-  it("lists a bench failure detected by agent-run, with its diagnostic, out of N", () => {
+  it("lists a bench failure detected by agent-run, with its diagnostic; the first stop of the budget is relaunched, out of N (#250)", () => {
     const configuration = withBench({ reason: "docker-unresponsive", diagnostic: DIAGNOSTIC });
-    expect(configuration.agent?.benchFailures).toEqual([{ record: interruptionPath(ID, "run-3"), stoppedAt: "2026-12-10T09:00:00Z", reason: "docker-unresponsive", diagnostic: DIAGNOSTIC }]);
-    expect(configuration.agent?.interrupted).toEqual([]);
-    expect(configuration.agent?.relaunched).toEqual([]);
+    const stopped = { record: interruptionPath(ID, "run-3"), stoppedAt: "2026-12-10T09:00:00Z", cause: "bench", reason: "docker-unresponsive" };
+    expect(configuration.agent?.benchFailures).toEqual([{ ...stopped, diagnostic: DIAGNOSTIC }]);
+    expect(configuration.agent?.counted).toEqual([]);
+    expect(configuration.agent?.relaunched).toEqual([stopped]);
   });
 
   it("refuses a bench failure without diagnostic, or with an empty one", () => {
