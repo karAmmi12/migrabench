@@ -264,6 +264,7 @@ async function measure({ candidate, candidateDir, salt, limits, limitsRecord, ca
   const copyDir = join(rawDir, "candidate");
   let runtimeImage: string | undefined;
   let buildPlatform: BuildPlatform | undefined;
+  let machineCpus: number | undefined;
   let user: ContainerUser | undefined;
   let service: CandidateService | undefined;
   let oracle: OracleRecord | undefined;
@@ -311,6 +312,9 @@ async function measure({ candidate, candidateDir, salt, limits, limitsRecord, ca
     await copyCandidate(candidateDir, files, copyDir);
     runtimeImage = await buildRuntimeImage();
     buildPlatform = await runtimePlatform();
+    // CPU vus par Docker, dans la provenance de la mesure (#89) : à côté des
+    // limites appliquées (`limits`), ils disent si elles tenaient ici.
+    machineCpus = Number(await stdoutOf("docker", ["info", "--format", "{{.NCPU}}"]));
     // Étalonnage d'une autre plateforme de construction (#113, cas 4) : dit
     // dans sa citation ; une mesure prévue pour compter s'arrête là, invalide.
     const offPlatform = calibration === undefined ? undefined : platformStaleness(calibration.buildPlatform, buildPlatform);
@@ -322,7 +326,7 @@ async function measure({ candidate, candidateDir, salt, limits, limitsRecord, ca
     user = containerUserOfRunner;
     // Garde-fou : une limite de CPU que Docker refuserait sur cette machine
     // arrête la mesure avant tout code du candidat (runner/limits.ts).
-    const shortfall = cpuShortfall(limits, Number(await stdoutOf("docker", ["info", "--format", "{{.NCPU}}"])));
+    const shortfall = cpuShortfall(limits, machineCpus);
     // Images de la pile construites depuis cette copie du dépôt (#102),
     // vérifiées avant tout code du candidat ; puis de nouveau sur les
     // conteneurs, à chaque recréation de la pile (oracle/execute.ts).
@@ -584,6 +588,7 @@ async function measure({ candidate, candidateDir, salt, limits, limitsRecord, ca
       gateTools: gateTools(GATES),
       ...(runtimeImage === undefined ? {} : { runtimeImage }),
       ...(buildPlatform === undefined ? {} : { buildPlatform }),
+      ...(machineCpus === undefined ? {} : { machineCpus }),
       ...(user === undefined ? {} : { containerUser: user }),
       ...(service === undefined ? {} : { composeOverride: service.composeOverride }),
       port: CANDIDATE_PORT,

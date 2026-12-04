@@ -38,6 +38,7 @@ const JOB_PATHS: Partial<Record<HeavyJob, string[]>> = {
     "runner/build.ts",
     "runner/calibrate.ts",
     "runner/calibration.ts",
+    "runner/calibration-assembly.ts",
     "runner/candidate-usage.ts",
     "runner/candidate-usage-probe.ts",
     "runner/candidate-start.ts",

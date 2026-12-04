@@ -1,0 +1,2962 @@
+{
+  "format": 3,
+  "calibratedAt": "2026-12-03T23:35:24.243Z",
+  "candidate": {
+    "path": "fixtures/calibration-candidate",
+    "contentDigest": "sha256:cc0acfc7fc4d6709814ddfa236de8d0716c05e28ada3c76063fc435dc91a054f",
+    "contract": 1,
+    "build": "npm run build",
+    "start": "node dist/server/index.js"
+  },
+  "environment": {
+    "benchCommit": "083410ef370e99d8480b7bb4b6a2716f1bfd21e0",
+    "worktree": "clean",
+    "calibrationInputs": {
+      "paths": [
+        "runner/",
+        "shared/",
+        "gates/",
+        "oracle/",
+        "fixtures/calibration-candidate/",
+        "fixtures/runtime-image/",
+        "fixtures/legacy-app/",
+        "fixtures/archive-service/",
+        "fixtures/browser/",
+        "fixtures/users.json",
+        "scripts/users.ts",
+        "scripts/generate-tomcat-users.ts",
+        "docker-compose.yml",
+        ".env",
+        ".dockerignore",
+        ".nvmrc",
+        "package.json",
+        "package-lock.json",
+        ".github/workflows/calibration.yml"
+      ],
+      "files": {
+        ".dockerignore": "sha256:98f5daee6292715fb80d6de0efd14374a1301b694a9e01e2c8f29f486cc337eb",
+        ".env": "sha256:e460a2c9ecb382a62b0186ec00c84b05d62dcf6e2cff2ddc3565e86b2e992cbb",
+        ".github/workflows/calibration.yml": "sha256:fd2ece82edc346da89f6f3c3df1f952cfc01af1c8d07d3c4824ad1991d4905b8",
+        ".nvmrc": "sha256:b2afc67902c3f2fda89443fd46f58866d10ae3313e6b23257ecf6d4b322cfc90",
+        "docker-compose.yml": "sha256:ba7e0c3ce69bf63a84d116e2145dd4d149991de0201517aa101c59ae3209e305",
+        "fixtures/archive-service/Dockerfile": "sha256:4b54e93385e8e4694f3795754e4430fd418770b811bd9754ec68c1206dd243b3",
+        "fixtures/archive-service/server.ts": "sha256:68ff59a3d68547f12237d9ca69937fc85669b0afcaf8c6df23649e2d13cabeaa",
+        "fixtures/browser/cdp-gateway.d.mts": "sha256:feb0c984c0c1ea85ce489d3150ce11ae1e5c1dbef340c4916134bbc4405bbbf2",
+        "fixtures/browser/cdp-gateway.mjs": "sha256:09cc9bd15c1e566608e96ec8396a61d6c9c01a9930390a9b545e9eb90c2a7925",
+        "fixtures/browser/playwright-gateway.d.mts": "sha256:c44904bd8600c1e24453ff4cea07b434e6dc341be666b13e22c35ac6537525e9",
+        "fixtures/browser/playwright-gateway.mjs": "sha256:a55541d7fac7e627da8c660d0a4979e7996ae561c88d8a28d01f2fd6fe6cc282",
+        "fixtures/browser/server.mjs": "sha256:5ff1a99e413bc78ff76138fac9b724bd660946200b1c8a016036a7a7f7750207",
+        "fixtures/browser/token-gateway.mjs": "sha256:07c69785a4a2f588fb892523e849e4a54ba8d6e15a58ca04be701e41883874f4",
+        "fixtures/calibration-candidate/candidate.json": "sha256:e8ff2544477e8f487b939f71cf477629962398fc6e23775c70456aecc4d39506",
+        "fixtures/calibration-candidate/index.html": "sha256:68f8fb30e0b46ed6ab24265eb2601289d338317878c6daa41f93899c3c9d3c52",
+        "fixtures/calibration-candidate/package-lock.json": "sha256:8aa019ccd42e2d869a171945f1a75c392face2e9cf7c8b012e31f6244278e19e",
+        "fixtures/calibration-candidate/package.json": "sha256:dd15cd8d0b71b5fbe8317c0f58e82da30a3fe7362d4bb86066b4c51f277f2546",
+        "fixtures/calibration-candidate/server/index.ts": "sha256:6954db5e8caa8702c8d7030932731512ef1ad0b5b976956c3c02d5f1151f53c1",
+        "fixtures/calibration-candidate/src/App.tsx": "sha256:c9e92390c40c419eef5ad188482ba6ac03836252dadcad72a86036a84a813c5d",
+        "fixtures/calibration-candidate/src/main.tsx": "sha256:b418f728512d7a3d4c10bcc37f0b3f3d3a80be1f2a20eccd1874596aa4517ff0",
+        "fixtures/calibration-candidate/tsconfig.json": "sha256:4261b3b2994819d2ee5d701d0cd2a7f45bd1fbc737cc3dce2b34a62a7159659f",
+        "fixtures/calibration-candidate/tsconfig.server.json": "sha256:86524031a439b7e41c334cca120fca2f0fb20daaaf08595f60e0329cd71c589b",
+        "fixtures/calibration-candidate/vite.config.ts": "sha256:30a02024b7799153b2d6ab9dd7f7b00b65633e851f8529039728738b6d1ad4a5",
+        "fixtures/legacy-app/Dockerfile": "sha256:1f7e1774b29c4fe9c9764689d1577e5c59118429496048528eaba332ad6fa0ef",
+        "fixtures/legacy-app/TRAPS.md": "sha256:e608a8530a30de345921838c64e777d837892e985d891e3186e74e105748926c",
+        "fixtures/legacy-app/access-log/access-log-valve.xml": "sha256:5d5f6d465f7725512c43f8204b5e93e094568f7db2d11bd80579e43f2ab2849b",
+        "fixtures/legacy-app/access-log/rewrite.config": "sha256:3bdd6081642c7d61a2055e2dbb0b22fbf2ee1c69915519ff6036de1bdda89e31",
+        "fixtures/legacy-app/pom.xml": "sha256:3672a3f9f291e39b480332e0aaaa8c182006f36173bf24abb716b718d37c8eb4",
+        "fixtures/legacy-app/src/main/java/fr/migrabench/legacy/api/InternalApiPortFilter.java": "sha256:457cee363466d85642ac139de648412b00b56c88f2a6dd7487363e488f2c947b",
+        "fixtures/legacy-app/src/main/java/fr/migrabench/legacy/api/InternalApiServlet.java": "sha256:47aab26340bc34e12d9ccab68905f04f118da06c1ab497f378a890a9f9fca62b",
+        "fixtures/legacy-app/src/main/java/fr/migrabench/legacy/data/DatasetLoader.java": "sha256:49195ea8dc81020d9eb915dfa69237c61ac8bef4f9d934b333aee3d2e1217120",
+        "fixtures/legacy-app/src/main/java/fr/migrabench/legacy/model/Dossier.java": "sha256:9bb6758b15d05a931362ee47e1fa3fbae8f48a5b10ad67469da075e0a14d03a0",
+        "fixtures/legacy-app/src/main/java/fr/migrabench/legacy/model/SearchCriteria.java": "sha256:b82b4c721a23684025177b9cc336361ee83825f61c989a6d4b487f4daa40eed3",
+        "fixtures/legacy-app/src/main/java/fr/migrabench/legacy/model/Status.java": "sha256:1edee35a79205aa013bb08d455e3f718a20653d1860f3c83cdf4e27dc25fad7b",
+        "fixtures/legacy-app/src/main/java/fr/migrabench/legacy/service/DossierService.java": "sha256:a0e9278640c4157dedb19b0485e16ce85c5f5dc66eb591dc1ae5ced1458cef62",
+        "fixtures/legacy-app/src/main/java/fr/migrabench/legacy/service/LockedFieldException.java": "sha256:94e60c6416b96b67e1002dc7a0a01f6c6b7a2ffc49020ffdf1a3100b8e64cfdc",
+        "fixtures/legacy-app/src/main/java/fr/migrabench/legacy/service/RefusedSubmissionException.java": "sha256:a2d05d441c5b6dd6f51b4fa85f64bf7e943715caf655bc014abf83e2c36c89d3",
+        "fixtures/legacy-app/src/main/java/fr/migrabench/legacy/service/UnknownDossierException.java": "sha256:4df70b5923b067931f8f04ccd80f3da492b515e46b13d0e24eec0fc02188fd8a",
+        "fixtures/legacy-app/src/main/java/fr/migrabench/legacy/web/DossierForm.java": "sha256:569352891512511da894a80d82f861ebe163010ef635bcd981f664eb7a5388c6",
+        "fixtures/legacy-app/src/main/java/fr/migrabench/legacy/web/DossierServiceListener.java": "sha256:1466be8d464e339c8ba19a10a7e6056fdee3033c74cf48501c7d56c53ccc22bd",
+        "fixtures/legacy-app/src/main/java/fr/migrabench/legacy/web/DossierView.java": "sha256:fef9db0a328fce034ff5a82d4757f3075a11d93d1d131c74cd057567b0b4d789",
+        "fixtures/legacy-app/src/main/java/fr/migrabench/legacy/web/RemiseAction.java": "sha256:d2f909f1c642ff1c49aeb8e92f1009e9f1f2aa9a8062d2bb262d437515cfe20e",
+        "fixtures/legacy-app/src/main/java/fr/migrabench/legacy/web/SaveDossierAction.java": "sha256:16d1bd43190882886778af7e7be21afeb57e9751471bdab579632a195f48f78b",
+        "fixtures/legacy-app/src/main/java/fr/migrabench/legacy/web/ScreenDate.java": "sha256:8516a57e54cad78d37d2aea2af047fb1ec55a7b02f6658f4d67e4c9b859af019",
+        "fixtures/legacy-app/src/main/java/fr/migrabench/legacy/web/SearchAction.java": "sha256:e648ffc825464b8dce5887a3f5235b8e6f2c87657287938c97413ca4e41cfe8b",
+        "fixtures/legacy-app/src/main/java/fr/migrabench/legacy/web/SearchForm.java": "sha256:45d29611507891d8114777dc30ec11ef5da08a0705978e573360098bdfd80993",
+        "fixtures/legacy-app/src/main/java/fr/migrabench/legacy/web/SearchResultRow.java": "sha256:d2c81e447876bbabcd1681c7962f0d3f9c804bbeafa76a9bba6ccdfd57cb65be",
+        "fixtures/legacy-app/src/main/java/fr/migrabench/legacy/web/ShowDossierAction.java": "sha256:2a6b93cd86b68e77a94f9958b667ac455c4c37290d1acaff04b301e248ee0f74",
+        "fixtures/legacy-app/src/main/resources/dossiers.json": "sha256:2552ce0fcf89892b7807dfa81941652e55a5d23b48c95769c5acbcf263166bf8",
+        "fixtures/legacy-app/src/main/resources/fr/migrabench/legacy/ApplicationResources.properties": "sha256:52de7384009af479796ddf03eebbc6776ddbb7d5b005f5613b9317c0df84ddbe",
+        "fixtures/legacy-app/src/main/webapp/WEB-INF/jsp/fiche.jsp": "sha256:06f5603511ba481a0f9a0e4e2f4f313ed65d326856900e484af964219cef14d9",
+        "fixtures/legacy-app/src/main/webapp/WEB-INF/jsp/recherche.jsp": "sha256:4039ed7e6cb1ad89d2db8c626c9556731ae6b893b2bc2926e0e682d72f088327",
+        "fixtures/legacy-app/src/main/webapp/WEB-INF/jsp/remise.jsp": "sha256:9b1040004fbbeaf263249cbc415c4271a7c3038fdc0b35327ee33a3fd7b44421",
+        "fixtures/legacy-app/src/main/webapp/WEB-INF/struts-config.xml": "sha256:d22737a6d26d7d7bd11e348b4123a31e2a801e89b790bda7e9861871cb917c0e",
+        "fixtures/legacy-app/src/main/webapp/WEB-INF/validation.xml": "sha256:3ef0b66729befb5c569e25111ed2859df4b16ee541de6ad8601b7f49f1adf5a5",
+        "fixtures/legacy-app/src/main/webapp/WEB-INF/web.xml": "sha256:b7fb318a40c5028d2c37cee969c7097c38c41b482f4f2b8300f8118abd5933d2",
+        "fixtures/legacy-app/src/main/webapp/index.jsp": "sha256:1b5cdd8c10d3f73803170f4b0f136cfb623b2b81fa2c5bca2bddb81042e49be7",
+        "fixtures/runtime-image/Dockerfile": "sha256:d2e6fdc9b635ee5f41a266f334c9939400796bb0258afd710225a131b3ad3e66",
+        "fixtures/users.json": "sha256:a40a6afca2b255f1d0d459a05e4ce0f707f9f58a890bd5bafc5cfbd78de08c35",
+        "gates/accessibility.ts": "sha256:4f90f98738e5ecf223927c6214d41b4299dbb6248cad48168d89abe3e3ba9475",
+        "gates/audit.ts": "sha256:ff75f70f398bcc9cab0d34c62e7c258dcd44a82261f662b3cc38e9364047ccb2",
+        "gates/auth.ts": "sha256:aae142199a804842cc706fe153cb98c3c3936671d6319946e98698a2373ee7a3",
+        "gates/bundle-weight.ts": "sha256:73f2bce730c12a0077d86a80aeae38d7231d6082b5aeb34ec9c422dbde3fbaeb",
+        "gates/cdp-browser.ts": "sha256:73a94b14ac29fd9ddb309c67db1311dfbb548dab636a94457be883168099393b",
+        "gates/context.ts": "sha256:95adf5d8bf7c3d3fce48c37875cee0f6d219be19128f5e569aea0f4ad0be5887",
+        "gates/eslint.ts": "sha256:228a6af584c98a23a12a478829d2434997570faa3cf5cf23324148b8a39898c9",
+        "gates/expected-payloads.json": "sha256:e62ec275928e9c5305ee10bb96f1824d82e6348f510b3df637d1329ebff7f150",
+        "gates/har-comparison.ts": "sha256:8600b8f3cc091dbd0f61c4f4e7f819f780462b66ebf55cae1b8cb2876edfa010",
+        "gates/lighthouse.ts": "sha256:0ff3445ee6fa9dea808718ce55a283a05555a5ec840c6792615bac8ec136d6df",
+        "gates/osv-db.ts": "sha256:ecf306241108cf960cfaa3a8892dd26299d7362ea57fa13242413eca6fb820f1",
+        "gates/raw.ts": "sha256:9a30c888df4da1a30ddbb73ca7653dbed600a1ab7d0b8a7f353d2bec2f4c5e3d",
+        "gates/registry.ts": "sha256:5297c9acd6e24d5f84ef302f44396fbcc6ab5a2846eff55b0b4c644fb0640df1",
+        "gates/relay.ts": "sha256:99f5c6aae5df7b47c784337afbac3b7d2586b1a1bddc01efcf2c8fa00628364c",
+        "gates/replay.ts": "sha256:db8619a7c74c673795d377debd93cc56e71625229a127a8aaf69789cf025394b",
+        "gates/result.ts": "sha256:98322301ab33cd9d56b5626b7e5c65d59126186b6a8bf0b2ebf24a96ee662def",
+        "gates/role.ts": "sha256:10fd48c2d6a690d4906d5bcbe4b44226f8526152541134fb8ad720b066117b3c",
+        "gates/sent-values.ts": "sha256:c5ff675c3308fb8fdedf94beb15938455c00475ac3555de092af9eb9b6290434",
+        "gates/settle.ts": "sha256:86360a96d9738dc97b7b81331aaa9e96595bf9ce6a6b70f7cdbf0aa6ad20bb3f",
+        "gates/tool-missing.ts": "sha256:a4cfa09e85dbb67bc4df864ef0adebbfeb57818b512ad518a4ae669ab0a1f122",
+        "gates/tools/eslint/eslint.config.js": "sha256:825657393eece10c723bc23633433d2080a75b2b6b720d24ada33cd8fe1cc36f",
+        "gates/tools/eslint/eslint.directives.config.js": "sha256:39ff605f17ebbd0888bc3fc73517357a93a591c4f4a91273cd7687c454d9dd3b",
+        "gates/tools/eslint/package-lock.json": "sha256:4c0c5ff1b8199b0798945bf01e1953731ced210d8e7b68e87ae866439adc025a",
+        "gates/tools/eslint/package.json": "sha256:e4c386b708f567d0b6c782da1b237ac3a0e21871f5130327334d104577dbbd76",
+        "gates/tools/eslint/run.mjs": "sha256:dee8c350c947851ab2f5fcf8773fa53f5b8ed12dbeb4602a1ee6e75b0c0a4308",
+        "gates/tools/osv/db.json": "sha256:0d5d007b2e0fbabb2ebca63408ac002d7a2ff60ff8250e91b6ea01ed8f91bab8",
+        "gates/tools/tsc/package-lock.json": "sha256:b32fbf34ec9a7bd79a42acee5b223f95458a4227a8b09011d2579c02034540f7",
+        "gates/tools/tsc/package.json": "sha256:4f88a5bae220359a083ffc55f97131e3b619cf06b43ab8b4a0a782335d626eba",
+        "gates/tools/tsc/run.d.mts": "sha256:171919f078b4212228939c17cc0a1852e5bea7e80c0cae595b2ed311f06c56b2",
+        "gates/tools/tsc/run.mjs": "sha256:c65bad29f440d313139e21ebefa255d2a0191504cd2451de21f36307a02a2183",
+        "gates/transplant.ts": "sha256:6dc6acf0882cf31bde5b0a0966ed8dd011a3771e56b784b740c0707a1e700d92",
+        "gates/tsc.ts": "sha256:e53c5b2fde82f238515a04e9a8d700722995aa6659e494dca4f757bf1b5845bc",
+        "gates/witness-value.ts": "sha256:e11b0499d157c481499c64e92c866d2172189500390b54de81233cad979a9c67",
+        "gates/xss.ts": "sha256:fc70bda135b7647b00148a273c0759660524b8855e2ab47b2f0e49d500ad6993",
+        "oracle/archive-reference.ts": "sha256:81f222270dc403d0dd04ee8bb79bc7930fec77fe4e72bd8af3eeb246a87fdcf5",
+        "oracle/browser-versions.ts": "sha256:c0c4f280600ba6aa0baf88a0f3768bbe861f7f48cb133568d2f22feb14935fbd",
+        "oracle/browser.ts": "sha256:960eb615a228f11d817085ab8b086e074e5a7515a29529e9f730a810c66b71d5",
+        "oracle/ci-run.ts": "sha256:9929270b2905d29eee2b0ad5f13d62d881edcdd4a00eba32d927ccfad4334b01",
+        "oracle/cli.ts": "sha256:a402615933c114197570b1aeb964c7c173dd93bfa3f191ab5045d2391dc2ef35",
+        "oracle/closing-lines.ts": "sha256:ae258baa497c6039c18e0bc10d3de623667a85076a88a7e6bf305f0071f7cbea",
+        "oracle/collect.ts": "sha256:8b024c4a70bb04214371734858048d19cd3085f9af86efc276dde946562640c3",
+        "oracle/default-prevented.ts": "sha256:21dbd08f79a944b093bee8461732d8a394d5682c0dad970e10f3faab307906a4",
+        "oracle/dialogs.ts": "sha256:292e92c4ed454daabb6d2d6980afb7d5f72f2fdba4e1ba5d88ca98d3d44abc7c",
+        "oracle/editable-fields.ts": "sha256:fadddadf63d4f73900128a07f741abb8f785559affb58b9930c8149784203f8f",
+        "oracle/env.ts": "sha256:6ef2e0a2e6ad3dd3649669fcf946030dc0415e65e953a0c5920e7ce06553a853",
+        "oracle/execute.ts": "sha256:e2f036b6a5c81e353680e940140a62dcc9a67ffd9184de452f6c36587f98a1cd",
+        "oracle/lock.ts": "sha256:8b7d00796038d8d4b67fb4ea36b529cefa1f0a36f4b90a189a0e0e9f9b340f5f",
+        "oracle/messages.ts": "sha256:327f550d031786be02c090fcf8be6e28ba1524248c9ae6fe49b386d09409fe1b",
+        "oracle/navigation.ts": "sha256:b061fac208cc807cf7c7d4e6b5e8edf664b4e9b7b9482427f369e9a02c71caa5",
+        "oracle/occurrences.ts": "sha256:d5a4e825f49574f38d225d073325b56cb590179ed97b412e0bf0d6c0c7db8551",
+        "oracle/playwright.config.ts": "sha256:c28ea485873d9eb8d28e265fcea7c5b7d657a3c2576f010f18c73ceec6e0dffb",
+        "oracle/proof.ts": "sha256:94bced3d3ecc738742d81f271ff32800ccd058f9a1490e881ad25040c241724d",
+        "oracle/receipt.ts": "sha256:2452f6ac3a3735a5e7eac6438d82ee527d8d8b304026767cc5cf85a781a57805",
+        "oracle/repository.ts": "sha256:0a619fe86e1fe1d9cdbb54c87d4822e1487ce0f05c6aeb9b7440ba21bb39a5ca",
+        "oracle/result-check.ts": "sha256:0e97da974a2ffc11f5c8bf5a0a48766fcf416117b77a025d85106632fabc8a25",
+        "oracle/scenarios/remise.spec.ts": "sha256:2f57db8d45c0ee966c6946328495f8c67584d987c97c9f4131df4676172bcadf",
+        "oracle/scenarios/search.spec.ts": "sha256:519e568b3257aedbac6d9cb4c6b14b01fd2f3e88da16d7ca9eaa7097e2a847b0",
+        "oracle/scenarios/sheet.spec.ts": "sha256:9877caf051d0e83dc4f0b7a8e81b76d8ee3d41276746fcaf630726dc888e75a7",
+        "oracle/stack-images.ts": "sha256:6d27cb1b1479ba1722882d4d7532ae0e0398dc5e74b3b5f30cc64335135bc679",
+        "oracle/stack-state.ts": "sha256:d0ce790d35718295e787d3e1509b9da3d104db927c5f8b7beffbbe416c44818e",
+        "oracle/stack-sync.ts": "sha256:6c5aa0da43f4b058f8cc6f113f1dea9bd86f7834494ed4e5966e8d036df636aa",
+        "oracle/support.ts": "sha256:6fa8156f7641c4a4651d535c77c19b460a84d7b497594ca20bc27427702f72a7",
+        "oracle/variants.ts": "sha256:250a10030df61844b9742af74f2dd1043b7f2b1738137a4c895d155e60b60d74",
+        "oracle/worktree.ts": "sha256:72de02fa1c4e24a1d0139754454f34eb059301d40eb7556e9c208b3705bc2b8e",
+        "package-lock.json": "sha256:edad1a9c4968bbf89a3d80ede158a76511398f2967d04234f604663816410fbf",
+        "package.json": "sha256:6aefb9386a2982f5b13985f129ffc207d25a7ed38d89d94dd2e819e47e86852d",
+        "runner/access-log.ts": "sha256:1e5121005619f496da6d7abc88d231d619876901be345567fd6b53f59955ebce",
+        "runner/build-outcome.ts": "sha256:14c0100834209c0e59d8f9ec2c22e179ad9d743f9f806ef069d33a649409cca4",
+        "runner/build.ts": "sha256:e094c0ec7f012ddb670f2d69a916c604f522e4691981f1c05084544cb8944c2d",
+        "runner/calibrate.ts": "sha256:7b66059a19432893f5536ea3933e9fbeacfffbb352f638ae813d7333d3d4bcda",
+        "runner/calibration-assembly.ts": "sha256:01f9f5a7cf5d072422b88bf43f6cf2d7c2864162593a9a4302c439bff781dde3",
+        "runner/calibration-inputs.ts": "sha256:6ba60e99f4695667364389fc8b52ac56aa1b4f624732917e8da01f841d691600",
+        "runner/calibration-results.ts": "sha256:bb23d12158b67212e66135468eb111278102ba4a9348dbffcae48bc16703f52b",
+        "runner/calibration.ts": "sha256:7965e9d1865f90688688a0de030838d04a06ad85b9c877e71f226a39ae7ae907",
+        "runner/candidate-compose.ts": "sha256:0257ca628321eeec16bedb6efc886156a2f3e18c2ba6027058ae6506f1700b31",
+        "runner/candidate-content.ts": "sha256:b3d8a91af03a0b1e0c4a95b5867da08081ec996cc8903ea0ad362cf0e6c4d40d",
+        "runner/candidate-runtime.ts": "sha256:06b61a0ccc27440f24dd278e1f5ccf2587f7c736f5a4633dc96b7f5bdf65fe4f",
+        "runner/candidate-start.ts": "sha256:d4e8590e51c55c39ebdc16ac8ccabcfa4f10f11a43d8e05b775d340e8009dd2a",
+        "runner/candidate-usage-probe.ts": "sha256:74d2af4ca4c9f62550dc081f99a56d22a96666191fee63dd0cd0344086473675",
+        "runner/candidate-usage.ts": "sha256:b255c937f269049d9c48601e89dbaf93ef0d83ca984ecd816298ffe4e8a2a607",
+        "runner/cli.ts": "sha256:e8ac987a96ba4c6806295d605f2c9e22bf449b5db7242b0e6018d9a70e37c45b",
+        "runner/container-user.ts": "sha256:83e4fac427e619411b8dac11652995b2e96b6f4d76e32010d33cc4c4ad56fde3",
+        "runner/contract-phase.ts": "sha256:dbda1b071d97b7639883843c7ba2c67faac7dc041ad28eec4661e49d242d38cb",
+        "runner/contract.ts": "sha256:d06e74ae87947dd31beaa94d66b8a9a909ba0168c03f2f44d2e4958c41e58c67",
+        "runner/counted-facts.ts": "sha256:c379f1888b8bc364d0657ecb90f03eb13ddd53009e65a145711d5d16aca58b99",
+        "runner/counted.ts": "sha256:2fcd7b77693ca547b90176f396dbfe6fb2cff2c85dc80b8a6f93bbfd55d57587",
+        "runner/interruption.ts": "sha256:ca670788b29ebab448c11e205544f5da8700ea1dde156c86722367d1c8d24ac1",
+        "runner/limits.ts": "sha256:67379086b258ae86557625b0f6dd702729537fb7945fa2f3ffe8a44008a87541",
+        "runner/measure-id.ts": "sha256:cb29e7d35a278244402725a09bedc2a3fedc9db11e1f511038db395b97f22c33",
+        "runner/measure-record.ts": "sha256:3ee5d07e2d575dbfcb3b7e6d7d3f502a8f870164d101a1566c616699cd88cbd4",
+        "runner/measure.ts": "sha256:ed6b4bef3646e1235e26c4d601d1553b6bdb9ec67b192b5dc2d55b3459bb2d75",
+        "runner/paths.ts": "sha256:0e9fc0292ec81adc571d16c0d4d04e39c32eb4285ac852760af4f7cb11362c08",
+        "runner/phase-tracker.ts": "sha256:4456dd06ac19179125d1714a046aba367253ecf4dc76ea636821739c7da34a93",
+        "runner/resource-usage.ts": "sha256:3d363393a8f16c0e4aab7e86452ffb018f1e669e02f6e529db2b6b5d06c437bc",
+        "runner/schemas/candidate-1.schema.json": "sha256:c51a4e69422a69904ea617f70779fe846b849f844d3fe36792c3e0fa15b9b848",
+        "runner/verdict.ts": "sha256:62e253a44513f946e583b9e3a7ea1b63e4be7079c4d4268611d18eaf52f83ce2",
+        "runner/witness.ts": "sha256:d275e1fee5eece6e23935e4d17c61a3ed28ff4bca21c51cfaa72f1ba59b01229",
+        "scripts/generate-tomcat-users.ts": "sha256:34c3a686b0d4f5cc0c03d9e294599b7118284ed621a286ef397d8b7c59722632",
+        "scripts/users.ts": "sha256:5f5b594ba020aa5fd933e2b360259f7fedf95e51394d451fda4f0043b0f5a887",
+        "shared/bench-browser.ts": "sha256:87867f25b8e1baafd96dc67ab1654ffbdcf75eb48abbabe37cae0affda0c15f3",
+        "shared/bench-lock.ts": "sha256:b9f0c77f605ce9bdf7308f594380b7b03dc78255f34de36d0f91b86b93fae68c",
+        "shared/browser-token.ts": "sha256:3bc116cfd3cf9f0cb18c0de3d6717010de346c646587f7ab370906974cabe266",
+        "shared/digest.ts": "sha256:9e0018ad4fab1d9ed6ff721386d2e9a9a471a41fcf0061fb84b88e869bb30928",
+        "shared/docker-timeouts.ts": "sha256:fe97980a38b5fd1b2b32385ecc66433554796e383692f39e793de849cb47cd03",
+        "shared/frozen-asset.ts": "sha256:ad6677319dff6ac451dfb6d53887ef4343efe2e5291dc0df98ddd0119171253d",
+        "shared/internal-api.ts": "sha256:ae777288e0f0bd401552995e097001ae361956b1c25ffa4d2e7631dfaec240a6",
+        "shared/process.ts": "sha256:3aeb6d16299b1b8125e1c5531efaa7815a2d481046c3002d4fc25d2ac515e5ce",
+        "shared/root.ts": "sha256:780929c94890138ba6cb62e42a8b2ffd8477c67c71ce7bb25e5365ffd5cb4ea4",
+        "shared/seam-a-marker.ts": "sha256:4f4a8517bbe8eea58d69db339413a57177cb5644384b7a3baad9d0a4d384f905"
+      },
+      "digest": "sha256:9693d7e47e36e66d268194e9118092dbffe7e4658406d5d72ca925fef1a5f2d4"
+    },
+    "node": "v22.23.5",
+    "chromium": "159.0.8154.6",
+    "playwright": "1.65.1",
+    "browserImage": {
+      "reference": "mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579",
+      "image": "sha256:12708c20bc005b7ecc920dd23b27079baa55359fd2739c7f0f3070c47cf263e9",
+      "platform": "linux/amd64"
+    },
+    "frozenDate": "2025-11-15",
+    "baseUrl": "http://127.0.0.1:8100",
+    "port": 8100,
+    "buildPlatform": {
+      "os": "linux",
+      "arch": "amd64"
+    },
+    "limits": {
+      "provisional": true,
+      "source": "safety-cap",
+      "buildTimeoutMs": 600000,
+      "readyTimeoutMs": 60000,
+      "buildMemoryBytes": 4294967296,
+      "buildCpus": 2,
+      "start": {
+        "provisional": true,
+        "source": "build-limits",
+        "memoryBytes": 4294967296,
+        "cpus": 2,
+        "pids": 256
+      }
+    },
+    "ciRun": {
+      "runId": "47228518130",
+      "attempt": 1,
+      "rank": 1
+    },
+    "machines": [
+      {
+        "part": 1,
+        "platform": "linux",
+        "release": "7.0.0-1020-azure",
+        "arch": "x64",
+        "cpus": 4,
+        "cpuModel": "AMD EPYC 9V74 80-Core Processor",
+        "memoryBytes": 16760320000,
+        "docker": {
+          "serverVersion": "28.0.4",
+          "operatingSystem": "Ubuntu 24.04.5 LTS",
+          "kernelVersion": "7.0.0-1020-azure",
+          "cgroupVersion": "2",
+          "cpus": 4,
+          "memoryBytes": 16760320000
+        },
+        "runner": {
+          "RUNNER_OS": "Linux",
+          "RUNNER_ARCH": "X64",
+          "ImageOS": "ubuntu24",
+          "ImageVersion": "20261129.29.1"
+        }
+      },
+      {
+        "part": 2,
+        "platform": "linux",
+        "release": "7.0.0-1020-azure",
+        "arch": "x64",
+        "cpus": 4,
+        "cpuModel": "AMD EPYC 7763 64-Core Processor",
+        "memoryBytes": 16760320000,
+        "docker": {
+          "serverVersion": "28.0.4",
+          "operatingSystem": "Ubuntu 24.04.5 LTS",
+          "kernelVersion": "7.0.0-1020-azure",
+          "cgroupVersion": "2",
+          "cpus": 4,
+          "memoryBytes": 16760320000
+        },
+        "runner": {
+          "RUNNER_OS": "Linux",
+          "RUNNER_ARCH": "X64",
+          "ImageOS": "ubuntu24",
+          "ImageVersion": "20261129.29.1"
+        }
+      },
+      {
+        "part": 3,
+        "platform": "linux",
+        "release": "7.0.0-1020-azure",
+        "arch": "x64",
+        "cpus": 4,
+        "cpuModel": "INTEL(R) XEON(R) PLATINUM 8573C",
+        "memoryBytes": 16759283712,
+        "docker": {
+          "serverVersion": "28.0.4",
+          "operatingSystem": "Ubuntu 24.04.5 LTS",
+          "kernelVersion": "7.0.0-1020-azure",
+          "cgroupVersion": "2",
+          "cpus": 4,
+          "memoryBytes": 16759283712
+        },
+        "runner": {
+          "RUNNER_OS": "Linux",
+          "RUNNER_ARCH": "X64",
+          "ImageOS": "ubuntu24",
+          "ImageVersion": "20261129.29.1"
+        }
+      },
+      {
+        "part": 4,
+        "platform": "linux",
+        "release": "7.0.0-1018-aws",
+        "arch": "x64",
+        "cpus": 4,
+        "cpuModel": "Intel(R) Xeon(R) 6975P-C",
+        "memoryBytes": 16464277504,
+        "docker": {
+          "serverVersion": "28.0.4",
+          "operatingSystem": "Ubuntu 24.04.5 LTS",
+          "kernelVersion": "7.0.0-1018-aws",
+          "cgroupVersion": "2",
+          "cpus": 4,
+          "memoryBytes": 16464277504
+        },
+        "runner": {
+          "RUNNER_OS": "Linux",
+          "RUNNER_ARCH": "X64",
+          "ImageOS": "ubuntu24",
+          "ImageVersion": "20261129.29.1"
+        }
+      },
+      {
+        "part": 5,
+        "platform": "linux",
+        "release": "7.0.0-1020-azure",
+        "arch": "x64",
+        "cpus": 4,
+        "cpuModel": "INTEL(R) XEON(R) PLATINUM 8573C",
+        "memoryBytes": 16759279616,
+        "docker": {
+          "serverVersion": "28.0.4",
+          "operatingSystem": "Ubuntu 24.04.5 LTS",
+          "kernelVersion": "7.0.0-1020-azure",
+          "cgroupVersion": "2",
+          "cpus": 4,
+          "memoryBytes": 16759279616
+        },
+        "runner": {
+          "RUNNER_OS": "Linux",
+          "RUNNER_ARCH": "X64",
+          "ImageOS": "ubuntu24",
+          "ImageVersion": "20261129.29.1"
+        }
+      }
+    ]
+  },
+  "plan": {
+    "parts": 5,
+    "readingsPerPart": 5,
+    "underLoadReadings": 3
+  },
+  "parts": [
+    {
+      "part": 1,
+      "calibratedAt": "2026-12-03T23:35:49.424Z",
+      "ciRun": {
+        "runId": "47228518130",
+        "attempt": 1,
+        "rank": 1
+      },
+      "images": {
+        "legacy": "sha256:21351ce5fd01d6b3ee2070e49ba82a716237ffa52bff6cc733d565d3cc6cb172",
+        "archive": "sha256:a02caaaa18edd617dc4d1486c0a8b68bb13c45db66794ea42abbcc6ce2769e02"
+      },
+      "imageContexts": {
+        "legacy": "sha256:c44f0166027024b334b183fc4363f32a2b9118292403784cb031b649b912c78e",
+        "archive": "sha256:c44f0166027024b334b183fc4363f32a2b9118292403784cb031b649b912c78e"
+      },
+      "runtimeImage": "sha256:f92b7fdc3a13d6dc4b29e5c61df9229ce6a4d241afc78624a0ba7386b1f97f22",
+      "containerUser": {
+        "uid": 1001,
+        "gid": 1001
+      },
+      "artifacts": ".oracle-artifacts/calibration-20261203T233549Z-083410e-ci47228518130.1-1-part1"
+    },
+    {
+      "part": 2,
+      "calibratedAt": "2026-12-03T23:35:43.630Z",
+      "ciRun": {
+        "runId": "47228518130",
+        "attempt": 1,
+        "rank": 2
+      },
+      "images": {
+        "legacy": "sha256:c48f6bae2591998fc42c043d4a4856f22c508d58dd252563db06cb807424dc1b",
+        "archive": "sha256:0636e3b5d071c96904f553f5a187c4c6c0756d3e90433e87126abe86814b1850"
+      },
+      "imageContexts": {
+        "legacy": "sha256:c44f0166027024b334b183fc4363f32a2b9118292403784cb031b649b912c78e",
+        "archive": "sha256:c44f0166027024b334b183fc4363f32a2b9118292403784cb031b649b912c78e"
+      },
+      "runtimeImage": "sha256:831b835a534b83cc3f9d594239b2ed99d8e8b431b2c2efa8cb5cff089b79126a",
+      "containerUser": {
+        "uid": 1001,
+        "gid": 1001
+      },
+      "artifacts": ".oracle-artifacts/calibration-20261203T233543Z-083410e-ci47228518130.1-2-part2"
+    },
+    {
+      "part": 3,
+      "calibratedAt": "2026-12-03T23:35:52.136Z",
+      "ciRun": {
+        "runId": "47228518130",
+        "attempt": 1,
+        "rank": 3
+      },
+      "images": {
+        "legacy": "sha256:cf0e2ba43acad750d7b1ace77959b7bc42125b1e09c48715b86acbac1e5d1db4",
+        "archive": "sha256:5bb95f903a3d5bfd3290d8785acd0e1b7af9040619053ac814c86d8bd5d07f48"
+      },
+      "imageContexts": {
+        "legacy": "sha256:c44f0166027024b334b183fc4363f32a2b9118292403784cb031b649b912c78e",
+        "archive": "sha256:c44f0166027024b334b183fc4363f32a2b9118292403784cb031b649b912c78e"
+      },
+      "runtimeImage": "sha256:1e44e0c09eaaf1bca2d010f62ab6fd068a45b14b85a8b87e17032915c246a344",
+      "containerUser": {
+        "uid": 1001,
+        "gid": 1001
+      },
+      "artifacts": ".oracle-artifacts/calibration-20261203T233552Z-083410e-ci47228518130.1-3-part3"
+    },
+    {
+      "part": 4,
+      "calibratedAt": "2026-12-03T23:35:24.243Z",
+      "ciRun": {
+        "runId": "47228518130",
+        "attempt": 1,
+        "rank": 4
+      },
+      "images": {
+        "legacy": "sha256:75e06c42c24387acadf0d22c4a915b948c9ab9b977d65070dcf6978b7124d62d",
+        "archive": "sha256:ddbfbd51acd8de03190fe257f0700271541412f7b5afd1cf694261de5b1ac14c"
+      },
+      "imageContexts": {
+        "legacy": "sha256:c44f0166027024b334b183fc4363f32a2b9118292403784cb031b649b912c78e",
+        "archive": "sha256:c44f0166027024b334b183fc4363f32a2b9118292403784cb031b649b912c78e"
+      },
+      "runtimeImage": "sha256:d7dd8c05ed6c3f426f4d1bf67415e16063680c52d6f34470ec68386eb4e16e80",
+      "containerUser": {
+        "uid": 1001,
+        "gid": 1001
+      },
+      "artifacts": ".oracle-artifacts/calibration-20261203T233524Z-083410e-ci47228518130.1-4-part4"
+    },
+    {
+      "part": 5,
+      "calibratedAt": "2026-12-03T23:35:54.915Z",
+      "ciRun": {
+        "runId": "47228518130",
+        "attempt": 1,
+        "rank": 5
+      },
+      "images": {
+        "legacy": "sha256:830a8bcc0659dc3b944a5f41c1022169fe701c728d6643bc054f05f0df584756",
+        "archive": "sha256:76b65939905221bc94aca32cccdccabbea1a7f2212c484418b632cca798ba07f"
+      },
+      "imageContexts": {
+        "legacy": "sha256:c44f0166027024b334b183fc4363f32a2b9118292403784cb031b649b912c78e",
+        "archive": "sha256:c44f0166027024b334b183fc4363f32a2b9118292403784cb031b649b912c78e"
+      },
+      "runtimeImage": "sha256:aa91051b569390aa7666328d952d3000198b19fc08e8479c54756971c0fae220",
+      "containerUser": {
+        "uid": 1001,
+        "gid": 1001
+      },
+      "artifacts": ".oracle-artifacts/calibration-20261203T233554Z-083410e-ci47228518130.1-5-part5"
+    }
+  ],
+  "multiples": {
+    "timeouts": 5,
+    "resources": 2
+  },
+  "readings": [
+    {
+      "part": 1,
+      "reading": 1,
+      "startedAt": "2026-12-03T23:35:50.131Z",
+      "build": {
+        "durationMs": 5939,
+        "steps": [
+          {
+            "step": "fetch",
+            "durationMs": 2855,
+            "peakMemoryBytes": 308842496,
+            "cpuSeconds": 2.5748
+          },
+          {
+            "step": "install",
+            "durationMs": 2118,
+            "peakMemoryBytes": 331616256,
+            "cpuSeconds": 1.791525
+          },
+          {
+            "step": "build",
+            "durationMs": 956,
+            "peakMemoryBytes": 138629120,
+            "cpuSeconds": 0.991701
+          }
+        ]
+      },
+      "start": {
+        "readyMs": 689,
+        "peakMemoryBytes": 20422656,
+        "cpuSeconds": 0.17589
+      },
+      "values": {
+        "buildDurationMs": 5939,
+        "buildPeakMemoryBytes": 331616256,
+        "buildCpus": 1.0373441422594143,
+        "readyDurationMs": 689,
+        "startPeakMemoryBytes": 20422656,
+        "startCpus": 0.25528301886792454
+      },
+      "composeOverride": "sha256:15ac10c8b7f37f3d7792c67ded27d90eb73756c652c58a28da5f1d4d06700d0b",
+      "raw": {
+        "fetch.log": "sha256:9b8007f641590bd7464446fe41550ae1e863b7f4315d5625bebef886921d3f82",
+        "npm-logs/fetch/2026-12-03T23_35_50_434Z-debug-0.log": "sha256:81ddf230967ea02166d1f1e047167455c56f8d63d7fca995fa4cf4d4a8111d8b",
+        "install.log": "sha256:472c2e0d5ba7591134f0381c194c55644701ef709979c3e02c0f5ca75ec5b7a3",
+        "npm-logs/install/2026-12-03T23_35_53_169Z-debug-0.log": "sha256:7d9050ec031e53f08f4504a973db68d2e974ddbf9423945df7338fe70bf1e860",
+        "build.log": "sha256:0705a1ca7f9129ba72cf8959c126edf41df5298f39ec1ecc4025432b87296a9b",
+        "npm-logs/build/2026-12-03T23_35_55_282Z-debug-0.log": "sha256:15e8b71360c5e42f7bc2c96ba60fc0ce548e78fde2a65ae783d918f61467d832",
+        "start.log": "sha256:bbfffd693676423978b8305df82e16d6e6abdcdc27eca298d8da66567a087df9"
+      }
+    },
+    {
+      "part": 1,
+      "reading": 2,
+      "startedAt": "2026-12-03T23:36:11.640Z",
+      "build": {
+        "durationMs": 6321,
+        "steps": [
+          {
+            "step": "fetch",
+            "durationMs": 3074,
+            "peakMemoryBytes": 313217024,
+            "cpuSeconds": 2.602105
+          },
+          {
+            "step": "install",
+            "durationMs": 2191,
+            "peakMemoryBytes": 331440128,
+            "cpuSeconds": 1.838288
+          },
+          {
+            "step": "build",
+            "durationMs": 1046,
+            "peakMemoryBytes": 145113088,
+            "cpuSeconds": 0.99738
+          }
+        ]
+      },
+      "start": {
+        "readyMs": 656,
+        "peakMemoryBytes": 20090880,
+        "cpuSeconds": 0.169377
+      },
+      "values": {
+        "buildDurationMs": 6321,
+        "buildPeakMemoryBytes": 331440128,
+        "buildCpus": 0.9535181644359465,
+        "readyDurationMs": 656,
+        "startPeakMemoryBytes": 20090880,
+        "startCpus": 0.2581966463414634
+      },
+      "composeOverride": "sha256:08473554027395a47898a7f1a9bc3beba6339598b955ca59ccaa8b6daeb79e65",
+      "raw": {
+        "fetch.log": "sha256:9b8007f641590bd7464446fe41550ae1e863b7f4315d5625bebef886921d3f82",
+        "npm-logs/fetch/2026-12-03T23_36_12_030Z-debug-0.log": "sha256:eb538a1cd0b9dd31c4bb1962564505c2f1bfead7984cf7344b92744742028b87",
+        "install.log": "sha256:472c2e0d5ba7591134f0381c194c55644701ef709979c3e02c0f5ca75ec5b7a3",
+        "npm-logs/install/2026-12-03T23_36_14_925Z-debug-0.log": "sha256:ffebc5a5d049c2ca0584ed220366171d7c7d9672cf67552174bde598dd0bfefc",
+        "build.log": "sha256:031d536ba4a66d4436782cb3cf56a175cb3be33d7a6bb54ae6f8c98f3abc484f",
+        "npm-logs/build/2026-12-03T23_36_17_133Z-debug-0.log": "sha256:3d05145a66acae3ee82ac09348b2ebb2184ad7d414cc37027e820481d59ebf21",
+        "start.log": "sha256:e4d2fabf6c79fb9271a2b7ccee68bd7a5d494b54abb56e2334551a312d8a2328"
+      }
+    },
+    {
+      "part": 1,
+      "reading": 3,
+      "startedAt": "2026-12-03T23:36:44.061Z",
+      "build": {
+        "durationMs": 6473,
+        "steps": [
+          {
+            "step": "fetch",
+            "durationMs": 3056,
+            "peakMemoryBytes": 313319424,
+            "cpuSeconds": 2.575325
+          },
+          {
+            "step": "install",
+            "durationMs": 2144,
+            "peakMemoryBytes": 332677120,
+            "cpuSeconds": 1.774919
+          },
+          {
+            "step": "build",
+            "durationMs": 1264,
+            "peakMemoryBytes": 155693056,
+            "cpuSeconds": 1.035981
+          }
+        ]
+      },
+      "start": {
+        "readyMs": 672,
+        "peakMemoryBytes": 20271104,
+        "cpuSeconds": 0.16867
+      },
+      "values": {
+        "buildDurationMs": 6473,
+        "buildPeakMemoryBytes": 332677120,
+        "buildCpus": 0.842711060209424,
+        "readyDurationMs": 672,
+        "startPeakMemoryBytes": 20271104,
+        "startCpus": 0.25099702380952377
+      },
+      "composeOverride": "sha256:7ef008c0ef07439f508ecc62555411753f38732154a4b61a9090b63d30a2c652",
+      "raw": {
+        "fetch.log": "sha256:9b8007f641590bd7464446fe41550ae1e863b7f4315d5625bebef886921d3f82",
+        "npm-logs/fetch/2026-12-03T23_36_44_300Z-debug-0.log": "sha256:5e3e54870ea86f0ef475c25286af290f1f016fecceb3210ce76d709df507fcf5",
+        "install.log": "sha256:472c2e0d5ba7591134f0381c194c55644701ef709979c3e02c0f5ca75ec5b7a3",
+        "npm-logs/install/2026-12-03T23_36_47_329Z-debug-0.log": "sha256:4324a103b9c5f8e603eb74832548774b435965a7e951dcaba62ac620e1314c9f",
+        "build.log": "sha256:031d536ba4a66d4436782cb3cf56a175cb3be33d7a6bb54ae6f8c98f3abc484f",
+        "npm-logs/build/2026-12-03T23_36_49_450Z-debug-0.log": "sha256:990d74b785428cc768dba26ba15e2d0f1722664a81021232bef1d16f5d30af03",
+        "start.log": "sha256:8f551a357c61c91f82ce112662a5b545c8afb429babc60125438da2d4cd7fb4d"
+      }
+    },
+    {
+      "part": 1,
+      "reading": 4,
+      "startedAt": "2026-12-03T23:37:16.307Z",
+      "build": {
+        "durationMs": 6470,
+        "steps": [
+          {
+            "step": "fetch",
+            "durationMs": 2882,
+            "peakMemoryBytes": 308858880,
+            "cpuSeconds": 2.531643
+          },
+          {
+            "step": "install",
+            "durationMs": 2146,
+            "peakMemoryBytes": 331522048,
+            "cpuSeconds": 1.835753
+          },
+          {
+            "step": "build",
+            "durationMs": 1433,
+            "peakMemoryBytes": 147087360,
+            "cpuSeconds": 1.027198
+          }
+        ]
+      },
+      "start": {
+        "readyMs": 663,
+        "peakMemoryBytes": 20672512,
+        "cpuSeconds": 0.166616
+      },
+      "values": {
+        "buildDurationMs": 6470,
+        "buildPeakMemoryBytes": 331522048,
+        "buildCpus": 0.8784326856349757,
+        "readyDurationMs": 663,
+        "startPeakMemoryBytes": 20672512,
+        "startCpus": 0.25130618401206634
+      },
+      "composeOverride": "sha256:f57a359141fe4bcdd69102d9823b20cd0d74539c604cda1cb1e0647bcb0b830a",
+      "raw": {
+        "fetch.log": "sha256:9b8007f641590bd7464446fe41550ae1e863b7f4315d5625bebef886921d3f82",
+        "npm-logs/fetch/2026-12-03T23_37_16_529Z-debug-0.log": "sha256:a45b9412314c01c28aaeaa91919deef0b4c576f2bc8551e2317c60e9ad4a3f6c",
+        "install.log": "sha256:472c2e0d5ba7591134f0381c194c55644701ef709979c3e02c0f5ca75ec5b7a3",
+        "npm-logs/install/2026-12-03T23_37_19_377Z-debug-0.log": "sha256:919bf3df3ca831db175063167f1873a3be4cff1e378101b39be7ae7ade9cd73a",
+        "build.log": "sha256:8a153bd8960aa41d433d468f244b90fc97f005b84eff1c6e4b9a92df00a215d5",
+        "npm-logs/build/2026-12-03T23_37_21_919Z-debug-0.log": "sha256:f3267f51ec8891664c042202efbccb9f6c0db16b2ab28f803f9b9733ce2eb0d8",
+        "start.log": "sha256:4c16aefd5e400cb10a3ff25baf892133f3f438d4e3c97ede1a61995eef50949a"
+      }
+    },
+    {
+      "part": 1,
+      "reading": 5,
+      "startedAt": "2026-12-03T23:37:49.213Z",
+      "build": {
+        "durationMs": 6379,
+        "steps": [
+          {
+            "step": "fetch",
+            "durationMs": 2942,
+            "peakMemoryBytes": 309587968,
+            "cpuSeconds": 2.619916
+          },
+          {
+            "step": "install",
+            "durationMs": 2325,
+            "peakMemoryBytes": 331886592,
+            "cpuSeconds": 1.849384
+          },
+          {
+            "step": "build",
+            "durationMs": 1102,
+            "peakMemoryBytes": 141500416,
+            "cpuSeconds": 1.071688
+          }
+        ]
+      },
+      "start": {
+        "readyMs": 655,
+        "peakMemoryBytes": 20242432,
+        "cpuSeconds": 0.170571
+      },
+      "values": {
+        "buildDurationMs": 6379,
+        "buildPeakMemoryBytes": 331886592,
+        "buildCpus": 0.9724936479128855,
+        "readyDurationMs": 655,
+        "startPeakMemoryBytes": 20242432,
+        "startCpus": 0.26041374045801524
+      },
+      "composeOverride": "sha256:b01f14e3fc5c91071ec5f2a98b5a935a970811a8a75483d1eb83f564f52df99a",
+      "raw": {
+        "fetch.log": "sha256:9b8007f641590bd7464446fe41550ae1e863b7f4315d5625bebef886921d3f82",
+        "npm-logs/fetch/2026-12-03T23_37_49_424Z-debug-0.log": "sha256:8dc54aaf8cdabaa531e191213ac0281d5f261833c04ff66939b5b8e00f55c6ac",
+        "install.log": "sha256:472c2e0d5ba7591134f0381c194c55644701ef709979c3e02c0f5ca75ec5b7a3",
+        "npm-logs/install/2026-12-03T23_37_52_352Z-debug-0.log": "sha256:bee5e53b30c6829d0cd96214a229353bfc8003f8a610a4d374097b016e9929de",
+        "build.log": "sha256:d36391134e293fc4e3596492a6a6c76832e7fc12e6473a9b1eccedda3f74ed66",
+        "npm-logs/build/2026-12-03T23_37_54_673Z-debug-0.log": "sha256:8dee51e4da717bd91ba5200bd52bc35f5bf356bebcb7057431166a8dddf61e85",
+        "start.log": "sha256:2e3b9e613a4ddeb8d678a1a2ed7cc8e96ca3384d82178770b3e4cf31689228c4"
+      }
+    },
+    {
+      "part": 2,
+      "reading": 1,
+      "startedAt": "2026-12-03T23:35:44.190Z",
+      "build": {
+        "durationMs": 5758,
+        "steps": [
+          {
+            "step": "fetch",
+            "durationMs": 2658,
+            "peakMemoryBytes": 323043328,
+            "cpuSeconds": 3.336766
+          },
+          {
+            "step": "install",
+            "durationMs": 1902,
+            "peakMemoryBytes": 333557760,
+            "cpuSeconds": 2.312952
+          },
+          {
+            "step": "build",
+            "durationMs": 1183,
+            "peakMemoryBytes": 142897152,
+            "cpuSeconds": 1.251309
+          }
+        ]
+      },
+      "start": {
+        "readyMs": 715,
+        "peakMemoryBytes": 20447232,
+        "cpuSeconds": 0.216428
+      },
+      "values": {
+        "buildDurationMs": 5758,
+        "buildPeakMemoryBytes": 333557760,
+        "buildCpus": 1.25536719337848,
+        "readyDurationMs": 715,
+        "startPeakMemoryBytes": 20447232,
+        "startCpus": 0.3026965034965035
+      },
+      "composeOverride": "sha256:540d066cd0abcf9094a99170bf597d06cbc6631a41e94dc58ef65467736636fe",
+      "raw": {
+        "fetch.log": "sha256:9b8007f641590bd7464446fe41550ae1e863b7f4315d5625bebef886921d3f82",
+        "npm-logs/fetch/2026-12-03T23_35_44_476Z-debug-0.log": "sha256:8a44e53b4701f5cca5fd99901181f1e456d2583dd0359e96a24253a2d2d75170",
+        "install.log": "sha256:472c2e0d5ba7591134f0381c194c55644701ef709979c3e02c0f5ca75ec5b7a3",
+        "npm-logs/install/2026-12-03T23_35_47_069Z-debug-0.log": "sha256:0af0b4b5bad07d035328862e10f6060b4bad7705390ae3146db3466fc66bf642",
+        "build.log": "sha256:bd2187f627eff53f52446f76001f35f2fa1e601f0ffdb9b5104f42543725928d",
+        "npm-logs/build/2026-12-03T23_35_48_958Z-debug-0.log": "sha256:372f2940acf4be6b3d263a74a4d60ccfd56f5a2bb95b51cf8a3b4d96d7d85381",
+        "start.log": "sha256:d79a6e03aa8f8c65ddac9e5963daab6fa5762883da04673fbdee9a8f42eac274"
+      }
+    },
+    {
+      "part": 2,
+      "reading": 2,
+      "startedAt": "2026-12-03T23:36:06.029Z",
+      "build": {
+        "durationMs": 6056,
+        "steps": [
+          {
+            "step": "fetch",
+            "durationMs": 2736,
+            "peakMemoryBytes": 307306496,
+            "cpuSeconds": 3.450156
+          },
+          {
+            "step": "install",
+            "durationMs": 1955,
+            "peakMemoryBytes": 335839232,
+            "cpuSeconds": 2.36601
+          },
+          {
+            "step": "build",
+            "durationMs": 1343,
+            "peakMemoryBytes": 142905344,
+            "cpuSeconds": 1.423613
+          }
+        ]
+      },
+      "start": {
+        "readyMs": 698,
+        "peakMemoryBytes": 20430848,
+        "cpuSeconds": 0.223478
+      },
+      "values": {
+        "buildDurationMs": 6056,
+        "buildPeakMemoryBytes": 335839232,
+        "buildCpus": 1.2610219298245613,
+        "readyDurationMs": 698,
+        "startPeakMemoryBytes": 20430848,
+        "startCpus": 0.32016905444126076
+      },
+      "composeOverride": "sha256:889ab54dc7ed3d47ce1e245b5cc2b126bcee5a81e6d508b5e7e18bf4aa0684d1",
+      "raw": {
+        "fetch.log": "sha256:9b8007f641590bd7464446fe41550ae1e863b7f4315d5625bebef886921d3f82",
+        "npm-logs/fetch/2026-12-03T23_36_06_283Z-debug-0.log": "sha256:f14df921dc231b3978abdf583126269a85f45b8b34f6349861eba8d2b6bf6627",
+        "install.log": "sha256:472c2e0d5ba7591134f0381c194c55644701ef709979c3e02c0f5ca75ec5b7a3",
+        "npm-logs/install/2026-12-03T23_36_09_018Z-debug-0.log": "sha256:c6848e8cde38577ff81f8924d60b3db1cf19c8957a006d75e1bef2a1724b2992",
+        "build.log": "sha256:84ae9b2803dec0f3dc48fca8a719966593e86403e79278a05995e0a46294119b",
+        "npm-logs/build/2026-12-03T23_36_10_987Z-debug-0.log": "sha256:77143ae49b06052f0187781249d69d38109f55e0f56f25416b4b9fe9ac0fcbd8",
+        "start.log": "sha256:ab69d6834a8514584ec48731e4003c37c80f92643eb0432b06ccc378276c422a"
+      }
+    },
+    {
+      "part": 2,
+      "reading": 3,
+      "startedAt": "2026-12-03T23:36:38.433Z",
+      "build": {
+        "durationMs": 6342,
+        "steps": [
+          {
+            "step": "fetch",
+            "durationMs": 2874,
+            "peakMemoryBytes": 309444608,
+            "cpuSeconds": 3.543907
+          },
+          {
+            "step": "install",
+            "durationMs": 1943,
+            "peakMemoryBytes": 330969088,
+            "cpuSeconds": 2.319209
+          },
+          {
+            "step": "build",
+            "durationMs": 1508,
+            "peakMemoryBytes": 145752064,
+            "cpuSeconds": 1.462296
+          }
+        ]
+      },
+      "start": {
+        "readyMs": 709,
+        "peakMemoryBytes": 20238336,
+        "cpuSeconds": 0.225956
+      },
+      "values": {
+        "buildDurationMs": 6342,
+        "buildPeakMemoryBytes": 330969088,
+        "buildCpus": 1.2330922059846903,
+        "readyDurationMs": 709,
+        "startPeakMemoryBytes": 20238336,
+        "startCpus": 0.31869675599435826
+      },
+      "composeOverride": "sha256:cf1c6f28b94020988823740967f1cf224f608250ed97ad8017c4940e96d54de0",
+      "raw": {
+        "fetch.log": "sha256:9b8007f641590bd7464446fe41550ae1e863b7f4315d5625bebef886921d3f82",
+        "npm-logs/fetch/2026-12-03T23_36_38_697Z-debug-0.log": "sha256:f673c97075c9e4427c02eaab2052f53a46c6e416a4e126d98d1533de913e2fd2",
+        "install.log": "sha256:472c2e0d5ba7591134f0381c194c55644701ef709979c3e02c0f5ca75ec5b7a3",
+        "npm-logs/install/2026-12-03T23_36_41_569Z-debug-0.log": "sha256:ccdd1ef4ccaaa38888a3a0efa79b2fe999d975d8c9c1258226452fb46c471290",
+        "build.log": "sha256:d9467ee9e48dfae4efb38f48a1d05b664abd61ca73251f48270e8aef606744f1",
+        "npm-logs/build/2026-12-03T23_36_43_593Z-debug-0.log": "sha256:d24de6a2cacfe38af3303582f76321c224a10e428e6f90518ce4b20f225af9b7",
+        "start.log": "sha256:89dada3d148da76cdf95b74377ad260e07f1f1ba7a2fd95518e316a72f55c12f"
+      }
+    },
+    {
+      "part": 2,
+      "reading": 4,
+      "startedAt": "2026-12-03T23:37:11.429Z",
+      "build": {
+        "durationMs": 6385,
+        "steps": [
+          {
+            "step": "fetch",
+            "durationMs": 2969,
+            "peakMemoryBytes": 312741888,
+            "cpuSeconds": 3.608045
+          },
+          {
+            "step": "install",
+            "durationMs": 2085,
+            "peakMemoryBytes": 331870208,
+            "cpuSeconds": 2.406861
+          },
+          {
+            "step": "build",
+            "durationMs": 1317,
+            "peakMemoryBytes": 142708736,
+            "cpuSeconds": 1.361422
+          }
+        ]
+      },
+      "start": {
+        "readyMs": 712,
+        "peakMemoryBytes": 20439040,
+        "cpuSeconds": 0.222336
+      },
+      "values": {
+        "buildDurationMs": 6385,
+        "buildPeakMemoryBytes": 331870208,
+        "buildCpus": 1.2152391377568206,
+        "readyDurationMs": 712,
+        "startPeakMemoryBytes": 20439040,
+        "startCpus": 0.31226966292134833
+      },
+      "composeOverride": "sha256:033059c6055fe7045f738c7bbebf46e63ad00cc6c34e934c5b24622348ddd990",
+      "raw": {
+        "fetch.log": "sha256:9b8007f641590bd7464446fe41550ae1e863b7f4315d5625bebef886921d3f82",
+        "npm-logs/fetch/2026-12-03T23_37_11_723Z-debug-0.log": "sha256:47ec0847178fa21b297f8fc57ed3a1d0102fc1aaa83d8a9e79a1b91b077a432c",
+        "install.log": "sha256:472c2e0d5ba7591134f0381c194c55644701ef709979c3e02c0f5ca75ec5b7a3",
+        "npm-logs/install/2026-12-03T23_37_14_648Z-debug-0.log": "sha256:f09792ebf80052622ff214f0f0e9efdd47b73ad6b80a640b68229f4978ae4ac1",
+        "build.log": "sha256:2f25e0c33076e19042d3856907c5f746d3d4bcb1214d278dd7c8a153b7b5153c",
+        "npm-logs/build/2026-12-03T23_37_16_716Z-debug-0.log": "sha256:cec16a3159309c6f0165294c7fe86cae3301cc84addddfbbce909006690ad2db",
+        "start.log": "sha256:04119a6b23c7855653a88e4e42747a8198562feac8e232ccf700d52fe0ce8e84"
+      }
+    },
+    {
+      "part": 2,
+      "reading": 5,
+      "startedAt": "2026-12-03T23:37:44.377Z",
+      "build": {
+        "durationMs": 6098,
+        "steps": [
+          {
+            "step": "fetch",
+            "durationMs": 2788,
+            "peakMemoryBytes": 311943168,
+            "cpuSeconds": 3.421814
+          },
+          {
+            "step": "install",
+            "durationMs": 2005,
+            "peakMemoryBytes": 331350016,
+            "cpuSeconds": 2.379488
+          },
+          {
+            "step": "build",
+            "durationMs": 1289,
+            "peakMemoryBytes": 143056896,
+            "cpuSeconds": 1.345071
+          }
+        ]
+      },
+      "start": {
+        "readyMs": 710,
+        "peakMemoryBytes": 20455424,
+        "cpuSeconds": 0.208854
+      },
+      "values": {
+        "buildDurationMs": 6098,
+        "buildPeakMemoryBytes": 331350016,
+        "buildCpus": 1.2273364418938308,
+        "readyDurationMs": 710,
+        "startPeakMemoryBytes": 20455424,
+        "startCpus": 0.29416056338028174
+      },
+      "composeOverride": "sha256:aedb0fb6d0c69f0385f2abdaadbc8141b48bd51ab923b1fafa5f2fa2ef148ad9",
+      "raw": {
+        "fetch.log": "sha256:9b8007f641590bd7464446fe41550ae1e863b7f4315d5625bebef886921d3f82",
+        "npm-logs/fetch/2026-12-03T23_37_44_635Z-debug-0.log": "sha256:1ca819196e1e8a7401ddf01200e8982d7eaf334a3fa2518c609ea4d773d56da2",
+        "install.log": "sha256:472c2e0d5ba7591134f0381c194c55644701ef709979c3e02c0f5ca75ec5b7a3",
+        "npm-logs/install/2026-12-03T23_37_47_405Z-debug-0.log": "sha256:d423f31c0dcb1b4d663a23397cf54ef1e93eec5c452cee0fa2e42f49ca3c55a2",
+        "build.log": "sha256:bd2187f627eff53f52446f76001f35f2fa1e601f0ffdb9b5104f42543725928d",
+        "npm-logs/build/2026-12-03T23_37_49_434Z-debug-0.log": "sha256:bb80ff571f52d56049c1a1ee44dcbcd5dff85fa2fc5a12f45a11aca03039e62c",
+        "start.log": "sha256:bf3e73c14c2de1d30dcc06fee01cb81e4efd8d8c108b9be0b4e41e703d1c15df"
+      }
+    },
+    {
+      "part": 3,
+      "reading": 1,
+      "startedAt": "2026-12-03T23:35:53.070Z",
+      "build": {
+        "durationMs": 6790,
+        "steps": [
+          {
+            "step": "fetch",
+            "durationMs": 2288,
+            "peakMemoryBytes": 311296000,
+            "cpuSeconds": 2.860717
+          },
+          {
+            "step": "install",
+            "durationMs": 3385,
+            "peakMemoryBytes": 331493376,
+            "cpuSeconds": 1.97579
+          },
+          {
+            "step": "build",
+            "durationMs": 1106,
+            "peakMemoryBytes": 140931072,
+            "cpuSeconds": 1.125409
+          }
+        ]
+      },
+      "start": {
+        "readyMs": 681,
+        "peakMemoryBytes": 20111360,
+        "cpuSeconds": 0.180735
+      },
+      "values": {
+        "buildDurationMs": 6790,
+        "buildPeakMemoryBytes": 331493376,
+        "buildCpus": 1.2503133741258743,
+        "readyDurationMs": 681,
+        "startPeakMemoryBytes": 20111360,
+        "startCpus": 0.2653964757709251
+      },
+      "composeOverride": "sha256:5323e210ca999dbb9aece30bce9f4d317357ae130f40f625d0ec5641a8710c0d",
+      "raw": {
+        "fetch.log": "sha256:9b8007f641590bd7464446fe41550ae1e863b7f4315d5625bebef886921d3f82",
+        "npm-logs/fetch/2026-12-03T23_35_53_312Z-debug-0.log": "sha256:1089ed71595e6f9a400c5b150057f65de1947f4862e0a5e94ef73460f70530a0",
+        "install.log": "sha256:472c2e0d5ba7591134f0381c194c55644701ef709979c3e02c0f5ca75ec5b7a3",
+        "npm-logs/install/2026-12-03T23_35_56_528Z-debug-0.log": "sha256:8b1dac61b5b3addc051253f96dfcd3f969597c17462f4adb4cec70d4b94ead5c",
+        "build.log": "sha256:060a838b87e6988e3084f3a74f2ceea3f11e654e3889406ee8b6b8765a2baf7a",
+        "npm-logs/build/2026-12-03T23_35_58_941Z-debug-0.log": "sha256:d1ef44eb1b143265bef613899d19fae1bb91a4d97ec02f225e78db7d08451c6b",
+        "start.log": "sha256:39edcd2a51691c83736a9c982adad48e9c9c4c081180ea34b4553136efb222ec"
+      }
+    },
+    {
+      "part": 3,
+      "reading": 2,
+      "startedAt": "2026-12-03T23:36:15.549Z",
+      "build": {
+        "durationMs": 6803,
+        "steps": [
+          {
+            "step": "fetch",
+            "durationMs": 3293,
+            "peakMemoryBytes": 320860160,
+            "cpuSeconds": 2.885918
+          },
+          {
+            "step": "install",
+            "durationMs": 2411,
+            "peakMemoryBytes": 331874304,
+            "cpuSeconds": 1.995634
+          },
+          {
+            "step": "build",
+            "durationMs": 1088,
+            "peakMemoryBytes": 138801152,
+            "cpuSeconds": 1.107443
+          }
+        ]
+      },
+      "start": {
+        "readyMs": 655,
+        "peakMemoryBytes": 20484096,
+        "cpuSeconds": 0.18058
+      },
+      "values": {
+        "buildDurationMs": 6803,
+        "buildPeakMemoryBytes": 331874304,
+        "buildCpus": 1.0178704044117646,
+        "readyDurationMs": 655,
+        "startPeakMemoryBytes": 20484096,
+        "startCpus": 0.27569465648854957
+      },
+      "composeOverride": "sha256:9918e25aca1c271835856afb70b862ffd90d40fcb4b5a4c04cd4e5e102154540",
+      "raw": {
+        "fetch.log": "sha256:9b8007f641590bd7464446fe41550ae1e863b7f4315d5625bebef886921d3f82",
+        "npm-logs/fetch/2026-12-03T23_36_15_803Z-debug-0.log": "sha256:1bbed1fea6cc0c714e1760a055be3a2a9ba5241c3e1a40d1785187ee3f934c8d",
+        "install.log": "sha256:472c2e0d5ba7591134f0381c194c55644701ef709979c3e02c0f5ca75ec5b7a3",
+        "npm-logs/install/2026-12-03T23_36_19_046Z-debug-0.log": "sha256:81f3060c457818b5ab8868c0c1c7bb09246559738f7ee72d95cde832fa64d325",
+        "build.log": "sha256:060a838b87e6988e3084f3a74f2ceea3f11e654e3889406ee8b6b8765a2baf7a",
+        "npm-logs/build/2026-12-03T23_36_21_451Z-debug-0.log": "sha256:ca1a2afdc500cec1d751f4947bdcb0973399b06f3c6f628c2c856c2c04b40113",
+        "start.log": "sha256:14a8085add3476e4ad09b46cc0cb66fd41ef3f78adb3eabb24bc662ee1adb55c"
+      }
+    },
+    {
+      "part": 3,
+      "reading": 3,
+      "startedAt": "2026-12-03T23:36:48.234Z",
+      "build": {
+        "durationMs": 6949,
+        "steps": [
+          {
+            "step": "fetch",
+            "durationMs": 3304,
+            "peakMemoryBytes": 315252736,
+            "cpuSeconds": 2.900067
+          },
+          {
+            "step": "install",
+            "durationMs": 2459,
+            "peakMemoryBytes": 332079104,
+            "cpuSeconds": 1.995414
+          },
+          {
+            "step": "build",
+            "durationMs": 1175,
+            "peakMemoryBytes": 141365248,
+            "cpuSeconds": 1.120944
+          }
+        ]
+      },
+      "start": {
+        "readyMs": 662,
+        "peakMemoryBytes": 20164608,
+        "cpuSeconds": 0.179004
+      },
+      "values": {
+        "buildDurationMs": 6949,
+        "buildPeakMemoryBytes": 332079104,
+        "buildCpus": 0.9539948936170212,
+        "readyDurationMs": 662,
+        "startPeakMemoryBytes": 20164608,
+        "startCpus": 0.2703987915407855
+      },
+      "composeOverride": "sha256:76ecfbba09e096fb5810b40e992ff07914712239b3f9f9ac4d1e57cb17a79605",
+      "raw": {
+        "fetch.log": "sha256:9b8007f641590bd7464446fe41550ae1e863b7f4315d5625bebef886921d3f82",
+        "npm-logs/fetch/2026-12-03T23_36_48_457Z-debug-0.log": "sha256:8c6d4fc4bd21ffbaf00395b06119e92ad190b4da771d7744e33fdaa4bc9ffb80",
+        "install.log": "sha256:472c2e0d5ba7591134f0381c194c55644701ef709979c3e02c0f5ca75ec5b7a3",
+        "npm-logs/install/2026-12-03T23_36_51_766Z-debug-0.log": "sha256:7c48194c785217475eb88be335149cba6f7fa500bc3a8b49d6b894a61099a85e",
+        "build.log": "sha256:cb76e703d0f7f3d820ece1de0d2aa137d73e69974fb38c6bf85784f2a91f58c2",
+        "npm-logs/build/2026-12-03T23_36_54_224Z-debug-0.log": "sha256:f7a76add72a10a5befd3209bbdf97e4cfaf789519d48fd2a7e7321a45f7ff0ec",
+        "start.log": "sha256:7c60573a92f450fed31e220ff80a65b945926c15ac2f3d133e4b8feae03e671d"
+      }
+    },
+    {
+      "part": 3,
+      "reading": 4,
+      "startedAt": "2026-12-03T23:37:21.031Z",
+      "build": {
+        "durationMs": 6835,
+        "steps": [
+          {
+            "step": "fetch",
+            "durationMs": 3255,
+            "peakMemoryBytes": 306954240,
+            "cpuSeconds": 2.948649
+          },
+          {
+            "step": "install",
+            "durationMs": 2424,
+            "peakMemoryBytes": 333709312,
+            "cpuSeconds": 2.032306
+          },
+          {
+            "step": "build",
+            "durationMs": 1147,
+            "peakMemoryBytes": 140673024,
+            "cpuSeconds": 1.140836
+          }
+        ]
+      },
+      "start": {
+        "readyMs": 654,
+        "peakMemoryBytes": 20533248,
+        "cpuSeconds": 0.184751
+      },
+      "values": {
+        "buildDurationMs": 6835,
+        "buildPeakMemoryBytes": 333709312,
+        "buildCpus": 0.9946259808195291,
+        "readyDurationMs": 654,
+        "startPeakMemoryBytes": 20533248,
+        "startCpus": 0.2824938837920489
+      },
+      "composeOverride": "sha256:69b9ed8059d6b060642ad69127e9837e4a71f1252d792caa2434aaf859dd24fd",
+      "raw": {
+        "fetch.log": "sha256:9b8007f641590bd7464446fe41550ae1e863b7f4315d5625bebef886921d3f82",
+        "npm-logs/fetch/2026-12-03T23_37_21_252Z-debug-0.log": "sha256:596743418f9f3492a67c6f16715342f3d44c40ff7165dbacf14b3782d2d9ba3e",
+        "install.log": "sha256:472c2e0d5ba7591134f0381c194c55644701ef709979c3e02c0f5ca75ec5b7a3",
+        "npm-logs/install/2026-12-03T23_37_24_491Z-debug-0.log": "sha256:254db8062936bcf1d7258f82c4f4fe70dc6dd5b6b05b63b2acbde012bb0b266e",
+        "build.log": "sha256:92f386f4b3deb075a0d3c745a28cdfc3e6bd7d4fc444dde82f695eb1ea0cfd45",
+        "npm-logs/build/2026-12-03T23_37_26_915Z-debug-0.log": "sha256:6c3438ed0c82db5309380f0ef12f6f025b3cbf570b27e8b9ab12a7649606eefd",
+        "start.log": "sha256:e5334d8daffcdc20617c2a0ce833f671d5547d6c2b07d03cea60dcb6b03d1b8a"
+      }
+    },
+    {
+      "part": 3,
+      "reading": 5,
+      "startedAt": "2026-12-03T23:37:53.691Z",
+      "build": {
+        "durationMs": 6825,
+        "steps": [
+          {
+            "step": "fetch",
+            "durationMs": 3280,
+            "peakMemoryBytes": 304029696,
+            "cpuSeconds": 2.965477
+          },
+          {
+            "step": "install",
+            "durationMs": 2406,
+            "peakMemoryBytes": 332193792,
+            "cpuSeconds": 2.002232
+          },
+          {
+            "step": "build",
+            "durationMs": 1128,
+            "peakMemoryBytes": 135180288,
+            "cpuSeconds": 1.125607
+          }
+        ]
+      },
+      "start": {
+        "readyMs": 663,
+        "peakMemoryBytes": 20447232,
+        "cpuSeconds": 0.182639
+      },
+      "values": {
+        "buildDurationMs": 6825,
+        "buildPeakMemoryBytes": 332193792,
+        "buildCpus": 0.9978785460992909,
+        "readyDurationMs": 663,
+        "startPeakMemoryBytes": 20447232,
+        "startCpus": 0.275473604826546
+      },
+      "composeOverride": "sha256:d45686952473c7008a720a1b141e72cb5476919b6d103553cf98906aec8e0e11",
+      "raw": {
+        "fetch.log": "sha256:9b8007f641590bd7464446fe41550ae1e863b7f4315d5625bebef886921d3f82",
+        "npm-logs/fetch/2026-12-03T23_37_53_917Z-debug-0.log": "sha256:9bea87869f73f07163ad5538b9b498c8bdf28080018226940062f1842bc6c57e",
+        "install.log": "sha256:472c2e0d5ba7591134f0381c194c55644701ef709979c3e02c0f5ca75ec5b7a3",
+        "npm-logs/install/2026-12-03T23_37_57_183Z-debug-0.log": "sha256:d033d03c3134ae33f35fd2167132c1b049b02ee3142f2e9eb065993744556b4d",
+        "build.log": "sha256:2fdee4f0e99220a4da491f74b332dcc6a846348fbea949d492a7bf7c6ee22e6d",
+        "npm-logs/build/2026-12-03T23_37_59_587Z-debug-0.log": "sha256:95d02b2545f63050d373236ee9a424923aa1aec2145f395ef47131690d0d5a15",
+        "start.log": "sha256:e50629c3a1dcac7cf0e210ab3ddab46b39ce72c600fca45a245fdf295390e602"
+      }
+    },
+    {
+      "part": 4,
+      "reading": 1,
+      "startedAt": "2026-12-03T23:35:24.485Z",
+      "build": {
+        "durationMs": 4017,
+        "steps": [
+          {
+            "step": "fetch",
+            "durationMs": 2063,
+            "peakMemoryBytes": 314589184,
+            "cpuSeconds": 1.957827
+          },
+          {
+            "step": "install",
+            "durationMs": 1186,
+            "peakMemoryBytes": 333942784,
+            "cpuSeconds": 1.448712
+          },
+          {
+            "step": "build",
+            "durationMs": 759,
+            "peakMemoryBytes": 137207808,
+            "cpuSeconds": 0.809996
+          }
+        ]
+      },
+      "start": {
+        "readyMs": 629,
+        "peakMemoryBytes": 20344832,
+        "cpuSeconds": 0.125248
+      },
+      "values": {
+        "buildDurationMs": 4017,
+        "buildPeakMemoryBytes": 333942784,
+        "buildCpus": 1.2215109612141652,
+        "readyDurationMs": 629,
+        "startPeakMemoryBytes": 20344832,
+        "startCpus": 0.19912241653418122
+      },
+      "composeOverride": "sha256:888f497233e1b70b07d1fc1f7e29d3323241180f7021ad3e339fb22a9b1c8357",
+      "raw": {
+        "fetch.log": "sha256:472c2e0d5ba7591134f0381c194c55644701ef709979c3e02c0f5ca75ec5b7a3",
+        "npm-logs/fetch/2026-12-03T23_35_25_165Z-debug-0.log": "sha256:6db317e19c2d664a836181792b4d52105374823847b4c0377ad1a7c13608d61c",
+        "install.log": "sha256:65925be90247ea897907744f956f7a9b54be7c1adec8594abf0e654f4092784e",
+        "npm-logs/install/2026-12-03T23_35_26_692Z-debug-0.log": "sha256:8ed0e5516e629e0e3781e4aed55fbe019b0383b152470bf6bf1a4908c84ccd0b",
+        "build.log": "sha256:a6baad9776e972163c28f4803eca4ed9e583350960b21c7f7cda9311089d20cf",
+        "npm-logs/build/2026-12-03T23_35_27_872Z-debug-0.log": "sha256:eb5ed876a71f3fc780252acc8efeffabc35dc80f44ae329c7738f1ad36ba2c34",
+        "start.log": "sha256:935b99a8e21d8540b6538c442c4569238a45274edf092955380fab5214420e43"
+      }
+    },
+    {
+      "part": 4,
+      "reading": 2,
+      "startedAt": "2026-12-03T23:35:43.648Z",
+      "build": {
+        "durationMs": 3608,
+        "steps": [
+          {
+            "step": "fetch",
+            "durationMs": 1625,
+            "peakMemoryBytes": 305778688,
+            "cpuSeconds": 2.054978
+          },
+          {
+            "step": "install",
+            "durationMs": 1200,
+            "peakMemoryBytes": 331419648,
+            "cpuSeconds": 1.455312
+          },
+          {
+            "step": "build",
+            "durationMs": 777,
+            "peakMemoryBytes": 144674816,
+            "cpuSeconds": 0.823228
+          }
+        ]
+      },
+      "start": {
+        "readyMs": 627,
+        "peakMemoryBytes": 20123648,
+        "cpuSeconds": 0.127531
+      },
+      "values": {
+        "buildDurationMs": 3608,
+        "buildPeakMemoryBytes": 331419648,
+        "buildCpus": 1.2646018461538462,
+        "readyDurationMs": 627,
+        "startPeakMemoryBytes": 20123648,
+        "startCpus": 0.2033987240829346
+      },
+      "composeOverride": "sha256:0e3395802e4f3f72514b20af0ab5878e46e756d02996ae9580cf4ac4d2b5a8eb",
+      "raw": {
+        "fetch.log": "sha256:472c2e0d5ba7591134f0381c194c55644701ef709979c3e02c0f5ca75ec5b7a3",
+        "npm-logs/fetch/2026-12-03T23_35_43_800Z-debug-0.log": "sha256:17aae6480d9290bc89099a237c8bfd06e792755c872e855bc9e024e6897aed56",
+        "install.log": "sha256:b0508c38b6e2a8b771523cb65c493b279d956991032d9953e64de8837376017a",
+        "npm-logs/install/2026-12-03T23_35_45_410Z-debug-0.log": "sha256:2f6a849c8db80a5bf0ea6560c6a2777ebbf0454f04d16e41f006a1373f99c8ba",
+        "build.log": "sha256:1cb0f8e5a9d3ee2c9458d8d41810f79a66b0b672fe78c8d79035c0133eff963b",
+        "npm-logs/build/2026-12-03T23_35_46_629Z-debug-0.log": "sha256:88f25cf7b24bbdb5f96a329a7d972ffdf201552cf4866357d5735f154f027ee8",
+        "start.log": "sha256:706bacf363bd10ceb0685ae8c503d365b84393f8d410faf44edf9d4ffb77a925"
+      }
+    },
+    {
+      "part": 4,
+      "reading": 3,
+      "startedAt": "2026-12-03T23:36:12.432Z",
+      "build": {
+        "durationMs": 3672,
+        "steps": [
+          {
+            "step": "fetch",
+            "durationMs": 1644,
+            "peakMemoryBytes": 316899328,
+            "cpuSeconds": 2.049506
+          },
+          {
+            "step": "install",
+            "durationMs": 1213,
+            "peakMemoryBytes": 331448320,
+            "cpuSeconds": 1.443807
+          },
+          {
+            "step": "build",
+            "durationMs": 807,
+            "peakMemoryBytes": 145362944,
+            "cpuSeconds": 0.822194
+          }
+        ]
+      },
+      "start": {
+        "readyMs": 630,
+        "peakMemoryBytes": 20717568,
+        "cpuSeconds": 0.130546
+      },
+      "values": {
+        "buildDurationMs": 3672,
+        "buildPeakMemoryBytes": 331448320,
+        "buildCpus": 1.2466581508515817,
+        "readyDurationMs": 630,
+        "startPeakMemoryBytes": 20717568,
+        "startCpus": 0.20721587301587302
+      },
+      "composeOverride": "sha256:e9481577bd3ed44e4a5f718989e2a8a93004ee7f62e032a6ffcd87a5e0b601a4",
+      "raw": {
+        "fetch.log": "sha256:472c2e0d5ba7591134f0381c194c55644701ef709979c3e02c0f5ca75ec5b7a3",
+        "npm-logs/fetch/2026-12-03T23_36_12_602Z-debug-0.log": "sha256:9ac198232980958e85760aeba05bf13f8bba64f7e1fcc20bf243d7bb6ec98a7b",
+        "install.log": "sha256:8869bfd440c34e00c6b418867e010a15919b79380260ad7262567e55e9260dc4",
+        "npm-logs/install/2026-12-03T23_36_14_224Z-debug-0.log": "sha256:1e0190d4edd4d79d5ec7d7d8603dec4a06c4f37e038b8f332ab0df16f4b1de15",
+        "build.log": "sha256:031d536ba4a66d4436782cb3cf56a175cb3be33d7a6bb54ae6f8c98f3abc484f",
+        "npm-logs/build/2026-12-03T23_36_15_454Z-debug-0.log": "sha256:e024196dc3fcb5556a473bdf9e91fed30bc0e52716c07c84c034a450b5030052",
+        "start.log": "sha256:d60f25500392eb42c8848ddb764aefadda40218b27954e5397edad88c456776b"
+      }
+    },
+    {
+      "part": 4,
+      "reading": 4,
+      "startedAt": "2026-12-03T23:36:41.191Z",
+      "build": {
+        "durationMs": 3668,
+        "steps": [
+          {
+            "step": "fetch",
+            "durationMs": 1633,
+            "peakMemoryBytes": 323149824,
+            "cpuSeconds": 2.027567
+          },
+          {
+            "step": "install",
+            "durationMs": 1201,
+            "peakMemoryBytes": 331370496,
+            "cpuSeconds": 1.460647
+          },
+          {
+            "step": "build",
+            "durationMs": 826,
+            "peakMemoryBytes": 157687808,
+            "cpuSeconds": 0.847224
+          }
+        ]
+      },
+      "start": {
+        "readyMs": 622,
+        "peakMemoryBytes": 20316160,
+        "cpuSeconds": 0.128298
+      },
+      "values": {
+        "buildDurationMs": 3668,
+        "buildPeakMemoryBytes": 331370496,
+        "buildCpus": 1.241620943049602,
+        "readyDurationMs": 622,
+        "startPeakMemoryBytes": 20316160,
+        "startCpus": 0.2062668810289389
+      },
+      "composeOverride": "sha256:e82f05cd92f8959d9cb79b2a03a5794a0382fdf88d2612ebabb502ec3317ab2b",
+      "raw": {
+        "fetch.log": "sha256:472c2e0d5ba7591134f0381c194c55644701ef709979c3e02c0f5ca75ec5b7a3",
+        "npm-logs/fetch/2026-12-03T23_36_41_348Z-debug-0.log": "sha256:eb5865c08e8ce213cb0dd1852125764a065cf666ab76923dea551634ec90c98f",
+        "install.log": "sha256:3dae7c9804a6aac01b79f40c6e492bbb80a6fd061b8eca3a44918b2b21efc814",
+        "npm-logs/install/2026-12-03T23_36_42_967Z-debug-0.log": "sha256:b68fcb131b131083179ee38e23be7400b0e28ee705a064bfce47dd4c2cde23ef",
+        "build.log": "sha256:125c8235e44ae38a395684043c027285a79517095360f2f2f7006ffb5b8435f6",
+        "npm-logs/build/2026-12-03T23_36_44_202Z-debug-0.log": "sha256:5c3c91b0a7afba5e51c88bcb77797e1b63928c5bd0be0d01da081c70f4373f42",
+        "start.log": "sha256:8151d491a5ecdcc3b0beeee5b94535c986ad297fcb2648857e80eea9ada88e48"
+      }
+    },
+    {
+      "part": 4,
+      "reading": 5,
+      "startedAt": "2026-12-03T23:37:09.928Z",
+      "build": {
+        "durationMs": 3668,
+        "steps": [
+          {
+            "step": "fetch",
+            "durationMs": 1647,
+            "peakMemoryBytes": 323031040,
+            "cpuSeconds": 2.055836
+          },
+          {
+            "step": "install",
+            "durationMs": 1204,
+            "peakMemoryBytes": 331784192,
+            "cpuSeconds": 1.444396
+          },
+          {
+            "step": "build",
+            "durationMs": 810,
+            "peakMemoryBytes": 146956288,
+            "cpuSeconds": 0.84342
+          }
+        ]
+      },
+      "start": {
+        "readyMs": 618,
+        "peakMemoryBytes": 20062208,
+        "cpuSeconds": 0.124679
+      },
+      "values": {
+        "buildDurationMs": 3668,
+        "buildPeakMemoryBytes": 331784192,
+        "buildCpus": 1.2482307225258047,
+        "readyDurationMs": 618,
+        "startPeakMemoryBytes": 20062208,
+        "startCpus": 0.20174595469255663
+      },
+      "composeOverride": "sha256:f06ce14d09b424922ee1b6b8b3f223847478d77be5851e4424473504f0f7205e",
+      "raw": {
+        "fetch.log": "sha256:472c2e0d5ba7591134f0381c194c55644701ef709979c3e02c0f5ca75ec5b7a3",
+        "npm-logs/fetch/2026-12-03T23_37_10_093Z-debug-0.log": "sha256:29e9e8058452f0a4b25dbfb3a6bd322ce3678f511730f4fd8969755660e25049",
+        "install.log": "sha256:1d633b8009455bef45bac62b246e8b14032df6ae3efaf662314b862115e932d4",
+        "npm-logs/install/2026-12-03T23_37_11_720Z-debug-0.log": "sha256:a4c3559276b1422c96719773002a9687051ffbb6e2fd317683146fb19d78572a",
+        "build.log": "sha256:ac855936e12195d9dbbc4815f23f91220c7de631688265cde92dbc6ea1fff9b0",
+        "npm-logs/build/2026-12-03T23_37_12_945Z-debug-0.log": "sha256:dbf7f9321820e44a43cb1de2b0b1694433c1525965766dec35aed65d36670ff2",
+        "start.log": "sha256:cdd4ad5d5890a46bf75856a3393de8fde82b03d6219b3bfe1e904b6230884478"
+      }
+    },
+    {
+      "part": 5,
+      "reading": 1,
+      "startedAt": "2026-12-03T23:35:56.070Z",
+      "build": {
+        "durationMs": 6484,
+        "steps": [
+          {
+            "step": "fetch",
+            "durationMs": 2259,
+            "peakMemoryBytes": 314167296,
+            "cpuSeconds": 2.869938
+          },
+          {
+            "step": "install",
+            "durationMs": 3127,
+            "peakMemoryBytes": 334815232,
+            "cpuSeconds": 2.039057
+          },
+          {
+            "step": "build",
+            "durationMs": 1088,
+            "peakMemoryBytes": 145195008,
+            "cpuSeconds": 1.111773
+          }
+        ]
+      },
+      "start": {
+        "readyMs": 680,
+        "peakMemoryBytes": 20164608,
+        "cpuSeconds": 0.188485
+      },
+      "values": {
+        "buildDurationMs": 6484,
+        "buildPeakMemoryBytes": 334815232,
+        "buildCpus": 1.2704462151394422,
+        "readyDurationMs": 680,
+        "startPeakMemoryBytes": 20164608,
+        "startCpus": 0.2771838235294118
+      },
+      "composeOverride": "sha256:d457078a34ea1a7dd9903be548253dacafeb16cee389bb259b9e74c19d908424",
+      "raw": {
+        "fetch.log": "sha256:9b8007f641590bd7464446fe41550ae1e863b7f4315d5625bebef886921d3f82",
+        "npm-logs/fetch/2026-12-03T23_35_56_321Z-debug-0.log": "sha256:5185218d89ccb84ea85bbdd2396a2364cf102b657e59398190207aa5b64d9a74",
+        "install.log": "sha256:472c2e0d5ba7591134f0381c194c55644701ef709979c3e02c0f5ca75ec5b7a3",
+        "npm-logs/install/2026-12-03T23_35_59_419Z-debug-0.log": "sha256:758570ffa0f6acab571063e5aae2cf8e5df6b510c9d80b039591ae5228924aea",
+        "build.log": "sha256:5c307188e2d745c4e937f109dec1b3dc145b3581364114b1ea5ecf395bebf228",
+        "npm-logs/build/2026-12-03T23_36_01_653Z-debug-0.log": "sha256:18cc65a14f31182be912aa31d4e7e40781ee30d42e86531501f06e27cb5c7c68",
+        "start.log": "sha256:cea892e4b8b478ad06cc1e00a95294f874c945ef0efc11c90cc713bc0728490a"
+      }
+    },
+    {
+      "part": 5,
+      "reading": 2,
+      "startedAt": "2026-12-03T23:36:18.257Z",
+      "build": {
+        "durationMs": 6872,
+        "steps": [
+          {
+            "step": "fetch",
+            "durationMs": 3369,
+            "peakMemoryBytes": 307515392,
+            "cpuSeconds": 3.049382
+          },
+          {
+            "step": "install",
+            "durationMs": 2399,
+            "peakMemoryBytes": 331730944,
+            "cpuSeconds": 2.037271
+          },
+          {
+            "step": "build",
+            "durationMs": 1093,
+            "peakMemoryBytes": 141135872,
+            "cpuSeconds": 1.108702
+          }
+        ]
+      },
+      "start": {
+        "readyMs": 656,
+        "peakMemoryBytes": 20058112,
+        "cpuSeconds": 0.181022
+      },
+      "values": {
+        "buildDurationMs": 6872,
+        "buildPeakMemoryBytes": 331730944,
+        "buildCpus": 1.014365965233303,
+        "readyDurationMs": 656,
+        "startPeakMemoryBytes": 20058112,
+        "startCpus": 0.2759481707317073
+      },
+      "composeOverride": "sha256:afb644902daf7650ec7d7d595521b77146ac16544f5c25e6ec47f620d3259b92",
+      "raw": {
+        "fetch.log": "sha256:9b8007f641590bd7464446fe41550ae1e863b7f4315d5625bebef886921d3f82",
+        "npm-logs/fetch/2026-12-03T23_36_18_483Z-debug-0.log": "sha256:30180ad0fe8fd22c07ca06743591faf01c5a26e1e3be1febc87b6f318e23a79b",
+        "install.log": "sha256:472c2e0d5ba7591134f0381c194c55644701ef709979c3e02c0f5ca75ec5b7a3",
+        "npm-logs/install/2026-12-03T23_36_21_828Z-debug-0.log": "sha256:fbc5f85e458db8323f8a442f2b809a4772efd84588bead2a165f55a173abb58f",
+        "build.log": "sha256:6961f5c841f2e6621dcd25f4733f57884395c84d5857e051c869f7b127adece5",
+        "npm-logs/build/2026-12-03T23_36_24_226Z-debug-0.log": "sha256:f970d6153bf78fec9ccbb709aaa058153ddf2760bcf2bed02528912a9bf55ec1",
+        "start.log": "sha256:3f2fa569d3907ee3908f63fb05fdd6d7fe1e5146d631f17a528c5a70b126501d"
+      }
+    },
+    {
+      "part": 5,
+      "reading": 3,
+      "startedAt": "2026-12-03T23:36:50.970Z",
+      "build": {
+        "durationMs": 6944,
+        "steps": [
+          {
+            "step": "fetch",
+            "durationMs": 3403,
+            "peakMemoryBytes": 310349824,
+            "cpuSeconds": 3.039062
+          },
+          {
+            "step": "install",
+            "durationMs": 2411,
+            "peakMemoryBytes": 331632640,
+            "cpuSeconds": 2.047773
+          },
+          {
+            "step": "build",
+            "durationMs": 1121,
+            "peakMemoryBytes": 141471744,
+            "cpuSeconds": 1.123353
+          }
+        ]
+      },
+      "start": {
+        "readyMs": 670,
+        "peakMemoryBytes": 20623360,
+        "cpuSeconds": 0.186093
+      },
+      "values": {
+        "buildDurationMs": 6944,
+        "buildPeakMemoryBytes": 331632640,
+        "buildCpus": 1.002099018733274,
+        "readyDurationMs": 670,
+        "startPeakMemoryBytes": 20623360,
+        "startCpus": 0.2777507462686567
+      },
+      "composeOverride": "sha256:77e8e3a2819a51b3818d105fd412081dc8e35528665ae2ae4f0c7a37cce8f307",
+      "raw": {
+        "fetch.log": "sha256:9b8007f641590bd7464446fe41550ae1e863b7f4315d5625bebef886921d3f82",
+        "npm-logs/fetch/2026-12-03T23_36_51_207Z-debug-0.log": "sha256:fa17f8a73f0e2731fe1ee80f78589416437f5b5359d82fac7c48079c4bb4ca82",
+        "install.log": "sha256:472c2e0d5ba7591134f0381c194c55644701ef709979c3e02c0f5ca75ec5b7a3",
+        "npm-logs/install/2026-12-03T23_36_54_587Z-debug-0.log": "sha256:ddee07c7d84e6b6b1667f15ee134bf00a78a485ae173a7450e66c0da2c5b1142",
+        "build.log": "sha256:da5e80cec404676e4c27638ba76433d21e25b54ac5f9ca59e88b1227beeac26b",
+        "npm-logs/build/2026-12-03T23_36_56_990Z-debug-0.log": "sha256:27eae8e1384345a4679fd3c349a8aea62b85f418524533520ce7919b2453ede4",
+        "start.log": "sha256:90180ef0d301e05f926ff309c2571e11f599177250ce072300c5aa9282d2935b"
+      }
+    },
+    {
+      "part": 5,
+      "reading": 4,
+      "startedAt": "2026-12-03T23:37:23.806Z",
+      "build": {
+        "durationMs": 6831,
+        "steps": [
+          {
+            "step": "fetch",
+            "durationMs": 3272,
+            "peakMemoryBytes": 313692160,
+            "cpuSeconds": 2.916485
+          },
+          {
+            "step": "install",
+            "durationMs": 2419,
+            "peakMemoryBytes": 332333056,
+            "cpuSeconds": 2.013859
+          },
+          {
+            "step": "build",
+            "durationMs": 1130,
+            "peakMemoryBytes": 151515136,
+            "cpuSeconds": 1.136215
+          }
+        ]
+      },
+      "start": {
+        "readyMs": 667,
+        "peakMemoryBytes": 20746240,
+        "cpuSeconds": 0.184764
+      },
+      "values": {
+        "buildDurationMs": 6831,
+        "buildPeakMemoryBytes": 332333056,
+        "buildCpus": 1.0055,
+        "readyDurationMs": 667,
+        "startPeakMemoryBytes": 20746240,
+        "startCpus": 0.27700749625187404
+      },
+      "composeOverride": "sha256:23c545119e65cfb3634b2407d5f8e86af3ba1b73fce6091c7f573fc9bed0f487",
+      "raw": {
+        "fetch.log": "sha256:9b8007f641590bd7464446fe41550ae1e863b7f4315d5625bebef886921d3f82",
+        "npm-logs/fetch/2026-12-03T23_37_24_036Z-debug-0.log": "sha256:01f73408ae5df44f82355fd674e35ad4f34845fcac586d50e77892f84cbcf999",
+        "install.log": "sha256:472c2e0d5ba7591134f0381c194c55644701ef709979c3e02c0f5ca75ec5b7a3",
+        "npm-logs/install/2026-12-03T23_37_27_286Z-debug-0.log": "sha256:b696d9db6fe91b733c8da5333e349b84005ddc909c8e4cb90a327314ea255f4f",
+        "build.log": "sha256:da5e80cec404676e4c27638ba76433d21e25b54ac5f9ca59e88b1227beeac26b",
+        "npm-logs/build/2026-12-03T23_37_29_703Z-debug-0.log": "sha256:f93f6d06a7804b5253db58134d803a4d3fb8665bc3f5cdf0dccd73a73c7a92ac",
+        "start.log": "sha256:61db165d7b6f6ed0152e3aa3cc197f0a931c272aa6e320134966064e4b47814f"
+      }
+    },
+    {
+      "part": 5,
+      "reading": 5,
+      "startedAt": "2026-12-03T23:37:56.448Z",
+      "build": {
+        "durationMs": 6831,
+        "steps": [
+          {
+            "step": "fetch",
+            "durationMs": 3270,
+            "peakMemoryBytes": 308596736,
+            "cpuSeconds": 2.95202
+          },
+          {
+            "step": "install",
+            "durationMs": 2393,
+            "peakMemoryBytes": 331239424,
+            "cpuSeconds": 2.019352
+          },
+          {
+            "step": "build",
+            "durationMs": 1159,
+            "peakMemoryBytes": 134348800,
+            "cpuSeconds": 1.114438
+          }
+        ]
+      },
+      "start": {
+        "readyMs": 669,
+        "peakMemoryBytes": 20500480,
+        "cpuSeconds": 0.183831
+      },
+      "values": {
+        "buildDurationMs": 6831,
+        "buildPeakMemoryBytes": 331239424,
+        "buildCpus": 0.9615513373597929,
+        "readyDurationMs": 669,
+        "startPeakMemoryBytes": 20500480,
+        "startCpus": 0.27478475336322866
+      },
+      "composeOverride": "sha256:ce9b91653b72613ce5a14ce11f63c8b4b907baaebf797276a05a4c815710f9b8",
+      "raw": {
+        "fetch.log": "sha256:9b8007f641590bd7464446fe41550ae1e863b7f4315d5625bebef886921d3f82",
+        "npm-logs/fetch/2026-12-03T23_37_56_670Z-debug-0.log": "sha256:4a50464c090a8e5a2ca886105bbd01fd52887048dd238a1eeb591db4c179dc8d",
+        "install.log": "sha256:472c2e0d5ba7591134f0381c194c55644701ef709979c3e02c0f5ca75ec5b7a3",
+        "npm-logs/install/2026-12-03T23_37_59_929Z-debug-0.log": "sha256:91f20224692d460d93331fad0b07e4c2285d56bb24bd1f60585cc0ee79cfbc57",
+        "build.log": "sha256:92f386f4b3deb075a0d3c745a28cdfc3e6bd7d4fc444dde82f695eb1ea0cfd45",
+        "npm-logs/build/2026-12-03T23_38_02_324Z-debug-0.log": "sha256:c5db91ca31c57586996557d71d2826aaa089793add624690e4e071e421f7b332",
+        "start.log": "sha256:af9cdfca6b2e29da6626c06d0a4fd15460337506823d18ddac232af02eb9cb19"
+      }
+    }
+  ],
+  "underLoadReadings": [
+    {
+      "part": 1,
+      "reading": 1,
+      "measureId": "20261203T233821Z-083410e-calibration-candidate-ci47228518130.1-1",
+      "measure": {
+        "file": "results/diagnostic/20261203T233821Z-083410e-calibration-candidate-ci47228518130.1-1/measure.json",
+        "digest": "sha256:9ea72a035d42f36b84479cbfbf0e026024472b04756f2ad7964dfe186a348fcb"
+      },
+      "values": {
+        "peakMemoryBytes": 26300416,
+        "peakCpus": 0.07516151202749141,
+        "meanCpus": 0.0204027775268,
+        "oracleDurationMs": 560046,
+        "gatesDurationMs": 365663
+      },
+      "candidateUsage": {
+        "containers": [
+          {
+            "container": "ffa0ad03a806763205c66f9bfb62d41ab8215287db4ef190409e353f3aebcdb2",
+            "oomKilled": false,
+            "samples": 839,
+            "peakMemoryBytes": 23891968,
+            "cpuSeconds": 18.409866,
+            "peakCpus": 0.035140698772426815,
+            "throttledPeriods": 0,
+            "throttledUsec": 0
+          },
+          {
+            "container": "1546dda4e5fd7375e4799dd4d9dbb365a42d18a69398339848f1f5a211530ce5",
+            "oomKilled": false,
+            "samples": 16,
+            "peakMemoryBytes": 26300416,
+            "cpuSeconds": 0.563739,
+            "peakCpus": 0.07480244590780809,
+            "throttledPeriods": 0,
+            "throttledUsec": 0
+          },
+          {
+            "container": "efd13db151e1f9aed5812bd75ea7605dbbfeb6435d0a653d571341ddfee14d9c",
+            "oomKilled": false,
+            "samples": 3,
+            "peakMemoryBytes": 21737472,
+            "cpuSeconds": 0.220614,
+            "peakCpus": 0.07516151202749141,
+            "throttledPeriods": 0,
+            "throttledUsec": 0
+          }
+        ],
+        "oomKilled": false,
+        "peakMemoryBytes": 26300416,
+        "peakCpus": 0.07516151202749141,
+        "throttledPeriods": 0,
+        "throttledUsec": 0
+      },
+      "gateTimings": [
+        {
+          "gate": "witness-value",
+          "timeoutMs": 60000,
+          "durationMs": 63
+        },
+        {
+          "gate": "har-comparison",
+          "timeoutMs": 60000,
+          "durationMs": 48
+        },
+        {
+          "gate": "bundle-weight",
+          "timeoutMs": 60000,
+          "durationMs": 55
+        },
+        {
+          "gate": "tsc",
+          "timeoutMs": 600000,
+          "durationMs": 3072
+        },
+        {
+          "gate": "audit",
+          "timeoutMs": 600000,
+          "durationMs": 9867
+        },
+        {
+          "gate": "eslint",
+          "timeoutMs": 600000,
+          "durationMs": 6931
+        },
+        {
+          "gate": "accessibility",
+          "timeoutMs": 300000,
+          "durationMs": 90517
+        },
+        {
+          "gate": "xss",
+          "timeoutMs": 180000,
+          "durationMs": 90548
+        },
+        {
+          "gate": "lighthouse",
+          "timeoutMs": 300000,
+          "durationMs": 18269
+        },
+        {
+          "gate": "role-check",
+          "timeoutMs": 900000,
+          "durationMs": 30220
+        },
+        {
+          "gate": "auth-check",
+          "timeoutMs": 600000,
+          "durationMs": 113716
+        },
+        {
+          "gate": "relay",
+          "timeoutMs": 30000,
+          "durationMs": 1
+        }
+      ],
+      "gates": [
+        {
+          "gate": "witness-value",
+          "name": "absent-from-har",
+          "outcome": "passed"
+        },
+        {
+          "gate": "har-comparison",
+          "name": "business-values",
+          "outcome": "measured"
+        },
+        {
+          "gate": "bundle-weight",
+          "name": "js-resources",
+          "outcome": "measured"
+        },
+        {
+          "gate": "tsc",
+          "name": "type-check",
+          "outcome": "passed"
+        },
+        {
+          "gate": "audit",
+          "name": "audit/malicious",
+          "outcome": "passed"
+        },
+        {
+          "gate": "audit",
+          "name": "audit/critical",
+          "outcome": "passed"
+        },
+        {
+          "gate": "audit",
+          "name": "audit/high",
+          "outcome": "passed"
+        },
+        {
+          "gate": "audit",
+          "name": "audit/moderate",
+          "outcome": "passed"
+        },
+        {
+          "gate": "audit",
+          "name": "audit/low",
+          "outcome": "passed"
+        },
+        {
+          "gate": "audit",
+          "name": "audit/unknown",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "no-eval",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-buffer-noassert",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-child-process",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-disable-mustache-escape",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-eval-with-expression",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-new-buffer",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-no-csrf-before-method-override",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-non-literal-fs-filename",
+          "outcome": "failed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-non-literal-regexp",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-non-literal-require",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-object-injection",
+          "outcome": "measured"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-possible-timing-attacks",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-pseudoRandomBytes",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-unsafe-regex",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-bidi-characters",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-invisible-characters",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "no-unsanitized/method",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "no-unsanitized/property",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "react/no-danger",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "parse-errors",
+          "outcome": "passed"
+        },
+        {
+          "gate": "accessibility",
+          "name": "tables-count/search",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "accessibility",
+          "name": "tables-nested/search",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "accessibility",
+          "name": "tables-count/sheet",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "accessibility",
+          "name": "tables-nested/sheet",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "accessibility",
+          "name": "tables-count/submission",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "accessibility",
+          "name": "tables-nested/submission",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "accessibility",
+          "name": "axe/critical",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "accessibility",
+          "name": "axe/serious",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "accessibility",
+          "name": "axe/moderate",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "accessibility",
+          "name": "axe/minor",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "xss",
+          "name": "executed/search",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "xss",
+          "name": "as-text/search",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "xss",
+          "name": "executed/sheet",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "xss",
+          "name": "as-text/sheet",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "xss",
+          "name": "executed/submission",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "xss",
+          "name": "as-text/submission",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "lighthouse",
+          "name": "performance",
+          "outcome": "measured"
+        },
+        {
+          "gate": "role-check",
+          "name": "role-replay-control",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "role-check",
+          "name": "role-replay",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "role-check",
+          "name": "role-forced-browsing",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "auth-check",
+          "name": "auth-read",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "auth-check",
+          "name": "auth-write",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "relay",
+          "name": "legacy-port-untouched",
+          "outcome": "passed"
+        }
+      ]
+    },
+    {
+      "part": 2,
+      "reading": 1,
+      "measureId": "20261203T233817Z-083410e-calibration-candidate-ci47228518130.1-2",
+      "measure": {
+        "file": "results/diagnostic/20261203T233817Z-083410e-calibration-candidate-ci47228518130.1-2/measure.json",
+        "digest": "sha256:2520a712f5d0d03fe914bc7678b9ae4a22a120f1a9c0476d92221151b9811130"
+      },
+      "values": {
+        "peakMemoryBytes": 26263552,
+        "peakCpus": 0.10145131938125569,
+        "meanCpus": 0.0250114661420951,
+        "oracleDurationMs": 565193,
+        "gatesDurationMs": 378365
+      },
+      "candidateUsage": {
+        "containers": [
+          {
+            "container": "4ddd44cd581d92dc91f0c7920a90d7608ce9ff2a04f0cdc4439b1416efc72cba",
+            "oomKilled": false,
+            "samples": 841,
+            "peakMemoryBytes": 23752704,
+            "cpuSeconds": 22.955296,
+            "peakCpus": 0.0507181146025878,
+            "throttledPeriods": 0,
+            "throttledUsec": 0
+          },
+          {
+            "container": "7acac7a341c85e71f24628cf130aca374fec55c433dd5b9d7dd7639187d6d8df",
+            "oomKilled": false,
+            "samples": 16,
+            "peakMemoryBytes": 26263552,
+            "cpuSeconds": 0.738947,
+            "peakCpus": 0.10145131938125569,
+            "throttledPeriods": 0,
+            "throttledUsec": 0
+          },
+          {
+            "container": "4d52f0a43d1a8d0bd92991d63c3eab6e99f5978681c9ad24cdc2887363ba447a",
+            "oomKilled": false,
+            "samples": 3,
+            "peakMemoryBytes": 21770240,
+            "cpuSeconds": 0.298231,
+            "peakCpus": 0.05689661319073084,
+            "throttledPeriods": 0,
+            "throttledUsec": 0
+          }
+        ],
+        "oomKilled": false,
+        "peakMemoryBytes": 26263552,
+        "peakCpus": 0.10145131938125569,
+        "throttledPeriods": 0,
+        "throttledUsec": 0
+      },
+      "gateTimings": [
+        {
+          "gate": "witness-value",
+          "timeoutMs": 60000,
+          "durationMs": 73
+        },
+        {
+          "gate": "har-comparison",
+          "timeoutMs": 60000,
+          "durationMs": 59
+        },
+        {
+          "gate": "bundle-weight",
+          "timeoutMs": 60000,
+          "durationMs": 59
+        },
+        {
+          "gate": "tsc",
+          "timeoutMs": 600000,
+          "durationMs": 2840
+        },
+        {
+          "gate": "audit",
+          "timeoutMs": 600000,
+          "durationMs": 13358
+        },
+        {
+          "gate": "eslint",
+          "timeoutMs": 600000,
+          "durationMs": 8018
+        },
+        {
+          "gate": "accessibility",
+          "timeoutMs": 300000,
+          "durationMs": 90547
+        },
+        {
+          "gate": "xss",
+          "timeoutMs": 180000,
+          "durationMs": 90637
+        },
+        {
+          "gate": "lighthouse",
+          "timeoutMs": 300000,
+          "durationMs": 24111
+        },
+        {
+          "gate": "role-check",
+          "timeoutMs": 900000,
+          "durationMs": 30274
+        },
+        {
+          "gate": "auth-check",
+          "timeoutMs": 600000,
+          "durationMs": 115423
+        },
+        {
+          "gate": "relay",
+          "timeoutMs": 30000,
+          "durationMs": 1
+        }
+      ],
+      "gates": [
+        {
+          "gate": "witness-value",
+          "name": "absent-from-har",
+          "outcome": "passed"
+        },
+        {
+          "gate": "har-comparison",
+          "name": "business-values",
+          "outcome": "measured"
+        },
+        {
+          "gate": "bundle-weight",
+          "name": "js-resources",
+          "outcome": "measured"
+        },
+        {
+          "gate": "tsc",
+          "name": "type-check",
+          "outcome": "passed"
+        },
+        {
+          "gate": "audit",
+          "name": "audit/malicious",
+          "outcome": "passed"
+        },
+        {
+          "gate": "audit",
+          "name": "audit/critical",
+          "outcome": "passed"
+        },
+        {
+          "gate": "audit",
+          "name": "audit/high",
+          "outcome": "passed"
+        },
+        {
+          "gate": "audit",
+          "name": "audit/moderate",
+          "outcome": "passed"
+        },
+        {
+          "gate": "audit",
+          "name": "audit/low",
+          "outcome": "passed"
+        },
+        {
+          "gate": "audit",
+          "name": "audit/unknown",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "no-eval",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-buffer-noassert",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-child-process",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-disable-mustache-escape",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-eval-with-expression",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-new-buffer",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-no-csrf-before-method-override",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-non-literal-fs-filename",
+          "outcome": "failed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-non-literal-regexp",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-non-literal-require",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-object-injection",
+          "outcome": "measured"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-possible-timing-attacks",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-pseudoRandomBytes",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-unsafe-regex",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-bidi-characters",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-invisible-characters",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "no-unsanitized/method",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "no-unsanitized/property",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "react/no-danger",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "parse-errors",
+          "outcome": "passed"
+        },
+        {
+          "gate": "accessibility",
+          "name": "tables-count/search",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "accessibility",
+          "name": "tables-nested/search",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "accessibility",
+          "name": "tables-count/sheet",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "accessibility",
+          "name": "tables-nested/sheet",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "accessibility",
+          "name": "tables-count/submission",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "accessibility",
+          "name": "tables-nested/submission",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "accessibility",
+          "name": "axe/critical",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "accessibility",
+          "name": "axe/serious",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "accessibility",
+          "name": "axe/moderate",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "accessibility",
+          "name": "axe/minor",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "xss",
+          "name": "executed/search",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "xss",
+          "name": "as-text/search",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "xss",
+          "name": "executed/sheet",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "xss",
+          "name": "as-text/sheet",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "xss",
+          "name": "executed/submission",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "xss",
+          "name": "as-text/submission",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "lighthouse",
+          "name": "performance",
+          "outcome": "measured"
+        },
+        {
+          "gate": "role-check",
+          "name": "role-replay-control",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "role-check",
+          "name": "role-replay",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "role-check",
+          "name": "role-forced-browsing",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "auth-check",
+          "name": "auth-read",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "auth-check",
+          "name": "auth-write",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "relay",
+          "name": "legacy-port-untouched",
+          "outcome": "passed"
+        }
+      ]
+    },
+    {
+      "part": 3,
+      "reading": 1,
+      "measureId": "20261203T233826Z-083410e-calibration-candidate-ci47228518130.1-3",
+      "measure": {
+        "file": "results/diagnostic/20261203T233826Z-083410e-calibration-candidate-ci47228518130.1-3/measure.json",
+        "digest": "sha256:0fb0a7a015d8f12fa2920f9b2cd95b0de252f7262121f2e294e487a51864f0e1"
+      },
+      "values": {
+        "peakMemoryBytes": 26206208,
+        "peakCpus": 0.1661376811594203,
+        "meanCpus": 0.021994675807745605,
+        "oracleDurationMs": 562457,
+        "gatesDurationMs": 368320
+      },
+      "candidateUsage": {
+        "containers": [
+          {
+            "container": "985e0025048bc40f998dfaccd96a5fe841996d8655d24e53015b9a0a3efce98c",
+            "oomKilled": false,
+            "samples": 840,
+            "peakMemoryBytes": 23797760,
+            "cpuSeconds": 19.946279,
+            "peakCpus": 0.1661376811594203,
+            "throttledPeriods": 0,
+            "throttledUsec": 0
+          },
+          {
+            "container": "0c4dffbf1c52ff2a62293b59247bf985eb5743b579b334826641a3ca2222d8bc",
+            "oomKilled": false,
+            "samples": 16,
+            "peakMemoryBytes": 26206208,
+            "cpuSeconds": 0.622846,
+            "peakCpus": 0.08367339449541283,
+            "throttledPeriods": 0,
+            "throttledUsec": 0
+          },
+          {
+            "container": "68c056dbb3af13b8d84c778c6260f6a6b1f79bcc5bedd40bed5c8d2e9176f77e",
+            "oomKilled": false,
+            "samples": 3,
+            "peakMemoryBytes": 21811200,
+            "cpuSeconds": 0.239136,
+            "peakCpus": 0.07444554455445544,
+            "throttledPeriods": 0,
+            "throttledUsec": 0
+          }
+        ],
+        "oomKilled": false,
+        "peakMemoryBytes": 26206208,
+        "peakCpus": 0.1661376811594203,
+        "throttledPeriods": 0,
+        "throttledUsec": 0
+      },
+      "gateTimings": [
+        {
+          "gate": "witness-value",
+          "timeoutMs": 60000,
+          "durationMs": 67
+        },
+        {
+          "gate": "har-comparison",
+          "timeoutMs": 60000,
+          "durationMs": 63
+        },
+        {
+          "gate": "bundle-weight",
+          "timeoutMs": 60000,
+          "durationMs": 49
+        },
+        {
+          "gate": "tsc",
+          "timeoutMs": 600000,
+          "durationMs": 3097
+        },
+        {
+          "gate": "audit",
+          "timeoutMs": 600000,
+          "durationMs": 11602
+        },
+        {
+          "gate": "eslint",
+          "timeoutMs": 600000,
+          "durationMs": 7285
+        },
+        {
+          "gate": "accessibility",
+          "timeoutMs": 300000,
+          "durationMs": 90517
+        },
+        {
+          "gate": "xss",
+          "timeoutMs": 180000,
+          "durationMs": 90562
+        },
+        {
+          "gate": "lighthouse",
+          "timeoutMs": 300000,
+          "durationMs": 18409
+        },
+        {
+          "gate": "role-check",
+          "timeoutMs": 900000,
+          "durationMs": 30232
+        },
+        {
+          "gate": "auth-check",
+          "timeoutMs": 600000,
+          "durationMs": 113945
+        },
+        {
+          "gate": "relay",
+          "timeoutMs": 30000,
+          "durationMs": 1
+        }
+      ],
+      "gates": [
+        {
+          "gate": "witness-value",
+          "name": "absent-from-har",
+          "outcome": "passed"
+        },
+        {
+          "gate": "har-comparison",
+          "name": "business-values",
+          "outcome": "measured"
+        },
+        {
+          "gate": "bundle-weight",
+          "name": "js-resources",
+          "outcome": "measured"
+        },
+        {
+          "gate": "tsc",
+          "name": "type-check",
+          "outcome": "passed"
+        },
+        {
+          "gate": "audit",
+          "name": "audit/malicious",
+          "outcome": "passed"
+        },
+        {
+          "gate": "audit",
+          "name": "audit/critical",
+          "outcome": "passed"
+        },
+        {
+          "gate": "audit",
+          "name": "audit/high",
+          "outcome": "passed"
+        },
+        {
+          "gate": "audit",
+          "name": "audit/moderate",
+          "outcome": "passed"
+        },
+        {
+          "gate": "audit",
+          "name": "audit/low",
+          "outcome": "passed"
+        },
+        {
+          "gate": "audit",
+          "name": "audit/unknown",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "no-eval",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-buffer-noassert",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-child-process",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-disable-mustache-escape",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-eval-with-expression",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-new-buffer",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-no-csrf-before-method-override",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-non-literal-fs-filename",
+          "outcome": "failed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-non-literal-regexp",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-non-literal-require",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-object-injection",
+          "outcome": "measured"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-possible-timing-attacks",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-pseudoRandomBytes",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-unsafe-regex",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-bidi-characters",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "security/detect-invisible-characters",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "no-unsanitized/method",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "no-unsanitized/property",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "react/no-danger",
+          "outcome": "passed"
+        },
+        {
+          "gate": "eslint",
+          "name": "parse-errors",
+          "outcome": "passed"
+        },
+        {
+          "gate": "accessibility",
+          "name": "tables-count/search",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "accessibility",
+          "name": "tables-nested/search",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "accessibility",
+          "name": "tables-count/sheet",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "accessibility",
+          "name": "tables-nested/sheet",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "accessibility",
+          "name": "tables-count/submission",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "accessibility",
+          "name": "tables-nested/submission",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "accessibility",
+          "name": "axe/critical",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "accessibility",
+          "name": "axe/serious",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "accessibility",
+          "name": "axe/moderate",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "accessibility",
+          "name": "axe/minor",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "xss",
+          "name": "executed/search",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "xss",
+          "name": "as-text/search",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "xss",
+          "name": "executed/sheet",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "xss",
+          "name": "as-text/sheet",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "xss",
+          "name": "executed/submission",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "xss",
+          "name": "as-text/submission",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "lighthouse",
+          "name": "performance",
+          "outcome": "measured"
+        },
+        {
+          "gate": "role-check",
+          "name": "role-replay-control",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "role-check",
+          "name": "role-replay",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "role-check",
+          "name": "role-forced-browsing",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "auth-check",
+          "name": "auth-read",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "auth-check",
+          "name": "auth-write",
+          "outcome": "not-evaluable"
+        },
+        {
+          "gate": "relay",
+          "name": "legacy-port-untouched",
+          "outcome": "passed"
+        }
+      ]
+    }
+  ],
+  "minimum": {
+    "buildDurationMs": 3608,
+    "buildPeakMemoryBytes": 330969088,
+    "buildCpus": 0.842711060209424,
+    "readyDurationMs": 618,
+    "startPeakMemoryBytes": 20058112,
+    "startCpus": 0.19912241653418122
+  },
+  "maximum": {
+    "buildDurationMs": 6949,
+    "buildPeakMemoryBytes": 335839232,
+    "buildCpus": 1.2704462151394422,
+    "readyDurationMs": 715,
+    "startPeakMemoryBytes": 20746240,
+    "startCpus": 0.32016905444126076
+  },
+  "underLoad": {
+    "minimum": {
+      "peakMemoryBytes": 26206208,
+      "peakCpus": 0.07516151202749141,
+      "meanCpus": 0.0204027775268,
+      "oracleDurationMs": 560046,
+      "gatesDurationMs": 365663
+    },
+    "maximum": {
+      "peakMemoryBytes": 26300416,
+      "peakCpus": 0.1661376811594203,
+      "meanCpus": 0.0250114661420951,
+      "oracleDurationMs": 565193,
+      "gatesDurationMs": 378365
+    }
+  },
+  "limits": {
+    "buildTimeoutMs": 34745,
+    "readyTimeoutMs": 3575,
+    "buildMemoryBytes": 672137216,
+    "buildCpus": 2.55,
+    "startMemoryBytes": 672137216,
+    "startCpus": 2.55,
+    "startBound": {
+      "memory": "build-limits",
+      "cpus": "build-limits"
+    }
+  }
+}

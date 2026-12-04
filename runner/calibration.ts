@@ -121,8 +121,8 @@ const MIB = 1024 ** 2;
 
 // Limites = maximum relevé × multiple, arrondies vers le haut : délais à la
 // milliseconde, mémoire au Mio, CPU au centième (`docker run --cpus`). La
-// limite de CPU ne dépasse pas `machineCpus`, le nombre de CPU de la machine
-// d'étalonnage : Docker refuse un `--cpus` supérieur au nombre de CPU de sa
+// limite de CPU ne dépasse pas `machineCpus`, le nombre de CPU de la plus
+// petite machine relevée (#89, runner/calibration-assembly.ts) : Docker refuse un `--cpus` supérieur au nombre de CPU de sa
 // machine (code 125), ce qu'a produit 1,13 × 2 = 2,26 sur un runner à 2 CPU
 // (exécution 45279347841).
 //
