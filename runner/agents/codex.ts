@@ -67,11 +67,11 @@ export const CODEX: AgentAdapter = {
     const base = access.mode === "api-key" ? ["-c", `openai_base_url="${GATEWAY_URL}/v1"`] : [];
     return ["codex", "exec", "--json", "--dangerously-bypass-approvals-and-sandbox", "--skip-git-repo-check", ...local, ...base, "--model", model, ...asked, ...context, prompt];
   },
-  network({ model, annexModels, effort, access }, modelServer) {
+  network({ model, apiModel = model, annexModels, effort, access }, modelServer) {
     const toGateway = { HTTP_PROXY: GATEWAY_URL, HTTPS_PROXY: GATEWAY_URL, NO_PROXY: GATEWAY_HOST };
     if (access.mode === "subscription") return { rules: { connect: [NPM_REGISTRY, ...SUBSCRIPTION_HOSTS] }, env: toGateway };
     if (access.mode === "api-key") {
-      return { rules: { connect: [NPM_REGISTRY], relay: { api: "openai", upstream: API, name: model, annex: [...annexModels], effort, credential: { variable: API_KEY, header: "authorization" } } }, env: { [API_KEY]: "sk-placeholder", ...toGateway } };
+      return { rules: { connect: [NPM_REGISTRY], relay: { api: "openai", upstream: API, name: apiModel, annex: [...annexModels], effort, credential: { variable: API_KEY, header: "authorization" } } }, env: { [API_KEY]: "sk-placeholder", ...toGateway } };
     }
     return {
       rules: { connect: [NPM_REGISTRY], model: { upstream: modelServer, name: model, annex: [...annexModels], effort, routes: LOCAL_ROUTES } },

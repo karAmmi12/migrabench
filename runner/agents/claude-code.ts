@@ -8,15 +8,14 @@
 // puis `ANTHROPIC_API_KEY` (« In non-interactive mode (-p), the key is always
 // used when present »), puis `CLAUDE_CODE_OAUTH_TOKEN` : en abonnement, une
 // clé présente prendrait la place du jeton. Seule la variable du mode déclaré
-// passe donc au conteneur, et les autres sont refusées dans le shell.
+// est donc passée, à la passerelle depuis #256, et les autres sont refusées
+// dans le shell.
 //
 // Journal `stream-json`, relevé sur le journal du candidat d'essai (#126) :
 // `system/init` porte `apiKeySource` (`none` avec le jeton d'abonnement) et
-// `claude_code_version`. `apiKeySource` n'est pas documenté : la valeur du
-// mode clé d'API, `ANTHROPIC_API_KEY`, n'a encore été relevée sur aucun
-// journal ; une entreprise la confirme par sa sonde de session
-// (docs/campagne-entreprise.md). Une valeur inconnue n'est celle d'aucun
-// mode : panne du banc « access-mismatch », jamais un accès conforme.
+// `claude_code_version`. `apiKeySource` n'est pas documenté. Depuis #256,
+// l'accès est celui du secret que pose la passerelle : la valeur lue ici ne
+// décide plus de rien.
 //
 // Limite d'usage : la page `errors` de la documentation donne « You've hit
 // your session limit » et « You've hit your weekly limit », et la page
@@ -45,10 +44,10 @@ const PLACEHOLDERS = { [OAUTH_TOKEN]: "sk-ant-oat01-placeholder", [API_KEY]: "sk
 // jeton d'abonnement compris, et finit son tour quand les tunnels vers
 // `api.anthropic.com` sont refusés ; sonde d'un tour avec le vrai jeton le
 // même jour (fixtures/agent-probes/claude-code-relay/, commit 0cc2fd8).
-export function relayNetwork({ model, annexModels, effort, access }: ConfigurationFile): AgentNetwork {
+export function relayNetwork({ model, apiModel = model, annexModels, effort, access }: ConfigurationFile): AgentNetwork {
   const variable = access.mode === "api-key" ? API_KEY : OAUTH_TOKEN;
   return {
-    rules: { connect: [NPM_REGISTRY], relay: { api: "anthropic", upstream: API, name: model, annex: [...annexModels], effort, credential: { variable, header: variable === API_KEY ? "x-api-key" : "authorization" } } },
+    rules: { connect: [NPM_REGISTRY], relay: { api: "anthropic", upstream: API, name: apiModel, annex: [...annexModels], effort, credential: { variable, header: variable === API_KEY ? "x-api-key" : "authorization" } } },
     env: { ANTHROPIC_BASE_URL: GATEWAY_URL, HTTP_PROXY: GATEWAY_URL, HTTPS_PROXY: GATEWAY_URL, NO_PROXY: GATEWAY_HOST, [variable]: PLACEHOLDERS[variable] },
   };
 }

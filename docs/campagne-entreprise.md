@@ -92,7 +92,12 @@ avant son premier run (le score refuse une déclaration qui change ensuite) :
   les requêtes que le journal de la passerelle montre refusées. Au relais, un
   modèle absent de cette liste est refusé et compté ; le run n'est
   « substitué » que si la réponse du fournisseur nomme un autre modèle que
-  celui demandé.
+  celui demandé. **Une annexe ne se déclare pas sur ses seules requêtes
+  refusées** : après l'avoir déclarée, rejouer un run de contrôle, où elle est
+  servie, et relever dans le journal de la passerelle le nom que donne la
+  réponse (`served`). S'il diffère du nom demandé, le mettre dans
+  `servedModels` ; sinon une requête de l'agent vers cette annexe rendrait son
+  run substitué, donc relancé.
 - `apiModel` : le nom du modèle dans l'API quand l'outil le nomme autrement.
   Obligatoire pour Antigravity CLI (`gemini-4-hydrogen-high` est le nom de
   l'outil, `gemini-4-hydrogen` celui de l'API).

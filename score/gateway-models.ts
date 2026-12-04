@@ -34,6 +34,9 @@ export interface GatewayCalls {
   // Requêtes servies du modèle déclaré qui ne montrent aucun effort.
   effortUnseen: number;
   refused: { model?: string; refusal: string; count: number }[];
+  // La passerelle a cessé d'écrire les requêtes refusées à sa borne : le
+  // compte est un minimum.
+  refusedTruncated?: true;
 }
 
 export type RelaySession = SessionModels & { calls: GatewayCalls };
@@ -108,8 +111,9 @@ export function gatewaySession(gateway: string, { model, apiModel = model, annex
     if (same === undefined) refused.push({ ...(name === undefined ? {} : { model: name }), refusal, count: 1 });
     else same.count += 1;
   }
+  const truncated = (jsonLines(gateway) ?? []).some((line) => line["kind"] === "truncated" && line["of"] === "request");
   const modelApiMs = served.reduce((sum, request) => sum + (number(request["durationMs"]) ?? 0), 0);
-  return { main, annex, ...(efforts.length === 1 ? { effort: efforts[0] as string } : {}), ...(readable ? { outputTokens: { total, annex: other } } : {}), modelApiMs, calls: { served: served.length, effortUnseen, refused } };
+  return { main, annex, ...(efforts.length === 1 ? { effort: efforts[0] as string } : {}), ...(readable ? { outputTokens: { total, annex: other } } : {}), modelApiMs, calls: { served: served.length, effortUnseen, refused, ...(truncated ? { refusedTruncated: true as const } : {}) } };
 }
 
 export function relayStart(gateway: string): { answered: boolean; usageLimited: boolean } {

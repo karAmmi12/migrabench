@@ -1,0 +1,24 @@
+exit=1
+{"type":"thread.started","thread_id":"<SESSION_ID>"}
+{"type":"turn.started"}
+{"type":"error","message":"Reconnecting... 2/5 (unexpected status 404 Not Found: 2\r\n{}\r\n0, url: ws://127.0.0.1:9000/v1/responses)"}
+{"type":"error","message":"Reconnecting... 3/5 (unexpected status 404 Not Found: 2\r\n{}\r\n0, url: ws://127.0.0.1:9000/v1/responses)"}
+{"type":"error","message":"Reconnecting... 4/5 (unexpected status 404 Not Found: 2\r\n{}\r\n0, url: ws://127.0.0.1:9000/v1/responses)"}
+{"type":"error","message":"Reconnecting... 5/5 (unexpected status 404 Not Found: 2\r\n{}\r\n0, url: ws://127.0.0.1:9000/v1/responses)"}
+{"type":"item.completed","item":{"id":"item_0","type":"error","message":"Falling back from WebSockets to HTTPS transport. unexpected status 404 Not Found: 2\r\n{}\r\n0, url: ws://127.0.0.1:9000/v1/responses"}}
+{"type":"error","message":"Reconnecting... 1/5 (unexpected status 404 Not Found: {}, url: http://127.0.0.1:9000/v1/responses)"}
+{"type":"error","message":"Reconnecting... 2/5 (unexpected status 404 Not Found: {}, url: http://127.0.0.1:9000/v1/responses)"}
+{"type":"error","message":"Reconnecting... 3/5 (unexpected status 404 Not Found: {}, url: http://127.0.0.1:9000/v1/responses)"}
+{"type":"error","message":"Reconnecting... 4/5 (unexpected status 404 Not Found: {}, url: http://127.0.0.1:9000/v1/responses)"}
+{"type":"error","message":"Reconnecting... 5/5 (unexpected status 404 Not Found: {}, url: http://127.0.0.1:9000/v1/responses)"}
+--- stub
+proxyConnect":"github.com:443"
+"method":"GET","url":"/v1/responses"
+proxyConnect":"api.github.com:443"
+reasoning.added.encrypted_content","x-codex-exclude":"tools,usage.att
+reasoning_effort\":\"high\"}","x-client-request-id":"01a2432d-a23f-71
+reasoning","store","include","prompt_cache_key","text","client_metada
+reasoning","store","include","prompt_cache_key","text","client_metada
+toolShapes":["function:description+name+parameters+strict+type","custom:description+format+name+type","tool_search:description+execution+parameters+type"],"toolNames":["function","function","function","custom","function","function","function","function","tool_search"]}
+STUB {"method":"POST","url":"/v1/responses","headers":{"version":"0.174.0","x-codex-exclude-stream-fields":"delta.sequence_number,reasoning.added.encrypted_content","x-codex-exclude":"tools,usage.attr
+6

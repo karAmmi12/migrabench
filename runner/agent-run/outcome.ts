@@ -55,19 +55,25 @@ export function classify(adapter: AgentAdapter, configuration: ConfigurationFile
   if (facts.interruption !== undefined) return { kind: "interrupted", signal: facts.interruption };
   if (facts.slept) return { kind: "interrupted", signal: SLEEP_SIGNAL };
   const context: SessionContext = { ...declaredContext(configuration), ...(facts.gateway === undefined ? {} : { gateway: facts.gateway }), ...(facts.rollout === undefined ? {} : { rollout: facts.rollout }), ...(facts.toolLog === undefined ? {} : { toolLog: facts.toolLog }) };
-  const session = adapter.readSession(facts.journal, context);
+  const behind = relayed(configuration.tool, configuration.access.mode);
+  // Au relais, un journal de passerelle illisible se juge ci-dessous : il
+  // n'est pas donné au lecteur de session, qui lèverait (revue de #256).
+  let start;
+  if (behind && facts.gateway !== undefined) {
+    try {
+      start = relayStart(facts.gateway);
+    } catch (error) {
+      if (!(error instanceof ScoreError)) throw error;
+    }
+  }
+  const { gateway: _, ...withoutGateway } = context;
+  const session = adapter.readSession(facts.journal, behind && start === undefined ? withoutGateway : context);
   if (!session.started) return { kind: "bench", reason: "session-not-started", detail: `The journal has no session line of ${adapter.name}` };
   // #256 (A5, B5, B6) : au relais, la passerelle pose le secret de l'accès
   // déclaré, qui est donc conforme par construction ; elle seule dit que le
   // modèle a répondu.
   let answered = session.modelAnswered;
-  if (relayed(configuration.tool, configuration.access.mode)) {
-    let start;
-    try {
-      start = facts.gateway === undefined ? undefined : relayStart(facts.gateway);
-    } catch (error) {
-      if (!(error instanceof ScoreError)) throw error;
-    }
+  if (behind) {
     if (start === undefined) return { kind: "bench", reason: "gateway-lost", detail: "The log of the bench gateway cannot be read" };
     if (start.usageLimited) return { kind: "bench", reason: "usage-limit-before-start", detail: "The provider answered 429 before any answer of the model" };
     if (!start.answered) return { kind: "bench", reason: "model-server-unavailable", detail: "The log of the bench gateway shows no request of the model served" };

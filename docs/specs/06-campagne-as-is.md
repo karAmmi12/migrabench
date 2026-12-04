@@ -156,13 +156,16 @@ au conteneur de l'agent (`agent-run`, étapes 5 et 7) et la lecture du modèle
 dans le journal de l'outil.
 
 - **Relais.** L'outil parle HTTP à la passerelle (`ANTHROPIC_BASE_URL`,
-  `GOOGLE_GEMINI_BASE_URL`), qui parle HTTPS au fournisseur. Aucun tunnel
-  n'est ouvert vers l'API d'un modèle relayé. Les accès distants de Codex par
+  `GOOGLE_GEMINI_BASE_URL`, et `openai_base_url` pour Codex en clé d'API), qui
+  parle HTTPS au fournisseur. Aucun tunnel n'est ouvert vers l'API d'un modèle
+  relayé. Les accès distants de Codex par
   abonnement ChatGPT restent en tunnel : leur modèle n'est pas vérifié par la
   passerelle.
 - **Secret** (écart validé) : il vit dans le conteneur de la passerelle, passé
   par le seul nom de sa variable ; l'agent reçoit une valeur factice. L'accès
-  est conforme par construction et prouvé par une requête servie.
+  est conforme par construction et prouvé par une requête servie. Sur un 401, ni
+  le corps ni le message du fournisseur, qui citent la clé, ne sont rendus à
+  l'agent ou relevés.
 - **Ce qui est relayé** : les routes des messages, le modèle déclaré
   (`apiModel`, le nom vu par l'API, quand l'outil le nomme autrement) et les
   annexes, des champs d'une liste fermée, et les seuls outils exécutés par le
@@ -174,7 +177,9 @@ dans le journal de l'outil.
   pas un repli de l'outil d'une requête de l'agent.
 - **Substitution** : la réponse du fournisseur à une requête relayée nomme un
   autre modèle que celui demandé, hors des noms servis déclarés
-  (`servedModels`). C'est la seule.
+  (`servedModels`). C'est la seule. Chaque annexe déclarée a donc été servie au
+  moins une fois dans un run de contrôle, et le nom que sa réponse donne est
+  relevé avant le premier run compté.
 - **Effort** : comparé à la déclaration sur le modèle déclaré quand la requête
   le montre (`output_config.effort`, `thinkingConfig.thinkingLevel`) ; un
   budget de réflexion en nombre est refusé ; une requête sans effort passe et

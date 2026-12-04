@@ -34,7 +34,9 @@
 //   mémoire disponible exigée) ; chaque relevé cite le serveur de modèle et
 //   le journal de la passerelle du banc, qui fait foi pour le modèle : un
 //   autre modèle servi y est une faute du banc, jamais une substitution ;
-// - #236, D4 : la durée comparée entre outils est celle que mesure le banc.
+// - #236, D4 : la durée comparée entre outils est celle que mesure le banc ;
+// - #256 : la passerelle fait foi de la même façon pour un outil au relais,
+//   où la réponse du fournisseur peut faire une substitution.
 //
 // Fonctions pures, sur des fichiers déjà lus.
 import { cited, sha256 } from "../shared/digest.ts";

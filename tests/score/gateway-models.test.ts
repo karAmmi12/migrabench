@@ -88,3 +88,9 @@ describe("the log of the tool, a second witness (B4)", () => {
     expect(witness(["claude-sonnet-5-5"], gatewaySession(REAL, DECLARED))).toEqual([]);
   });
 });
+
+describe("a log that stopped counting the refusals (revue de spec de #256)", () => {
+  it("says so in the calls of the run", () => {
+    expect(gatewaySession(`${REAL}${JSON.stringify({ kind: "truncated", of: "request" })}\n`, DECLARED).calls).toMatchObject({ refusedTruncated: true });
+  });
+});

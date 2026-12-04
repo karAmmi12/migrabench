@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 import { classify, type LaunchFacts } from "../../../runner/agent-run/outcome.ts";
 import { ANTIGRAVITY_CLI } from "../../../runner/agents/antigravity-cli.ts";
 import { CLAUDE_CODE } from "../../../runner/agents/claude-code.ts";
+import { CODEX } from "../../../runner/agents/codex.ts";
 import { configurationFile, substitutedJournal, TRIAL_JOURNAL } from "../../score/agent-records.ts";
 import { geminiRelay, RELAY_LOG, relayWith, substitutedRelay, unservedRelay } from "../../score/relay-fixtures.ts";
 
@@ -52,5 +53,20 @@ describe("a launch behind the relay", () => {
     const journal = '{"event":"init","init":{"model":"gemini-4-hydrogen-high"}}\n';
 
     expect(classify(ANTIGRAVITY_CLI, configuration, facts({ journal, gateway: geminiRelay() }))).toEqual({ kind: "run" });
+  });
+});
+
+describe("the review of #256", () => {
+  it("calls an unreadable log of the gateway a lost gateway, for Codex in API key mode too", () => {
+    const configuration = { ...CLAUDE, tool: "codex-cli", access: { mode: "api-key" as const, offer: "x" } };
+
+    expect(classify(CODEX, configuration, facts({ journal: '{"type":"thread.started"}\n', gateway: "{" }))).toMatchObject({ kind: "bench", reason: "gateway-lost" });
+  });
+
+  it.each([CLAUDE_CODE, CODEX])("holds the declared name of the API for $name", (adapter) => {
+    const configuration = { ...CLAUDE, tool: adapter.tool, model: "alias", apiModel: "exact-name", access: { mode: "api-key" as const, offer: "x" } };
+
+    expect(adapter.network!(configuration, "x").rules.relay).toMatchObject({ name: "exact-name" });
+    expect(adapter.command("p", configuration)).toContain("alias");
   });
 });

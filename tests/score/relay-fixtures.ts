@@ -4,7 +4,8 @@
 // le vrai jeton (fixtures/agent-probes/claude-code-relay/20261204T212504Z/
 // gateway.jsonl, commit 0cc2fd8). Chaque variante en dérive et ne change que
 // les champs que le test regarde ; la variante Gemini est CONSTRUITE
-// d'après les sondes hors réseau (route de 1.5.24).
+// d'après les sondes hors réseau (route de 1.5.24, commit 6e268ca,
+// fixtures/agent-probes/gateway-relay-offline/).
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { ROOT } from "../../shared/root.ts";

@@ -33,7 +33,8 @@
 // gemini_api_key) », relevé par la sonde hors réseau
 // (fixtures/agent-probes/antigravity-cli/). La première ligne fait foi : elle
 // précède le travail de l'agent, qui ne peut qu'ajouter des lignes au flux.
-// Sans elle, l'accès n'est pas relevé : `classify` refuse le run.
+// Depuis #256, l'accès est celui du secret que pose la passerelle : cette
+// lecture n'est plus qu'un témoin.
 // Erreur de quota (D2) : `429 RESOURCE_EXHAUSTED` (aistudio.google.com,
 // `docs/rate-limits`), lue seulement dans `error` d'un résultat en erreur,
 // jamais dans la réponse de l'agent ni dans le journal de l'outil, où l'agent

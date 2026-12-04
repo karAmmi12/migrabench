@@ -224,9 +224,16 @@ _Éviter_ : journal des étalonnages
 **Passerelle du banc** :
 Conteneur qui est le seul chemin du conteneur d'un agent vers l'extérieur :
 elle ne laisse passer que la liste d'autorisations de l'outil, et son journal,
-hors de portée de l'agent, fait foi pour le trafic et, en local, pour le
-modèle servi (#236).
+hors de portée de l'agent, fait foi pour le trafic et pour le modèle servi
+(#236) ou relayé (#256).
 _Éviter_ : proxy, pare-feu
+
+**Relais du modèle** :
+Ce que fait la passerelle du banc pour une API de modèle distante : l'outil lui
+parle en HTTP, elle contrôle la requête, pose le secret de l'accès déclaré et
+parle au fournisseur (#256). Sans rapport avec le candidat de référence ni la
+porte du relais.
+_Éviter_ : relais seul, proxy
 
 **Audit du legacy** :
 Mesure des seules dépendances Maven du legacy par `osv-scanner` hors ligne,

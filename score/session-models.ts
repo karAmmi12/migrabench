@@ -16,6 +16,10 @@
 //
 // Le constat se fait sur le journal, jamais sur le résultat.
 //
+// #236 et #256 : pour un accès local et pour un outil au relais, ce journal est
+// celui de la passerelle du banc (score/gateway-models.ts) ; celui de l'outil
+// n'est qu'un témoin. C1 à C4 valent pour le journal qui fait foi.
+//
 // Fonctions pures, sur un journal déjà lu.
 import { jsonLines, type Line } from "./cost.ts";
 import { type GatewayCalls, gatewaySession, relayStart, witness } from "./gateway-models.ts";

@@ -19,6 +19,11 @@
 // empreintes des fichiers qu'elle change. Le témoin `docker-unresponsive`
 // est dérivé du relevé « bench » réel, motif et diagnostic changés.
 //
+// #256 : aucun relevé réel d'un run au relais n'existe encore. Le champ
+// `gateway` ajouté à la copie, et l'association du journal de la sonde du
+// relais au journal du candidat d'essai, sont CONSTRUITS ; le run de contrôle
+// rejoué en donnera de vrais.
+//
 // `campaign/2` reste construit (score-variants.ts) : aucun fichier de ce
 // format n'existe avant la phase D (S7, #239).
 //
