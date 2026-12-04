@@ -103,6 +103,11 @@ avant de lancer l'agent, puis commite sur cette branche la sortie brute (ou
 le relevé d'une interruption ou d'une panne du banc). La PR se fusionne en
 merge commit (ADR 0010).
 
+Le relevé du run cite l'image (nom, identifiant, empreinte du Dockerfile),
+la version de l'outil donnée par l'image et celle lue dans le journal. Quand
+l'agent ne livre rien, `agent-run` écrit `candidate/NO-DELIVERY.txt` : ce
+fichier vient du banc, pas de l'agent.
+
 Si `agent-run` a été tué sans relevé (machine éteinte, `kill -9`) :
 
 ```sh

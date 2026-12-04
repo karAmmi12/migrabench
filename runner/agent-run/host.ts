@@ -63,6 +63,7 @@ export interface RunState {
   toolVersion: string;
   benchCommit: string;
   image: string;
+  imageId?: string;
   dockerfileDigest?: string;
   ceilingMs?: number;
   memoryBytes?: number;
@@ -103,7 +104,7 @@ export interface Host {
     push(): void;
   };
   docker: {
-    image(name: string): Promise<{ present: boolean; dockerfileDigest?: string }>;
+    image(name: string): Promise<{ present: boolean; id?: string; dockerfileDigest?: string }>;
     build(image: string, dockerfileDir: string, labels: Readonly<Record<string, string>>): Promise<void>;
     version(image: string, command: readonly string[]): Promise<string>;
     // Mémoire de la machine virtuelle de Docker, en octets.

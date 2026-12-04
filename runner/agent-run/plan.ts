@@ -23,7 +23,7 @@ export function prerequisiteProblems(adapter: AgentAdapter, configuration: Confi
   const mode = configuration.access.mode;
   const { passed, refused } = adapter.credentials(mode);
   const set = (name: string) => (facts.env[name] ?? "") !== "";
-  for (const name of passed) if (!set(name)) problems.push(`${name} is not set in this shell: ${mode === "subscription" ? "run claude setup-token, then export it" : "export the key of the declared access"}`);
+  for (const name of passed) if (!set(name)) problems.push(`${name} is not set in this shell: ${adapter.credentialHint(mode)}`);
   for (const name of refused) if (set(name)) problems.push(`${name} is set in this shell: unset it, it would give another access than ${mode}`);
   if (mode === "subscription" && !set(CAMPAIGN_ACCOUNT_VARIABLE)) problems.push(`${CAMPAIGN_ACCOUNT_VARIABLE} is not set in this shell: the address of the campaign account, to be redacted`);
   const build = `npm run migrabench -- agent-run --build ${adapter.tool}`;

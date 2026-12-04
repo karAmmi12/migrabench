@@ -104,7 +104,7 @@ export function fakeHost(options: FakeOptions = {}): FakeHost {
       push: () => void calls.push("git push"),
     },
     docker: {
-      image: async () => options.image ?? { present: true, dockerfileDigest },
+      image: async () => options.image ?? { present: true, id: "sha256:image-of-the-test", dockerfileDigest },
       build: async (image) => void calls.push(`docker build ${image}`),
       version: async () => options.toolVersion ?? "2.1.332 (Claude Code)",
       memTotal: async () => 8 * 1024 ** 3,

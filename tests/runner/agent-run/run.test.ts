@@ -2,7 +2,7 @@
 // l'étape 6, « `migrabench agent-run` », étapes 0 à 9 ; revue de conception
 // de #234, validée par Karim le 04/12). Les témoins de l'issue et les
 // contournements validés par la revue sont des candidats de test.
-import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { agentRun, recoverRun } from "../../../runner/agent-run/run.ts";
@@ -209,6 +209,34 @@ describe("a bench failure during a run (C8 of #233, D5)", () => {
     expect(readFileSync(join(h.root, recordDir, "diagnostic.txt"), "utf8")).not.toBe("");
   });
 
+  it("writes a bench record when Docker did not answer during the agent (D5)", async () => {
+    const h = host({ agent: { exit: { dockerFailure: "Docker did not answer within 120000 ms, the bench killed the command: docker inspect" } } });
+    expect(await agentRun(h, COUNTED)).toMatchObject({ outcome: { kind: "bench", reason: "docker-unresponsive" } });
+  });
+
+  it("keeps an interruption an interruption when removing the container then meets a mute Docker: the first stop wins (review of #234)", async () => {
+    const h = host({ agent: { during: (fake) => fake.emit("SIGINT"), exit: { dockerFailure: "Docker did not answer within 120000 ms, the bench killed the command: docker rm --force" } } });
+    expect(await agentRun(h, COUNTED)).toMatchObject({ outcome: { kind: "interrupted", signal: "SIGINT" } });
+  });
+
+  it("keeps a lost lock a bench failure when a signal comes after it", async () => {
+    const h = host({
+      agent: {
+        during: (fake) => {
+          fake.lockLost = true;
+        },
+      },
+    });
+    const run = h.docker.runAgent;
+    h.docker.runAgent = async (launch) => {
+      const exit = await run(launch);
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      h.emit("SIGINT");
+      return exit;
+    };
+    expect(await agentRun(h, COUNTED)).toMatchObject({ outcome: { kind: "bench", reason: "bench-lock-lost" } });
+  });
+
   it("writes a bench record for a session that never opened (C2)", async () => {
     const h = host({ agent: { journal: "", exit: { exitCode: 1 } } });
     expect(await agentRun(h, COUNTED)).toMatchObject({ outcome: { kind: "bench", reason: "session-not-started" } });
@@ -227,5 +255,35 @@ describe("the recovery of a launch killed without record (D3)", () => {
     expect(readJson<InterruptionRecord>(h, `results/interruptions/${ID}/run-01/interruption.json`)).toMatchObject({ signal: "unknown", cause: "interrupted" });
     expect(h.calls).toContain("docker rm agent-run-claude-code-without-framing-run-01");
     expect(h.state.read()).toBeUndefined();
+  });
+
+  it("finishes again a run killed after its files were written, a symbolic link of the delivery included (review of #234)", async () => {
+    const h = host({ agent: { files: { "nouvelle-application/package.json": "{}\n" } } });
+    const commit = h.repo.commit;
+    let killed = true;
+    h.repo.commit = (paths, message) => {
+      if (killed) {
+        killed = false;
+        throw new Error("killed before the commit");
+      }
+      return commit(paths, message);
+    };
+    const run = h.docker.runAgent;
+    h.docker.runAgent = async (launch) => {
+      const exit = await run(launch);
+      symlinkSync("package.json", join(launch.workDir, "nouvelle-application/link.json"));
+      return exit;
+    };
+    await expect(agentRun(h, COUNTED)).rejects.toThrow("killed before the commit");
+    expect(await recoverRun(h)).toMatchObject({ status: "done", outcome: { kind: "run" } });
+    expect(files(h.root, `${DIRECTORY}/run-01/candidate`)).toEqual([`${DIRECTORY}/run-01/candidate/package.json`]);
+  });
+});
+
+describe("the files versioned by a run", () => {
+  it("records the image id and the version of the tool read in the journal (step 8)", async () => {
+    const h = host();
+    const result = (await agentRun(h, CONTROL)) as { runDir: string };
+    expect(readJson<Record<string, unknown>>(h, `${result.runDir}/provenance/agent-run.json`)).toMatchObject({ image: { name: "migrabench-agent-claude-code", id: "sha256:image-of-the-test" }, journalToolVersion: "2.1.332" });
   });
 });

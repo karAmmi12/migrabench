@@ -72,6 +72,11 @@ export const CLAUDE_CODE: AgentAdapter = {
     if (mode === "api-key") return { passed: [API_KEY], refused: [OAUTH_TOKEN, AUTH_TOKEN] };
     throw new Error(`Claude Code has no ${mode} access mode: subscription or api-key`);
   },
+  credentialHint(mode) {
+    return mode === "subscription" ? "run claude setup-token, then export it" : "export the Anthropic API key of the declared access";
+  },
+  // `<OAUTH_TOKEN>` : l'étiquette de scripts/redact-log.ts, du candidat d'essai.
+  secretLabels: { [OAUTH_TOKEN]: "<OAUTH_TOKEN>", [API_KEY]: "<API_KEY>" },
   command(prompt, { model, effort }) {
     return ["claude", "-p", prompt, "--model", model, "--effort", effort, "--permission-mode", "bypassPermissions", "--output-format", "stream-json", "--verbose"];
   },

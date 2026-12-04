@@ -41,6 +41,11 @@ export interface AgentAdapter {
   // refusées si elles sont présentes : elles donneraient un autre accès que
   // celui déclaré.
   credentials(mode: AccessMode): { passed: string[]; refused: string[] };
+  // Comment obtenir le secret d'un mode, dans le refus d'un prérequis.
+  credentialHint(mode: AccessMode): string;
+  // Étiquette qui remplace chaque secret passé, dans les journaux et la
+  // sortie versionnés.
+  secretLabels: Readonly<Record<string, string>>;
   command(prompt: string, configuration: Pick<ConfigurationFile, "model" | "effort">): string[];
   readSession(journal: string): SessionReading;
 }

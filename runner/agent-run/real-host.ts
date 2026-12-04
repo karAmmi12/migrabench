@@ -25,8 +25,9 @@ import { DOCKERFILE_LABEL } from "./plan.ts";
 
 // État d'un lancement en cours (D3), dans le dossier d'état du banc.
 export const RUN_STATE_FILE = join(BENCH_STATE_DIR, "agent-run-state.json");
-// SIGTERM, puis SIGKILL après ce délai, au plafond (spec, « Plafond atteint »).
-const STOP_GRACE_SECONDS = 30;
+// Au plafond, SIGTERM puis SIGKILL après ce délai (spec, « Plafond
+// atteint »). Objet modifiable : les tests le raccourcissent.
+export const AGENT_STOP = { graceSeconds: 30 };
 
 function run(command: string, args: readonly string[]): string {
   const result = spawnSync(command, args, { cwd: ROOT, encoding: "utf8", maxBuffer: 256 * 1024 * 1024 });
@@ -70,7 +71,7 @@ async function docker(args: string[], timeoutMs?: number): Promise<{ code: numbe
   return result;
 }
 
-async function runAgent({ args, container, journalPath, stderrPath, ceilingMs, abort }: Parameters<Host["docker"]["runAgent"]>[0]): Promise<AgentExit> {
+export async function runAgent({ args, container, journalPath, stderrPath, ceilingMs, abort }: Parameters<Host["docker"]["runAgent"]>[0]): Promise<AgentExit> {
   const journal = openSync(journalPath, "w");
   const stderr = openSync(stderrPath, "w");
   let child: ChildProcess;
@@ -87,18 +88,20 @@ async function runAgent({ args, container, journalPath, stderrPath, ceilingMs, a
   };
   const ceiling = setTimeout(() => {
     stoppedAtCeiling = true;
-    void bounded(["stop", "--time", String(STOP_GRACE_SECONDS), container], DOCKER_TIMEOUTS.command + STOP_GRACE_SECONDS * 1000).then(failed);
+    void bounded(["stop", "--time", String(AGENT_STOP.graceSeconds), container], DOCKER_TIMEOUTS.command + AGENT_STOP.graceSeconds * 1000).then(failed);
   }, ceilingMs);
   // Échéance propre du client : le plafond, le délai d'arrêt, puis celui
   // d'une commande. Au-delà, le démon n'a pas arrêté le conteneur : panne du
   // banc, comme toute commande Docker sans réponse (#118).
-  const deadlineMs = ceilingMs + STOP_GRACE_SECONDS * 1000 + DOCKER_TIMEOUTS.command;
+  const deadlineMs = ceilingMs + AGENT_STOP.graceSeconds * 1000 + DOCKER_TIMEOUTS.command;
   const deadline = setTimeout(() => {
     dockerFailure ??= `Docker did not stop the agent container within ${deadlineMs} ms, the bench killed its client: docker run ${container}`;
     child.kill("SIGKILL");
   }, deadlineMs);
   const removed = () => void bounded(["rm", "--force", container]).then(failed);
-  abort.addEventListener("abort", removed, { once: true });
+  // Un signal reçu avant que l'écoute ne soit posée n'est jamais perdu.
+  if (abort.aborted) removed();
+  else abort.addEventListener("abort", removed, { once: true });
   const clientCode = await new Promise<number>((resolve, reject) => {
     child.on("error", reject);
     child.on("close", (code) => resolve(code ?? 1));
@@ -158,11 +161,12 @@ export function realHost(): Host {
     },
     docker: {
       image: async (name) => {
-        const result = await docker(["image", "inspect", name, "--format", "{{json .Config.Labels}}"]);
+        const result = await docker(["image", "inspect", name, "--format", "{{.Id}} {{json .Config.Labels}}"]);
         if (result.code !== 0) return { present: false };
-        const labels = JSON.parse(result.stdout.trim() || "null") as Record<string, string> | null;
+        const [id = "", ...json] = result.stdout.trim().split(" ");
+        const labels = JSON.parse(json.join(" ") || "null") as Record<string, string> | null;
         const digest = labels?.[DOCKERFILE_LABEL];
-        return { present: true, ...(digest === undefined ? {} : { dockerfileDigest: digest }) };
+        return { present: true, id, ...(digest === undefined ? {} : { dockerfileDigest: digest }) };
       },
       build: async (image, dockerfileDir, labels) => {
         const result = await spawnCommand("docker", ["build", "--tag", image, ...Object.entries(labels).flatMap(([key, value]) => ["--label", `${key}=${value}`]), join(ROOT, dockerfileDir)], { inherit: true, allowFailure: true, timeoutMs: DOCKER_TIMEOUTS.imageBuild });

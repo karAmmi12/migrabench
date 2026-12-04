@@ -18,7 +18,7 @@
 // n'affiche qu'une ligne de progression. Les signaux (SIGINT, SIGTERM,
 // SIGHUP) arrêtent la préparation sans relevé, font de l'agent en cours une
 // interruption, et sont différés après la fin de l'agent (D1, D2).
-import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { ISOLATION_SCRIPT } from "../../scripts/trial-agent.ts";
 import { CONTAINER_HOME, redactLog, type Replacement, sessionIdsOf } from "../../scripts/redact-log.ts";
@@ -38,7 +38,7 @@ import type { AgentAdapter } from "../agents/adapter.ts";
 import { ADAPTERS } from "../agents/claude-code.ts";
 import type { AgentFacts, Host, RunState } from "./host.ts";
 import { classify, type Outcome } from "./outcome.ts";
-import { completeJournal, copyDelivery, type DeliveryReport, type Secret } from "./output.ts";
+import { completeJournal, copyDelivery, type Secret } from "./output.ts";
 import { CAMPAIGN_ACCOUNT_VARIABLE, DOCKERFILE_LABEL, inN, kitProblems, prerequisiteProblems, repositoryProblems, runNameProblem, sleptBetween, toolVersionProblem } from "./plan.ts";
 
 export const CONFIGURATIONS = "results/configurations";
@@ -92,6 +92,14 @@ function folders(host: Host, path: string): string[] {
   return existsSync(full) ? readdirSync(full, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map(({ name }) => name) : [];
 }
 
+// La configuration lue et son adaptateur, ou le refus.
+function loaded(host: Host, path: string): { configuration: ConfigurationFile; adapter: AgentAdapter } | AgentRunResult {
+  if (!existsSync(join(host.root, path))) return refused([`No configuration ${path}`]);
+  const configuration = readJson<ConfigurationFile>(host, path);
+  const adapter = ADAPTERS.get(configuration.tool);
+  return adapter === undefined ? refused([`No adapter for tool ${configuration.tool}`]) : { configuration, adapter };
+}
+
 function fileDigest(host: Host, path: string): string {
   return cited(sha256(readFileSync(join(host.root, path))));
 }
@@ -105,14 +113,14 @@ export async function agentRun(host: Host, request: AgentRunRequest): Promise<Ag
   // Étape 0 : la configuration, l'adaptateur, les prérequis ; rien ne touche
   // encore à la pile.
   const configurationPath = request.mode === "counted" ? `${CONFIGURATIONS}/${request.configuration}.json` : request.configuration;
-  if (!existsSync(join(host.root, configurationPath))) return refused([`No configuration ${configurationPath}`]);
-  const configuration = readJson<ConfigurationFile>(host, configurationPath);
-  const adapter = ADAPTERS.get(configuration.tool);
-  if (adapter === undefined) return refused([`No adapter for tool ${configuration.tool}`]);
+  const found = loaded(host, configurationPath);
+  if ("status" in found) return found;
+  const { configuration, adapter } = found;
   const leftover = host.state.read();
   if (leftover !== undefined) return refused([`Run ${leftover.run} of ${leftover.configuration}, launched ${leftover.startedAt}, has no record: npm run migrabench -- agent-run --recover`]);
   const dockerfileDigest = fileDigest(host, `${adapter.dockerfileDir}/Dockerfile`);
-  const prerequisites = prerequisiteProblems(adapter, configuration, { env: host.env, image: await host.docker.image(adapter.image), dockerfileDigest });
+  const image = await host.docker.image(adapter.image);
+  const prerequisites = prerequisiteProblems(adapter, configuration, { env: host.env, image, dockerfileDigest });
   if (prerequisites.length > 0) return refused(prerequisites);
 
   // Étape 1 : l'arbre, le commit, le kit, le nom du run, N, la version.
@@ -158,11 +166,17 @@ export async function agentRun(host: Host, request: AgentRunRequest): Promise<Ag
   let phase: "prepare" | "agent" | "finishing" = "prepare";
   let pending: NodeJS.Signals | undefined;
   const agentAbort = new AbortController();
+  // Le premier arrêt détecté pendant l'agent l'emporte : un signal après la
+  // perte du verrou ne fait pas une interruption, et une commande Docker sans
+  // réponse en supprimant le conteneur après un signal ne fait pas une panne
+  // du banc (revue de #234). Sinon un arrêt pourrait changer de catégorie,
+  // et sortir du budget d'une relance.
   let interruption: NodeJS.Signals | undefined;
+  let benchFailure: AgentFacts["benchFailure"];
   const stopListening = host.signals.listen((signal) => {
     if (phase === "prepare") pending ??= signal;
     else if (phase === "agent") {
-      interruption ??= signal;
+      if (benchFailure === undefined) interruption ??= signal;
       agentAbort.abort();
     } else host.print(`agent-run: ${signal} received after the end of the agent, the run is finished first`);
   });
@@ -223,6 +237,7 @@ export async function agentRun(host: Host, request: AgentRunRequest): Promise<Ag
       toolVersion,
       benchCommit: head,
       image: adapter.image,
+      ...(image.id === undefined ? {} : { imageId: image.id }),
       dockerfileDigest,
       ceilingMs,
       memoryBytes,
@@ -231,13 +246,8 @@ export async function agentRun(host: Host, request: AgentRunRequest): Promise<Ag
     };
     host.state.write(state);
     phase = "agent";
-    if (pending !== undefined) {
-      interruption = pending;
-      agentAbort.abort();
-    }
-    let benchFailure: AgentFacts["benchFailure"];
     const lockLost = () => {
-      if (benchFailure === undefined && !lock.held()) {
+      if (benchFailure === undefined && interruption === undefined && !lock.held()) {
         benchFailure = { reason: "bench-lock-lost", detail: "agent-run no longer holds the bench lock: another tool of the bench may have started the stack, the isolation of the agent is not guaranteed" };
         agentAbort.abort();
       }
@@ -263,7 +273,7 @@ export async function agentRun(host: Host, request: AgentRunRequest): Promise<Ag
       endedAt: endedAt.toISOString(),
       slept: sleptBetween(host.machine.pmsetLog(), startedAt, endedAt),
       ...(interruption === undefined ? {} : { interruption }),
-      ...(benchFailure !== undefined ? { benchFailure } : exit.dockerFailure === undefined ? {} : { benchFailure: { reason: "docker-unresponsive" as const, detail: exit.dockerFailure } }),
+      ...(benchFailure !== undefined ? { benchFailure } : exit.dockerFailure === undefined || interruption !== undefined ? {} : { benchFailure: { reason: "docker-unresponsive" as const, detail: exit.dockerFailure } }),
       loadEnd: host.machine.load(),
     };
     const finishing: RunState = { ...state, phase: "finishing", agent: facts };
@@ -288,9 +298,9 @@ export async function agentRun(host: Host, request: AgentRunRequest): Promise<Ag
 export async function recoverRun(host: Host): Promise<AgentRunResult> {
   const state = host.state.read();
   if (state === undefined) return refused(["No launch to recover"]);
-  const configuration = readJson<ConfigurationFile>(host, state.configurationPath);
-  const adapter = ADAPTERS.get(configuration.tool);
-  if (adapter === undefined) return refused([`No adapter for tool ${configuration.tool}`]);
+  const found = loaded(host, state.configurationPath);
+  if ("status" in found) return found;
+  const { configuration, adapter } = found;
   const lock = host.lock.acquire();
   if (!lock.ok) return refused([`The bench lock is held: ${lock.message}`]);
   try {
@@ -306,6 +316,8 @@ export async function recoverRun(host: Host): Promise<AgentRunResult> {
 }
 
 // Étapes 6 à 9 : contrôle du journal, expurgation, provenance, commit.
+// Refaite par --recover si agent-run est tué avant le commit : les dossiers
+// du run sont réécrits de zéro, et le run n'est listé qu'une fois.
 function finish(host: Host, adapter: AgentAdapter, configuration: ConfigurationFile, state: RunState): AgentRunResult {
   const agent = state.agent as AgentFacts;
   const raw = existsSync(state.journalPath) ? readFileSync(state.journalPath, "utf8") : "";
@@ -314,21 +326,66 @@ function finish(host: Host, adapter: AgentAdapter, configuration: ConfigurationF
 
   const secrets = secretsOf(host, adapter, configuration);
   const replacements = journalReplacements(host, secrets, state.workDir, journal);
+  const redactedFile = (path: string | undefined) => (path !== undefined && existsSync(path) ? redactLog(readFileSync(path, "utf8"), replacements).text : undefined);
   const redacted = redactLog(journal, replacements);
-  const isolation = state.isolationPath !== undefined && existsSync(state.isolationPath) ? redactLog(readFileSync(state.isolationPath, "utf8"), replacements).text : undefined;
-  const stderr = state.stderrPath !== undefined && existsSync(state.stderrPath) ? redactLog(readFileSync(state.stderrPath, "utf8"), replacements).text : "";
-  const common = {
-    configuration: configuration.id,
-    run: state.run,
-    kit: state.kit,
-    startedAt: state.startedAt,
-  };
-  const facts = {
+  const isolation = redactedFile(state.isolationPath);
+  const stderr = redactedFile(state.stderrPath) ?? "";
+  const journalFile = { file: adapter.journalName, digest: cited(sha256(redacted.text)), droppedLastLine, redactions: redacted.counts };
+  const facts = launchFacts(adapter, configuration, state, agent, journal);
+
+  const delivered = outcome.kind === "run" || outcome.kind === "substituted";
+  const dir = delivered ? state.runDir : state.recordDir;
+  const written: Record<string, string> = {};
+  if (delivered) {
+    written[`provenance/${adapter.journalName}`] = redacted.text;
+    if (isolation !== undefined) written["provenance/isolation.txt"] = isolation;
+  } else {
+    if (redacted.text !== "") written[adapter.journalName] = redacted.text;
+    if (outcome.kind === "bench") written["diagnostic.txt"] = diagnosticOf(outcome.detail, stderr);
+    if (isolation !== undefined) written["isolation.txt"] = isolation;
+    written[INTERRUPTION_FILE] = `${JSON.stringify(stopRecord(outcome, state, agent, facts, journalFile, written["diagnostic.txt"]), null, 2)}\n`;
+  }
+  // Aucun secret ni l'adresse du compte dans ce qui va être versionné :
+  // vérifié avant d'écrire quoi que ce soit.
+  for (const [path, content] of Object.entries(written)) {
+    for (const { label, value } of secrets) if (content.includes(value)) throw new Error(`${label} is still in ${dir}/${path}: nothing is written`);
+  }
+  rmSync(join(host.root, dir), { recursive: true, force: true });
+  if (delivered) {
+    const delivery = copyDelivery({ work: state.workDir, delivery: DELIVERY, dest: join(host.root, dir, MEASURED_FOLDER), secrets });
+    const record = { format: AGENT_RUN_FORMAT, configuration: configuration.id, run: state.run, kit: state.kit, startedAt: state.startedAt, endedAt: agent.endedAt, stoppedAtCeiling: agent.exit.stoppedAtCeiling, ...(outcome.kind === "run" && outcome.stoppedBy !== undefined ? { stoppedBy: outcome.stoppedBy } : {}), outcome, ...facts, journal: journalFile, delivery };
+    written[AGENT_RUN_FILE] = `${JSON.stringify(record, null, 2)}\n`;
+  }
+  for (const [path, content] of Object.entries(written)) {
+    mkdirSync(dirname(join(host.root, dir, path)), { recursive: true });
+    writeFileSync(join(host.root, dir, path), content);
+  }
+  const paths = [dir];
+  if (state.mode === "counted") {
+    // B4 : agent-run liste le run dans la configuration, dans le même commit.
+    const list = outcome.kind === "run" ? "runs" : outcome.kind === "substituted" ? "substituted" : "interruptions";
+    const file = readJson<ConfigurationFile>(host, state.configurationPath);
+    if (!file[list].includes(dir)) file[list] = [...file[list], dir];
+    writeFileSync(join(host.root, state.configurationPath), `${JSON.stringify(file, null, 2)}\n`);
+    paths.push(state.configurationPath);
+  }
+  const commit = host.repo.commit(paths, commitMessage(outcome, state, configuration.id));
+  if (state.mode === "counted") host.repo.push();
+  host.state.clear();
+  host.print(`agent-run: ${configuration.id} ${state.run}: ${outcome.kind}, committed ${commit}`);
+  return { status: "done", outcome, ...(delivered ? { runDir: dir } : { recordDir: dir }), commit };
+}
+
+// Provenance commune aux deux relevés (étape 8).
+function launchFacts(adapter: AgentAdapter, configuration: ConfigurationFile, state: RunState, agent: AgentFacts, journal: string) {
+  const journalToolVersion = adapter.readSession(journal).toolVersion;
+  return {
     mode: state.mode,
     benchCommit: state.benchCommit,
     tool: configuration.tool,
     toolVersion: state.toolVersion,
-    image: { name: state.image, ...(state.dockerfileDigest === undefined ? {} : { dockerfileDigest: state.dockerfileDigest }) },
+    ...(journalToolVersion === undefined ? {} : { journalToolVersion }),
+    image: { name: state.image, ...(state.imageId === undefined ? {} : { id: state.imageId }), ...(state.dockerfileDigest === undefined ? {} : { dockerfileDigest: state.dockerfileDigest }) },
     model: configuration.model,
     effort: configuration.effort,
     access: configuration.access,
@@ -339,66 +396,31 @@ function finish(host: Host, adapter: AgentAdapter, configuration: ConfigurationF
     container: { memoryBytes: state.memoryBytes, pidsLimit: state.pidsLimit },
     machineLoad: { start: state.loadStart, end: agent.loadEnd },
   };
-  const journalFile = { file: adapter.journalName, digest: cited(sha256(redacted.text)), droppedLastLine, redactions: redacted.counts };
-  const written: Record<string, string> = {};
-  let listed: { list: "runs" | "substituted" | "interruptions"; path: string };
-  let delivery: DeliveryReport | undefined;
-  if (outcome.kind === "run" || outcome.kind === "substituted") {
-    delivery = copyDelivery({ work: state.workDir, delivery: DELIVERY, dest: join(host.root, state.runDir, MEASURED_FOLDER), secrets });
-    const record = {
-      format: AGENT_RUN_FORMAT,
-      ...common,
-      endedAt: agent.endedAt,
-      stoppedAtCeiling: agent.exit.stoppedAtCeiling,
-      ...(outcome.kind === "run" && outcome.stoppedBy !== undefined ? { stoppedBy: outcome.stoppedBy } : {}),
-      outcome,
-      ...facts,
-      journal: journalFile,
-      delivery,
-    };
-    written[`${state.runDir}/${AGENT_RUN_FILE}`] = `${JSON.stringify(record, null, 2)}\n`;
-    written[`${state.runDir}/provenance/${adapter.journalName}`] = redacted.text;
-    if (isolation !== undefined) written[`${state.runDir}/provenance/isolation.txt`] = isolation;
-    listed = { list: outcome.kind === "run" ? "runs" : "substituted", path: state.runDir };
-  } else {
-    const record = {
-      format: INTERRUPTION_FORMAT,
-      ...common,
-      stoppedAt: agent.endedAt,
-      cause: outcome.kind === "bench" ? "bench" : "interrupted",
-      ...(outcome.kind === "interrupted" ? { signal: outcome.signal } : {}),
-      ...(outcome.kind === "bench" ? { bench: { reason: outcome.reason, diagnostic: { file: "diagnostic.txt", digest: cited(sha256(diagnosticOf(outcome.detail, stderr))) } } } : {}),
-      ...(redacted.text === "" ? {} : { journal: { file: adapter.journalName, digest: journalFile.digest } }),
-      droppedLastLine,
-      journalRedactions: redacted.counts,
-      ...facts,
-    };
-    written[`${state.recordDir}/${INTERRUPTION_FILE}`] = `${JSON.stringify(record, null, 2)}\n`;
-    if (redacted.text !== "") written[`${state.recordDir}/${adapter.journalName}`] = redacted.text;
-    if (outcome.kind === "bench") written[`${state.recordDir}/diagnostic.txt`] = diagnosticOf(outcome.detail, stderr);
-    if (isolation !== undefined) written[`${state.recordDir}/isolation.txt`] = isolation;
-    listed = { list: "interruptions", path: state.recordDir };
-  }
-  // Aucun secret ni l'adresse du compte dans ce qui va être versionné.
-  for (const [path, content] of Object.entries(written)) {
-    for (const { label, value } of secrets) if (value !== "" && content.includes(value)) throw new Error(`${label} is still in ${path}: nothing is committed`);
-    mkdirSync(dirname(join(host.root, path)), { recursive: true });
-    writeFileSync(join(host.root, path), content);
-  }
-  const paths = [listed.path];
-  if (state.mode === "counted") {
-    // B4 : agent-run liste le run dans la configuration, dans le même commit.
-    const file = readJson<ConfigurationFile>(host, state.configurationPath);
-    file[listed.list] = [...file[listed.list], listed.path];
-    writeFileSync(join(host.root, state.configurationPath), `${JSON.stringify(file, null, 2)}\n`);
-    paths.push(state.configurationPath);
-  }
-  const message = outcome.kind === "run" || outcome.kind === "substituted" ? `${state.mode === "counted" ? "feat(candidates)" : "test(control-runs)"}: raw output of ${configuration.id} ${state.run} (${outcome.kind})` : `${state.mode === "counted" ? "chore(interruptions)" : "test(control-runs)"}: ${configuration.id} ${state.run} ${outcome.kind === "bench" ? `bench failure ${outcome.reason}` : `interrupted by ${outcome.signal}`}`;
-  const commit = host.repo.commit(paths, message);
-  if (state.mode === "counted") host.repo.push();
-  host.state.clear();
-  host.print(`agent-run: ${configuration.id} ${state.run}: ${outcome.kind}, committed ${commit}`);
-  return { status: "done", outcome, ...(listed.list === "interruptions" ? { recordDir: state.recordDir } : { runDir: state.runDir }), commit };
+}
+
+// Relevé d'une interruption ou d'une panne du banc (`interruption/1`).
+function stopRecord(outcome: Extract<Outcome, { kind: "interrupted" | "bench" }>, state: RunState, agent: AgentFacts, facts: ReturnType<typeof launchFacts>, journalFile: { file: string; digest: string; droppedLastLine: boolean; redactions: Record<string, number> }, diagnostic: string | undefined) {
+  return {
+    format: INTERRUPTION_FORMAT,
+    configuration: state.configuration,
+    run: state.run,
+    kit: state.kit,
+    startedAt: state.startedAt,
+    stoppedAt: agent.endedAt,
+    cause: outcome.kind === "bench" ? "bench" : "interrupted",
+    ...(outcome.kind === "interrupted" ? { signal: outcome.signal } : { bench: { reason: outcome.reason, diagnostic: { file: "diagnostic.txt", digest: cited(sha256(diagnostic ?? "")) } } }),
+    ...(journalFile.digest === cited(sha256("")) ? {} : { journal: { file: journalFile.file, digest: journalFile.digest } }),
+    droppedLastLine: journalFile.droppedLastLine,
+    journalRedactions: journalFile.redactions,
+    ...facts,
+  };
+}
+
+function commitMessage(outcome: Outcome, state: RunState, configuration: string): string {
+  const counted = state.mode === "counted";
+  if (outcome.kind === "run" || outcome.kind === "substituted") return `${counted ? "feat(candidates)" : "test(control-runs)"}: raw output of ${configuration} ${state.run} (${outcome.kind})`;
+  const what = outcome.kind === "bench" ? `bench failure ${outcome.reason}` : `interrupted by ${outcome.signal}`;
+  return `${counted ? "chore(interruptions)" : "test(control-runs)"}: ${configuration} ${state.run} ${what}`;
 }
 
 function diagnosticOf(detail: string, stderr: string): string {
@@ -407,8 +429,7 @@ function diagnosticOf(detail: string, stderr: string): string {
 
 // Secrets passés au conteneur, et adresse du compte de campagne (étape 7).
 function secretsOf(host: Host, adapter: AgentAdapter, configuration: ConfigurationFile): Secret[] {
-  const labels: Readonly<Record<string, string>> = { CLAUDE_CODE_OAUTH_TOKEN: "<OAUTH_TOKEN>", ANTHROPIC_API_KEY: "<API_KEY>" };
-  const secrets = adapter.credentials(configuration.access.mode).passed.map((name) => ({ label: labels[name] ?? `<${name}>`, value: host.env[name] ?? "" }));
+  const secrets = adapter.credentials(configuration.access.mode).passed.map((name) => ({ label: adapter.secretLabels[name] ?? `<${name}>`, value: host.env[name] ?? "" }));
   const account = host.env[CAMPAIGN_ACCOUNT_VARIABLE] ?? "";
   return [...secrets, ...(account === "" ? [] : [{ label: "<CAMPAIGN_ACCOUNT>", value: account }])].filter(({ value }) => value !== "");
 }
