@@ -96,7 +96,7 @@ export function initFindings(log: string): string[] {
 // 8090 sont ceux que docker-compose.yml publie sur l'hôte. Sans curl ou sans
 // host.docker.internal, le contrôle des ports n'examine rien : il est
 // « UNCHECKED » et fait échouer la sonde, jamais réussi.
-const ISOLATION_SCRIPT = `
+export const ISOLATION_SCRIPT = `
 status=0
 for path in "$1" "$2"; do
   if [ -e "$path" ]; then echo "LEAK visible path: $path"; status=1; else echo "ok absent: $path"; fi
