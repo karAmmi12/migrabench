@@ -6,6 +6,7 @@
 // versionnées.
 //
 // Fonction pure, sur des entrées déjà lues (report/load.ts).
+import type { CheckedCalibrationRuns } from "../score/calibration-runs.ts";
 import type { Campaign } from "../score/campaign-file.ts";
 import { type Interval, LIGHTHOUSE_METRICS, type LighthouseMetric, lighthouseIntervals } from "../score/campaign.ts";
 import type { Configuration } from "../score/configuration.ts";
@@ -80,6 +81,8 @@ export interface ReportModel {
   campaign: {
     path: string;
     calibration: { file: string; digest: string };
+    // Toutes les tentatives d'étalonnage d'une campagne `campaign/2` (#249).
+    calibrationRuns?: CheckedCalibrationRuns;
     references: ReferenceEntry[];
     lighthouse: Partial<Record<LighthouseMetric, Interval>>;
     // `malicious` : avis malveillants de la mesure Maven, la colonne « original »
@@ -120,6 +123,7 @@ export function reportModel({ campaign, configurations, declaration }: ReportInp
     campaign: {
       path: campaign.path,
       calibration: file.calibration,
+      ...(campaign.campaign.calibrationRuns === undefined ? {} : { calibrationRuns: campaign.campaign.calibrationRuns }),
       references,
       lighthouse: lighthouseIntervals(campaign.campaign.readings),
       ...(legacyAudit === undefined || file.legacyAudit === undefined ? {} : { legacyAudit: { file: file.legacyAudit.file, measureId: legacyAudit.measureId, databaseDate: legacyAudit.database.date, malicious: legacyAudit.counts.malicious } }),
