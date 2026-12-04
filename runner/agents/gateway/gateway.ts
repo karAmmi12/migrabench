@@ -3,8 +3,8 @@
 // outil). Le conteneur de l'agent est sur un réseau Docker interne, sans route
 // sortante ; la passerelle, dans son propre conteneur, est son seul chemin :
 //
-// - des tunnels (`CONNECT`) vers les seuls hôtes de la liste (registre npm,
-//   API d'un modèle distant) ;
+// - des tunnels (`CONNECT`) vers les seuls hôtes de la liste (registre npm ;
+//   pour Codex en accès distant, encore l'API du modèle) ;
 // - pour un modèle servi en HTTP (Ollama), les seules routes déclarées, et
 //   pour `POST /v1/responses` le seul modèle et le seul effort déclarés, plus
 //   les modèles annexes : par le port d'Ollama, sans authentification,
@@ -15,12 +15,23 @@
 // et ses champs sont d'une liste fermée : un serveur qui lit les noms sans la
 // casse prendrait sinon `Model` à la place de `model` (revue de spec de #236).
 //
+// Pour un modèle distant, un relais (#256, revue de conception validée par
+// Karim le 04/12) : l'outil parle HTTP à la passerelle, qui parle HTTPS au
+// fournisseur. Aucun tunnel n'est ouvert vers l'API de ce modèle (A1), sinon
+// l'agent contournerait le contrôle. La passerelle pose elle-même le secret
+// de l'accès déclaré, lu dans son environnement, que l'agent n'atteint pas
+// (A5) ; elle ne relaie que les routes des messages, le modèle déclaré et les
+// annexes (B2), l'effort déclaré quand la requête le montre (C2, C3), des
+// champs d'une liste fermée (A3) et les seuls outils exécutés par le client
+// (A4). Le modèle que nomme la réponse du fournisseur est relevé (B3).
+//
 // Chaque tentative, acceptée ou refusée, fait une ligne JSON sur la sortie de
-// ce conteneur, hors de portée de l'agent : sans le contenu des messages.
-// L'effort `default` laisse passer tout effort.
+// ce conteneur, hors de portée de l'agent : sans le contenu des messages ni
+// les en-têtes. L'effort `default` laisse passer tout effort.
 //
 // Sans dépendance : le fichier seul est copié dans l'image.
-import { createServer, type IncomingMessage, request as httpRequest, type Server, type ServerResponse } from "node:http";
+import { createServer, type IncomingHttpHeaders, type IncomingMessage, type OutgoingHttpHeaders, request as httpRequest, type Server, type ServerResponse } from "node:http";
+import { request as httpsRequest } from "node:https";
 import { connect } from "node:net";
 import { fileURLToPath } from "node:url";
 
@@ -34,10 +45,24 @@ export interface ModelRules {
   routes: string[];
 }
 
+export interface RelayRules {
+  api: "anthropic";
+  // Adresse de l'API du fournisseur.
+  upstream: string;
+  name: string;
+  annex: string[];
+  effort: string;
+  // Le secret de l'accès déclaré : la variable de l'environnement de la
+  // passerelle qui le porte, et l'en-tête où elle le pose.
+  credential: { variable: string; header: "authorization" | "x-api-key" };
+}
+
 export interface GatewayRules {
   // Cibles de tunnel autorisées, « hôte:port ».
   connect: string[];
+  // Un seul des deux : un modèle servi en HTTP, ou une API distante relayée.
   model?: ModelRules;
+  relay?: RelayRules;
 }
 
 export type GatewayEntry =
@@ -65,7 +90,7 @@ export type GatewayEntry =
 type Log = (entry: GatewayEntry) => void;
 
 // Corps d'une requête au modèle : le prompt entier y passe.
-const MAX_BODY = 16 * 1024 * 1024;
+const MAX_BODY = 64 * 1024 * 1024;
 const RESPONSES = "/v1/responses";
 // Champs relayés : ceux que Codex 0.174.0 envoie (sonde du 04/12) et ceux de
 // l'API Responses qui ne changent ni le modèle ni l'effort. `think` et
@@ -137,40 +162,189 @@ function responseOf(text: string): { completed: boolean; usage?: unknown; served
   return { completed: true, ...(response["usage"] === undefined ? {} : { usage: response["usage"] }), ...(typeof served === "string" ? { served: shown(served) } : {}) };
 }
 
-async function relay(rules: GatewayRules, log: Log, incoming: IncomingMessage, answer: ServerResponse): Promise<void> {
+// API d'Anthropic. Routes et champs que Claude Code 2.1.332 envoie (sonde du
+// 04/12, commit 6e268ca), et ceux de l'API des messages qui ne changent ni le
+// modèle ni l'effort et ne donnent aucun outil exécuté chez le fournisseur.
+const MESSAGES = "/v1/messages";
+const MESSAGE_ROUTES = [MESSAGES, `${MESSAGES}?beta=true`, `${MESSAGES}/count_tokens`, `${MESSAGES}/count_tokens?beta=true`].map((path) => `POST ${path}`);
+const MESSAGE_FIELDS = new Set(["model", "messages", "system", "tools", "tool_choice", "metadata", "max_tokens", "thinking", "context_management", "output_config", "stream", "temperature", "top_p", "top_k", "stop_sequences", "service_tier"]);
+const OUTPUT_FIELDS = new Set(["effort", "format"]);
+const THINKING_FIELDS = new Set(["type", "budget_tokens", "display"]);
+// En-têtes relayés vers le fournisseur : aucun en-tête d'accès de l'agent.
+const SENT_HEADERS = /^(content-type|accept|user-agent|anthropic-version|anthropic-beta|anthropic-dangerous-direct-browser-access|x-app|x-claude-code-session-id|x-stainless-[a-z-]+)$/;
+// En-têtes rendus à l'outil : ses limites d'usage s'y lisent.
+const RETURNED_HEADERS = /^(content-type|request-id|retry-after|anthropic-[a-z0-9-]+)$/;
+
+const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
+
+// Un champ hors de la liste fermée d'un objet de la requête, ou son nom si
+// l'objet n'en est pas un.
+function unknownField(value: unknown, name: string, allowed: ReadonlySet<string>): string | undefined {
+  if (value === undefined || value === null) return undefined;
+  const object = record(value);
+  if (object === undefined) return name;
+  const key = Object.keys(object).find((found) => !allowed.has(found));
+  return key === undefined ? undefined : `${name}.${key}`;
+}
+
+// A4 : un outil sans type, ou `custom`, est exécuté par le client ; tout
+// autre type est exécuté chez le fournisseur.
+function providerTool(tools: unknown): string | undefined {
+  if (tools === undefined) return undefined;
+  if (!Array.isArray(tools)) return "tools are not a list";
+  for (const tool of tools) {
+    const object = record(tool);
+    if (object === undefined) return "a tool is not an object";
+    const disguised = Object.keys(object).find((key) => key !== "type" && key.toLowerCase() === "type");
+    if (disguised !== undefined) return `tool field ${shown(disguised)} is not relayed`;
+    const type = object["type"];
+    if (type !== undefined && type !== "custom") return `tool ${shown(String(type))} is run by the provider`;
+  }
+  return undefined;
+}
+
+// A4 : un contenu que le fournisseur irait chercher à une adresse. Seuls les
+// blocs de contenu sont lus : les arguments d'un outil sont libres.
+function fetchedContent(blocks: unknown): boolean {
+  return list(blocks).some((block) => {
+    const object = record(block);
+    if (object === undefined) return false;
+    if (record(object["source"])?.["type"] === "url") return true;
+    return object["type"] === "tool_result" && fetchedContent(object["content"]);
+  });
+}
+
+function askedOfAnthropic(rules: RelayRules, content: Buffer | undefined): Asked {
+  const request = content === undefined ? undefined : parsed(content.toString("utf8"));
+  if (request === undefined) return { refusal: "the body is not a JSON object of a readable size" };
+  const model = typeof request["model"] === "string" ? request["model"] : undefined;
+  const effort = record(request["output_config"])?.["effort"];
+  const found: Asked = { ...(model === undefined ? {} : { model: shown(model) }), ...(typeof effort === "string" ? { effort: shown(effort) } : {}) };
+  const refused = (refusal: string): Asked => ({ ...found, refusal });
+  const field = Object.keys(request).find((key) => !MESSAGE_FIELDS.has(key)) ?? unknownField(request["output_config"], "output_config", OUTPUT_FIELDS) ?? unknownField(request["thinking"], "thinking", THINKING_FIELDS);
+  if (field !== undefined) return refused(`field ${shown(field)} is not relayed`);
+  if (model !== rules.name && !rules.annex.includes(model ?? "")) return refused(`model ${shown(String(model))} is neither ${rules.name} nor a declared annex model`);
+  // C2, C3 : l'effort et le budget de réflexion ne se jugent que sur le
+  // modèle déclaré ; une requête qui n'en montre pas passe.
+  if (model === rules.name && rules.effort !== "default") {
+    if (effort !== undefined && effort !== rules.effort) return refused(`effort ${shown(String(effort))} is not the declared ${rules.effort}`);
+    if (record(request["thinking"])?.["budget_tokens"] !== undefined) return refused(`a thinking budget would replace the declared effort ${rules.effort}`);
+  }
+  const tool = providerTool(request["tools"]);
+  if (tool !== undefined) return refused(tool);
+  const blocks = [request["system"], ...list(request["messages"]).map((message) => record(message)?.["content"])];
+  if (blocks.some(fetchedContent)) return refused("a content block names a URL the provider would fetch");
+  return { ...found, forwarded: Buffer.from(JSON.stringify(request)) };
+}
+
+interface Read {
+  completed: boolean;
+  usage?: unknown;
+  served?: string;
+}
+
+// Une réponse des messages : un flux (`message_start`, `message_delta`,
+// `message_stop`) ou un objet `message`.
+function messageOf(text: string): Read {
+  const events = text.split("\n").flatMap((line) => (line.startsWith("data:") ? [parsed(line.slice(5).trim())] : []));
+  const message = events.length === 0 ? parsed(text) : record(events.find((event) => event?.["type"] === "message_start")?.["message"]);
+  if (message === undefined || message["type"] !== "message") return { completed: false };
+  const usage = events.filter((event) => event?.["type"] === "message_delta").reduce((sum, event) => ({ ...sum, ...record(event?.["usage"]) }), { ...record(message["usage"]) });
+  const served = message["model"];
+  return { completed: events.length === 0 || events.some((event) => event?.["type"] === "message_stop"), usage, ...(typeof served === "string" ? { served: shown(served) } : {}) };
+}
+
+function errorOf(text: string): string | undefined {
+  const error = record(parsed(text)?.["error"]);
+  return error === undefined ? undefined : shown(`${String(error["type"])}: ${String(error["message"])}`);
+}
+
+// Ce que la passerelle fait d'une requête : la refuser, ou l'envoyer.
+interface Plan {
+  wanted: Asked;
+  upstream?: string;
+  headers?: OutgoingHttpHeaders;
+  returned?: (headers: IncomingHttpHeaders) => OutgoingHttpHeaders;
+  read?: (text: string) => Read;
+}
+
+function ofModelServer(model: ModelRules, method: string, path: string, received: Buffer | undefined): Plan {
+  if (!model.routes.includes(`${method} ${path}`)) return { wanted: { refusal: `route ${method} ${path} is not allowed` } };
+  const generates = path === RESPONSES;
+  const wanted: Asked = generates ? asked(model, received) : received === undefined ? {} : { forwarded: received };
+  return {
+    wanted,
+    upstream: model.upstream,
+    headers: { "content-type": "application/json" },
+    returned: (headers) => ({ "content-type": headers["content-type"] ?? "application/json" }),
+    read: generates ? responseOf : () => ({ completed: true }),
+  };
+}
+
+function ofAnthropic(rules: RelayRules, secret: string, method: string, path: string, incoming: IncomingHttpHeaders, received: Buffer | undefined): Plan {
+  if (!MESSAGE_ROUTES.includes(`${method} ${path}`)) return { wanted: { refusal: `route ${method} ${path} is not allowed` } };
+  if (incoming["content-encoding"] !== undefined) return { wanted: { refusal: "a compressed body cannot be checked" } };
+  const { header } = rules.credential;
+  const headers = Object.fromEntries(Object.entries(incoming).filter(([name]) => SENT_HEADERS.test(name)));
+  return {
+    wanted: askedOfAnthropic(rules, received),
+    upstream: rules.upstream,
+    // Réponse non compressée : la passerelle y lit le modèle et l'usage.
+    headers: { ...headers, "accept-encoding": "identity", [header]: header === "authorization" ? `Bearer ${secret}` : secret },
+    returned: (found) => Object.fromEntries(Object.entries(found).filter(([name]) => RETURNED_HEADERS.test(name))),
+    read: path.includes("/count_tokens") ? () => ({ completed: true }) : messageOf,
+  };
+}
+
+type Planner = (method: string, path: string, headers: IncomingHttpHeaders, received: Buffer | undefined) => Plan;
+
+function planner(rules: GatewayRules, env: Readonly<Record<string, string | undefined>>): Planner {
+  const { model, relay } = rules;
+  if (relay !== undefined) {
+    const secret = env[relay.credential.variable] ?? "";
+    if (secret === "") throw new Error(`${relay.credential.variable} is not set in the environment of the gateway: no secret for the declared access`);
+    return (method, path, headers, received) => ofAnthropic(relay, secret, method, path, headers, received);
+  }
+  if (model !== undefined) return (method, path, _, received) => ofModelServer(model, method, path, received);
+  return (method, path) => ({ wanted: { refusal: `route ${method} ${path} is not allowed` } });
+}
+
+async function forward(planned: Planner, log: Log, incoming: IncomingMessage, answer: ServerResponse): Promise<void> {
   const startedAt = Date.now();
   const at = now();
   const method = incoming.method ?? "";
   const path = incoming.url ?? "";
   const received = await body(incoming);
-  const model = rules.model;
-  const routed = model?.routes.includes(`${method} ${path}`) === true;
-  const wanted: Asked = !routed ? { refusal: `route ${method} ${path} is not allowed` } : path === RESPONSES ? asked(model as ModelRules, received) : {};
-  const content = path === RESPONSES ? wanted.forwarded : received;
+  const { wanted, upstream, headers, returned, read } = planned(method, path, incoming.headers, received);
+  const content = wanted.forwarded;
   const done = (rest: { status: number; completed: boolean; usage?: unknown; served?: string; upstreamError?: string }) =>
     log({ kind: "request", at, method: shown(method), path: shown(path), ...(wanted.model === undefined ? {} : { model: wanted.model }), ...(wanted.effort === undefined ? {} : { effort: wanted.effort }), allowed: wanted.refusal === undefined, ...(wanted.refusal === undefined ? {} : { refusal: wanted.refusal }), ...rest, durationMs: Date.now() - startedAt });
-  if (wanted.refusal !== undefined) {
-    answer.writeHead(403, { "content-type": "application/json" }).end(JSON.stringify({ error: { message: `refused by the bench gateway: ${wanted.refusal}` } }));
+  if (wanted.refusal !== undefined || upstream === undefined) {
+    // La forme d'erreur que lisent les deux API : `error.type` et `.message`.
+    answer.writeHead(403, { "content-type": "application/json" }).end(JSON.stringify({ type: "error", error: { type: "permission_error", message: `refused by the bench gateway: ${wanted.refusal}` } }));
     done({ status: 403, completed: false });
     return;
   }
-  const target = new URL(path, (model as ModelRules).upstream);
+  const target = new URL(path, upstream);
   let logged = false;
   const once = (rest: Parameters<typeof done>[0]) => {
     if (!logged) done(rest);
     logged = true;
   };
-  const sent = httpRequest(target, { method, headers: { "content-type": "application/json", ...(content === undefined ? {} : { "content-length": String(content.length) }) } }, (response) => {
+  const send = target.protocol === "https:" ? httpsRequest : httpRequest;
+  const sent = send(target, { method, headers: { ...headers, ...(content === undefined ? {} : { "content-length": String(content.length) }) } }, (response) => {
     const status = response.statusCode ?? 502;
-    answer.writeHead(status, { "content-type": response.headers["content-type"] ?? "application/json" });
+    answer.writeHead(status, returned?.(response.headers));
     const chunks: Buffer[] = [];
     response.on("data", (chunk: Buffer) => {
       chunks.push(chunk);
       answer.write(chunk);
     });
     response.on("end", () => {
-      const read = path === RESPONSES ? responseOf(Buffer.concat(chunks).toString("utf8")) : { completed: true };
-      once({ status, ...read, completed: status === 200 && read.completed });
+      const text = Buffer.concat(chunks).toString("utf8");
+      const found = read?.(text) ?? { completed: false };
+      const error = status === 200 ? undefined : errorOf(text);
+      once({ status, ...found, completed: status === 200 && found.completed, ...(error === undefined ? {} : { upstreamError: error }) });
       answer.end();
     });
     response.on("error", (error) => {
@@ -180,7 +354,7 @@ async function relay(rules: GatewayRules, log: Log, incoming: IncomingMessage, a
   });
   sent.on("error", (error) => {
     once({ status: 502, completed: false, upstreamError: error.message });
-    if (!answer.headersSent) answer.writeHead(502, { "content-type": "application/json" }).end(JSON.stringify({ error: { message: "the model server does not answer the bench gateway" } }));
+    if (!answer.headersSent) answer.writeHead(502, { "content-type": "application/json" }).end(JSON.stringify({ type: "error", error: { type: "api_error", message: "the model server does not answer the bench gateway" } }));
     else answer.destroy();
   });
   // L'agent abandonne sa requête : celle du serveur est abandonnée aussi.
@@ -193,14 +367,15 @@ async function relay(rules: GatewayRules, log: Log, incoming: IncomingMessage, a
   sent.end(content);
 }
 
-export function startGateway(rules: GatewayRules, write: Log, port: number, host: string): Server {
+export function startGateway(rules: GatewayRules, write: Log, port: number, host: string, env: Readonly<Record<string, string | undefined>> = process.env): Server {
+  const planned = planner(rules, env);
   let refusals = 0;
   const log: Log = (entry) => {
     const refused = (entry.kind === "request" || entry.kind === "connect") && !entry.allowed;
     if (refused && ++refusals > MAX_REFUSALS) return;
     write(entry);
   };
-  const server = createServer((incoming, answer) => void relay(rules, log, incoming, answer));
+  const server = createServer((incoming, answer) => void forward(planned, log, incoming, answer));
   server.on("connect", (incoming: IncomingMessage, socket, head: Buffer) => {
     const target = incoming.url ?? "";
     const at = now();

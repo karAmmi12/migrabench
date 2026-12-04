@@ -5,7 +5,7 @@
 // Journal : le vrai journal du candidat d'essai (Claude Code 2.1.332, #126),
 // et des variantes dérivées de lui, chacune décrite à sa construction.
 import { describe, expect, it } from "vitest";
-import { CLAUDE_CODE } from "../../../runner/agents/claude-code.ts";
+import { CLAUDE_CODE, relayNetwork } from "../../../runner/agents/claude-code.ts";
 import { CONTROL_JOURNAL, configurationFile, INTERRUPTED_JOURNAL, TRIAL_JOURNAL } from "../../score/agent-records.ts";
 
 const SUBSCRIPTION = configurationFile("claude-code-without-framing", "candidates/claude-code-without-framing", "results/campaigns/x.json");
@@ -75,5 +75,23 @@ describe("the reading of the journal of Claude Code", () => {
   it("never reads a usage limit in the words of the agent: the result must be an error of the tool", () => {
     const said = derived((lines) => lines.map((line) => (line["type"] === "result" ? { ...line, result: "You've hit your session limit" } : line)));
     expect(CLAUDE_CODE.readSession(said).usageLimit).toBeUndefined();
+  });
+});
+
+describe("Claude Code behind the relay of the bench gateway (#256, A1 and A5)", () => {
+  it("talks to the gateway, which alone gets the secret of the declared access", () => {
+    const { env, rules } = relayNetwork(SUBSCRIPTION);
+
+    expect(env).toEqual({ ANTHROPIC_BASE_URL: "http://gateway:8080", HTTP_PROXY: "http://gateway:8080", HTTPS_PROXY: "http://gateway:8080", NO_PROXY: "gateway", CLAUDE_CODE_OAUTH_TOKEN: "sk-ant-oat01-placeholder" });
+    // Aucun tunnel vers l'API du modèle.
+    expect(rules).toEqual({ connect: ["registry.npmjs.org:443"], relay: { api: "anthropic", upstream: "https://api.anthropic.com", name: "claude-sonnet-5-5", annex: SUBSCRIPTION.annexModels, effort: "high", credential: { variable: "CLAUDE_CODE_OAUTH_TOKEN", header: "authorization" } } });
+  });
+
+  it("relays an API key the same way, in its own header, by the configuration alone", () => {
+    const { env, rules } = relayNetwork(API_KEY);
+
+    expect(env).toMatchObject({ ANTHROPIC_API_KEY: "sk-ant-api03-placeholder" });
+    expect(env).not.toHaveProperty("CLAUDE_CODE_OAUTH_TOKEN");
+    expect(rules.relay).toMatchObject({ name: "claude-opus-5-5", effort: "xhigh", credential: { variable: "ANTHROPIC_API_KEY", header: "x-api-key" } });
   });
 });
