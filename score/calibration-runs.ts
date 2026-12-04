@@ -29,6 +29,12 @@ export const CALIBRATION_WORKFLOW = ".github/workflows/calibration.yml";
 // les font (#89) ; avant #89, le premier faisait les deux.
 export const CALIBRATION_JOB = "calibration";
 const PART_JOB = "calibration-part";
+// Emplacement d'un fichier de campagne, et du relevé versionné à côté de lui.
+// Des noms que Git écrit tels quels, et jamais celui d'un relevé : le contrôle
+// en ligne ne verrait pas les autres.
+export const CAMPAIGN_PATH = /^results\/campaigns\/(?![^/]*\.calibration-runs\.json$)[A-Za-z0-9._-]+\.json$/;
+export const SNAPSHOT_SUFFIX = ".calibration-runs.json";
+export const calibrationRunsPath = (campaignPath: string) => `${campaignPath.replace(/\.json$/, "")}${SNAPSHOT_SUFFIX}`;
 
 // Les champs gardent les noms de l'API GitHub.
 export interface ApiJob {
@@ -92,6 +98,11 @@ export interface CalibrationFacts {
   sameInputs: (commit: string, paths: readonly string[]) => boolean;
   // `commit` descend-il de `ancestor`, ou l'est-il ?
   descendsFrom: (commit: string, ancestor: string) => boolean;
+  // Le commit change-t-il ces chemins, face à son premier parent ?
+  changesInputs: (commit: string, paths: readonly string[]) => boolean;
+  // Le commit est-il sur la lignée principale (premiers parents) du commit de
+  // la campagne ?
+  onMainLine: (commit: string) => boolean;
 }
 
 export interface CheckedCalibrationRuns {
@@ -193,8 +204,10 @@ export interface CalibrationRunsInputs {
   calibration: { file: string; digest: string; text: string };
   // Empreinte des entrées d'étalonnage que citent les mesures de la campagne.
   inputsDigest: string;
-  // Corrections des phases D abandonnées.
+  // Corrections des phases D abandonnées, et corrections admises de la
+  // campagne (score/freeze.ts vérifie qu'elles changent un chemin gelé).
   fixes: readonly string[];
+  admittedFixes: readonly string[];
   facts: CalibrationFacts;
 }
 
@@ -202,7 +215,7 @@ interface Result {
   environment?: { ciRun?: { runId?: unknown; attempt?: unknown }; benchCommit?: unknown; calibrationInputs?: { digest?: unknown; paths?: unknown } };
 }
 
-export function checkCalibrationRuns({ declared, snapshot: file, calibration, inputsDigest, fixes, facts }: CalibrationRunsInputs): CheckedCalibrationRuns {
+export function checkCalibrationRuns({ declared, snapshot: file, calibration, inputsDigest, fixes, admittedFixes, facts }: CalibrationRunsInputs): CheckedCalibrationRuns {
   if (declared.snapshot.file !== file.path || declared.snapshot.digest !== cited(sha256(file.text))) {
     throw new ScoreError(`The campaign cites ${declared.snapshot.file} with digest ${declared.snapshot.digest}, where ${file.path} has ${cited(sha256(file.text))}`);
   }
@@ -230,6 +243,13 @@ export function checkCalibrationRuns({ declared, snapshot: file, calibration, in
   const extra = [...byKey.keys()].filter((name) => !known.has(name));
   if (extra.length > 0) throw new ScoreError(`The campaign lists ${extra.join(", ")}, which the snapshot does not have`);
 
+  // Une correction déclarée écarte des étalonnages (D2) : un commit quelconque
+  // permettrait d'écarter le défavorable (revue de spec de #249).
+  for (const fix of fixes) {
+    if (!facts.onMainLine(fix) || (!admittedFixes.includes(fix) && !facts.changesInputs(fix, paths as string[]))) {
+      throw new ScoreError(`${fix}, given as the fix of abandoned measures, is not a correction of the bench: a fix is on the main line of the campaign's commit, and is an admitted fix of the campaign or a change of the calibration inputs`);
+    }
+  }
   const chosen = ruled(list, facts, paths as string[], fixes);
   const retained = declared.attempts.filter(({ status }) => status === "retained");
   if (retained.length !== 1 || key(retained[0] as DeclaredAttempt) !== key(chosen.entry)) {

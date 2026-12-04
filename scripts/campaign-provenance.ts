@@ -15,14 +15,14 @@
 //
 // Tout écart de l'API (injoignable, réponse incomplète) fait échouer le
 // contrôle, jamais un succès.
+import { execFileSync } from "node:child_process";
 import { isDeepStrictEqual } from "node:util";
-import { type ApiAttempt, type ApiRun, anchorRun, CALIBRATION_WORKFLOW, calibrationAttempts, type CalibrationSnapshot, SNAPSHOT_FORMAT } from "../score/calibration-runs.ts";
+import { type ApiAttempt, type ApiRun, anchorRun, CALIBRATION_WORKFLOW, calibrationAttempts, calibrationRunsPath, type CalibrationSnapshot, SNAPSHOT_FORMAT, SNAPSHOT_SUFFIX } from "../score/calibration-runs.ts";
 import { type GithubApi, ProvenanceUnavailable } from "./counted-provenance.ts";
 
 export const PRODUCER_WORKFLOW = ".github/workflows/campaign-provenance.yml";
 export const CAMPAIGNS = "results/campaigns/";
 export const CALIBRATIONS = "results/calibration/";
-export const SNAPSHOT_SUFFIX = ".calibration-runs.json";
 export const producerArtifact = (attempt: number) => `calibration-runs-${attempt}`;
 
 // Les fichiers d'un artefact, par leur nom ; absent s'il ne se télécharge pas.
@@ -172,6 +172,13 @@ export async function calibrationResultProblems(api: GithubApi, download: Downlo
   return run.length > 0 ? run : artifactProblems(api, download, repository, ciRun.runId, `calibration-${ciRun.attempt}`, file.split("/").at(-1) as string, text);
 }
 
+// Les fichiers qu'une PR change sous ces chemins, quel que soit le statut (un
+// fichier changé en lien symbolique compris), sans détection de renommage ;
+// `-z` : un nom n'est jamais mis entre guillemets.
+export function changedPaths(root: string, base: string, head: string, paths: readonly string[]): string[] {
+  return execFileSync("git", ["-C", root, "diff", "-z", "--name-only", "--no-renames", `${base}..${head}`, "--", ...paths], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }).split("\0").filter(Boolean);
+}
+
 // Les champs d'un fichier de campagne que seule l'API peut confirmer.
 const CHECKED_FIELDS = ["format", "benchCommit", "criteriaFreeze", "calibration", "calibrationRuns", "abandoned"] as const;
 
@@ -184,7 +191,7 @@ export function campaignsToCheck(changed: readonly string[], campaigns: readonly
   const found = campaigns.filter((path) => {
     const current = head(path);
     if (current["format"] !== "campaign/2") return false;
-    const snapshot = current["calibrationRuns"]?.snapshot?.file ?? `${path.replace(/\.json$/, "")}${SNAPSHOT_SUFFIX}`;
+    const snapshot = current["calibrationRuns"]?.snapshot?.file ?? calibrationRunsPath(path);
     cited.add(snapshot);
     if (files.has(snapshot)) return true;
     if (!files.has(path)) return false;

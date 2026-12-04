@@ -24,8 +24,8 @@ import { renderTechnical } from "../../report/technical.ts";
 import { COST_KEYS } from "../../score/cost.ts";
 import { ASPECTS, aspectOf, AUDIT_CATEGORY_WORDING, BLOCKING_WORDING, COST_REASON_WORDING, COST_WORDING, CRITERION_WORDING, LIGHTHOUSE_WORDING, TOOL_WORDING, TRAP_WORDING } from "../../report/wording.ts";
 import { CRITERIA_TABLE, filedEntries } from "../../score/criteria.ts";
-import type { CalibrationSnapshot } from "../../score/calibration-runs.ts";
-import { campaignCalibration } from "../score/calibration-run-fixtures.ts";
+import { checkCalibrationRuns } from "../../score/calibration-runs.ts";
+import { CALIBRATION, campaignCalibration, INPUTS_DIGEST } from "../score/calibration-run-fixtures.ts";
 
 const pages = generatePages(ROOT);
 const model = reportModel(loadReportInputs(ROOT));
@@ -383,15 +383,9 @@ describe("the page helpers", () => {
 // le modèle réel les reçoit de la fenêtre de vraies exécutions.
 describe("the calibration runs on the technical page", () => {
   const { declaration, inputs } = campaignCalibration();
-  const snapshot = JSON.parse(inputs.snapshot.text) as CalibrationSnapshot;
-  const withRuns: ReportModel = {
-    ...model,
-    campaign: {
-      ...model.campaign,
-      calibrationRuns: { snapshot: { file: declaration.snapshot.file, takenAt: snapshot.takenAt, producedBy: snapshot.producedBy }, attempts: declaration.attempts, retained: declaration.attempts.find(({ status }) => status === "retained")!, unsuccessful: 3 },
-    },
-  };
-  const text = renderTechnical(withRuns);
+  // Ce que rend la règle sur la fenêtre de vraies exécutions.
+  const checked = checkCalibrationRuns({ declared: declaration, snapshot: inputs.snapshot, calibration: { ...CALIBRATION, text: inputs.calibrationText }, inputsDigest: INPUTS_DIGEST, fixes: [], admittedFixes: [], facts: inputs.facts });
+  const text = renderTechnical({ ...model, campaign: { ...model.campaign, calibrationRuns: checked } } satisfies ReportModel);
 
   it("are absent for a campaign that lists none", () => {
     expect(pages.get(`${SITE}/technical.html`)).not.toContain("Exécutions d'étalonnage");
@@ -399,7 +393,7 @@ describe("the calibration runs on the technical page", () => {
 
   it("list every attempt with its status and reason, and count the unsuccessful ones", () => {
     expect(text).toContain("Exécutions d'étalonnage");
-    expect(text).toContain("2 tentatives depuis le gel des critères, dont 3 sans succès");
+    expect(text).toContain("2 tentatives depuis le gel des critères, dont 0 sans succès");
     expect(text).toContain("47165507838");
     expect(text).toContain("not the first successful attempt on main");
     expect(text).toContain("retenue");
@@ -409,7 +403,7 @@ describe("the calibration runs on the technical page", () => {
     expect(text).toContain("90 jours");
     expect(text).toContain("s&#39;appuie sur le relevé versionné");
     expect(text).toContain(declaration.snapshot.file);
-    expect(text).toContain(snapshot.producedBy.runId);
+    expect(text).toContain(checked.snapshot.producedBy.runId);
     expect(text).toContain("04/12/2026");
   });
 });

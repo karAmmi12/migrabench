@@ -12,7 +12,7 @@ import { CAMPAIGN_FORMAT, type CampaignFile, type CampaignInputs, checkCampaign,
 import { agentCost, journalName, runCost } from "../score/cost.ts";
 import { checkConfiguration, checkConfigurationHistory, checkSameKit, type Configuration, type ConfigurationFile } from "../score/configuration.ts";
 import { configurationHistory, configurationTree } from "../score/configuration-git.ts";
-import { calibrationFacts } from "../score/calibration-runs-git.ts";
+import { calibrationFacts, readRegularFile } from "../score/calibration-runs-git.ts";
 import { checkCriteriaFreeze, type FreezeInputs } from "../score/freeze.ts";
 import { freezeHistory } from "../score/freeze-git.ts";
 import { candidateHistory, declarationFacts } from "../score/declaration-git.ts";
@@ -41,7 +41,7 @@ export function loadReportInputs(root: string): ReportInputs {
   if (report.format !== REPORT_FORMAT) throw new ScoreError(`${REPORT_FILE} is in format ${String(report.format)}, where ${REPORT_FORMAT} is expected`);
   const campaignFile = readJson<CampaignFile>(root, report.campaign);
   const counted = countedMeasures(root);
-  const calibrationRuns = calibrationRunsInputs(root, campaignFile);
+  const calibrationRuns = calibrationRunsInputs(root, report.campaign, campaignFile);
   const campaign = {
     path: report.campaign,
     campaign: checkCampaign(campaignFile, counted, {
@@ -84,11 +84,13 @@ export function loadReportInputs(root: string): ReportInputs {
 
 // Le relevé des exécutions d'étalonnage et le résultat cité d'une campagne
 // `campaign/2` (#249). Un champ manquant est refusé par score/campaign-file.ts.
-function calibrationRunsInputs(root: string, file: CampaignFile): CampaignInputs["calibrationRuns"] {
+function calibrationRunsInputs(root: string, campaignPath: string, file: CampaignFile): CampaignInputs["calibrationRuns"] {
   const path = file.calibrationRuns?.snapshot?.file;
   if (file.format !== CAMPAIGN_FORMAT || path === undefined || file.criteriaFreeze === undefined) return undefined;
-  const text = (name: string) => readFileSync(join(root, name), "utf8");
-  return { snapshot: { path, text: text(path) }, calibrationText: text(file.calibration.file), facts: calibrationFacts(root, { freeze: file.criteriaFreeze, benchCommit: file.benchCommit }) };
+  const text = (name: string) => readRegularFile(root, name);
+  // La campagne elle-même est un fichier de son chemin.
+  text(campaignPath);
+  return { campaignPath, snapshot: { path, text: text(path) }, calibrationText: text(file.calibration.file), facts: calibrationFacts(root, { freeze: file.criteriaFreeze, benchCommit: file.benchCommit }) };
 }
 
 // Le coût de chaque run (#225) : le journal de l'agent dans la provenance du

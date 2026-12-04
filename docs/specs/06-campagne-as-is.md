@@ -361,7 +361,13 @@ toujours fait avant le commit de la campagne.
 - **La règle désigne l'étalonnage retenu** : la première tentative réussie, en
   `workflow_dispatch` sur `main`, dont les entrées d'étalonnage sont celles du
   commit de la campagne ; après une phase D recommencée, elle descend de la
-  dernière correction. Pas de repli sur la suivante si son résultat est perdu.
+  dernière correction, qui est, sur la lignée principale, une correction admise
+  de la campagne ou un commit qui change les entrées d'étalonnage. Pas de repli sur la suivante si
+  son résultat est perdu.
+- Un fichier `campaign/2` est directement sous `results/campaigns/`, sous un
+  nom sans caractère que Git mettrait entre guillemets, son relevé à côté de
+  lui, ni l'un ni l'autre par un lien symbolique : le contrôle en ligne ne les
+  verrait pas.
 - **La vérification contre l'API tourne en CI sur la PR qui versionne le
   fichier de campagne** (workflow « Provenance de la campagne »). La liste
   rendue par l'API est versionnée à côté du fichier
@@ -376,7 +382,13 @@ Limites : ni le commit ni l'issue d'une exécution effacée ne se retrouvent par
 l'API ; le journal de sécurité du compte les garde 90 jours, le banc ne le lit
 pas. Une tentative annulée avant la fin ne compte pas comme réussie : elle
 reste listée et comptée. Le contrôle en ligne ne vaut que si la PR attend son
-résultat.
+résultat. Le début de la fenêtre vient de la date de committer du commit de
+gel, que le score borne par les runs et le commit du banc : un étalonnage de
+phase D ne s'en exclut pas. Le résultat retenu n'est comparé à son artefact
+qu'à son ajout. `scripts/` et le workflow ne sont pas gelés. Un
+`calibration.yml` de branche aux jobs renommés étalonne sans être listé, sans
+pouvoir être retenu. Après 90 jours, changer la liste ou le relevé fait échouer
+le contrôle en ligne.
 
 ### Page publique v1
 

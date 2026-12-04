@@ -46,6 +46,7 @@ export function asMainDispatch(snapshot: CalibrationSnapshot, ...numbers: number
 
 export const CALIBRATION = { file: RESULT_FILE, digest: cited(sha256(RESULT_TEXT)) };
 export const INPUTS_DIGEST = (JSON.parse(RESULT_TEXT) as { environment: { calibrationInputs: { digest: string } } }).environment.calibrationInputs.digest;
+export const CAMPAIGN_FILE = "results/campaigns/test.json";
 export const SNAPSHOT_FILE = "results/campaigns/test.calibration-runs.json";
 
 // La déclaration et les entrées d'une campagne qui retient l'exécution
@@ -53,7 +54,7 @@ export const SNAPSHOT_FILE = "results/campaigns/test.calibration-runs.json";
 export function campaignCalibration(): { declaration: CalibrationRunsDeclaration; inputs: NonNullable<CampaignInputs["calibrationRuns"]> } {
   const snapshot = asMainDispatch(realSnapshot(), 169);
   const text = JSON.stringify(snapshot);
-  const facts: CalibrationFacts = { frozenAt: FROZEN_AT, sameInputs: () => true, descendsFrom: () => true };
+  const facts: CalibrationFacts = { frozenAt: FROZEN_AT, sameInputs: () => true, descendsFrom: () => true, changesInputs: () => true, onMainLine: () => true };
   const declaration = { snapshot: { file: SNAPSHOT_FILE, digest: cited(sha256(text)) }, attempts: proposedAttempts(snapshot, facts, [], [], "not the first successful attempt on main") };
-  return { declaration, inputs: { snapshot: { path: SNAPSHOT_FILE, text }, calibrationText: RESULT_TEXT, facts } };
+  return { declaration, inputs: { campaignPath: CAMPAIGN_FILE, snapshot: { path: SNAPSHOT_FILE, text }, calibrationText: RESULT_TEXT, facts } };
 }

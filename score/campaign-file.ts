@@ -29,7 +29,7 @@
 // Fonctions pures, sur des fichiers déjà lus.
 import { cited, sha256 } from "../shared/digest.ts";
 import { databaseDatesMention } from "./audit-comparison.ts";
-import { type CalibrationFacts, type CalibrationRunsDeclaration, type CheckedCalibrationRuns, checkCalibrationRuns } from "./calibration-runs.ts";
+import { type CalibrationFacts, type CalibrationRunsDeclaration, calibrationRunsPath, CAMPAIGN_PATH, type CheckedCalibrationRuns, checkCalibrationRuns } from "./calibration-runs.ts";
 import { CAMPAIGN_REFERENCES, type CampaignReadings, campaignReadings } from "./campaign.ts";
 import { CRITERIA_TABLE, type CriteriaTable } from "./criteria.ts";
 import { ScoreError, type ScoreInput } from "./input.ts";
@@ -96,7 +96,7 @@ export interface CampaignInputs {
   legacy?: { audits: readonly VersionedLegacyAudit[]; legacyPomSha256: string };
   // campaign/2 : le relevé des exécutions d'étalonnage, le résultat cité et
   // les faits Git (score/calibration-runs-git.ts).
-  calibrationRuns?: { snapshot: { path: string; text: string }; calibrationText: string; facts: CalibrationFacts };
+  calibrationRuns?: { campaignPath: string; snapshot: { path: string; text: string }; calibrationText: string; facts: CalibrationFacts };
 }
 
 export interface Campaign {
@@ -183,6 +183,10 @@ function citedCalibrationRuns(file: CampaignFile, references: readonly ScoreInpu
   const declared = file.calibrationRuns;
   if (declared === undefined || !Array.isArray(declared.attempts) || typeof declared.snapshot?.file !== "string") throw new ScoreError("The campaign gives no list of its calibration runs (calibrationRuns)");
   if (given === undefined) throw new ScoreError(`The campaign cites ${declared.snapshot.file}, and no calibration runs snapshot is given`);
+  // Le contrôle en ligne ne lit que ces emplacements (revue de spec de #249).
+  if (!CAMPAIGN_PATH.test(given.campaignPath) || declared.snapshot.file !== calibrationRunsPath(given.campaignPath)) {
+    throw new ScoreError(`A campaign/2 file is directly under results/campaigns/ and its calibration runs snapshot is beside it: ${given.campaignPath} cites ${declared.snapshot.file}`);
+  }
   const measure = (references[0] as ScoreInput).measure;
   const inputsDigest = (calibration(measure) as { calibrationInputsDigest?: unknown } | null)?.calibrationInputsDigest;
   if (typeof inputsDigest !== "string") throw new ScoreError(`Measure ${measure.measureId} cites no calibration inputs: its calibration runs cannot be ruled`);
@@ -192,6 +196,7 @@ function citedCalibrationRuns(file: CampaignFile, references: readonly ScoreInpu
     calibration: { ...file.calibration, text: given.calibrationText },
     inputsDigest,
     fixes: (file.abandoned ?? []).map(({ fix }) => fix),
+    admittedFixes: (file.admittedFixes ?? []).map(({ commit }) => commit),
     facts: given.facts,
   });
 }

@@ -10,17 +10,19 @@ import { asMainDispatch, FROZEN_AT, realSnapshot, RESULT_FILE, RESULT_TEXT, runN
 const record = JSON.parse(RESULT_TEXT) as { environment: { calibrationInputs: { digest: string } } };
 // Faits Git donnés en entrée : le commit de la campagne a les entrées
 // d'étalonnage de tous les commits, sauf ceux nommés.
-function facts({ otherInputs = [] as string[], notDescending = [] as string[] } = {}): CalibrationFacts {
+function facts({ otherInputs = [] as string[], notDescending = [] as string[], changing = [] as string[], offMainLine = [] as string[] } = {}): CalibrationFacts {
   return {
     frozenAt: FROZEN_AT,
     sameInputs: (commit) => !otherInputs.some((prefix) => commit.startsWith(prefix)),
     descendsFrom: (commit) => !notDescending.some((prefix) => commit.startsWith(prefix)),
+    changesInputs: (commit) => changing.includes(commit),
+    onMainLine: (commit) => !offMainLine.includes(commit),
   };
 }
 
 const matrix = () => asMainDispatch(realSnapshot(), 169);
 
-function check(snapshot: CalibrationSnapshot, change: (declared: CalibrationRunsDeclaration) => void = () => {}, given: CalibrationFacts = facts(), fixes: string[] = []) {
+function check(snapshot: CalibrationSnapshot, change: (declared: CalibrationRunsDeclaration) => void = () => {}, given: CalibrationFacts = facts(), fixes: string[] = [], admitted: string[] = fixes) {
   const text = JSON.stringify(snapshot);
   const declared: CalibrationRunsDeclaration = { snapshot: { file: "results/campaigns/x.calibration-runs.json", digest: cited(sha256(text)) }, attempts: [] };
   declared.attempts = proposedAttempts(snapshot, given, [], fixes, "an earlier or ineligible attempt");
@@ -31,6 +33,7 @@ function check(snapshot: CalibrationSnapshot, change: (declared: CalibrationRuns
     calibration: { file: RESULT_FILE, digest: cited(sha256(RESULT_TEXT)), text: RESULT_TEXT },
     inputsDigest: record.environment.calibrationInputs.digest,
     fixes,
+    admittedFixes: admitted,
     facts: given,
   });
 }
@@ -108,6 +111,24 @@ describe("the retained attempt (D1)", () => {
     expect(check(snapshot, undefined, given, ["f".repeat(40)]).retained.runId).toBe("47228518130");
   });
 
+  // Revue spec de #249 : sans ce contrôle, déclarer comme correction un
+  // commit quelconque, postérieur à un étalonnage défavorable, l'écarte.
+  it("refuses as a fix a commit that is neither an admitted fix nor a change of the calibration inputs", () => {
+    const snapshot = asMainDispatch(realSnapshot(), 166, 169);
+    const later = "a".repeat(40);
+
+    expect(() => check(snapshot, undefined, facts({ notDescending: ["e3eef1e"] }), [later], [])).toThrow(`${later}, given as the fix of abandoned measures, is not a correction of the bench`);
+    expect(check(snapshot, undefined, facts({ notDescending: ["e3eef1e"], changing: [later] }), [later], []).retained.runId).toBe("47228518130");
+  });
+
+  // Relecture ciblée de #249 : un commit de fusion de `main` vers une branche
+  // « change » les entrées face à son premier parent.
+  it("refuses as a fix a commit off the first-parent line of the campaign's commit", () => {
+    const merge = "a".repeat(40);
+
+    expect(() => check(matrix(), undefined, facts({ changing: [merge], offMainLine: [merge] }), [merge])).toThrow("is not a correction of the bench");
+  });
+
   it("skips a first attempt that failed, still listed and counted (D4)", () => {
     const snapshot = asMainDispatch(realSnapshot(), 166, 169);
     const failed = runNumbered(snapshot, 166).attempts[0]!;
@@ -132,6 +153,10 @@ describe("the declaration of a campaign file (E1)", () => {
     ["cites another snapshot digest", (d: CalibrationRunsDeclaration) => void (d.snapshot.digest = "sha256:0000"), "digest"],
   ])("is refused when it %s", (_label, change, message) => {
     expect(() => check(matrix(), change)).toThrow(message);
+  });
+
+  it("is refused with an abandoned attempt whose proposed reason was left empty", () => {
+    expect(() => check(matrix(), (d) => void (d.attempts[0]!.reason = ""))).toThrow("without a reason");
   });
 
   it("is refused when the cited calibration result is not the retained attempt", () => {

@@ -321,6 +321,23 @@ describe("the calibration runs of a campaign/2", () => {
     expect(() => checkCampaign(fileFor(measures), measures)).toThrow("no calibration runs snapshot is given");
   });
 
+  // Revue spec de #249 : ailleurs, ou sous un autre nom, le contrôle en ligne
+  // ne les verrait pas.
+  it.each([
+    ["a campaign in a sub-directory", "results/campaigns/v1/test.json", "results/campaigns/v1/test.calibration-runs.json"],
+    ["a campaign outside results/campaigns/", "results/test.json", "results/test.calibration-runs.json"],
+    ["a snapshot elsewhere", "results/campaigns/test.json", "results/test.calibration-runs.json"],
+    ["a snapshot of another name", "results/campaigns/test.json", "results/campaigns/other.calibration-runs.json"],
+    ["a name Git would quote", "results/campaigns/référence.json", "results/campaigns/référence.calibration-runs.json"],
+    ["a campaign named as a snapshot", "results/campaigns/x.calibration-runs.json", "results/campaigns/x.calibration-runs.calibration-runs.json"],
+  ])("are refused for %s", (_, campaignPath, snapshot) => {
+    const measures = five();
+    const file = fileFor(measures, { calibrationRuns: { ...CALIBRATION_RUNS, snapshot: { ...CALIBRATION_RUNS.snapshot, file: snapshot } } });
+    const given = { ...CALIBRATION_INPUTS, campaignPath, snapshot: { ...CALIBRATION_INPUTS.snapshot, path: snapshot } };
+
+    expect(() => checkCampaign(file, measures, { calibrationRuns: given })).toThrow("directly under results/campaigns/");
+  });
+
   it("are not read for a campaign/1 demonstration", () => {
     const measures = five();
     const { calibrationRuns: _, ...file } = fileFor(measures, { format: "campaign/1", demonstration: true });

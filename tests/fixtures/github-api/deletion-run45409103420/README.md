@@ -8,6 +8,6 @@
 |---|---|---|---|
 | `runs/<id>` et `…/attempts/1` | 200 | 200 | 404 |
 | `…/attempts/1/jobs`, `artifacts`, `logs` | 200 | 404 | 404 |
-| liste du workflow (`numbers.tsv`) | 174, avec le 12 | 173, sans le 12 | 173 |
+| liste paginée du workflow (champ `list` des relevés) | 174, avec le 12 | 173, sans le 12 | 173 |
 | `…/runs?head_sha=31b5022…` | `total_count` 1, [12] | `total_count` 1, liste vide | `total_count` 0 |
 | check suites du commit | 6 | 5 | 5 |

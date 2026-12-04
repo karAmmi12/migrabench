@@ -3,11 +3,17 @@
 // D5, E1, et correction de Karim sur l'expiration). Les réponses de l'API sont
 // de vraies réponses (tests/fixtures/github-api/calibration-runs/PROVENANCE.md)
 // ; les cas négatifs en sont des variantes.
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { ROOT } from "../shared/root.ts";
 import {
   awaitHeadRun,
   calibrationResultProblems,
   campaignsToCheck,
+  changedPaths,
   collectSnapshot,
   type Download,
   listRuns,
@@ -191,6 +197,30 @@ describe("the campaigns a pull request has to check against the API", () => {
   });
 });
 
+describe("the files a pull request changes", () => {
+  it("include a name Git would quote, and a file turned into a symbolic link", () => {
+    const root = mkdtempSync(join(tmpdir(), "campaign-diff-"));
+    const git = (...args: string[]) => execFileSync("git", ["-C", root, "-c", "user.name=t", "-c", "user.email=t@example.invalid", ...args], { encoding: "utf8" }).trim();
+    try {
+      git("init", "-q");
+      mkdirSync(join(root, "results/campaigns"), { recursive: true });
+      writeFileSync(join(root, "results/campaigns/x.json"), "{}");
+      git("add", "-A");
+      git("commit", "-q", "-m", "base");
+      const base = git("rev-parse", "HEAD");
+      writeFileSync(join(root, "results/campaigns/référence.json"), "{}");
+      rmSync(join(root, "results/campaigns/x.json"));
+      symlinkSync("référence.json", join(root, "results/campaigns/x.json"));
+      git("add", "-A");
+      git("commit", "-q", "-m", "head");
+
+      expect(changedPaths(root, base, git("rev-parse", "HEAD"), ["results/campaigns/"]).toSorted()).toEqual(["results/campaigns/référence.json", "results/campaigns/x.json"]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
+
 describe("waiting for the run of the pull request (C1)", () => {
   const head = "629b5ea59d96bfbff429df881bd2f3338a56c8b4";
   const page = (status: string) => api((path, body) => (path.endsWith("page=1") ? { ...body, workflow_runs: body.workflow_runs.map((run: Json) => (run.head_sha === head ? { ...run, status } : run)) } : body));
@@ -204,5 +234,27 @@ describe("waiting for the run of the pull request (C1)", () => {
     ["never listed", api(), "0".repeat(40)],
   ])("fails when it is %s", async (_label, given, sha) => {
     await expect(awaitHeadRun(given, REPOSITORY, sha, { tries: 2, pause: async () => {} })).rejects.toThrow("not completed");
+  });
+});
+
+// Le job de campaign-provenance.yml n'installe aucune dépendance : tout ce que
+// le script importe à l'exécution vient de Node ou du dépôt.
+describe("the script of the workflow", () => {
+  it("imports no package, directly or through the modules it loads", () => {
+    const packages: string[] = [];
+    const seen = new Set<string>();
+    const walk = (file: string) => {
+      if (seen.has(file)) return;
+      seen.add(file);
+      // Les imports et réexports qui restent à l'exécution : pas `import type`.
+      for (const [, specifier] of readFileSync(file, "utf8").matchAll(/^(?:import|export)\s+(?!type\s)(?:[^"';]*?\sfrom\s+)?["']([^"']+)["']/gm)) {
+        if (specifier!.startsWith(".")) walk(resolve(dirname(file), specifier!));
+        else if (!specifier!.startsWith("node:")) packages.push(`${specifier} (${file})`);
+      }
+    };
+    walk(join(ROOT, "scripts/check-campaign-provenance.ts"));
+
+    expect(seen.size).toBeGreaterThan(4);
+    expect(packages).toEqual([]);
   });
 });
