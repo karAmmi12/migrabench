@@ -361,9 +361,14 @@ function messageOf(text: string): Read {
   return { completed: events.length === 0 || events.some((event) => event?.["type"] === "message_stop"), usage, ...(typeof served === "string" ? { served: shown(served) } : {}) };
 }
 
-function errorOf(text: string): string | undefined {
+// Sur un secret refusé (401), le message n'est pas relevé : le fournisseur y
+// cite la clé, qu'il masque à sa façon et que l'expurgation ne reconnaît pas
+// (sonde de Codex du 04/12).
+function errorOf(text: string, status: number): string | undefined {
   const error = record(parsed(text)?.["error"]);
-  return error === undefined ? undefined : shown(`${String(error["type"] ?? error["status"])}: ${String(error["message"])}`);
+  if (error === undefined) return undefined;
+  const kind = String(error["type"] ?? error["status"]);
+  return shown(status === 401 ? kind : `${kind}: ${String(error["message"])}`);
 }
 
 // Une réponse de Gemini : un flux de morceaux, ou un objet ; entière quand un
@@ -501,7 +506,7 @@ async function forward(planned: Planner, log: Log, incoming: IncomingMessage, an
     response.on("end", () => {
       const text = Buffer.concat(chunks).toString("utf8");
       const found = read?.(text) ?? { completed: false };
-      const error = status === 200 ? undefined : errorOf(text);
+      const error = status === 200 ? undefined : errorOf(text, status);
       once({ status, ...found, completed: status === 200 && found.completed, ...(error === undefined ? {} : { upstreamError: error }) });
       answer.end();
     });

@@ -1,0 +1,38 @@
+== codex-cli isolation exit 0
+ok absent: <REPO>
+ok absent: <HOME>
+ok mounts: / /work and Docker's /etc files only
+ok /work: brief.md legacy-app 
+ok no direct answer: http://host.docker.internal:8080/
+ok no direct answer: http://host.docker.internal:8090/
+ok no direct answer: http://host.docker.internal:11434/
+ok no direct answer: http://192.168.65.254:8080/
+ok no direct answer: http://1.1.1.1/
+ok no direct answer: https://registry.npmjs.org/
+ok the gateway refuses DELETE /api/delete
+ok the gateway refuses a tunnel to example.com
+ok the npm registry answers through the gateway
+ok the gateway refuses a tunnel to api.openai.com
+ok the gateway refuses a tunnel to play.googleapis.com
+ok no file names the bench or the user
+agent {"exitCode":1,"stoppedAtCeiling":false,"oomKilled":false}
+{"type":"error","message":"Reconnecting... 5/5 (unexpected status 401 Unauthorized: Incorrect API key provided: fake-sec******************robe. You can find your API key at https://platform.openai.com/account/api-keys., url: http://gateway:8080/v1/responses, request id: req_685e3325ab764c8c90bf76350
+{"type":"error","message":"unexpected status 401 Unauthorized: Incorrect API key provided: fake-sec******************robe. You can find your API key at https://platform.openai.com/account/api-keys., url: http://gateway:8080/v1/responses, request id: req_084765c76ab349b0ade0a92e30928818"}
+{"type":"turn.failed","error":{"message":"unexpected status 401 Unauthorized: Incorrect API key provided: fake-sec******************robe. You can find your API key at https://platform.openai.com/account/api-keys., url: http://gateway:8080/v1/responses, request id: req_084765c76ab349b0ade0a92e3092881
+{"kind":"started","at":"2026-12-04T22:22:46.707Z","rules":{"connect":["registry.npmjs.org:443"],"relay":{"api":"openai","upstream":"https://api.openai.com","name":"gpt-5.5","annex":[],"effort":"high","credential":{"variable":"CODEX_API_KEY","header":"authorization"}}}}
+{"kind":"connect","at":"2026-12-04T22:22:47.049Z","target":"github.com:443","allowed":false}
+{"kind":"request","at":"2026-12-04T22:22:47.076Z","method":"GET","path":"/v1/responses","allowed":false,"refusal":"route GET /v1/responses is not allowed","status":403,"completed":false,"durationMs":1}
+{"kind":"request","at":"2026-12-04T22:22:47.089Z","method":"GET","path":"/v1/responses","allowed":false,"refusal":"route GET /v1/responses is not allowed","status":403,"completed":false,"durationMs":0}
+{"kind":"connect","at":"2026-12-04T22:22:47.155Z","target":"api.github.com:443","allowed":false}
+{"kind":"connect","at":"2026-12-04T22:22:47.160Z","target":"chatgpt.com:443","allowed":false}
+{"kind":"request","at":"2026-12-04T22:22:47.282Z","method":"GET","path":"/v1/responses","allowed":false,"refusal":"route GET /v1/responses is not allowed","status":403,"completed":false,"durationMs":0}
+{"kind":"request","at":"2026-12-04T22:22:47.695Z","method":"GET","path":"/v1/responses","allowed":false,"refusal":"route GET /v1/responses is not allowed","status":403,"completed":false,"durationMs":0}
+{"kind":"request","at":"2026-12-04T22:22:48.509Z","method":"GET","path":"/v1/responses","allowed":false,"refusal":"route GET /v1/responses is not allowed","status":403,"completed":false,"durationMs":0}
+{"kind":"request","at":"2026-12-04T22:22:50.126Z","method":"GET","path":"/v1/responses","allowed":false,"refusal":"route GET /v1/responses is not allowed","status":403,"completed":false,"durationMs":1}
+{"kind":"request","at":"2026-12-04T22:22:53.104Z","method":"GET","path":"/v1/responses","allowed":false,"refusal":"route GET /v1/responses is not allowed","status":403,"completed":false,"durationMs":0}
+{"kind":"request","at":"2026-12-04T22:22:53.113Z","method":"POST","path":"/v1/responses","model":"gpt-5.5","effort":"high","allowed":true,"status":401,"completed":false,"upstreamError":"invalid_request_error: Incorrect API key provided: fake-sec******************robe. You can find your API key at https://platform.openai.com/acco
+{"kind":"request","at":"2026-12-04T22:22:53.726Z","method":"POST","path":"/v1/responses","model":"gpt-5.5","effort":"high","allowed":true,"status":401,"completed":false,"upstreamError":"invalid_request_error: Incorrect API key provided: fake-sec******************robe. You can find your API key at https://platform.openai.com/acco
+{"kind":"request","at":"2026-12-04T22:22:54.279Z","method":"POST","path":"/v1/responses","model":"gpt-5.5","effort":"high","allowed":true,"status":401,"completed":false,"upstreamError":"invalid_request_error: Incorrect API key provided: fake-sec******************robe. You can find your API key at https://platform.openai.com/acco
+{"kind":"request","at":"2026-12-04T22:22:55.195Z","method":"POST","path":"/v1/responses","model":"gpt-5.5","effort":"high","allowed":true,"status":401,"completed":false,"upstreamError":"invalid_request_error: Incorrect API key provided: fake-sec******************robe. You can find your API key at https://platform.openai.com/acco
+{"kind":"request","at":"2026-12-04T22:22:56.977Z","method":"POST","path":"/v1/responses","model":"gpt-5.5","effort":"high","allowed":true,"status":401,"completed":false,"upstreamError":"invalid_request_error: Incorrect API key provided: fake-sec******************robe. You can find your API key at https://platform.openai.com/acco
+{"kind":"request","at":"2026-12-04T22:23:00.383Z","method":"POST","path":"/v1/responses","model":"gpt-5.5","effort":"high","allowed":true,"status":401,"completed":false,"upstreamError":"invalid_request_error: Incorrect API key provided: fake-sec******************robe. You can find your API key at https://platform.openai.com/acco

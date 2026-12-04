@@ -145,6 +145,14 @@ describe("the relay to the API of a remote model", () => {
     expect(requests(entries)[0]).toMatchObject({ allowed: true, status: 429, completed: false, upstreamError: "rate_limit_error: slow down" });
   });
 
+  it("keeps the message of a refused secret out of its log: the provider quotes the key in it", async () => {
+    const { call, entries } = await gateway({}, { status: 401, headers: { "content-type": "application/json" }, body: '{"error":{"type":"authentication_error","message":"Incorrect API key provided: sk-abc***xyz"}}' });
+    await call(ask());
+
+    expect(requests(entries)[0]).toMatchObject({ status: 401, upstreamError: "authentication_error" });
+    expect(JSON.stringify(entries)).not.toContain("sk-abc");
+  });
+
   it.each([
     ["an annex model, whatever its effort", ask({ model: "claude-haiku-5-5", output_config: { effort: "low" } })],
     ["the declared model with no effort shown", ask({ output_config: undefined })],
