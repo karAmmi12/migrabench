@@ -9,7 +9,7 @@
   "effort": "high",
   "access": {
     "mode": "subscription",
-    "offer": "abonnement Claude du compte de campagne"
+    "offer": "Claude Pro"
   },
   "kit": {
     "prompt": "sha256:a74e2b5d3623a3e9657d4a99a9c4a847bfe84a79ea83dd875e7e419260562efa",
