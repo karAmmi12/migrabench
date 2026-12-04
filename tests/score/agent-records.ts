@@ -65,8 +65,8 @@ export function configurationFile(id: string, directory: string, campaign: strin
   };
 }
 
-export function agentRunText(configuration: string, candidate: string, { kit = KIT, stoppedAtCeiling = false } = {}): string {
-  return JSON.stringify({ format: AGENT_RUN_FORMAT, configuration, run: candidate.split("/").at(-1), kit, startedAt: "2026-12-10T08:00:00Z", endedAt: "2026-12-10T08:06:00Z", stoppedAtCeiling });
+export function agentRunText(configuration: string, candidate: string, { kit = KIT, stoppedAtCeiling = false, stoppedBy }: { kit?: Kit; stoppedAtCeiling?: boolean; stoppedBy?: string } = {}): string {
+  return JSON.stringify({ format: AGENT_RUN_FORMAT, configuration, run: candidate.split("/").at(-1), kit, startedAt: "2026-12-10T08:00:00Z", endedAt: "2026-12-10T08:06:00Z", stoppedAtCeiling, ...(stoppedBy === undefined ? {} : { stoppedBy }) });
 }
 
 export interface StoppedRunSpec {

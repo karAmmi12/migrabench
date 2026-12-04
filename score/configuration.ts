@@ -46,12 +46,30 @@ export const AGENT_RUN_FILE = "provenance/agent-run.json";
 export const INTERRUPTION_FORMAT = "interruption/1";
 export const INTERRUPTIONS = "results/interruptions/";
 export const INTERRUPTION_FILE = "interruption.json";
+// Dossier du candidat mesuré dans le dossier d'un run (#234) : le run porte
+// aussi sa provenance, que la mesure ne doit jamais emporter avec le candidat.
+export const MEASURED_FOLDER = "candidate";
 // Pannes du banc qu'agent-run détecte lui-même pendant un run (spec de
 // l'étape 6 : « verrou, Docker ») : le démon Docker sans réponse dans son
-// délai (#118), et le verrou du banc perdu.
-export const BENCH_FAILURE_REASONS = ["docker-unresponsive", "bench-lock-lost"] as const;
+// délai (#118), et le verrou du banc perdu. Revue de conception de #234,
+// validée par Karim le 04/12 : la session de l'agent jamais ouverte (C2), un
+// accès relevé dans le journal autre que celui déclaré (A4, C2), et la limite
+// d'usage atteinte avant la première réponse du modèle (C3). Aucune ne peut
+// venir de ce que l'agent produit : elles précèdent toute réponse du modèle,
+// ou se lisent dans ce que l'outil écrit de lui-même.
+export const BENCH_FAILURE_REASONS = ["docker-unresponsive", "bench-lock-lost", "session-not-started", "access-mismatch", "usage-limit-before-start"] as const;
 export type BenchFailureReason = (typeof BENCH_FAILURE_REASONS)[number];
 export const ACCESS_MODES = ["subscription", "api-key", "local"] as const;
+// Arrêt d'un run compté avant sa fin, autre que le plafond (C3 de #234) : la
+// limite d'usage de l'accès atteinte après la première réponse du modèle. Le
+// run compte dans N, comme un arrêt au plafond.
+export const STOP_CAUSES = ["usage-limit"] as const;
+export type StopCause = (typeof STOP_CAUSES)[number];
+
+// Chemin mesuré d'un run : son dossier `candidate/`.
+export function measuredPath(run: string): string {
+  return `${run}/${MEASURED_FOLDER}`;
+}
 
 // Chemin relatif de `segments` noms, sans `.` ni `..` ni segment vide.
 function isPlainPath(path: string, segments: number): boolean {
@@ -110,6 +128,8 @@ export interface AgentRunRecord {
   startedAt: string;
   endedAt: string;
   stoppedAtCeiling: boolean;
+  // Absent : le run n'a pas été arrêté par une autre cause que le plafond.
+  stoppedBy?: StopCause;
 }
 
 export interface InterruptionRecord {
@@ -145,7 +165,7 @@ export interface ConfigurationRun {
   // Mesures invalides du run, remesurées : comptées à part, jamais retirées.
   remeasured: { measure: string; reason: string }[];
   // Relevés d'agent-run ; absents pour une démonstration.
-  agent?: { stoppedAtCeiling: boolean; effortChecked: boolean; annex: string[]; outputTokens?: { total: number; annex: number } };
+  agent?: { stoppedAtCeiling: boolean; stoppedBy?: StopCause; effortChecked: boolean; annex: string[]; outputTokens?: { total: number; annex: number } };
 }
 
 export interface StoppedRun {
@@ -209,7 +229,7 @@ export function checkConfiguration(file: ConfigurationFile, campaign: { path: st
 
   const commit = campaign.campaign.file.benchCommit;
   const measuresOf = (candidate: string) =>
-    versioned.filter(({ input }) => input.measure.candidate.path === candidate && benchCommit(input.measure) === commit).toSorted((a, b) => a.input.measure.measureId.localeCompare(b.input.measure.measureId));
+    versioned.filter(({ input }) => input.measure.candidate.path === measuredPath(candidate) && benchCommit(input.measure) === commit).toSorted((a, b) => a.input.measure.measureId.localeCompare(b.input.measure.measureId));
   for (const candidate of file.substituted) {
     if (measuresOf(candidate).length > 0) throw new ScoreError(`Substituted run ${candidate} has a counted measure in the campaign: a substituted run is never measured`);
   }
@@ -228,7 +248,7 @@ export function checkConfiguration(file: ConfigurationFile, campaign: { path: st
     if (later.length > 0) throw new ScoreError(`Run ${candidate} has measures after ${chosen.input.measure.measureId}: ${later.map(({ path }) => path).join(", ")}`);
     const remeasured = measures.filter((entry) => entry !== chosen).map(({ path, input }) => ({ measure: path, reason: input.measure.verdict.reason }));
     const { record, session, substitution: found } = evidence.get(candidate) as RunEvidence;
-    const agent: NonNullable<ConfigurationRun["agent"]> = { stoppedAtCeiling: record.stoppedAtCeiling, effortChecked: found.effortChecked, annex: session.annex, ...(session.outputTokens === undefined ? {} : { outputTokens: session.outputTokens }) };
+    const agent: NonNullable<ConfigurationRun["agent"]> = { stoppedAtCeiling: record.stoppedAtCeiling, ...(record.stoppedBy === undefined ? {} : { stoppedBy: record.stoppedBy }), effortChecked: found.effortChecked, annex: session.annex, ...(session.outputTokens === undefined ? {} : { outputTokens: session.outputTokens }) };
     return { candidate, measure: chosen.path, input: chosen.input, remeasured, agent };
   });
 
@@ -299,6 +319,7 @@ function runEvidence(file: ConfigurationFile, candidate: string, provenance: { j
   if (record.format !== AGENT_RUN_FORMAT) throw new ScoreError(`${path} is in format ${String(record.format)}, where ${AGENT_RUN_FORMAT} is expected`);
   checkRecord(file, path, name, record);
   if (typeof record.stoppedAtCeiling !== "boolean") throw new ScoreError(`${path} does not say whether the run stopped at the ceiling`);
+  if (record.stoppedBy !== undefined && !STOP_CAUSES.includes(record.stoppedBy)) throw new ScoreError(`${path} says the run was stopped by ${String(record.stoppedBy)}, where only ${STOP_CAUSES.join(", ")} is known`);
   if (provenance.journal === undefined) throw new ScoreError(`Run ${candidate} has no journal: its model cannot be checked`);
   const session = sessionModels(file.tool, provenance.journal);
   return { record, session, substitution: substitution(file, session) };

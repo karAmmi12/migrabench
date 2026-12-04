@@ -152,6 +152,8 @@ export interface ToolHeader {
   substituted: AgentRuns["substituted"];
   interruptions: { relaunched: string[]; counted: string[] };
   stoppedAtCeiling: string[];
+  // Runs arrêtés par la limite d'usage de leur accès (C3 de #234).
+  stoppedAtUsageLimit: string[];
   // Mesures invalides des runs, remesurées.
   remeasured: string[];
   benchFailures: { record: string; reason: BenchFailureReason }[];
@@ -227,7 +229,7 @@ export function toolProfile(configuration: Configuration): ToolProfile {
     profiles: allProfiles,
     criteria: criteriaDistribution(completeProfiles),
     numbers: numberLines(completeInputs),
-    cost: cost(allProfiles, interrupted.map(({ record, journal }) => ({ candidate: record, measureIds: [], cost: runCost(agentCost(file.tool, journal ?? { path: `${record}/journal` })) }))),
+    cost: cost(entries.map(({ run, profile: entry }) => ({ candidate: run.candidate, measureId: entry.run.measureId, cost: entry.cost })), interrupted.map(({ record, journal }) => ({ candidate: record, measureIds: [], cost: runCost(agentCost(file.tool, journal ?? { path: `${record}/journal` })) }))),
     traps: trapLines(allProfiles, interruptedIds),
     blocking: blockingLines(completeProfiles),
     introducedDefects: defectLines(completeProfiles),
@@ -244,6 +246,7 @@ function header({ runs, agent }: Configuration): ToolHeader {
     substituted: agent.substituted,
     interruptions: { relaunched: agent.relaunched.map(({ record }) => record), counted: agent.interrupted.map(({ record }) => record) },
     stoppedAtCeiling: runs.filter((run) => run.agent?.stoppedAtCeiling === true).map(measureId),
+    stoppedAtUsageLimit: runs.filter((run) => run.agent?.stoppedBy === "usage-limit").map(measureId),
     remeasured: runs.flatMap((run) => run.remeasured.map(({ measure }) => measure)),
     benchFailures: agent.benchFailures.map(({ record, reason }) => ({ record, reason })),
     effortNotChecked: runs.filter((run) => run.agent?.effortChecked === false).map(measureId),
@@ -251,14 +254,15 @@ function header({ runs, agent }: Configuration): ToolHeader {
   };
 }
 
-// Coût sur les N runs : les lancements mesurés, et les runs interrompus
+// Coût sur les N runs : les lancements mesurés, désignés par leur run (le
+// dossier du run, pas le dossier mesuré, #234), et les runs interrompus
 // comptés, lus dans leur journal partiel.
-function cost(profiles: readonly RunProfile[], interrupted: readonly CostRun[] = []): ToolProfile["cost"] {
+function cost(measured: readonly { candidate: string; measureId: string; cost: RunProfile["cost"] }[], interrupted: readonly CostRun[] = []): ToolProfile["cost"] {
   const launches = new Map<string, CostRun>();
-  for (const { run, cost } of profiles) {
-    const launch = launches.get(run.candidate) ?? { candidate: run.candidate, measureIds: [], cost };
-    launch.measureIds.push(run.measureId);
-    launches.set(run.candidate, launch);
+  for (const { candidate, measureId, cost } of measured) {
+    const launch = launches.get(candidate) ?? { candidate, measureIds: [], cost };
+    launch.measureIds.push(measureId);
+    launches.set(candidate, launch);
   }
   const runs = [...launches.values(), ...interrupted];
   const lines = COST_KEYS.map((key): CostLine => {

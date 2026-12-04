@@ -19,6 +19,7 @@
 // Fonction pure sur un historique donné ; score/freeze-git.ts le lit dans
 // Git.
 import type { CampaignFile, VersionedMeasure } from "./campaign-file.ts";
+import { measuredPath } from "./configuration.ts";
 import { ScoreError } from "./input.ts";
 import { benchCommit, REFERENCE_CANDIDATE } from "./profile.ts";
 
@@ -90,7 +91,7 @@ export function checkCriteriaFreeze({ campaign, hypothesisCommit, configurations
     if (!history.isAncestor(group.benchCommit, group.fix) || !history.isAncestor(group.fix, bench)) throw new ScoreError(`The fix ${group.fix} of abandoned measures is not between their bench commit ${group.benchCommit} and ${bench}`);
   }
   const listed = new Set(groups.flatMap(({ measures }) => measures));
-  const candidates = new Set([REFERENCE_CANDIDATE, ...configurations.flatMap(({ candidates: runs }) => runs)]);
+  const candidates = new Set([REFERENCE_CANDIDATE, ...configurations.flatMap(({ candidates: runs }) => runs.map(measuredPath))]);
   for (const { path, input } of versioned) {
     const { measure } = input;
     if (!measure.counted || !candidates.has(measure.candidate.path)) continue;

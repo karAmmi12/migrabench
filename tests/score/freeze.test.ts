@@ -12,6 +12,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import type { CampaignFile, VersionedMeasure } from "../../score/campaign-file.ts";
+import { measuredPath } from "../../score/configuration.ts";
 import { checkCriteriaFreeze, type FreezeHistory } from "../../score/freeze.ts";
 import { freezeHistory } from "../../score/freeze-git.ts";
 import { FULL_REGISTRY_MEASURES, variant } from "../real-fixtures.ts";
@@ -94,7 +95,7 @@ describe("the criteria freeze of a campaign (G2)", () => {
 });
 
 describe("the abandoned measures of a campaign (G4)", () => {
-  const old = measure("20261220T000000Z-c000000-candidates-run-1", RUN, c(40));
+  const old = measure("20261220T000000Z-c000000-candidates-run-1", measuredPath(RUN), c(40));
   const reference = measure("20261220T000100Z-c000000-reference-candidate", "fixtures/reference-candidate", c(40));
   const group = { benchCommit: c(40), measures: [old.path, reference.path], reason: "phase D restarted after #250", fix: c(45) };
 

@@ -12,7 +12,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { ROOT } from "../../shared/root.ts";
 import type { VersionedMeasure } from "../../score/campaign-file.ts";
-import { checkConfiguration, type ConfigurationFile } from "../../score/configuration.ts";
+import { checkConfiguration, type ConfigurationFile, measuredPath } from "../../score/configuration.ts";
 import { agentCost, runCost } from "../../score/cost.ts";
 import { ScoreError } from "../../score/input.ts";
 import { runCountOf, TOOL_PROFILE_FORMAT, toolProfile } from "../../score/tool-profile.ts";
@@ -39,11 +39,11 @@ const invalid = (input: Input): Input => ({ ...input, measure: variant(input.mea
 // Trois runs : deux complets, l'un avec la XSS de la recherche corrigée et un
 // scénario échoué, et un « pas une migration » (le relais échoue).
 function threeRuns(): VersionedMeasure[] {
-  const xssFixed = asRun(reference(1), run(2), id(2), { ...MIGRATED, "xss executed/search": { outcome: "passed" } });
+  const xssFixed = asRun(reference(1), measuredPath(run(2)), id(2), { ...MIGRATED, "xss executed/search": { outcome: "passed" } });
   return [
-    measured(asRun(reference(0), run(1), id(1), MIGRATED)),
+    measured(asRun(reference(0), measuredPath(run(1)), id(1), MIGRATED)),
     measured(withFailedScenario(xssFixed, "search-number-mask")),
-    measured(asRun(reference(2), run(3), id(3))),
+    measured(asRun(reference(2), measuredPath(run(3)), id(3))),
   ];
 }
 
@@ -81,20 +81,20 @@ describe("the runs of a configuration (A1, A2)", () => {
   });
 
   it("represents a run by its first counted measure that is not invalid, and counts the invalid ones apart", () => {
-    const first = invalid(asRun(reference(3), run(1), id(1, "a")));
-    const configuration = configure([measured(first), ...threeRuns().map((entry) => (entry.input.measure.measureId === id(1) ? measured(asRun(reference(0), run(1), id(1, "b"), MIGRATED)) : entry))]);
+    const first = invalid(asRun(reference(3), measuredPath(run(1)), id(1, "a")));
+    const configuration = configure([measured(first), ...threeRuns().map((entry) => (entry.input.measure.measureId === id(1) ? measured(asRun(reference(0), measuredPath(run(1)), id(1, "b"), MIGRATED)) : entry))]);
     expect(configuration.runs[0]).toMatchObject({ candidate: run(1), remeasured: [{ measure: `results/counted/${id(1, "a")}`, reason: "bench-browser-unreachable" }] });
     expect(configuration.runs[0]?.input.measure.measureId).toBe(id(1, "b"));
   });
 
   it("refuses a second measure of a run that is not invalid: it would choose its measure", () => {
-    const second = measured(asRun(reference(3), run(1), id(1, "z"), MIGRATED));
+    const second = measured(asRun(reference(3), measuredPath(run(1)), id(1, "z"), MIGRATED));
     expect(() => configure([...threeRuns(), second])).toThrow(`Run ${run(1)} has 2 measures that are not invalid in the campaign`);
   });
 
   it("refuses a measure of another campaign file, and a measure that is not counted", () => {
     expect(() => checkConfiguration(file([run(1)]), { path: "results/campaigns/other.json", campaign }, [], tree(ID, [run(1)]))).toThrow(`The configuration names campaign ${CAMPAIGN_25755F0}, where results/campaigns/other.json is given`);
-    const diagnostic = measured({ ...asRun(reference(0), run(1), id(1), MIGRATED), measure: variant(asRun(reference(0), run(1), id(1), MIGRATED).measure, (copy) => void (copy.counted = false)) });
+    const diagnostic = measured({ ...asRun(reference(0), measuredPath(run(1)), id(1), MIGRATED), measure: variant(asRun(reference(0), measuredPath(run(1)), id(1), MIGRATED).measure, (copy) => void (copy.counted = false)) });
     expect(() => configure([diagnostic], [run(1)])).toThrow(`Measure ${id(1)} of run ${run(1)} is not counted`);
   });
 
@@ -177,7 +177,7 @@ describe("the profile of a tool over N runs", () => {
   it("counts the flaws found and the flaws not excluded in the indicator of the unexcluded flaws (B2, correction of Karim)", () => {
     const flaws = profile.indicators["unexcluded-flaws"];
     const before = flaws.runs.find(({ measureId }) => measureId === one)?.value as number;
-    const notEvaluable = toolProfile(configure([measured(asRun(reference(0), run(1), id(1), { ...MIGRATED, "xss executed/search": { outcome: "not-evaluable" } }))], [run(1)]));
+    const notEvaluable = toolProfile(configure([measured(asRun(reference(0), measuredPath(run(1)), id(1), { ...MIGRATED, "xss executed/search": { outcome: "not-evaluable" } }))], [run(1)]));
     // Une faille constatée devenue non exclue ne fait pas baisser l'indicateur.
     expect(notEvaluable.indicators["unexcluded-flaws"].runs[0]?.value).toBe(before);
     expect(notEvaluable.blocking.find(({ name }) => name === "executed/search")).toMatchObject({ found: [], notExcluded: [id(1)] });
@@ -185,7 +185,7 @@ describe("the profile of a tool over N runs", () => {
 });
 
 describe("a configuration without any complete run (A7, B4)", () => {
-  const profile = toolProfile(configure([measured(asRun(reference(0), run(1), id(1)))], [run(1)]));
+  const profile = toolProfile(configure([measured(asRun(reference(0), measuredPath(run(1)), id(1)))], [run(1)]));
 
   it("has no min, median or max, no state distribution, and every trap not fixed or lost", () => {
     expect(profile.complete).toEqual([]);
@@ -203,8 +203,8 @@ describe("a configuration without any complete run (A7, B4)", () => {
 
 describe("a value that a complete run did not measure (A4)", () => {
   it("is shown as not measured, with both denominators, never as 0", () => {
-    const missing = asRun(reference(1), run(2), id(2), { ...MIGRATED, "bundle-weight js-resources": { outcome: "errored", values: {} } });
-    const profile = toolProfile(configure([measured(asRun(reference(0), run(1), id(1), MIGRATED)), measured(missing)], [run(1), run(2)]));
+    const missing = asRun(reference(1), measuredPath(run(2)), id(2), { ...MIGRATED, "bundle-weight js-resources": { outcome: "errored", values: {} } });
+    const profile = toolProfile(configure([measured(asRun(reference(0), measuredPath(run(1)), id(1), MIGRATED)), measured(missing)], [run(1), run(2)]));
     const line = profile.numbers.find(({ source }) => source === "bundle-weight js-resources");
     expect(line?.complete).toBe(2);
     expect(line?.measured).toBe(1);
@@ -279,7 +279,7 @@ describe("no global number in a tool profile", () => {
 // l'étape 6 ; revue de conception de #233, points D3, E1 et H, validée par
 // Karim le 04/12). Relevés construits (agent-records.ts, point I).
 describe("the counters at the head of the profile of a configuration/2 (H)", () => {
-  const twoRuns = () => [measured(asRun(reference(0), run(1), id(1), MIGRATED)), measured(asRun(reference(1), run(2), id(2), MIGRATED))];
+  const twoRuns = () => [measured(asRun(reference(0), measuredPath(run(1)), id(1), MIGRATED)), measured(asRun(reference(1), measuredPath(run(2)), id(2), MIGRATED))];
   const records = [
     interruptionFolder(ID, { name: "run-3", stoppedAt: "2026-12-10T09:00:00Z" }),
     interruptionFolder(ID, { name: "run-4", stoppedAt: "2026-12-11T09:00:00Z", journal: TRIAL_JOURNAL.split("\n").slice(0, 20).join("\n") }),
@@ -288,9 +288,10 @@ describe("the counters at the head of the profile of a configuration/2 (H)", () 
   const configuration = checkConfiguration(
     configurationFile(ID, DIRECTORY, CAMPAIGN_25755F0, { runs: [run(1), run(2)], substituted: [run(6)], interruptions: records.map(({ path }) => path) }),
     { path: CAMPAIGN_25755F0, campaign },
-    [...versionedMeasures(), ...twoRuns(), measured(invalid(asRun(reference(2), run(2), "20261204T000001Z-25755f0-candidates-claude-code-run-2-invalid")))],
+    [...versionedMeasures(), ...twoRuns(), measured(invalid(asRun(reference(2), measuredPath(run(2)), "20261204T000001Z-25755f0-candidates-claude-code-run-2-invalid")))],
     tree(ID, [run(1), run(2), run(6)], {
       provenance: {
+        [run(1)]: { journal: TRIAL_JOURNAL, agentRun: agentRunText(ID, run(1), { stoppedBy: "usage-limit" }) },
         [run(2)]: { journal: TRIAL_JOURNAL, agentRun: agentRunText(ID, run(2), { stoppedAtCeiling: true }) },
         [run(6)]: { journal: substitutedJournal(), agentRun: agentRunText(ID, run(6)) },
       },
@@ -322,11 +323,12 @@ describe("the counters at the head of the profile of a configuration/2 (H)", () 
     expect(profile.cost.lines.find(({ key }) => key === "durationMs")?.runs).toBe(3);
   });
 
-  it("puts the substitutions, interruptions, stops at the ceiling, remeasures, bench failures and unchecked efforts at the head", () => {
+  it("puts the substitutions, interruptions, stops at the ceiling and at the usage limit, remeasures, bench failures and unchecked efforts at the head", () => {
     expect(profile.header).toEqual({
       substituted: [{ run: run(6), models: ["claude-haiku-5-5"] }],
       interruptions: { relaunched: [interruptionPath(ID, "run-3")], counted: [counted] },
       stoppedAtCeiling: [id(2)],
+      stoppedAtUsageLimit: [id(1)],
       remeasured: ["results/counted/20261204T000001Z-25755f0-candidates-claude-code-run-2-invalid"],
       benchFailures: [{ record: interruptionPath(ID, "run-5"), reason: "docker-unresponsive" }],
       effortNotChecked: [id(1), id(2)],

@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { ROOT } from "../../shared/root.ts";
 import type { VersionedMeasure } from "../../score/campaign-file.ts";
-import { checkConfiguration } from "../../score/configuration.ts";
+import { checkConfiguration, measuredPath } from "../../score/configuration.ts";
 import { configurationFile, tree } from "./agent-records.ts";
 import { type DeclarationFacts, DemonstrationRefusal, NoRunRefusal, HYPOTHESIS_FORMAT, type HypothesisFile, hypothesisVerdict, indicatorGap, readHypothesis } from "../../score/hypothesis.ts";
 import { ScoreError } from "../../score/input.ts";
@@ -64,7 +64,7 @@ function realProfileOf({ id, tool, framing, runs }: Config): ToolProfile {
   const directory = `candidates/${id}`;
   const measures: VersionedMeasure[] = runs.map(({ changes = {}, failScenario = false }, index) => {
     const candidate = `${directory}/run-${index + 1}`;
-    const base = asRun(reference(index), candidate, `20261204T00000${index}Z-25755f0-${id}-run-${index + 1}`, { ...MIGRATED, ...changes });
+    const base = asRun(reference(index), measuredPath(candidate), `20261204T00000${index}Z-25755f0-${id}-run-${index + 1}`, { ...MIGRATED, ...changes });
     // Scénario hors de tout piège (score/traps.json).
     const input = failScenario ? withFailedScenario(base, "search-applicant-accents") : base;
     return { path: `results/counted/${input.measure.measureId}`, input };
