@@ -500,7 +500,8 @@ function finish(host: Host, adapter: AgentAdapter, configuration: ConfigurationF
   const read = (path: string | undefined) => (path !== undefined && existsSync(path) ? readFileSync(path, "utf8") : undefined);
   const gatewayLog = read(state.gateway?.logPath);
   const rolloutText = read(state.rolloutPath);
-  const outcome = classify(adapter, configuration, { ...(gatewayLog === undefined ? {} : { gateway: gatewayLog }), ...(rolloutText === undefined ? {} : { rollout: rolloutText }), modelServerStopped: agent.modelServerLost !== undefined && agent.modelServerLost.logPath === undefined, journal, exitCode: agent.exit.exitCode, stoppedAtCeiling: agent.exit.stoppedAtCeiling, oomKilled: agent.exit.oomKilled, slept: agent.slept, ...(agent.interruption === undefined ? {} : { interruption: agent.interruption }), ...(agent.benchFailure === undefined ? {} : { benchFailure: agent.benchFailure }) });
+  const toolLog = adapter.toolLog === undefined ? undefined : read(state.stderrPath);
+  const outcome = classify(adapter, configuration, { ...(gatewayLog === undefined ? {} : { gateway: gatewayLog }), ...(rolloutText === undefined ? {} : { rollout: rolloutText }), ...(toolLog === undefined ? {} : { toolLog }), modelServerStopped: agent.modelServerLost !== undefined && agent.modelServerLost.logPath === undefined, journal, exitCode: agent.exit.exitCode, stoppedAtCeiling: agent.exit.stoppedAtCeiling, oomKilled: agent.exit.oomKilled, slept: agent.slept, ...(agent.interruption === undefined ? {} : { interruption: agent.interruption }), ...(agent.benchFailure === undefined ? {} : { benchFailure: agent.benchFailure }) });
 
   const secrets = secretsOf(host, adapter, configuration);
   const replacements = journalReplacements(host, secrets, state.workDir, journal);
@@ -511,7 +512,9 @@ function finish(host: Host, adapter: AgentAdapter, configuration: ConfigurationF
   const journalFile = { file: adapter.journalName, digest: cited(sha256(redacted.text)), droppedLastLine, redactions: redacted.counts };
   // Ce que le relevé cite à côté du journal (#236), expurgé comme lui.
   const beside: Record<string, string> = {};
-  for (const [name, path] of [[GATEWAY_FILE, state.gateway?.logPath], [ROLLOUT_FILE, state.rolloutPath], [SERVER_LOG_FILE, agent.modelServerLost?.logPath]] as const) {
+  const sources: [string, string | undefined][] = [[GATEWAY_FILE, state.gateway?.logPath], [ROLLOUT_FILE, state.rolloutPath], [SERVER_LOG_FILE, agent.modelServerLost?.logPath]];
+  if (adapter.toolLog !== undefined) sources.push([adapter.toolLog, state.stderrPath]);
+  for (const [name, path] of sources) {
     const content = redactedFile(path);
     if (content !== undefined) beside[name] = content;
   }
@@ -519,6 +522,7 @@ function finish(host: Host, adapter: AgentAdapter, configuration: ConfigurationF
   const evidence = {
     ...(refOf(GATEWAY_FILE) === undefined ? {} : { gateway: refOf(GATEWAY_FILE) }),
     ...(refOf(ROLLOUT_FILE) === undefined ? {} : { rollout: refOf(ROLLOUT_FILE) }),
+    ...(adapter.toolLog === undefined || refOf(adapter.toolLog) === undefined ? {} : { toolLog: refOf(adapter.toolLog) }),
     ...(state.modelServer === undefined ? {} : { modelServer: state.modelServer }),
   };
   const lost = refOf(SERVER_LOG_FILE) === undefined ? undefined : { log: refOf(SERVER_LOG_FILE), memory: { availableBytes: agent.modelServerLost?.availableMemoryBytes } };

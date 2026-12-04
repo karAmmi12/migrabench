@@ -7,8 +7,8 @@ une entreprise lance la même campagne avec ses propres clés et des modèles
 plus forts, **sans modifier le code du banc** : tout ce qui change est écrit
 dans les configurations et le kit.
 
-Les adaptateurs de Claude Code (#234) et de Codex CLI (#236) existent ; celui
-d'Antigravity CLI vient en #235 : cette procédure le complétera.
+Les adaptateurs des trois outils existent : Claude Code (#234), Codex CLI
+(#236) et Antigravity CLI (#235).
 
 ## 1. Ce qu'il faut fournir
 
@@ -19,6 +19,7 @@ d'Antigravity CLI vient en #235 : cette procédure le complétera.
 | Codex CLI | `api-key` (clé OpenAI) | `CODEX_API_KEY` | `OPENAI_API_KEY`, `CODEX_ACCESS_TOKEN` |
 | Codex CLI | `subscription` (jeton d'accès Codex d'un espace ChatGPT Business ou Enterprise) | `CODEX_ACCESS_TOKEN`, et `MIGRABENCH_CAMPAIGN_ACCOUNT` | `CODEX_API_KEY`, `OPENAI_API_KEY` |
 | Codex CLI | `local` (Ollama) | `MIGRABENCH_OLLAMA_LOG` (journal du serveur), `MIGRABENCH_OLLAMA_URL` si autre que `http://127.0.0.1:11434` | `CODEX_API_KEY`, `OPENAI_API_KEY`, `CODEX_ACCESS_TOKEN` |
+| Antigravity CLI | `api-key` (clé d'API Gemini, gratuite d'AI Studio ou payante) | `GEMINI_API_KEY` | `AGY_ADC_AUTH`, `GOOGLE_GEMINI_BASE_URL` |
 
 La connexion d'un compte ChatGPT individuel passe par le fichier `auth.json`
 ([documentation](https://developers.openai.com/codex/auth)) : elle n'est pas
@@ -26,6 +27,17 @@ branchée. **Les accès distants de Codex ne sont éprouvés par aucune
 exécution** : leurs hôtes (`api.openai.com`, ou `chatgpt.com` et
 `auth.openai.com`) ne sont pas documentés ; la sonde d'une entreprise les
 confirme au journal de la passerelle avant le premier run compté.
+
+**Antigravity CLI : une entreprise passe par une clé d'API payante.** C'est
+le même mode d'accès (`api-key`) que la clé gratuite de la campagne AS-IS,
+avec une autre facturation : rien ne change dans le code ni dans la commande,
+seuls le modèle, l'effort et le libellé de l'offre (`access.offer`) de la
+configuration. L'abonnement Google (`oauth-personal`) est **non pris en
+charge : connexion interactive et trousseau, impossibles dans le conteneur**
+([documentation d'Antigravity, page « Authenticate »](https://antigravity.google/docs/install),
+lue le 04/12). C'est un constat, pas un oubli. Les identifiants Google Cloud
+(`AGY_ADC_AUTH`) passent par un fichier et non par une variable : ils ne sont
+pas branchés non plus, puisque `agent-run` ne lit un secret que par son nom.
 
 - Les secrets vivent dans le shell qui lance `agent-run`, jamais dans un
   fichier du dépôt. `agent-run` les passe au conteneur par leur seul nom

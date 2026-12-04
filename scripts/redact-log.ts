@@ -57,9 +57,13 @@ export function replacementsFor(input: { token: string; home: string; user: stri
   ];
 }
 
-/** Identifiants de session d'un journal `stream-json`, dans l'ordre, une fois chacun. */
+/**
+ * Identifiants de session d'un journal `stream-json`, dans l'ordre, une fois
+ * chacun : `session_id` de Claude Code, `conversation_id` d'Antigravity CLI
+ * (#235).
+ */
 export function sessionIdsOf(log: string): string[] {
-  return [...new Set([...log.matchAll(/"session_id"\s*:\s*"([^"]+)"/g)].map((match) => match[1] as string))];
+  return [...new Set([...log.matchAll(/"(?:session_id|conversation_id)"\s*:\s*"([^"]+)"/g)].map((match) => match[1] as string))];
 }
 
 /** Fichiers du répertoire, à toute profondeur, qui contiennent le secret, en chemins relatifs. */

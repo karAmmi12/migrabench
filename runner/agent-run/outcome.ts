@@ -34,6 +34,8 @@ export interface LaunchFacts {
   // Journal de la passerelle et fichier de session de l'outil (#236).
   gateway?: string;
   rollout?: string;
+  // Journal de l'outil, sur sa sortie d'erreur (#235).
+  toolLog?: string;
   // Serveur de modèle tombé sans journal à relever : le run compte (C3).
   modelServerStopped?: boolean;
 }
@@ -51,7 +53,7 @@ export function classify(adapter: AgentAdapter, configuration: ConfigurationFile
   if (facts.benchFailure !== undefined) return { kind: "bench", ...facts.benchFailure };
   if (facts.interruption !== undefined) return { kind: "interrupted", signal: facts.interruption };
   if (facts.slept) return { kind: "interrupted", signal: SLEEP_SIGNAL };
-  const context: SessionContext = { access: configuration.access.mode, annexModels: configuration.annexModels, ...(facts.gateway === undefined ? {} : { gateway: facts.gateway }), ...(facts.rollout === undefined ? {} : { rollout: facts.rollout }) };
+  const context: SessionContext = { access: configuration.access.mode, annexModels: configuration.annexModels, ...(facts.gateway === undefined ? {} : { gateway: facts.gateway }), ...(facts.rollout === undefined ? {} : { rollout: facts.rollout }), ...(facts.toolLog === undefined ? {} : { toolLog: facts.toolLog }) };
   const session = adapter.readSession(facts.journal, context);
   if (!session.started) return { kind: "bench", reason: "session-not-started", detail: `The journal has no session line of ${adapter.name}` };
   if (session.access !== configuration.access.mode) {

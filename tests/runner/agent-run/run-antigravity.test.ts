@@ -1,0 +1,80 @@
+// `agent-run` pour Antigravity CLI (#235 ; revue de conception validée par
+// Karim le 04/12, points B2 et C2), sur l'hôte factice. Le journal de l'outil
+// est la vraie sortie d'erreur de la sonde hors réseau
+// (fixtures/agent-probes/antigravity-cli/no-network-20261204/tool.log, commit
+// 873cf66 après rebase) : il nomme l'accès. Le flux est construit d'après la documentation
+// (voir antigravity-cli.test.ts) : la sonde, sans réseau, n'a pas de réponse
+// du modèle.
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+import { prerequisiteProblems } from "../../../runner/agent-run/plan.ts";
+import { agentRun } from "../../../runner/agent-run/run.ts";
+import { ANTIGRAVITY_CLI } from "../../../runner/agents/antigravity-cli.ts";
+import type { ConfigurationFile } from "../../../score/configuration.ts";
+import { configuration, DEV_KIT, fakeHost, type FakeHost, readJson } from "./fake-host.ts";
+
+const ID = "antigravity-cli-without-framing";
+const DIRECTORY = `candidates/${ID}`;
+const KEY = "AIzaFakeKeyOfTheTest000000000000000000";
+const PROBE_LOG = readFileSync("fixtures/agent-probes/antigravity-cli/no-network-20261204/tool.log", "utf8");
+const file = (): ConfigurationFile =>
+  configuration({ id: ID, directory: DIRECTORY, tool: "antigravity-cli", model: "gemini-4-hydrogen-high", annexModels: [], effort: "high", access: { mode: "api-key", offer: "AI Studio, offre gratuite, projet sans facturation" }, kit: DEV_KIT });
+
+const event = (name: string, payload: Record<string, unknown>) => JSON.stringify({ event: name, conversation_id: "c0ffee00-0000-4000-8000-000000000000", [name]: payload });
+const JOURNAL = `${[
+  event("init", { cwd: "/work", tools: [], permission_mode: "always-proceed", model: "gemini-4-hydrogen-high" }),
+  event("step_update", { step_index: 1, state: "DONE", step_type: "agent_response", text_delta: "Fait." }),
+  event("result", { status: "SUCCESS", response: "Fait.", duration_seconds: 1.5, num_turns: 1, usage: { input_tokens: 10, output_tokens: 5, thinking_tokens: 0, cache_read_tokens: 0, total_tokens: 15 } }),
+].join("\n")}\n`;
+
+let host: FakeHost;
+afterEach(() => host.dispose());
+
+function start(stderr: string) {
+  host = fakeHost({ env: { GEMINI_API_KEY: KEY }, agent: { journal: JOURNAL, stderr } });
+  writeFileSync(join(host.root, `results/configurations/${ID}.json`), JSON.stringify(file()));
+  return agentRun(host, { mode: "counted", configuration: ID, run: "run-01" });
+}
+const RUN = `${DIRECTORY}/run-01`;
+const RECORD = `results/interruptions/${ID}/run-01`;
+
+describe("a run of Antigravity CLI", () => {
+  it("passes the key alone, reads the access in the log of the tool, and versions that log beside the journal (B2, C2)", async () => {
+    const result = await start(`${PROBE_LOG}${KEY}\n`);
+
+    expect(result).toMatchObject({ status: "done", outcome: { kind: "run" }, runDir: RUN });
+    const agent = host.calls.find((call) => call.startsWith("docker run "))!;
+    expect(agent).toContain("-e GEMINI_API_KEY");
+    expect(agent).toContain("--log-file /dev/stderr");
+    const log = readFileSync(join(host.root, `${RUN}/provenance/tool.log`), "utf8");
+    expect(log).toContain("ChainedAuth: authenticated via gemini_api_key");
+    expect(log).not.toContain(KEY);
+    const journal = readFileSync(join(host.root, `${RUN}/provenance/session.jsonl`), "utf8");
+    expect(journal).toContain('"conversation_id":"<SESSION_ID>"');
+    expect(journal).not.toContain("c0ffee00-0000-4000-8000-000000000000");
+    expect(readJson<object>(host, `${RUN}/provenance/agent-run.json`)).toMatchObject({ toolLog: { file: "tool.log" } });
+  });
+
+  it("is a bench failure access-mismatch when the log of the tool names no access, and keeps that log (B2)", async () => {
+    const result = await start(PROBE_LOG.split("\n").filter((line) => !line.includes("authenticated via")).join("\n"));
+
+    expect(result).toMatchObject({ outcome: { kind: "bench", reason: "access-mismatch" }, recordDir: RECORD });
+    expect(readFileSync(join(host.root, `${RECORD}/tool.log`), "utf8")).toContain("Resolving model gemini-4-hydrogen-high");
+  });
+});
+
+describe("the control configuration of Antigravity CLI", () => {
+  const control = JSON.parse(readFileSync("fixtures/control-runs/antigravity-cli-development.json", "utf8")) as ConfigurationFile;
+  const claude = JSON.parse(readFileSync("fixtures/control-runs/claude-code-development.json", "utf8")) as ConfigurationFile;
+
+  it("declares the model, the effort and the key of ADR 0012, on the kit of the Claude Code control run", () => {
+    expect(control).toMatchObject({ tool: "antigravity-cli", model: "gemini-4-hydrogen-high", effort: "high", access: { mode: "api-key" }, kit: claude.kit });
+  });
+
+  it("is accepted by the prerequisites of agent-run with the key in the shell, refused without it", () => {
+    const image = { present: true, dockerfileDigest: "sha256:x" };
+    expect(prerequisiteProblems(ANTIGRAVITY_CLI, control, { env: { GEMINI_API_KEY: KEY }, image, dockerfileDigest: "sha256:x" })).toEqual([]);
+    expect(prerequisiteProblems(ANTIGRAVITY_CLI, control, { env: {}, image, dockerfileDigest: "sha256:x" })).toEqual([expect.stringContaining("GEMINI_API_KEY is not set")]);
+  });
+});

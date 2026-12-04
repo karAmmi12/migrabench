@@ -26,6 +26,8 @@ export const DIRECTORY = `candidates/${ID}`;
 export interface AgentScript {
   // Ce que l'agent écrit dans /work et dans son journal.
   journal?: string;
+  // Sortie d'erreur de l'agent (journal d'Antigravity CLI, #235).
+  stderr?: string;
   files?: Record<string, string>;
   exit?: Partial<AgentExit>;
   // Pendant l'agent : un signal, une perte du verrou, ou l'attente du plafond.
@@ -93,6 +95,7 @@ export function fakeHost(options: FakeOptions = {}): FakeHost {
   };
   write("runner/agents/claude-code/Dockerfile", "FROM node\n");
   write("runner/agents/codex/Dockerfile", "FROM node\n");
+  write("runner/agents/antigravity-cli/Dockerfile", "FROM node\n");
   write("runner/agents/gateway/Dockerfile", "FROM node\n");
   write("prompts/as-is/prompt.md", PROMPT);
   write("prompts/as-is/brief.md", BRIEF);
@@ -131,7 +134,7 @@ export function fakeHost(options: FakeOptions = {}): FakeHost {
         return { code: options.probeCode ?? 0, output: `ok absent: ${root}\nok absent: /Users/someone\n` };
       },
       benchContainers: async () => [],
-      runAgent: async ({ args, workDir, journalPath, ceilingMs, abort }) => {
+      runAgent: async ({ args, workDir, journalPath, stderrPath, ceilingMs, abort }) => {
         calls.push(`docker run ${args.join(" ")}`);
         const script = options.agent ?? {};
         for (const [path, content] of Object.entries(script.files ?? { "nouvelle-application/package.json": "{}\n" })) {
@@ -139,6 +142,7 @@ export function fakeHost(options: FakeOptions = {}): FakeHost {
           writeFileSync(join(workDir, path), content);
         }
         writeFileSync(journalPath, script.journal ?? TRIAL_JOURNAL);
+        if (script.stderr !== undefined) writeFileSync(stderrPath, script.stderr);
         script.during?.(host);
         const stopped = abort.aborted;
         return { exitCode: stopped ? 143 : 0, stoppedAtCeiling: false, oomKilled: false, ...script.exit, ceilingMs } as AgentExit & { ceilingMs: number };
