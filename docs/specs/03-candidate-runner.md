@@ -734,8 +734,10 @@ le candidat tourne ensuite (voir les règles des issues).
   rester bloqué après la fin du conteneur. Le client est donc tué par
   SIGKILL s'il n'a pas rendu la main 5 s après le délai (paramètre déclaré
   du banc, `BUILD_CLIENT_GRACE_MS`, pas une mesure). Les essais de
-  `docker kill` cessent alors, et ceux encore en cours sont arrêtés quand
-  l'étape rend la main : le conteneur est ensuite supprimé par
+  `docker kill` cessent alors. Ceux encore en cours quand l'étape a fini ont
+  2 s pour sortir (paramètre déclaré du banc, `BUILD_KILL_GRACE_MS`), car
+  celui qui a arrêté le conteneur peut sortir après `docker run` ; passé ce
+  délai, ils sont arrêtés quand l'étape rend la main : le conteneur est ensuite supprimé par
   `docker rm --force`. Chaque essai de
   `docker kill`, avec son code et sa sortie, et la mise à mort du client
   sont notés, datés, dans le brut `<étape>-timeout.log`, présent seulement

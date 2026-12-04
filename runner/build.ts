@@ -163,10 +163,16 @@ interface StepRun {
 // client, qui peut rester bloqué après la fin du conteneur.
 export const BUILD_CLIENT_GRACE_MS = 5_000;
 
+// Délai laissé, quand l'étape a fini, aux `docker kill` encore en cours :
+// celui qui a arrêté le conteneur peut sortir après le client `docker run`,
+// et son code et sa sortie vont dans les bruts. Passé ce délai, il est arrêté.
+const BUILD_KILL_GRACE_MS = 2_000;
+
 // Lance un conteneur nommé et l'arrête au délai global : `docker kill` est
 // répété chaque seconde, au cas où le conteneur n'existerait pas encore au
 // premier essai, et le client `docker run` est tué s'il ne rend pas la main
-// dans le délai de grâce. Chaque essai de `docker kill`, avec son code et sa
+// dans le délai de grâce. Les `docker kill` encore en cours à la fin de
+// l'étape ont `BUILD_KILL_GRACE_MS` pour sortir. Chaque essai de `docker kill`, avec son code et sa
 // sortie, et la mise à mort du client sont notés, datés, dans `timeoutLog`
 // (#112). Le conteneur est gardé jusqu'au relevé de `OOMKilled` et de
 // son démarrage : un conteneur jamais démarré (`StartedAt` à zéro) dit que
@@ -178,7 +184,7 @@ async function runStep({ container, deadline, logFile, timeoutLog, args }: { con
   let killer: NodeJS.Timeout | undefined;
   let clientKiller: NodeJS.Timeout | undefined;
   const client = new AbortController();
-  // Arrête les `docker kill` encore en cours quand l'étape a rendu la main :
+  // Arrête les `docker kill` encore en cours après leur délai de fin d'étape :
   // un `docker kill` bloqué ne doit pas bloquer la construction.
   const stopKills = new AbortController();
   const kills = new Set<Promise<void>>();
@@ -224,11 +230,12 @@ async function runStep({ container, deadline, logFile, timeoutLog, args }: { con
     clearTimeout(timer);
     clearInterval(killer);
     clearTimeout(clientKiller);
-    stopKills.abort();
+    const stopper = setTimeout(() => stopKills.abort(), BUILD_KILL_GRACE_MS);
     try {
       await Promise.all(kills);
       await notes;
     } finally {
+      clearTimeout(stopper);
       await spawnCommand("docker", ["rm", "--force", container], { allowFailure: true });
     }
   }

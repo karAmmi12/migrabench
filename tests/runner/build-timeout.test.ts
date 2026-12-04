@@ -8,9 +8,11 @@
 //   ignore SIGTERM et ne rend jamais la main (le client bloqué de #112) ;
 //   `killable`, il rend la main dès qu'un `docker kill` a réussi ;
 // - `kill` échoue comme sur un conteneur déjà arrêté (`hang`), ou réussit
-//   et le note (`killable`) ;
+//   et le note (`killable`) ; avec `slowkill`, il ne rend la main que 500 ms
+//   après avoir arrêté le conteneur, donc après `docker run` ; avec
+//   `stuckkill`, il ne rend jamais la main ;
 // - `inspect` dit le conteneur démarré, sans OOM.
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -35,6 +37,10 @@ beforeAll(() => {
 case "$DOCKER_STUB_RUN:$1" in
   "hang:run") echo "up to date in 135ms"; trap '' TERM INT; exec sleep 60 ;;
   "killable:run") echo "up to date in 135ms"; while [ ! -f "${killed}" ]; do sleep 0.1; done; exit 137 ;;
+  "slowkill:run") echo "up to date in 135ms"; while [ ! -f "${killed}" ]; do sleep 0.1; done; exit 137 ;;
+  "slowkill:kill") touch "${killed}"; sleep 0.5; echo "$2"; exit 0 ;;
+  "stuckkill:run") echo "up to date in 135ms"; while [ ! -f "${killed}" ]; do sleep 0.1; done; exit 137 ;;
+  "stuckkill:kill") touch "${killed}"; exec sleep 60 ;;
   "hang:kill") echo "${NOT_RUNNING}" >&2; exit 1 ;;
   "killable:kill") touch "${killed}"; echo "$2"; exit 0 ;;
   *:inspect) echo "false 2026-11-25T00:18:18.000000000Z" ;;
@@ -51,8 +57,9 @@ afterAll(() => {
   delete process.env.DOCKER_STUB_RUN;
 });
 
-async function timedOutBuild(mode: "hang" | "killable") {
+async function timedOutBuild(mode: "hang" | "killable" | "slowkill" | "stuckkill") {
   process.env.DOCKER_STUB_RUN = mode;
+  rmSync(killed, { force: true });
   const rawDir = mkdtempSync(join(tmpdir(), "mb-build-timeout-"));
   const copyDir = join(rawDir, "candidate");
   mkdirSync(copyDir);
@@ -88,5 +95,18 @@ describe("global build timeout (#112)", () => {
     const log = timeoutLog();
     expect(log).toContain("docker kill migrabench-t-fetch exited with code 0: migrabench-t-fetch");
     expect(log).not.toContain("client killed");
+  }, 20_000);
+
+  // La course vue en CI (#259) : `docker kill` arrête le conteneur, et
+  // `docker run` rend la main avant que `docker kill` soit sorti.
+  it("keeps the output of a docker kill that returns after the docker run client", async () => {
+    const { timeoutLog } = await timedOutBuild("slowkill");
+    expect(timeoutLog()).toContain("docker kill migrabench-t-fetch exited with code 0: migrabench-t-fetch");
+  }, 20_000);
+
+  it("stops a docker kill that never returns once the step is over", async () => {
+    const { result, timeoutLog } = await timedOutBuild("stuckkill");
+    expect(result.durationMs).toBeLessThan(BUILD_CLIENT_GRACE_MS);
+    expect(timeoutLog()).toContain("docker kill migrabench-t-fetch stopped: the step had returned");
   }, 20_000);
 });
