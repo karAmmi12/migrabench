@@ -191,7 +191,12 @@ describe("removal of the candidate under a mute daemon", () => {
 });
 
 // Le délai est posé dans spawnCommand : un appel à docker qui le contourne
-// (child_process direct) n'en aurait pas.
+// (child_process direct) n'en aurait pas. Seule exception : le `docker run`
+// de l'agent d'agent-run (#234), dont le journal s'écrit au fil de l'eau dans
+// un fichier et dont l'échéance est le plafond du run, plus le délai d'arrêt
+// et celui d'une commande (runner/agent-run/real-host.ts).
+const BOUNDED_ELSEWHERE = ["runner/agent-run/real-host.ts"];
+
 describe("bench modules", () => {
   it("call docker through spawnCommand only", () => {
     const bypasses = ["runner", "oracle", "gates", "shared"].flatMap((dir) =>
@@ -200,6 +205,10 @@ describe("bench modules", () => {
         .filter((file) => /\b(execFile|execFileSync|execFileAsync|exec|execSync|spawn|spawnSync)\(\s*["'`]docker\b/.test(readFileSync(join(ROOT, dir, file), "utf8")))
         .map((file) => `${dir}/${file}`),
     );
-    expect(bypasses).toEqual([]);
+    expect(bypasses).toEqual(BOUNDED_ELSEWHERE);
+  });
+
+  it("bounds the docker run of the agent by its own deadline", () => {
+    expect(readFileSync(join(ROOT, "runner/agent-run/real-host.ts"), "utf8")).toMatch(/const deadlineMs = ceilingMs \+ STOP_GRACE_SECONDS \* 1000 \+ DOCKER_TIMEOUTS\.command;/);
   });
 });

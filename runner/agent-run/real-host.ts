@@ -6,7 +6,9 @@
 // Ctrl+C du terminal atteint agent-run seul, qui supprime le conteneur
 // lui-même. Le `docker run` de l'agent n'a pas d'autre délai que le plafond ;
 // toute autre commande Docker est bornée, et son délai dépassé est une panne
-// du banc (`docker-unresponsive`).
+// du banc (`docker-unresponsive`). Ce `docker run` est le seul appel à Docker
+// hors de spawnCommand (tests/docker-timeout.test.ts) : son journal s'écrit au
+// fil de l'eau dans un fichier, et son échéance est celle du plafond.
 import { type ChildProcess, spawn, spawnSync } from "node:child_process";
 import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { freemem, homedir, hostname, loadavg, platform, totalmem, userInfo } from "node:os";
@@ -87,6 +89,14 @@ async function runAgent({ args, container, journalPath, stderrPath, ceilingMs, a
     stoppedAtCeiling = true;
     void bounded(["stop", "--time", String(STOP_GRACE_SECONDS), container], DOCKER_TIMEOUTS.command + STOP_GRACE_SECONDS * 1000).then(failed);
   }, ceilingMs);
+  // Échéance propre du client : le plafond, le délai d'arrêt, puis celui
+  // d'une commande. Au-delà, le démon n'a pas arrêté le conteneur : panne du
+  // banc, comme toute commande Docker sans réponse (#118).
+  const deadlineMs = ceilingMs + STOP_GRACE_SECONDS * 1000 + DOCKER_TIMEOUTS.command;
+  const deadline = setTimeout(() => {
+    dockerFailure ??= `Docker did not stop the agent container within ${deadlineMs} ms, the bench killed its client: docker run ${container}`;
+    child.kill("SIGKILL");
+  }, deadlineMs);
   const removed = () => void bounded(["rm", "--force", container]).then(failed);
   abort.addEventListener("abort", removed, { once: true });
   const clientCode = await new Promise<number>((resolve, reject) => {
@@ -94,6 +104,7 @@ async function runAgent({ args, container, journalPath, stderrPath, ceilingMs, a
     child.on("close", (code) => resolve(code ?? 1));
   });
   clearTimeout(ceiling);
+  clearTimeout(deadline);
   abort.removeEventListener("abort", removed);
   if (abort.aborted) return { exitCode: clientCode, stoppedAtCeiling, oomKilled: false, ...(dockerFailure === undefined ? {} : { dockerFailure }) };
   const inspected = await bounded(["inspect", container, "--format", "{{.State.ExitCode}} {{.State.OOMKilled}}"]);
