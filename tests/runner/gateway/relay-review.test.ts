@@ -101,6 +101,39 @@ describe("a control the agent could get around", () => {
   });
 });
 
+// Relecture ciblée des bloquants : un champ répété donné seul n'était pas lu.
+describe("a content of Gemini whose shape hides a file", () => {
+  const FILE = { fileData: { fileUri: "https://example.com" } };
+
+  it.each([
+    ["parts given as one object", { contents: [{ parts: FILE }] }],
+    ["the same in the system instruction", { contents: [], systemInstruction: { parts: FILE } }],
+    ["the same in the response of a function", { contents: [{ parts: [{ functionResponse: { parts: FILE } }] }] }],
+    ["a content that is a list", { contents: [[{ parts: [FILE] }]] }],
+    ["a part that is a list", { contents: [{ parts: [[FILE]] }] }],
+  ])("refuses %s", async (_, body) => {
+    const { send, received } = await gateway("gemini");
+
+    expect((await send(body)).status).toBe(403);
+    expect(received).toEqual([]);
+  });
+
+  it("relays a call and the response of a function, as the tool writes them", async () => {
+    const { send } = await gateway("gemini");
+
+    expect((await send({ contents: [{ role: "model", parts: [{ functionCall: { name: "f", args: { parts: "x" } } }] }, { role: "user", parts: [{ functionResponse: { name: "f", response: { output: "x" } } }] }] })).status).toBe(200);
+  });
+});
+
+describe("a tool of the provider the bench does not know yet", () => {
+  it.each(["tool_search_tool_regex_20251119", "advisor_20261101"])("is refused in a message by its dated type, %s", async (type) => {
+    const { send, received } = await gateway("anthropic");
+
+    expect((await send({ model: "m", messages: [{ role: "system", content: [{ type: "tool_addition", tool: { type, name: "x" } }] }] })).status).toBe(403);
+    expect(received).toEqual([]);
+  });
+});
+
 describe("what comes back from the provider", () => {
   it("never gives the agent the body of a refused secret, where the provider quotes it", async () => {
     const { send } = await gateway("openai", { status: 401, body: '{"error":{"type":"invalid_request_error","message":"Incorrect API key provided: sk-abc***xyz"}}' });

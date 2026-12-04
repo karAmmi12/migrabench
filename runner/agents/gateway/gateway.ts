@@ -212,8 +212,9 @@ function providerTool(tools: unknown): string | undefined {
   return undefined;
 }
 
-// Outils exécutés chez le fournisseur, déclarés par leur type daté.
-const PROVIDER_TYPES = /^(web_search|web_fetch|code_execution|mcp|computer|bash_code_execution)_\d{8}$/;
+// Un type daté est celui d'un outil : aucun bloc de contenu n'en porte. Dans
+// un message, il déclare donc un outil hors de `tools`, connu ou non du banc.
+const DATED_TYPE = /_\d{8}$/;
 
 // A4 : un contenu que le fournisseur irait chercher à une adresse, ou un outil
 // du fournisseur déclaré dans un message. Les blocs sont lus à toute
@@ -230,7 +231,7 @@ function refusedContent(value: unknown): string | undefined {
   const object = record(value);
   if (object === undefined) return undefined;
   const type = object["type"];
-  if (typeof type === "string" && PROVIDER_TYPES.test(type)) return `tool ${shown(type)} is run by the provider`;
+  if (typeof type === "string" && DATED_TYPE.test(type)) return `tool ${shown(type)} is run by the provider`;
   if (record(object["source"])?.["type"] === "url") return "a content block names a URL the provider would fetch";
   return refusedContent(Object.entries(object).flatMap(([key, item]) => (type === "tool_use" && key === "input" ? [] : [item])));
 }
@@ -285,13 +286,24 @@ function googleTool(tools: unknown): string | undefined {
 }
 
 // A4 : un fichier que Google irait chercher, dans un contenu ou dans la
-// réponse d'une fonction. Les arguments d'une fonction sont libres.
-function fetchedPart(content: unknown): boolean {
-  return list(record(content)?.["parts"]).some((part) => {
-    const object = record(part);
-    if (object === undefined) return false;
-    return "fileData" in object || "file_data" in object || fetchedPart(object["functionResponse"]) || fetchedPart(object["function_response"]);
-  });
+// réponse d'une fonction. Un contenu, une partie ou `parts` d'une autre forme
+// ne se lit pas, et se refuse : Google pourrait l'accepter (relecture ciblée
+// de #256). Les arguments d'une fonction sont libres.
+function refusedPart(content: unknown): string | undefined {
+  if (content === undefined) return undefined;
+  const object = record(content);
+  if (object === undefined) return "a content is not an object";
+  const parts = object["parts"];
+  if (parts === undefined) return undefined;
+  if (!Array.isArray(parts)) return "parts are not a list";
+  for (const item of parts) {
+    const part = record(item);
+    if (part === undefined) return "a part is not an object";
+    if ("fileData" in part || "file_data" in part) return "a part names a URL Google would fetch";
+    const found = refusedPart(part["functionResponse"]) ?? refusedPart(part["function_response"]);
+    if (found !== undefined) return found;
+  }
+  return undefined;
 }
 
 function askedOfGemini(rules: RelayRules, model: string, content: Buffer | undefined): Asked {
@@ -308,7 +320,8 @@ function askedOfGemini(rules: RelayRules, model: string, content: Buffer | undef
   // compare pas à la déclaration (revue de spec de #256).
   if (thinking !== undefined && "thinkingLevel" in thinking && typeof level !== "string") return refused(`effort ${named(level)} is not a level the gateway can compare`);
   if (request["contents"] !== undefined && !Array.isArray(request["contents"])) return refused("contents are not a list");
-  if (fetchedPart(request["systemInstruction"]) || list(request["contents"]).some(fetchedPart)) return refused("a part names a URL Google would fetch");
+  const part = [request["systemInstruction"], ...list(request["contents"])].map(refusedPart).find((found) => found !== undefined);
+  if (part !== undefined) return refused(part);
   const field = Object.keys(request).find((key) => !GEMINI_FIELDS.has(key)) ?? unknownField(request["generationConfig"], "generationConfig", GENERATION_FIELDS) ?? unknownField(generation?.["thinkingConfig"], "generationConfig.thinkingConfig", GEMINI_THINKING_FIELDS);
   if (field !== undefined) return refused(`field ${shown(field)} is not relayed`);
   if (model !== rules.name && !rules.annex.includes(model)) return refused(`model ${shown(model)} is neither ${rules.name} nor a declared annex model`);

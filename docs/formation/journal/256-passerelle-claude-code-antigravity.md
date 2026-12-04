@@ -126,6 +126,11 @@ Limites connues :
 - **Un contenu par URL ou un outil du fournisseur passait** (revue de spec),
   imbriqué dans un document ou déclaré dans un message. Résolution : les blocs
   sont lus à toute profondeur, hors arguments d'un outil.
+- **Le contenu par URL passait encore chez Gemini** (relecture ciblée des
+  bloquants) : un `parts` donné comme un seul objet, à trois niveaux, n'était
+  pas lu ; et la liste des types d'outils refusés dans un message n'en
+  connaissait que certains. Résolution : toute autre forme est refusée, comme
+  tout type daté dans un message.
 - **Une annexe mal déclarée rendait une substitution forgeable** (revue de
   spec) : relevée sur ses seules requêtes refusées, son nom servi restait
   inconnu. Résolution : la spec et la procédure exigent qu'elle soit servie
@@ -156,7 +161,9 @@ Limites connues :
   d'un contrôle envoient aussi des valeurs hostiles, pas seulement des valeurs
   fausses.
 - « Absent » et « d'une forme que je ne lis pas » ne sont pas le même cas : le
-  premier peut passer, le second se refuse.
+  premier peut passer, le second se refuse. La correction d'un contournement
+  se vérifie à tous les niveaux du même format : la première ne fermait que le
+  niveau signalé.
 - Une sonde avec un faux modèle répond à la plupart des questions de conception
   sans quota ; ce qui dépend du fournisseur (un jeton d'abonnement à travers un
   relais) demande une vraie exécution, placée tôt.
