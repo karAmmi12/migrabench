@@ -2,7 +2,7 @@
 // Karim le 04/12, points B2 et C2), sur l'hôte factice. Le journal de l'outil
 // est la vraie sortie d'erreur de la sonde hors réseau
 // (fixtures/agent-probes/antigravity-cli/no-network-20261204/tool.log, commit
-// facc93f) : il nomme l'accès. Le flux est construit d'après la documentation
+// 873cf66 après rebase) : il nomme l'accès. Le flux est construit d'après la documentation
 // (voir antigravity-cli.test.ts) : la sonde, sans réseau, n'a pas de réponse
 // du modèle.
 import { readFileSync, writeFileSync } from "node:fs";

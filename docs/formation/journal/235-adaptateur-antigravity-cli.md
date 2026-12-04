@@ -134,8 +134,8 @@ jusque-là.
   quitte le conteneur au moment où il est écrit. La correction de C2 l'a
   montré.
 - **Après une commande de contrôle passée dans un tube, enchaîner par `&&`
-  sur une commande qui échoue vraiment**, jamais par `;` : le commit
-  `d2f0252`, amendé ensuite en `facc93f`, le montre.
+  sur une commande qui échoue vraiment**, jamais par `;` : le premier commit
+  de l'adaptateur, amendé avant tout push, le montre.
 
 ## Vérifier soi-même
 

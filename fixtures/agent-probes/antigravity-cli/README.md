@@ -7,7 +7,8 @@ l'outil écrit avant que le run de contrôle donne le vrai journal.
 ## `no-network-20261204/`
 
 - **État** : branche `feat/235-antigravity-adapter`, commit `facc93f`, arbre
-  propre ; image `migrabench-agent-antigravity-cli` construite depuis
+  propre, réécrit par le rebase sur `main` en `873cf66` sans changer
+  `runner/agents/antigravity-cli/` ni l'adaptateur (`git diff` vide) ; image `migrabench-agent-antigravity-cli` construite depuis
   `runner/agents/antigravity-cli/Dockerfile` à ce commit,
   `sha256:a3cbeb2a05be1c0726ccfe0bbb579d030dbe04f66ee5d4dbf3d3377813a898a1`,
   Antigravity CLI 1.5.24.
