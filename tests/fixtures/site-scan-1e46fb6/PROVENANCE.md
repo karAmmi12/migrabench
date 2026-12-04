@@ -6,9 +6,10 @@
   Sert de témoin propre : aucun motif, et ses deux `@media` ne sont pas des
   adresses.
 - `leaky/public.html` : la même page, avec un bloc « Témoins du scan »
-  inséré avant `</main>` (lignes 135 à 149), écrit pour ce test. Il porte
+  inséré avant `</main>` (lignes 135 à 150), écrit pour ce test. Il porte
   chaque motif de la spec en clair, et chaque famille encodée en entités HTML,
-  en `%xx` et en `\uXXXX` (dans un `<script type="application/json">`), plus
+  en `%xx` et en `\uXXXX` (dans un `<script type="application/json">`),
+  des entités numériques sans `;` (que Chromium décode), plus
   deux encodages doubles que le scan, qui ne décode qu'une fois, ne doit pas
   voir.
 

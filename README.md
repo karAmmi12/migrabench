@@ -322,8 +322,11 @@ GitHub Pages avant le jalon 6 bis.
 personnelle ou un secret : chemins `/Users/` et `/home/`, adresse
 électronique, préfixes `sk-ant`, `AIza`, `ghp_` et `github_pat_`, et
 `Bearer`. Il lit chaque fichier de `site/`, ligne par ligne, en clair puis
-décodé une fois (entités HTML, `%xx`, `\uXXXX`). Avant une publication, sur
-la machine de la campagne :
+décodé une fois : entités HTML numériques (avec ou sans `;`, comme
+Chromium), entités nommées qui donnent un caractère ASCII (table de
+`report/site-scan.ts`), `%xx` et `\uXXXX`. Un `site/` sans fichier, aux
+fichiers tous vides, ou qui contient un lien symbolique est non évaluable.
+Avant une publication, sur la machine de la campagne :
 
 ```sh
 MIGRABENCH_CAMPAIGN_ACCOUNT=<adresse du compte de campagne> npm run site:scan

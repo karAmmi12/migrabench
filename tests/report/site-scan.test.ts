@@ -4,12 +4,12 @@
 // Fixture : tests/fixtures/site-scan-1e46fb6/, copie du vrai
 // site/public.html au commit 1e46fb6 (clean/), et la même page avec les
 // témoins de chaque motif (leaky/), en clair et encodés (PROVENANCE.md).
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { ROOT } from "../../shared/root.ts";
-import { decodeOnce, type Finding, MOTIFS, readSite, type ScanResult, scanFiles, scanSite } from "../../report/site-scan.ts";
+import { decodeOnce, type Finding, type Pattern, PATTERNS, readSite, type ScanResult, scanFiles, scanSite } from "../../report/site-scan.ts";
 import { siteScanCommand } from "../../scripts/site-scan.ts";
 
 const FIXTURE = join(ROOT, "tests/fixtures/site-scan-1e46fb6");
@@ -25,13 +25,13 @@ function lineOf(marker: string): number {
   return lines[0] as number;
 }
 
-const at = (marker: string, motif: string, decoded: boolean): Finding => ({ path: "site/public.html", line: lineOf(marker), motif, decoded });
+const at = (marker: string, pattern: Pattern, decoded: boolean): Finding => ({ path: "site/public.html", line: lineOf(marker), pattern, decoded });
 /** Constats d'un scan qui doit être évaluable. */
 function findingsOf(result: ScanResult): Finding[] {
   if (!result.evaluable) throw new Error(`not evaluable: ${result.reason}`);
   return result.findings;
 }
-const sorted = (findings: readonly Finding[]) => [...findings].sort((a, b) => a.line - b.line || a.motif.localeCompare(b.motif) || Number(a.decoded) - Number(b.decoded));
+const sorted = (findings: readonly Finding[]) => [...findings].sort((a, b) => a.line - b.line || a.pattern.localeCompare(b.pattern) || Number(a.decoded) - Number(b.decoded));
 
 // Ce que le scan doit trouver dans la fixture témoin, motif par motif.
 const FIXED_FINDINGS: Finding[] = [
@@ -57,6 +57,8 @@ const FIXED_FINDINGS: Finding[] = [
   at("<script", "prefix github_pat_", true),
   at("<script", "path /Users/", true),
   at("<script", "Bearer", true),
+  at("sans point-virgule", "email address", true),
+  at("sans point-virgule", "path /home/", true),
 ];
 const ENVIRONMENT_FINDINGS: Finding[] = [
   at("Journal :", "session name", false),
@@ -71,14 +73,14 @@ const ENVIRONMENT_FINDINGS: Finding[] = [
 ];
 
 describe("the scan of site/", () => {
-  it("finds every motif of the spec in the witness fixture, in clear and decoded once, and nothing else", () => {
+  it("finds every pattern of the spec in the witness fixture, in clear and decoded once, and nothing else", () => {
     const findings = findingsOf(scanFiles([{ path: "site/public.html", text: LEAKY }], ENVIRONMENT));
     expect(sorted(findings)).toEqual(sorted([...FIXED_FINDINGS, ...ENVIRONMENT_FINDINGS]));
     // Un témoin par motif, en clair : retirer un motif fait échouer ce test.
-    expect(new Set(findings.filter((finding) => !finding.decoded).map((finding) => finding.motif))).toEqual(new Set(MOTIFS));
+    expect(new Set(findings.filter((finding) => !finding.decoded).map((finding) => finding.pattern))).toEqual(new Set(PATTERNS));
   });
 
-  it("applies the fixed motifs alone when no environment is given (CI)", () => {
+  it("applies the fixed patterns alone when no environment is given (CI)", () => {
     expect(sorted(findingsOf(scanFiles([{ path: "site/public.html", text: LEAKY }])))).toEqual(sorted(FIXED_FINDINGS));
   });
 
@@ -88,22 +90,25 @@ describe("the scan of site/", () => {
   });
 
   it("takes an address only with a local part: an at-rule or a package scope is none", () => {
-    const scan = (text: string) => findingsOf(scanFiles([{ path: "site/a.css", text }])).map((finding) => finding.motif);
+    const scan = (text: string) => findingsOf(scanFiles([{ path: "site/a.css", text }])).map((finding) => finding.pattern);
     expect(scan("@media (max-width: 40em) {} @scope.example.org @axe-core/playwright")).toEqual([]);
     expect(scan("x@scope.example.org")).toEqual(["email address"]);
   });
 
   it("decodes HTML entities, %xx and \\uXXXX once, never twice", () => {
+    // Comme Chromium 159 : `;` facultatif après une entité numérique, pas après une entité nommée.
+    expect(decodeOnce("a&#64b &#x2Fh &commatd &sol")).toBe("a@b /h &commatd &sol");
     expect(decodeOnce("a&#64;b &#x2F; &commat;&sol;&lowbar;&period;&amp;&hyphen;")).toBe("a@b / @/_.&&hyphen;");
     expect(decodeOnce("%40%2f%2F \\u0040\\u005F")).toBe("@// @_");
     expect(decodeOnce("%26%2364; \\u0025\\u0034\\u0030 &#37;40")).toBe("&#64; %40 %40");
     expect(decodeOnce("&unknown; %zz \\u00zz")).toBe("&unknown; %zz \\u00zz");
   });
 
-  it("is not evaluable when it reads no file, or when an environment motif is empty", () => {
+  it("is not evaluable when it reads no file, or when an environment pattern is empty", () => {
     expect(scanFiles([])).toEqual({ evaluable: false, reason: "no file read under site/" });
-    expect(scanFiles([{ path: "site/a.html", text: "" }], { sessionName: "", campaignAccount: "x@example.org" })).toEqual({ evaluable: false, reason: "the session name is empty" });
-    expect(scanFiles([{ path: "site/a.html", text: "" }], { sessionName: "zoe", campaignAccount: "" })).toEqual({ evaluable: false, reason: "the campaign account address is empty" });
+    expect(scanFiles([{ path: "site/.nojekyll", text: "" }])).toEqual({ evaluable: false, reason: "every file read under site/ is empty" });
+    expect(scanFiles([{ path: "site/a.html", text: "x" }], { sessionName: "", campaignAccount: "x@example.org" })).toEqual({ evaluable: false, reason: "the session name is empty" });
+    expect(scanFiles([{ path: "site/a.html", text: "x" }], { sessionName: "zoe", campaignAccount: "" })).toEqual({ evaluable: false, reason: "the campaign account address is empty" });
   });
 
   it("reads every file of site/, at any depth and of any extension", () => {
@@ -113,14 +118,17 @@ describe("the scan of site/", () => {
       writeFileSync(join(root, "site/public.html"), "a");
       writeFileSync(join(root, "site/guide/assets/data.json"), "b");
       writeFileSync(join(root, "site/.nojekyll"), "");
-      expect(readSite(root).map((file) => file.path).toSorted()).toEqual(["site/.nojekyll", "site/guide/assets/data.json", "site/public.html"]);
+      expect(readSite(root).files.map((file) => file.path).toSorted()).toEqual(["site/.nojekyll", "site/guide/assets/data.json", "site/public.html"]);
       expect(scanSite(join(root, "absent"))).toEqual({ evaluable: false, reason: "no file read under site/" });
+      // Un lien symbolique n'est pas suivi : le scan ne dit pas réussi sans l'avoir lu.
+      symlinkSync(join(root, "site/public.html"), join(root, "site/guide/link.html"));
+      expect(scanSite(root)).toEqual({ evaluable: false, reason: "not a regular file, not read: site/guide/link.html" });
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
   });
 
-  it("finds none of the fixed motifs in the versioned site/ (the environment motifs are checked by npm run site:scan on the campaign machine)", () => {
+  it("finds none of the fixed patterns in the versioned site/ (the environment patterns are checked by npm run site:scan on the campaign machine)", () => {
     expect(findingsOf(scanSite(ROOT))).toEqual([]);
   });
 });
@@ -144,7 +152,7 @@ describe("npm run site:scan", () => {
     expect(output.join("\n")).toContain("MIGRABENCH_CAMPAIGN_ACCOUNT is not set");
   });
 
-  it("fails on the witness fixture, naming file, line and motif, never the value found", () => {
+  it("fails on the witness fixture, naming file, line and pattern, never the value found", () => {
     const { code, output } = siteScanCommand(siteOf(join(FIXTURE, "leaky/public.html")), { MIGRABENCH_CAMPAIGN_ACCOUNT: ENVIRONMENT.campaignAccount }, ENVIRONMENT.sessionName);
     const text = output.join("\n");
     expect(code).toBe(1);
@@ -156,7 +164,7 @@ describe("npm run site:scan", () => {
   it("passes on the clean copy, and says how many files it read", () => {
     const { code, output } = siteScanCommand(siteOf(join(FIXTURE, "clean/public.html")), { MIGRABENCH_CAMPAIGN_ACCOUNT: ENVIRONMENT.campaignAccount }, ENVIRONMENT.sessionName);
     expect(code).toBe(0);
-    expect(output).toEqual(["site/: 1 file read, no personal data and no secret (fixed motifs, session name, campaign account address)"]);
+    expect(output).toEqual(["site/: 1 file read, no personal data and no secret (fixed patterns, session name, campaign account address)"]);
   });
 
   it("is the npm script", () => {
