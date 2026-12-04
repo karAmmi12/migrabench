@@ -177,7 +177,14 @@ export function realHost(): Host {
         if (result.code !== 0) throw new Error(`No version of the tool in ${image}: ${result.stderr.trim()}`);
         return result.stdout.trim();
       },
-      memTotal: async () => Number((await docker(["info", "--format", "{{.MemTotal}}"])).stdout.trim()),
+      // Relevé le 04/12 : MemTotal 8216887296, plateforme « Docker Desktop
+      // 4.55.0 (213807) » (#250).
+      vm: async () => {
+        const memoryBytes = Number((await docker(["info", "--format", "{{.MemTotal}}"])).stdout.trim());
+        const desktop = (await docker(["version", "--format", "{{.Server.Platform.Name}}"])).stdout.trim();
+        if (!Number.isInteger(memoryBytes) || memoryBytes <= 0 || desktop === "") throw new Error(`Docker gives no memory or no platform for its VM: ${memoryBytes}, ${desktop}`);
+        return { memoryBytes, desktop };
+      },
       probe: async (args) => {
         const result = await docker(args);
         return { code: result.code, output: `${result.stdout}${result.stderr}` };

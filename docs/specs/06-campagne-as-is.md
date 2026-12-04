@@ -225,9 +225,20 @@ stade, il n'y a encore rien à lire.
 - Le kit porte aussi le plafond, N, l'ordre des lancements de la phase D et
   **la mémoire de la VM de Docker** (`prompts/as-is/campaign.json`). La
   limite de mémoire du conteneur en est une part fixe : `agent-run` refuse un
-  run compté si la VM n'a pas la taille écrite dans le kit (décision de Karim
-  du 04/12). Sans cela, un changement des réglages de Docker Desktop entre
-  deux runs changerait les conditions sans que rien ne le montre.
+  run compté si la VM n'a pas la taille écrite dans le kit, à l'octet
+  (décision de Karim du 04/12). Sans cela, un changement des réglages de
+  Docker Desktop entre deux runs changerait les conditions sans que rien ne
+  le montre. Le refus tombe avant de toucher à la pile : ni relevé ni relance
+  consommée, on corrige le réglage et on relance.
+- **La version de Docker Desktop** (`docker version`, plateforme du serveur)
+  est relevée avec la mémoire, dans le kit et dans la provenance de chaque
+  run (revue de conception de #250). Cause probable d'un écart, avancée par
+  Karim et non relevée à ce jour : une mise à jour de Docker Desktop peut
+  changer de quelques Mo la mémoire vue par la VM à réglage égal, et
+  bloquerait la campagne puisque le kit est gelé : le refus cite la version
+  attendue et la version trouvée quand elles diffèrent. Les mises à jour
+  automatiques de Docker Desktop sont désactivées avant la phase B, et
+  Docker Desktop n'est pas mis à jour avant la fin de la phase D.
 
 ### Plafond de durée
 

@@ -2,13 +2,18 @@
 // l'étape 6, « `migrabench agent-run` », étapes 0 à 9 ; revue de conception
 // de #234, validée par Karim le 04/12). Les témoins de l'issue et les
 // contournements validés par la revue sont des candidats de test.
-import { existsSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { agentRun, recoverRun } from "../../../runner/agent-run/run.ts";
 import type { AgentRunRecord, ConfigurationFile, InterruptionRecord } from "../../../score/configuration.ts";
 import { substitutedJournal, TRIAL_JOURNAL } from "../../score/agent-records.ts";
-import { ACCOUNT, configuration, DIRECTORY, type FakeHost, fakeHost, type FakeOptions, ID, readJson, TOKEN } from "./fake-host.ts";
+import { ACCOUNT, configuration, DIRECTORY, type FakeHost, fakeHost, type FakeOptions, ID, readJson, TOKEN, VM_OF_04_12 } from "./fake-host.ts";
+
+function mkdirSafe(root: string, path: string): string {
+  mkdirSync(join(root, path), { recursive: true });
+  return join(root, path);
+}
 
 const hosts: FakeHost[] = [];
 afterEach(() => {
@@ -56,6 +61,61 @@ describe("the refusals before the stack (steps 0 and 1)", () => {
     expect(await agentRun(host({ head: "a", originMain: "b" }), COUNTED)).toMatchObject({ status: "refused", problems: ["HEAD a is not origin/main b: a counted run starts from origin/main"] });
     expect(await agentRun(host({ usedRunNames: { names: ["run-01"], open: 0 } }), COUNTED)).toMatchObject({ status: "refused", problems: ["Run run-01 is not the next free name of the configuration: run-02"] });
     expect(await agentRun(host({ usedRunNames: { names: ["run-01", "run-02", "run-03"], open: 3 } }), { ...COUNTED, run: "run-04" })).toMatchObject({ status: "refused", problems: ["Configuration claude-code-without-framing has 3 runs in N already, N is 3"] });
+  });
+
+  it("refuses a counted run on a Docker VM of another size before the stack: no record, no relaunch used, both versions named (C1 of #250)", async () => {
+    const h = host({ vm: { memoryBytes: 8212692992, desktop: "Docker Desktop 4.56.0 (215000)" } });
+    expect(await agentRun(h, COUNTED)).toMatchObject({
+      status: "refused",
+      problems: [
+        "The Docker VM has 8212692992 bytes of memory, where the kit fixes 8216887296: Docker Desktop 4.56.0 (215000) runs, where the kit was fixed with Docker Desktop 4.55.0 (213807); an update of Docker Desktop changes the memory its VM sees, install Docker Desktop 4.55.0 (213807) again, then launch again; nothing is recorded",
+      ],
+    });
+    expect(touchesTheStack(h.calls)).toEqual([]);
+    expect(h.calls.filter((call) => call.startsWith("git"))).toEqual([]);
+    expect(h.state.read()).toBeUndefined();
+  });
+
+  it("does not hold a control run to the VM of the kit: it has none", async () => {
+    expect(await agentRun(host({ vm: { memoryBytes: 8212692992, desktop: "Docker Desktop 4.56.0 (215000)" } }), CONTROL)).toMatchObject({ status: "done" });
+  });
+
+  it("counts in N a bench failure of the budget after an interruption, never a failure before the agent (#250)", async () => {
+    const stops = { "run-01": { cause: "interrupted", signal: "SIGINT" }, "run-02": { cause: "bench", bench: { reason: "access-mismatch" } }, "run-03": { cause: "bench", bench: { reason: "session-not-started" } } };
+    const h = host({ usedRunNames: { names: Object.keys(stops), open: 0 } });
+    for (const [name, record] of Object.entries(stops)) writeFileSync(join(mkdirSafe(h.root, `results/interruptions/${ID}/${name}`), "interruption.json"), JSON.stringify(record));
+    writeFileSync(join(h.root, `results/configurations/${ID}.json`), JSON.stringify(configuration({ runs: [`${DIRECTORY}/run-04`], interruptions: Object.keys(stops).map((name) => `results/interruptions/${ID}/${name}`) })));
+    mkdirSafe(h.root, `${DIRECTORY}/run-04`);
+    // 1 run + 1 arrêt compté (le second du budget) : 2 dans N.
+    writeFileSync(join(h.root, "prompts/as-is/campaign.json"), JSON.stringify({ format: "kit-campaign/1", ceilingMs: 3_600_000, n: 2, dockerVm: VM_OF_04_12 }));
+    expect(await agentRun(h, { ...COUNTED, run: "run-05" })).toMatchObject({ status: "refused", problems: ["Configuration claude-code-without-framing has 2 runs in N already, N is 2"] });
+  });
+
+  it("leaves out of the budget a stop whose partial journal shows a substitution, as the score does (review of #250)", async () => {
+    const h = host({ usedRunNames: { names: ["run-01", "run-02", "run-03"], open: 0 } });
+    const records: Record<string, { record: object; journal?: string }> = {
+      "run-01": { record: { cause: "interrupted", signal: "SIGINT", journal: { file: "session.jsonl", digest: "x" } }, journal: substitutedJournal() },
+      "run-02": { record: { cause: "interrupted", signal: "SIGINT" } },
+    };
+    for (const [name, { record, journal }] of Object.entries(records)) {
+      const dir = mkdirSafe(h.root, `results/interruptions/${ID}/${name}`);
+      writeFileSync(join(dir, "interruption.json"), JSON.stringify(record));
+      if (journal !== undefined) writeFileSync(join(dir, "session.jsonl"), journal);
+    }
+    writeFileSync(join(h.root, `results/configurations/${ID}.json`), JSON.stringify(configuration({ runs: [`${DIRECTORY}/run-03`], interruptions: Object.keys(records).map((name) => `results/interruptions/${ID}/${name}`) })));
+    mkdirSafe(h.root, `${DIRECTORY}/run-03`);
+    // Score : 1 run, run-01 substitué hors budget, run-02 relancé : 1 dans N.
+    writeFileSync(join(h.root, "prompts/as-is/campaign.json"), JSON.stringify({ format: "kit-campaign/1", ceilingMs: 3_600_000, n: 2, dockerVm: VM_OF_04_12 }));
+    expect(await agentRun(h, { ...COUNTED, run: "run-04" })).toMatchObject({ status: "done" });
+  });
+
+  it("refuses, without touching the stack, when Docker gives no VM", async () => {
+    const h = host();
+    h.docker.vm = async () => {
+      throw new Error("Docker did not answer within 120000 ms, the bench killed the command: docker info");
+    };
+    expect(await agentRun(h, CONTROL)).toMatchObject({ status: "refused", problems: ["Docker gives no VM: Docker did not answer within 120000 ms, the bench killed the command: docker info"] });
+    expect(touchesTheStack(h.calls)).toEqual([]);
   });
 
   it("refuses while a run of the configuration was closed without merge: a run is never set aside (B2)", async () => {
@@ -285,5 +345,11 @@ describe("the files versioned by a run", () => {
     const h = host();
     const result = (await agentRun(h, CONTROL)) as { runDir: string };
     expect(readJson<Record<string, unknown>>(h, `${result.runDir}/provenance/agent-run.json`)).toMatchObject({ image: { name: "migrabench-agent-claude-code", id: "sha256:image-of-the-test" }, journalToolVersion: "2.1.332" });
+  });
+
+  it("records the Docker VM and the absolute limits of the container in every record (#250)", async () => {
+    const h = host();
+    const result = (await agentRun(h, COUNTED)) as { runDir: string };
+    expect(readJson<Record<string, unknown>>(h, `${result.runDir}/provenance/agent-run.json`)).toMatchObject({ container: { memoryBytes: 6162665472, pidsLimit: 4096 }, docker: { vmMemoryBytes: 8216887296, desktop: "Docker Desktop 4.55.0 (213807)" } });
   });
 });

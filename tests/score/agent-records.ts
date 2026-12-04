@@ -76,10 +76,16 @@ export function configurationFile(id: string, directory: string, campaign: strin
   return { ...REAL_CONFIGURATION, id, directory, campaign, ...lists, ...overrides };
 }
 
-export function agentRunText(configuration: string, candidate: string, { kit = KIT, stoppedAtCeiling = false, stoppedBy }: { kit?: Kit; stoppedAtCeiling?: boolean; stoppedBy?: string } = {}): string {
+// VM de Docker relevée le 04/12 sur la machine de campagne (`docker info`,
+// `docker version`), au format qu'agent-run écrit depuis #250. Le vrai relevé
+// de #234 ne l'a pas encore : un test qui la veut l'ajoute, et le dit. Le
+// prochain run de contrôle (#237) en donnera une vraie copie.
+export const DOCKER_VM_OF_04_12 = { vmMemoryBytes: 8216887296, desktop: "Docker Desktop 4.55.0 (213807)" };
+
+export function agentRunText(configuration: string, candidate: string, { kit = KIT, stoppedAtCeiling = false, stoppedBy, docker }: { kit?: Kit; stoppedAtCeiling?: boolean; stoppedBy?: string; docker?: typeof DOCKER_VM_OF_04_12 } = {}): string {
   const { stoppedBy: _, ...record } = REAL_AGENT_RUN;
   if (record["format"] !== AGENT_RUN_FORMAT) throw new Error("The real agent-run record is not in format agent-run/1");
-  return JSON.stringify({ ...record, configuration, run: candidate.split("/").at(-1), kit, stoppedAtCeiling, ...(stoppedBy === undefined ? {} : { stoppedBy }) });
+  return JSON.stringify({ ...record, configuration, run: candidate.split("/").at(-1), kit, stoppedAtCeiling, ...(stoppedBy === undefined ? {} : { stoppedBy }), ...(docker === undefined ? {} : { docker }) });
 }
 
 export interface StoppedRunSpec {

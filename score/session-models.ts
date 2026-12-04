@@ -59,6 +59,25 @@ export function sessionModels(tool: string, journal: string): SessionModels {
   return reader(lines);
 }
 
+// Début de session (B2 de la revue de #250) : le journal montre-t-il une
+// session ouverte, une réponse du modèle ? Une ligne qui n'est pas un objet
+// JSON (« Not logged in », C2 de #234) n'en montre aucune.
+export interface SessionStart {
+  started: boolean;
+  answered: boolean;
+}
+
+const START_READERS: ReadonlyMap<string, (lines: readonly Line[]) => SessionStart> = new Map([
+  ["claude-code", (lines) => ({ started: lines.some((line) => line["type"] === "system" && line["subtype"] === "init"), answered: lines.some((line) => line["type"] === "assistant") })],
+]);
+
+export function sessionStart(tool: string, journal: string): SessionStart {
+  const reader = START_READERS.get(tool);
+  if (reader === undefined) throw new ScoreError(`Tool ${tool} has no session reader: a failure before its agent cannot be checked`);
+  // Ligne à ligne : une ligne illisible ne cache pas les autres.
+  return reader(journal.split("\n").flatMap((line) => jsonLines(line) ?? []));
+}
+
 export function substitution(declared: DeclaredModels, session: SessionModels): Substitution {
   const models = [...session.main.filter((model) => model !== declared.model), ...session.annex.filter((model) => model !== declared.model && !declared.annexModels.includes(model))];
   const effortChecked = session.effort !== undefined;

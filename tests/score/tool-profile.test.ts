@@ -125,7 +125,7 @@ describe("the profile of a tool over N runs", () => {
       [three, "not-a-migration"],
     ]);
     expect(profile.complete).toEqual([one, two]);
-    expect(profile.notComplete).toEqual({ contract: [], "build-or-start": [], "stack-down": [], "not-a-migration": [three], interrupted: [] });
+    expect(profile.notComplete).toEqual({ contract: [], "build-or-start": [], "stack-down": [], "not-a-migration": [three], interrupted: [], "bench-failure": [] });
   });
 
   it("counts a run that is not complete as not fixed at every trap to fix, and lost at every trap to preserve (witness of the issue)", () => {
@@ -284,6 +284,8 @@ describe("the counters at the head of the profile of a configuration/2 (H)", () 
     interruptionFolder(ID, { name: "run-3", stoppedAt: "2026-12-10T09:00:00Z" }),
     interruptionFolder(ID, { name: "run-4", stoppedAt: "2026-12-11T09:00:00Z", journal: TRIAL_JOURNAL.split("\n").slice(0, 20).join("\n") }),
     interruptionFolder(ID, { name: "run-5", stoppedAt: "2026-12-12T09:00:00Z", cause: "bench", bench: { reason: "docker-unresponsive", diagnostic: "Cannot connect to the Docker daemon\n" } }),
+    // Panne avant l'agent, hors budget (#250).
+    interruptionFolder(ID, { name: "run-7", stoppedAt: "2026-12-13T09:00:00Z", cause: "bench", bench: { reason: "session-not-started", diagnostic: "Not logged in · Please run /login\n" } }),
   ];
   const configuration = checkConfiguration(
     configurationFile(ID, DIRECTORY, CAMPAIGN_25755F0, { runs: [run(1), run(2)], substituted: [run(6)], interruptions: records.map(({ path }) => path) }),
@@ -300,12 +302,20 @@ describe("the counters at the head of the profile of a configuration/2 (H)", () 
   );
   const profile = toolProfile(configuration);
   const counted = interruptionPath(ID, "run-4");
+  const countedBench = interruptionPath(ID, "run-5");
 
   it("counts the second interruption in N, as a run that is not complete (witness of the issue)", () => {
-    expect(profile.format).toBe("tool-profile/3");
-    expect(runCountOf(profile)).toBe(3);
+    expect(profile.format).toBe("tool-profile/4");
+    expect(runCountOf(profile)).toBe(4);
     expect(profile.notComplete.interrupted).toEqual([counted]);
     expect(profile.complete).toEqual([id(1), id(2)]);
+  });
+
+  it("counts in N a bench failure during the agent after the relaunch, with its cause; a failure before the agent stays out (#250)", () => {
+    expect(profile.notComplete["bench-failure"]).toEqual([countedBench]);
+    expect(Object.values(profile.notComplete).flat()).not.toContain(interruptionPath(ID, "run-7"));
+    for (const trap of profile.traps) expect(trap.notComplete).toContain(countedBench);
+    expect(profile.indicators["traps-fixed-or-kept"].runs.find(({ measureId }) => measureId === countedBench)).toEqual({ measureId: countedBench, value: 0 });
   });
 
   it("counts the interrupted run as not fixed or lost at every trap, and as 0 on the indicator of traps (D3)", () => {
@@ -320,17 +330,21 @@ describe("the counters at the head of the profile of a configuration/2 (H)", () 
   it("reads the cost of the interrupted run in its partial journal: no result line, not measured", () => {
     const launch = profile.cost.runs.find(({ candidate }) => candidate === counted);
     expect(launch?.cost.notMeasured).toEqual(["no-result"]);
-    expect(profile.cost.lines.find(({ key }) => key === "durationMs")?.runs).toBe(3);
+    expect(profile.cost.lines.find(({ key }) => key === "durationMs")?.runs).toBe(4);
   });
 
   it("puts the substitutions, interruptions, stops at the ceiling and at the usage limit, remeasures, bench failures and unchecked efforts at the head", () => {
     expect(profile.header).toEqual({
       substituted: [{ run: run(6), models: ["claude-haiku-5-5"] }],
-      interruptions: { relaunched: [interruptionPath(ID, "run-3")], counted: [counted] },
+      interruptions: [interruptionPath(ID, "run-3"), counted],
+      relaunch: { relaunched: [interruptionPath(ID, "run-3")], counted: [counted, countedBench] },
       stoppedAtCeiling: [id(2)],
       stoppedAtUsageLimit: [id(1)],
       remeasured: ["results/counted/20261204T000001Z-25755f0-candidates-claude-code-run-2-invalid"],
-      benchFailures: [{ record: interruptionPath(ID, "run-5"), reason: "docker-unresponsive" }],
+      benchFailures: [
+        { record: countedBench, reason: "docker-unresponsive", duringAgent: true },
+        { record: interruptionPath(ID, "run-7"), reason: "session-not-started", duringAgent: false },
+      ],
       effortNotChecked: [id(1), id(2)],
       annexModels: [
         { measureId: id(1), models: [], outputTokens: { total: 49399, annex: 0 } },

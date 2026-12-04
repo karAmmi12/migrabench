@@ -73,9 +73,34 @@ avant son premier run (le score refuse une déclaration qui change ensuite) :
   panne du banc `access-mismatch` : corriger l'adaptateur avant le premier
   run compté, par une PR qui cite la sonde.
 
-Le kit `prompts/as-is/campaign.json` porte le plafond (`ceilingMs`) et N
-(`n`), fixés par la règle de la spec sur les runs de contrôle de
-l'entreprise.
+Le kit `prompts/as-is/campaign.json` porte le plafond (`ceilingMs`), N
+(`n`) et la VM de Docker (`dockerVm`), fixés avant le premier run compté :
+
+```json
+{
+  "format": "kit-campaign/1",
+  "ceilingMs": 0,
+  "n": 0,
+  "dockerVm": { "memoryBytes": 0, "desktop": "Docker Desktop …" }
+}
+```
+
+- `ceilingMs` et `n` : fixés par la règle de la spec sur les runs de
+  contrôle de l'entreprise.
+- `dockerVm.memoryBytes` : la sortie de `docker info --format
+  '{{.MemTotal}}'` ; `dockerVm.desktop` : celle de `docker version --format
+  '{{.Server.Platform.Name}}'`. Relevé le 04/12 sur la machine de Karim :
+  `8216887296` et `Docker Desktop 4.55.0 (213807)`.
+- **Avant la phase B, désactiver les mises à jour automatiques de Docker
+  Desktop**, et ne pas le mettre à jour avant la fin de la phase D. Cause
+  probable d'un écart, avancée par Karim le 04/12 et non relevée à ce jour :
+  une mise à jour peut changer de quelques Mo la mémoire vue par la VM, même
+  avec le même réglage : `agent-run` refuserait alors tout run compté, et le kit est
+  gelé. Le refus cite la version attendue et la version trouvée.
+- La limite de mémoire du conteneur de l'agent est les trois quarts de
+  cette VM ; chaque relevé la cite en octets (`container.memoryBytes`), avec
+  la VM du lancement (`docker`). Le score refuse un lancement dont ces
+  valeurs diffèrent du kit.
 
 ## 3. Lancer
 

@@ -36,7 +36,8 @@ import { cited, sha256 } from "../shared/digest.ts";
 import type { Campaign, VersionedMeasure } from "./campaign-file.ts";
 import { ScoreError, type ScoreInput } from "./input.ts";
 import { benchCommit } from "./profile.ts";
-import { type SessionModels, type Substitution, sessionModels, substitution } from "./session-models.ts";
+import { type LaunchConditions, launchConditions } from "./kit-campaign.ts";
+import { type SessionModels, type Substitution, sessionModels, sessionStart, substitution } from "./session-models.ts";
 
 export const CONFIGURATION_FORMAT = "configuration/2";
 export const CANDIDATES = "candidates/";
@@ -59,6 +60,14 @@ export const MEASURED_FOLDER = "candidate";
 // ou se lisent dans ce que l'outil écrit de lui-même.
 export const BENCH_FAILURE_REASONS = ["docker-unresponsive", "bench-lock-lost", "session-not-started", "access-mismatch", "usage-limit-before-start"] as const;
 export type BenchFailureReason = (typeof BENCH_FAILURE_REASONS)[number];
+// Un seul budget de relance (spec de l'étape 6, décision de Karim du 04/12,
+// #250) : les interruptions et ces pannes, survenues pendant l'agent,
+// partagent au plus une relance hors de N par configuration. L'agent a
+// tourné : sa sortie pouvait être lue, et la panne ne doit pas servir de tri.
+// `access-mismatch` en est (B1 de la revue de #250).
+export const BUDGET_BENCH_FAILURES: readonly BenchFailureReason[] = ["docker-unresponsive", "bench-lock-lost", "access-mismatch"];
+// Pannes avant le démarrage de l'agent, hors budget : rien à lire encore.
+export const BEFORE_AGENT_BENCH_FAILURES: readonly BenchFailureReason[] = ["session-not-started", "usage-limit-before-start"];
 export const ACCESS_MODES = ["subscription", "api-key", "local"] as const;
 // Arrêt d'un run compté avant sa fin, autre que le plafond (C3 de #234) : la
 // limite d'usage de l'accès atteinte après la première réponse du modèle. Le
@@ -130,6 +139,9 @@ export interface AgentRunRecord {
   stoppedAtCeiling: boolean;
   // Absent : le run n'a pas été arrêté par une autre cause que le plafond.
   stoppedBy?: StopCause;
+  container?: { memoryBytes: number; pidsLimit: number };
+  // VM de Docker du lancement (#250) ; absent avant #250.
+  docker?: { vmMemoryBytes: number; desktop: string };
 }
 
 export interface InterruptionRecord {
@@ -146,6 +158,8 @@ export interface InterruptionRecord {
   bench?: { reason: string; diagnostic: { file: string; digest: string } };
   // Journal partiel expurgé.
   journal?: { file: string; digest: string };
+  container?: { memoryBytes: number; pidsLimit: number };
+  docker?: { vmMemoryBytes: number; desktop: string };
 }
 
 // Ce que l'appelant lit pour une configuration : les dossiers de son
@@ -165,13 +179,17 @@ export interface ConfigurationRun {
   // Mesures invalides du run, remesurées : comptées à part, jamais retirées.
   remeasured: { measure: string; reason: string }[];
   // Relevés d'agent-run ; absents pour une démonstration.
-  agent?: { stoppedAtCeiling: boolean; stoppedBy?: StopCause; effortChecked: boolean; annex: string[]; outputTokens?: { total: number; annex: number } };
+  agent?: { stoppedAtCeiling: boolean; stoppedBy?: StopCause; effortChecked: boolean; annex: string[]; outputTokens?: { total: number; annex: number }; conditions?: LaunchConditions };
 }
 
 export interface StoppedRun {
   record: string;
   stoppedAt: string;
+  cause: "interrupted" | "bench";
   signal?: string;
+  reason?: BenchFailureReason;
+  // Limites du conteneur et VM de Docker, quand le relevé les cite (#250).
+  conditions?: LaunchConditions;
   // Journal partiel, pour le coût d'un run interrompu compté.
   journal?: { path: string; text: string };
 }
@@ -179,10 +197,12 @@ export interface StoppedRun {
 export interface AgentRuns {
   // Runs et relevés au modèle substitué, hors de N.
   substituted: { run: string; models: string[]; effort?: string }[];
-  // Première interruption, relancée, hors de N.
+  // Arrêts pendant l'agent (interruptions et pannes du budget), rangés par
+  // heure : le premier est relancé, hors de N ; les suivants comptent dans N
+  // comme runs non complets, avec leur cause (#250).
   relaunched: StoppedRun[];
-  // Interruptions suivantes, comptées dans N.
-  interrupted: StoppedRun[];
+  counted: StoppedRun[];
+  // Toutes les pannes du banc, avec leur diagnostic.
   benchFailures: (StoppedRun & { reason: BenchFailureReason; diagnostic: string })[];
 }
 
@@ -248,7 +268,7 @@ export function checkConfiguration(file: ConfigurationFile, campaign: { path: st
     if (later.length > 0) throw new ScoreError(`Run ${candidate} has measures after ${chosen.input.measure.measureId}: ${later.map(({ path }) => path).join(", ")}`);
     const remeasured = measures.filter((entry) => entry !== chosen).map(({ path, input }) => ({ measure: path, reason: input.measure.verdict.reason }));
     const { record, session, substitution: found } = evidence.get(candidate) as RunEvidence;
-    const agent: NonNullable<ConfigurationRun["agent"]> = { stoppedAtCeiling: record.stoppedAtCeiling, ...(record.stoppedBy === undefined ? {} : { stoppedBy: record.stoppedBy }), effortChecked: found.effortChecked, annex: session.annex, ...(session.outputTokens === undefined ? {} : { outputTokens: session.outputTokens }) };
+    const agent: NonNullable<ConfigurationRun["agent"]> = { stoppedAtCeiling: record.stoppedAtCeiling, ...(record.stoppedBy === undefined ? {} : { stoppedBy: record.stoppedBy }), effortChecked: found.effortChecked, annex: session.annex, ...(session.outputTokens === undefined ? {} : { outputTokens: session.outputTokens }), ...conditionsOf(record) };
     return { candidate, measure: chosen.path, input: chosen.input, remeasured, agent };
   });
 
@@ -283,6 +303,11 @@ function checkDeclaration(file: ConfigurationFile): void {
 
 function sameKit(a: Kit, b: Kit): boolean {
   return a.prompt === b.prompt && a.brief === b.brief && a.copyDigest === b.copyDigest;
+}
+
+function conditionsOf(record: { container?: unknown; docker?: unknown }): { conditions?: LaunchConditions } {
+  const conditions = launchConditions(record);
+  return conditions === undefined ? {} : { conditions };
 }
 
 function describe(found: Substitution): string {
@@ -340,7 +365,7 @@ function stoppedRuns(file: ConfigurationFile, folders: ConfigurationTree["interr
   if (omitted.length > 0) throw new ScoreError(`The configuration leaves out ${omitted.join(", ")}`);
 
   const substituted: AgentRuns["substituted"] = [];
-  const interruptions: StoppedRun[] = [];
+  const budget: StoppedRun[] = [];
   const benchFailures: AgentRuns["benchFailures"] = [];
   for (const { path, files } of folders) {
     const { record, stopped, diagnostic } = checkedRecord(file, path, files);
@@ -349,11 +374,27 @@ function stoppedRuns(file: ConfigurationFile, folders: ConfigurationTree["interr
     // session (coupé avant le premier échange) n'en montre aucun.
     const found = stopped.journal === undefined ? undefined : partialSubstitution(file, stopped.journal.text);
     if (found?.substituted === true) substituted.push(substitutedRun(path, found));
-    else if (record.cause === "interrupted") interruptions.push(stopped);
-    else benchFailures.push({ ...stopped, reason: record.bench?.reason as BenchFailureReason, diagnostic: diagnostic as string });
+    else {
+      if (stopped.reason !== undefined) benchFailures.push({ ...stopped, reason: stopped.reason, diagnostic: diagnostic as string });
+      if (budgetCause(stopped)) budget.push(stopped);
+    }
   }
-  const ordered = interruptions.toSorted((a, b) => a.stoppedAt.localeCompare(b.stoppedAt));
-  return { substituted, relaunched: ordered.slice(0, 1), interrupted: ordered.slice(1), benchFailures };
+  const ordered = budget.toSorted((a, b) => a.stoppedAt.localeCompare(b.stoppedAt));
+  return { substituted, relaunched: ordered.slice(0, 1), counted: ordered.slice(1), benchFailures };
+}
+
+// Cause qui entre dans le budget unique : une interruption, ou une panne du
+// banc pendant l'agent (#250).
+function budgetCause({ cause, reason }: { cause: string; reason?: string | undefined }): boolean {
+  return cause === "interrupted" || BUDGET_BENCH_FAILURES.includes(reason as BenchFailureReason);
+}
+
+// Le rangement d'un relevé d'arrêt, partagé avec le plafond de N d'agent-run
+// (B5 de la revue de #250, revue de #250) : un journal partiel qui montre une
+// substitution sort l'arrêt du budget (C7 de #233), sinon sa cause décide.
+export function inRelaunchBudget(file: ConfigurationFile, record: { cause: string; bench?: { reason: string } }, journal: string | undefined): boolean {
+  if (journal !== undefined && partialSubstitution(file, journal)?.substituted === true) return false;
+  return budgetCause({ cause: record.cause, reason: record.bench?.reason });
 }
 
 // Heure ISO en UTC : l'ordre des chaînes est celui des heures (D2).
@@ -384,7 +425,16 @@ function checkedRecord(file: ConfigurationFile, path: string, files: Readonly<Re
     throw new ScoreError(`${recordPath} has cause ${String(record.cause)}, where interrupted or bench is expected`);
   }
   const journal = record.journal === undefined ? undefined : { path: `${path}/${record.journal.file}`, text: digested(files, path, record.journal) };
-  const stopped: StoppedRun = { record: path, stoppedAt: record.stoppedAt, ...(record.signal === undefined ? {} : { signal: record.signal }), ...(journal === undefined ? {} : { journal }) };
+  const reason = record.cause === "bench" ? (record.bench?.reason as BenchFailureReason) : undefined;
+  // B2 de la revue de #250 : une panne « avant l'agent » sort du budget ; son
+  // journal ne doit montrer ni session (session jamais ouverte) ni réponse
+  // du modèle (limite d'usage avant toute réponse).
+  if (reason !== undefined && BEFORE_AGENT_BENCH_FAILURES.includes(reason) && journal !== undefined) {
+    const start = sessionStart(file.tool, journal.text);
+    if (reason === "session-not-started" && start.started) throw new ScoreError(`${recordPath} is labelled session-not-started and its journal shows a session`);
+    if (reason === "usage-limit-before-start" && start.answered) throw new ScoreError(`${recordPath} is labelled usage-limit-before-start and its journal shows an answer of the model`);
+  }
+  const stopped: StoppedRun = { record: path, stoppedAt: record.stoppedAt, cause: record.cause, ...conditionsOf(record), ...(record.signal === undefined ? {} : { signal: record.signal }), ...(reason === undefined ? {} : { reason }), ...(journal === undefined ? {} : { journal }) };
   return { record, stopped, ...(diagnostic === undefined ? {} : { diagnostic }) };
 }
 

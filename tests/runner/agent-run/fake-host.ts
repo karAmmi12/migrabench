@@ -7,8 +7,9 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import type { AgentExit, Host, MachineLoad, RunState } from "../../../runner/agent-run/host.ts";
 import { cited, sha256 } from "../../../shared/digest.ts";
+import type { DockerVm } from "../../../score/kit-campaign.ts";
 import type { ConfigurationFile } from "../../../score/configuration.ts";
-import { configurationFile, TRIAL_JOURNAL } from "../../score/agent-records.ts";
+import { configurationFile, DOCKER_VM_OF_04_12, TRIAL_JOURNAL } from "../../score/agent-records.ts";
 
 export const TOKEN = "sk-ant-oat01-fake-token-of-the-test";
 export const ACCOUNT = "campaign.account@example.invalid";
@@ -62,7 +63,12 @@ export interface FakeOptions {
   toolVersion?: string;
   agent?: AgentScript;
   state?: RunState;
+  vm?: DockerVm;
 }
+
+// VM de Docker relevée le 04/12 sur la machine de campagne (`docker info`,
+// `docker version`).
+export const VM_OF_04_12: DockerVm = { memoryBytes: DOCKER_VM_OF_04_12.vmMemoryBytes, desktop: DOCKER_VM_OF_04_12.desktop };
 
 export function fakeHost(options: FakeOptions = {}): FakeHost {
   const root = mkdtempSync(join(tmpdir(), "mb-agent-run-repo-"));
@@ -78,7 +84,7 @@ export function fakeHost(options: FakeOptions = {}): FakeHost {
   write("runner/agents/claude-code/Dockerfile", "FROM node\n");
   write("prompts/as-is/prompt.md", PROMPT);
   write("prompts/as-is/brief.md", BRIEF);
-  write("prompts/as-is/campaign.json", JSON.stringify({ format: "kit-campaign/1", ceilingMs: 3_600_000, n: 3 }));
+  write("prompts/as-is/campaign.json", JSON.stringify({ format: "kit-campaign/1", ceilingMs: 3_600_000, n: 3, dockerVm: VM_OF_04_12 }));
   write("fixtures/dev-kit/prompt.md", PROMPT);
   write("fixtures/dev-kit/brief.md", BRIEF);
   write(`results/configurations/${ID}.json`, `${JSON.stringify(configuration(), null, 2)}\n`);
@@ -107,7 +113,7 @@ export function fakeHost(options: FakeOptions = {}): FakeHost {
       image: async () => options.image ?? { present: true, id: "sha256:image-of-the-test", dockerfileDigest },
       build: async (image) => void calls.push(`docker build ${image}`),
       version: async () => options.toolVersion ?? "2.1.332 (Claude Code)",
-      memTotal: async () => 8 * 1024 ** 3,
+      vm: async () => options.vm ?? VM_OF_04_12,
       probe: async (args) => {
         calls.push(`docker probe ${args.join(" ")}`);
         return { code: options.probeCode ?? 0, output: `ok absent: ${root}\nok absent: /Users/someone\n` };
