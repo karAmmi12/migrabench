@@ -61,7 +61,7 @@ export function classify(adapter: AgentAdapter, configuration: ConfigurationFile
   // déclaré, qui est donc conforme par construction ; elle seule dit que le
   // modèle a répondu.
   let answered = session.modelAnswered;
-  if (relayed(configuration.tool)) {
+  if (relayed(configuration.tool, configuration.access.mode)) {
     let start;
     try {
       start = facts.gateway === undefined ? undefined : relayStart(facts.gateway);

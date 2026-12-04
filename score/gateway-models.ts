@@ -39,7 +39,7 @@ export interface GatewayCalls {
 export type RelaySession = SessionModels & { calls: GatewayCalls };
 
 // Les routes qui font répondre le modèle : un décompte de jetons n'en est pas.
-const GENERATES = /^\/v1\/messages(\?|$)|:(streamGenerateContent|generateContent)(\?|$)/;
+const GENERATES = /^\/v1\/(messages|responses)(\?|$)|:(streamGenerateContent|generateContent)(\?|$)/;
 
 function requests(gateway: string): Line[] {
   const lines = jsonLines(gateway);

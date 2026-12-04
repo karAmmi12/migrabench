@@ -46,7 +46,7 @@ export interface ModelRules {
 }
 
 export interface RelayRules {
-  api: "anthropic" | "gemini";
+  api: "anthropic" | "gemini" | "openai";
   // Adresse de l'API du fournisseur.
   upstream: string;
   name: string;
@@ -296,6 +296,54 @@ function askedOfGemini(rules: RelayRules, model: string, content: Buffer | undef
   return { ...found, forwarded: Buffer.from(JSON.stringify(request)) };
 }
 
+// API Responses d'OpenAI, pour Codex en mode clé d'API (#256, B7). Champs :
+// ceux d'Ollama ci-dessus ; types d'outils et en-têtes : sonde hors réseau du
+// 04/12 (0.174.0). La websocket que Codex essaie d'abord n'est pas relayée.
+const OPENAI_SENT_HEADERS = /^(content-type|accept|user-agent|version|originator|openai-beta|session[-_]id|thread-id|x-client-request-id|x-codex-[a-z-]+)$/;
+const OPENAI_RETURNED_HEADERS = /^(content-type|retry-after|x-request-id|x-ratelimit-[a-z-]+|x-codex-[a-z-]+)$/;
+
+// A4 : les fonctions et les outils libres sont exécutés par le client, la
+// recherche d'outils quand elle le dit.
+function openAiTool(tools: unknown): string | undefined {
+  if (tools === undefined) return undefined;
+  if (!Array.isArray(tools)) return "tools are not a list";
+  for (const tool of tools) {
+    const type = record(tool)?.["type"];
+    const client = type === "function" || type === "custom" || (type === "tool_search" && record(tool)?.["execution"] === "client");
+    if (!client) return `tool ${shown(String(type))} is run by OpenAI`;
+  }
+  return undefined;
+}
+
+const remote = (value: unknown) => value !== undefined && value !== null && !(typeof value === "string" && value.startsWith("data:"));
+
+function fetchedInput(items: unknown): boolean {
+  return list(items).some((item) => {
+    const object = record(item);
+    if (object === undefined) return false;
+    if (object["type"] === "input_image" && remote(object["image_url"])) return true;
+    if (object["type"] === "input_file" && object["file_url"] !== undefined) return true;
+    return fetchedInput(object["content"]) || fetchedInput(object["output"]);
+  });
+}
+
+function askedOfOpenAi(rules: RelayRules, content: Buffer | undefined): Asked {
+  const request = content === undefined ? undefined : parsed(content.toString("utf8"));
+  if (request === undefined) return { refusal: "the body is not a JSON object of a readable size" };
+  const model = typeof request["model"] === "string" ? request["model"] : undefined;
+  const effort = record(request["reasoning"])?.["effort"];
+  const found: Asked = { ...(model === undefined ? {} : { model: shown(model) }), ...(typeof effort === "string" ? { effort: shown(effort) } : {}) };
+  const refused = (refusal: string): Asked => ({ ...found, refusal });
+  const field = Object.keys(request).find((key) => !FIELDS.has(key)) ?? unknownField(request["reasoning"], "reasoning", REASONING_FIELDS);
+  if (field !== undefined) return refused(`field ${shown(field)} is not relayed`);
+  if (model !== rules.name && !rules.annex.includes(model ?? "")) return refused(`model ${shown(String(model))} is neither ${rules.name} nor a declared annex model`);
+  if (model === rules.name && rules.effort !== "default" && effort !== undefined && effort !== rules.effort) return refused(`effort ${shown(String(effort))} is not the declared ${rules.effort}`);
+  const tool = openAiTool(request["tools"]);
+  if (tool !== undefined) return refused(tool);
+  if (fetchedInput(request["input"])) return refused("an input names a URL OpenAI would fetch");
+  return { ...found, forwarded: Buffer.from(JSON.stringify(request)) };
+}
+
 interface Read {
   completed: boolean;
   usage?: unknown;
@@ -367,6 +415,13 @@ function dialect(rules: RelayRules): Dialect {
       route: (method, path) => (MESSAGE_ROUTES.includes(`${method} ${path}`) ? { asked: (received) => askedOfAnthropic(rules, received), read: path.includes("/count_tokens") ? counted : messageOf } : undefined),
       sent: SENT_HEADERS,
       returned: RETURNED_HEADERS,
+    };
+  }
+  if (rules.api === "openai") {
+    return {
+      route: (method, path) => (method === "POST" && path === RESPONSES ? { asked: (received) => askedOfOpenAi(rules, received), read: responseOf } : undefined),
+      sent: OPENAI_SENT_HEADERS,
+      returned: OPENAI_RETURNED_HEADERS,
     };
   }
   return {

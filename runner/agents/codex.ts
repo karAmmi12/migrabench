@@ -13,7 +13,9 @@
 //   automation, store the token in CODEX_ACCESS_TOKEN and run Codex CLI
 //   normally » ; espaces Business et Enterprise). La connexion d'un compte
 //   individuel passe par `auth.json`, non branché.
-// Les accès distants ne sont éprouvés par aucune exécution, et leurs hôtes ne
+// En mode clé d'API, l'API est relayée par la passerelle (#256, B7) :
+// `openai_base_url`, sonde hors réseau du 04/12 (0.174.0). Les accès distants
+// ne sont éprouvés avec aucun vrai secret, et les hôtes de l'abonnement ne
 // sont pas documentés : une entreprise les confirme au journal de sa
 // passerelle (docs/campagne-entreprise.md).
 //
@@ -27,7 +29,8 @@ const API_KEY = "CODEX_API_KEY";
 const ACCESS_TOKEN = "CODEX_ACCESS_TOKEN";
 const OPENAI_KEY = "OPENAI_API_KEY";
 const NPM_REGISTRY = "registry.npmjs.org:443";
-const REMOTE_HOSTS: Record<Exclude<AccessMode, "local">, string[]> = { "api-key": ["api.openai.com:443"], subscription: ["chatgpt.com:443", "auth.openai.com:443"] };
+const SUBSCRIPTION_HOSTS = ["chatgpt.com:443", "auth.openai.com:443"];
+const API = "https://api.openai.com";
 // Routes d'Ollama que Codex 0.174.0 appelle (sonde du 04/12).
 const LOCAL_ROUTES = ["GET /v1/models", "GET /api/version", "GET /api/tags", "POST /v1/responses"];
 const GATEWAY_URL = `http://${GATEWAY_HOST}:${GATEWAY_PORT}`;
@@ -61,11 +64,15 @@ export const CODEX: AgentAdapter = {
     const context = localModel === undefined ? [] : ["-c", `model_context_window=${localModel.contextLength}`];
     // `default` : le niveau du modèle, sans rien demander (règle de la spec).
     const asked = effort === "default" ? [] : ["-c", `model_reasoning_effort="${effort}"`];
-    return ["codex", "exec", "--json", "--dangerously-bypass-approvals-and-sandbox", "--skip-git-repo-check", ...local, "--model", model, ...asked, ...context, prompt];
+    const base = access.mode === "api-key" ? ["-c", `openai_base_url="${GATEWAY_URL}/v1"`] : [];
+    return ["codex", "exec", "--json", "--dangerously-bypass-approvals-and-sandbox", "--skip-git-repo-check", ...local, ...base, "--model", model, ...asked, ...context, prompt];
   },
   network({ model, annexModels, effort, access }, modelServer) {
     const toGateway = { HTTP_PROXY: GATEWAY_URL, HTTPS_PROXY: GATEWAY_URL, NO_PROXY: GATEWAY_HOST };
-    if (access.mode !== "local") return { rules: { connect: [NPM_REGISTRY, ...REMOTE_HOSTS[access.mode]] }, env: toGateway };
+    if (access.mode === "subscription") return { rules: { connect: [NPM_REGISTRY, ...SUBSCRIPTION_HOSTS] }, env: toGateway };
+    if (access.mode === "api-key") {
+      return { rules: { connect: [NPM_REGISTRY], relay: { api: "openai", upstream: API, name: model, annex: [...annexModels], effort, credential: { variable: API_KEY, header: "authorization" } } }, env: { [API_KEY]: "sk-placeholder", ...toGateway } };
+    }
     return {
       rules: { connect: [NPM_REGISTRY], model: { upstream: modelServer, name: model, annex: [...annexModels], effort, routes: LOCAL_ROUTES } },
       env: { CODEX_OSS_BASE_URL: `${GATEWAY_URL}/v1`, ...toGateway },

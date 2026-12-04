@@ -415,7 +415,7 @@ export function declaredContext({ model, apiModel, servedModels, annexModels, ac
 }
 
 // La passerelle fait foi pour le modèle : accès local, ou outil au relais.
-const behindGateway = (file: ConfigurationFile) => file.access.mode === "local" || relayed(file.tool);
+const behindGateway = (file: ConfigurationFile) => file.access.mode === "local" || relayed(file.tool, file.access.mode);
 
 function sameKit(a: Kit, b: Kit): boolean {
   return a.prompt === b.prompt && a.brief === b.brief && a.copyDigest === b.copyDigest;
@@ -556,7 +556,7 @@ function checkedRecord(file: ConfigurationFile, path: string, files: Readonly<Re
   // peut n'avoir rien servi.
   if (reason === "model-server-lost" && file.access.mode !== "local") throw new ScoreError(`${recordPath}: only a local access has a model server`);
   if (server && !behindGateway(file)) throw new ScoreError(`${recordPath}: only a local access has a model server`);
-  if ((server || (reason === "usage-limit-before-start" && relayed(file.tool))) && record.gateway === undefined) throw new ScoreError(`${recordPath} is a failure of the model server and cites no log of the bench gateway`);
+  if ((server || (reason === "usage-limit-before-start" && relayed(file.tool, file.access.mode))) && record.gateway === undefined) throw new ScoreError(`${recordPath} is a failure of the model server and cites no log of the bench gateway`);
   // B2 de la revue de #250 : une panne « avant l'agent » sort du budget ; son
   // journal ne doit montrer ni session (session jamais ouverte) ni réponse
   // du modèle (limite d'usage avant toute réponse).

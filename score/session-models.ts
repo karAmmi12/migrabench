@@ -86,13 +86,14 @@ const RELAYED: ReadonlyMap<string, (journal: string, context: SessionContext) =>
   ["antigravity-cli", antigravityNames],
 ]);
 
-export function relayed(tool: string): boolean {
-  return RELAYED.has(tool);
+// Codex n'y est qu'en mode clé d'API (B7) : en local la passerelle fait foi
+// autrement (#236), et l'abonnement ChatGPT reste en tunnel.
+export function relayed(tool: string, access?: SessionContext["access"]): boolean {
+  return RELAYED.has(tool) || (tool === "codex-cli" && access === "api-key");
 }
 
 export function sessionModels(tool: string, journal: string, context: SessionContext = {}): SessionModels {
-  const names = RELAYED.get(tool);
-  if (names !== undefined) return relayedModels(names(journal, context), context);
+  if (relayed(tool, context.access)) return relayedModels((RELAYED.get(tool) ?? codexNames)(journal, context), context);
   const reader = READERS.get(tool);
   if (reader === undefined) throw new ScoreError(`Tool ${tool} has no model reader: the model of its runs cannot be checked`);
   const lines = jsonLines(journal);
@@ -119,7 +120,7 @@ const START_READERS: ReadonlyMap<string, StartReader> = new Map<string, StartRea
   // a vue servie ; sinon un message de l'agent ou un tour terminé.
   [
     "codex-cli",
-    (lines, context) => ({
+    (lines, context) => relayed("codex-cli", context.access) ? relayStarted(lines.some((line) => line["type"] === "thread.started"), context) : ({
       started: lines.some((line) => line["type"] === "thread.started"),
       answered: context.access === "local" ? served(gatewayLines(context.gateway ?? "")).length > 0 : lines.some((line) => line["type"] === "turn.completed" || (line["type"] === "item.completed" && object(line["item"])?.["type"] === "agent_message")),
     }),
@@ -168,6 +169,13 @@ function claudeCodeNames(journal: string): string[] {
     if (line["type"] === "assistant") add(names, object(line["message"])?.["model"]);
     if (line["type"] === "result") for (const model of Object.keys(object(line["modelUsage"]) ?? {})) add(names, model);
   }
+  return names;
+}
+
+// Codex : le flux `--json` ne nomme aucun modèle ; son fichier de session, si.
+function codexNames(_journal: string, { rollout = "" }: SessionContext): string[] {
+  const names: string[] = [];
+  for (const line of readableLines(rollout)) if (line["type"] === "turn_context") add(names, object(line["payload"])?.["model"]);
   return names;
 }
 
