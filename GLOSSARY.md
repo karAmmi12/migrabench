@@ -221,6 +221,13 @@ produite. La règle y désigne l'étalonnage retenu : la première tentative
 réussie sur `main` (#249).
 _Éviter_ : journal des étalonnages
 
+**Passerelle du banc** :
+Conteneur qui est le seul chemin du conteneur d'un agent vers l'extérieur :
+elle ne laisse passer que la liste d'autorisations de l'outil, et son journal,
+hors de portée de l'agent, fait foi pour le trafic et, en local, pour le
+modèle servi (#236).
+_Éviter_ : proxy, pare-feu
+
 **Audit du legacy** :
 Mesure des seules dépendances Maven du legacy par `osv-scanner` hors ligne,
 sur la base OSV Maven figée, versionnée sous `results/legacy-audit/`. Ce

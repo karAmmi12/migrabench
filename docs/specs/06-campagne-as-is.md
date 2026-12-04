@@ -117,6 +117,37 @@ comprend sans explication orale.
   les clés, les secrets de CI, les modèles à déclarer, le coût et la durée
   estimés.
 
+### Codex et la passerelle du banc (#236)
+
+Revue de conception de #236 validée par Karim le 04/12, avec ses corrections.
+
+- **Passerelle du banc**, générique, avec une liste d'autorisations par outil :
+  le conteneur de l'agent est sur un réseau Docker interne, sans route
+  sortante ; la passerelle laisse passer le registre npm et l'API du modèle
+  déclaré, et journalise chaque tentative, hors de portée de l'agent. Pour un
+  modèle servi par Ollama, seules les routes appelées par l'outil, et le seul
+  modèle et effort déclarés. Claude Code et Antigravity y passent en #256,
+  avant #237.
+- **Accès de Codex** : `local`, abonnement ChatGPT et clé d'API
+  (https://developers.openai.com/codex/auth), par la seule configuration.
+- **Configuration locale** : elle déclare l'empreinte du modèle servi, la
+  taille du contexte et la mémoire disponible exigée avant un lancement
+  (`localModel`). La version d'Ollama ne change pas dans une configuration.
+- **Modèle et effort en local** : lus dans le journal de la passerelle. Elle
+  ne sert rien d'autre que la déclaration : un autre modèle servi est une faute
+  du banc, refusée, jamais une substitution. On prouve que l'effort est envoyé,
+  pas qu'Ollama l'applique.
+- **Serveur de modèle** : muet avant toute réponse, panne du banc hors budget
+  (`model-server-unavailable`) ; tombé après, panne du banc dans le budget
+  unique (`model-server-lost`), à condition de versionner son journal et la
+  mémoire relevée, sinon le run compte (`stoppedBy: "model-server"`).
+  Passerelle perdue : `gateway-lost`, dans le budget.
+- **Durée comparée entre outils** : celle que mesure le banc, pour les trois.
+  Une durée déclarée par un outil s'affiche à titre d'information.
+- **Jetons écrits en cache chez Codex** : la version 0.174.0 a le champ ; le
+  lecteur le lit quand il n'est pas nul. À confirmer sur le journal du run de
+  contrôle, avec le sens de `input_tokens` face au cache, non relevé d'ici là.
+
 ### Configuration `configuration/2`
 
 - Champs ajoutés à `configuration/1` (`score/configuration.ts`) : `model`
@@ -293,8 +324,8 @@ stade, il n'y a encore rien à lire.
   renseigné par le fournisseur local ». Un test couvre ce cas, sur le vrai
   journal s'il le montre, sinon sur une fixture marquée comme construite
   d'après la documentation.
-- Une clé que l'outil n'a pas (les jetons écrits en cache chez Codex, par
-  exemple) est « non mesuré », raison « l'outil n'expose pas cette clé ».
+- Une clé que l'outil n'a pas (le montant déclaré chez Codex, par exemple)
+  est « non mesuré », raison « l'outil n'expose pas cette clé ».
 - **Aucun montant calculé par le banc** : `declaredCostUsd` reste ce que
   l'outil déclare (#225). Le **coût réellement payé** vient du mode d'accès
   déclaré (abonnement à prix fixe, offre gratuite, local).
