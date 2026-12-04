@@ -11,6 +11,7 @@ import { join } from "node:path";
 import { AGENT_RUN_FILE, type ConfigurationFile, type ConfigurationHistory, type ConfigurationTree, INTERRUPTIONS } from "./configuration.ts";
 import { journalName } from "./cost.ts";
 import { git, gitOut, isAncestor } from "./git.ts";
+import { GATEWAY_FILE, ROLLOUT_FILE } from "./session-models.ts";
 import { ScoreError } from "./input.ts";
 
 function lines(text: string): string[] {
@@ -69,7 +70,9 @@ export function configurationTree(root: string, file: ConfigurationFile): Config
       const commit = addedIn(root, candidate);
       const agentRun = shown(root, commit, `${candidate}/${AGENT_RUN_FILE}`);
       const text = journal === undefined ? undefined : shown(root, commit, `${candidate}/provenance/${journal}`);
-      return { ...(agentRun === undefined ? {} : { agentRun }), ...(text === undefined ? {} : { journal: text }) };
+      const gateway = shown(root, commit, `${candidate}/provenance/${GATEWAY_FILE}`);
+      const rollout = shown(root, commit, `${candidate}/provenance/${ROLLOUT_FILE}`);
+      return { ...(agentRun === undefined ? {} : { agentRun }), ...(text === undefined ? {} : { journal: text }), ...(gateway === undefined ? {} : { gateway }), ...(rollout === undefined ? {} : { rollout }) };
     },
     interruptions,
   };

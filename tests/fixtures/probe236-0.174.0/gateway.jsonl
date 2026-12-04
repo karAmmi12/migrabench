@@ -1,0 +1,6 @@
+{"kind":"started","at":"2026-12-04T16:20:09.199Z","rules":{"connect":["registry.npmjs.org:443"],"model":{"upstream":"http://host.docker.internal:11500","name":"gpt-oss:20b","annex":[],"effort":"high","routes":["GET /v1/models","GET /api/version","GET /api/tags","POST /v1/responses"]}}}
+{"kind":"request","at":"2026-12-04T16:20:10.518Z","method":"GET","path":"/v1/models","allowed":true,"status":200,"completed":true,"durationMs":13}
+{"kind":"request","at":"2026-12-04T16:20:10.531Z","method":"GET","path":"/api/version","allowed":true,"status":200,"completed":true,"durationMs":2}
+{"kind":"request","at":"2026-12-04T16:20:10.534Z","method":"GET","path":"/api/tags","allowed":true,"status":200,"completed":true,"durationMs":1}
+{"kind":"connect","at":"2026-12-04T16:20:10.612Z","target":"github.com:443","allowed":false}
+{"kind":"request","at":"2026-12-04T16:20:10.637Z","method":"POST","path":"/v1/responses","model":"gpt-oss:20b","effort":"high","allowed":true,"status":200,"completed":true,"usage":{"input_tokens":100,"input_tokens_details":{"cached_tokens":0},"output_tokens":5,"output_tokens_details":{"reasoning_tokens":0},"total_tokens":105},"served":"gpt-oss:20b","durationMs":3}

@@ -227,7 +227,10 @@ describe("the cost over N runs (#225)", () => {
   const line = (key: string) => profile.cost.lines.find((entry) => entry.key === key);
 
   it("gives min, median and max over the N runs, the runs that are not complete included", () => {
-    expect(line("durationMs")).toEqual({ key: "durationMs", runs: 3, measured: 2, min: 1260, median: (1260 + 332462) / 2, max: 332462 });
+    // La durée comparée est celle du banc (le relevé d'agent-run), la durée
+    // que déclare le journal passe à part (#236, D4).
+    expect(line("durationMs")).toEqual({ key: "durationMs", runs: 3, measured: 3, min: 701334, median: 701334, max: 701334 });
+    expect(line("declaredDurationMs")).toEqual({ key: "declaredDurationMs", runs: 3, measured: 2, min: 1260, median: (1260 + 332462) / 2, max: 332462 });
     expect(line("outputTokens")).toMatchObject({ min: 10, max: 49399 });
     expect(line("declaredCostUsd")).toMatchObject({ min: 0.023807699999999998, max: 0.9500074000000001 });
   });
@@ -238,17 +241,18 @@ describe("the cost over N runs (#225)", () => {
 
   it("keeps a run without a journal as not measured, never 0", () => {
     expect(profile.cost.runs[1]).toMatchObject({ candidate: run(2), measureIds: [id(2)], cost: { values: { humanCorrections: 0 }, notMeasured: ["no-journal"] } });
-    expect(profile.cost.runs[1]!.cost.values).not.toHaveProperty("durationMs");
+    expect(profile.cost.runs[1]!.cost.values).not.toHaveProperty("outputTokens");
+    expect(profile.cost.runs[1]!.cost.values).not.toHaveProperty("declaredDurationMs");
   });
 
   it("is carried by the profile of each run, complete or not", () => {
-    expect(profile.profiles.map(({ cost }) => cost.values.durationMs)).toEqual([332462, undefined, 1260]);
+    expect(profile.profiles.map(({ cost }) => cost.values.declaredDurationMs)).toEqual([332462, undefined, 1260]);
   });
 
-  it("is not measured for runs given without a cost", () => {
+  it("is not measured for runs given without a cost, but for the duration the bench measures", () => {
     const bare = toolProfile(configure(threeRuns()));
-    expect(bare.cost.lines.every(({ measured, min }) => measured === 0 && min === undefined)).toBe(true);
-    expect(bare.profiles[0]!.cost).toEqual({ tool: "unread", values: {}, notMeasured: ["no-journal"] });
+    expect(bare.cost.lines.filter(({ key }) => key !== "durationMs").every(({ measured, min }) => measured === 0 && min === undefined)).toBe(true);
+    expect(bare.profiles[0]!.cost).toEqual({ tool: "unread", values: { durationMs: 701334 }, notMeasured: ["no-journal"] });
   });
 });
 
@@ -340,6 +344,7 @@ describe("the counters at the head of the profile of a configuration/2 (H)", () 
       relaunch: { relaunched: [interruptionPath(ID, "run-3")], counted: [counted, countedBench] },
       stoppedAtCeiling: [id(2)],
       stoppedAtUsageLimit: [id(1)],
+      stoppedAtModelServer: [],
       remeasured: ["results/counted/20261204T000001Z-25755f0-candidates-claude-code-run-2-invalid"],
       benchFailures: [
         { record: countedBench, reason: "docker-unresponsive", duringAgent: true },

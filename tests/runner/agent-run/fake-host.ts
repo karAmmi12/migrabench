@@ -6,6 +6,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import type { AgentExit, Host, MachineLoad, RunState } from "../../../runner/agent-run/host.ts";
+import type { ModelServerFacts } from "../../../runner/agent-run/model-server.ts";
 import { cited, sha256 } from "../../../shared/digest.ts";
 import type { DockerVm } from "../../../score/kit-campaign.ts";
 import type { ConfigurationFile } from "../../../score/configuration.ts";
@@ -64,6 +65,15 @@ export interface FakeOptions {
   agent?: AgentScript;
   state?: RunState;
   vm?: DockerVm;
+  // Agent derrière la passerelle (#236).
+  gatewayLog?: string;
+  gatewayDown?: boolean;
+  rollout?: string;
+  modelServer?: Partial<ModelServerFacts>;
+  serverLog?: string;
+  serverDown?: boolean;
+  serverGenerates?: boolean;
+  sessionFilesFail?: boolean;
 }
 
 // VM de Docker relevée le 04/12 sur la machine de campagne (`docker info`,
@@ -82,6 +92,8 @@ export function fakeHost(options: FakeOptions = {}): FakeHost {
     writeFileSync(join(root, path), content);
   };
   write("runner/agents/claude-code/Dockerfile", "FROM node\n");
+  write("runner/agents/codex/Dockerfile", "FROM node\n");
+  write("runner/agents/gateway/Dockerfile", "FROM node\n");
   write("prompts/as-is/prompt.md", PROMPT);
   write("prompts/as-is/brief.md", BRIEF);
   write("prompts/as-is/campaign.json", JSON.stringify({ format: "kit-campaign/1", ceilingMs: 3_600_000, n: 3, dockerVm: VM_OF_04_12 }));
@@ -132,6 +144,24 @@ export function fakeHost(options: FakeOptions = {}): FakeHost {
         return { exitCode: stopped ? 143 : 0, stoppedAtCeiling: false, oomKilled: false, ...script.exit, ceilingMs } as AgentExit & { ceilingMs: number };
       },
       remove: async (name) => void calls.push(`docker rm ${name}`),
+      startGateway: async (name, network, rules) => void calls.push(`gateway start ${name} ${network} ${JSON.stringify(rules.connect)}`),
+      gatewayRunning: async () => options.gatewayDown !== true,
+      gatewayLog: async () => options.gatewayLog,
+      removeGateway: async (name) => void calls.push(`gateway remove ${name}`),
+      sessionFiles: async () => {
+        if (options.sessionFilesFail === true) throw new Error("EISDIR");
+        return options.rollout;
+      },
+    },
+    modelServer: {
+      upstream: () => "http://host.docker.internal:11434",
+      port: () => "11434",
+      load: async (model) => void calls.push(`model load ${model}`),
+      facts: async () => ({ version: "0.16.2", models: [], loaded: [], log: "Ollama cloud disabled: true", availableMemoryBytes: 10 ** 10, ...options.modelServer }),
+      alive: async () => options.serverDown !== true,
+      generates: async () => options.serverGenerates === true,
+      log: () => options.serverLog,
+      availableMemory: () => 4321,
     },
     stack: {
       stop: async () => void calls.push("stack stop"),

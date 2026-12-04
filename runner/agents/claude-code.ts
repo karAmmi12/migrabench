@@ -82,6 +82,3 @@ export const CLAUDE_CODE: AgentAdapter = {
   },
   readSession,
 };
-
-// Adaptateurs connus, par outil.
-export const ADAPTERS: ReadonlyMap<string, AgentAdapter> = new Map([[CLAUDE_CODE.tool, CLAUDE_CODE]]);

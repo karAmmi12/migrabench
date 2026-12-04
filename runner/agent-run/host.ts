@@ -3,7 +3,9 @@
 // L'hôte réel est runner/agent-run/real-host.ts ; les tests en donnent un
 // factice, qui note chaque action sans rien lancer.
 import type { SourceFile } from "../../scripts/legacy-copy.ts";
-import type { Kit } from "../../score/configuration.ts";
+import type { BenchFailureReason, Kit, ModelServer } from "../../score/configuration.ts";
+import type { GatewayRules } from "../agents/gateway/gateway.ts";
+import type { ModelServerFacts } from "./model-server.ts";
 import type { DockerVm } from "../../score/kit-campaign.ts";
 
 export interface MachineLoad {
@@ -40,7 +42,10 @@ export interface AgentFacts {
   endedAt: string;
   slept: boolean;
   interruption?: string;
-  benchFailure?: { reason: "bench-lock-lost" | "docker-unresponsive"; detail: string };
+  benchFailure?: { reason: Extract<BenchFailureReason, "bench-lock-lost" | "docker-unresponsive" | "gateway-lost" | "model-server-unavailable" | "model-server-lost">; detail: string };
+  // Serveur de modèle tombé (#236, C3) : son journal, relevé à part, et la
+  // mémoire disponible ; sans journal, le run compte.
+  modelServerLost?: { logPath?: string; availableMemoryBytes: number };
   loadEnd: MachineLoad;
 }
 
@@ -71,6 +76,11 @@ export interface RunState {
   pidsLimit?: number;
   dockerVm?: DockerVm;
   loadStart?: MachineLoad;
+  // Agent derrière la passerelle (#236) : ses conteneurs, et les fichiers que
+  // le banc en relève.
+  gateway?: { name: string; network: string; logPath: string };
+  rolloutPath?: string;
+  modelServer?: ModelServer;
   agent?: AgentFacts;
 }
 
@@ -116,6 +126,28 @@ export interface Host {
     benchContainers(): Promise<string[]>;
     runAgent(launch: AgentLaunch): Promise<AgentExit>;
     remove(name: string): Promise<void>;
+    // La passerelle du banc, sur un réseau interne neuf et le réseau de
+    // Docker ; son journal ; son retrait avec le réseau.
+    startGateway(name: string, network: string, rules: GatewayRules): Promise<void>;
+    gatewayRunning(name: string): Promise<boolean>;
+    gatewayLog(name: string): Promise<string | undefined>;
+    removeGateway(name: string, network: string): Promise<void>;
+    // Les fichiers `.jsonl` d'un dossier d'un conteneur arrêté, bout à bout.
+    sessionFiles(container: string, directory: string): Promise<string | undefined>;
+  };
+  // Serveur de modèle local (Ollama), à son adresse sur l'hôte.
+  modelServer: {
+    // Adresse vue de la passerelle.
+    upstream(): string;
+    port(): string;
+    load(model: string): Promise<void>;
+    facts(): Promise<ModelServerFacts>;
+    alive(): Promise<boolean>;
+    // Le modèle répond-il encore à une génération d'un jeton ?
+    generates(model: string): Promise<boolean>;
+    // Fin du journal du serveur ; absent s'il ne se lit pas.
+    log(): string | undefined;
+    availableMemory(): number;
   };
   stack: { stop(): Promise<void>; up(): Promise<void> };
   lock: { acquire(): LockTaken };

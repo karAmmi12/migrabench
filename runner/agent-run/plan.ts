@@ -89,3 +89,9 @@ export function sleptBetween(pmsetLog: string, start: Date, end: Date): boolean 
     return at >= start && at <= end;
   });
 }
+
+// B4 : la version du serveur de modèle ne change pas dans une configuration.
+export function serverVersionProblem(version: string, previous: readonly string[]): string | undefined {
+  const other = previous.find((seen) => seen !== version);
+  return other === undefined ? undefined : `The model server is at version ${version}, where the runs of the configuration used ${other}`;
+}

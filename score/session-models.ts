@@ -30,7 +30,22 @@ export interface SessionModels {
   outputTokens?: { total: number; annex: number };
   // Absent quand le journal ne l'écrit pas.
   effort?: string;
+  // Durée des appels au modèle, mesurée par la passerelle du banc.
+  modelApiMs?: number;
 }
+
+// Ce qu'un lecteur lit à côté du journal de l'outil (#236) : le mode d'accès
+// et les modèles annexes déclarés, le journal de la passerelle du banc, écrit
+// hors de portée de l'agent, et le fichier de session de l'outil.
+export interface SessionContext {
+  access?: "subscription" | "api-key" | "local";
+  annexModels?: readonly string[];
+  gateway?: string;
+  rollout?: string;
+}
+
+export const GATEWAY_FILE = "gateway.jsonl";
+export const ROLLOUT_FILE = "rollout.jsonl";
 
 export interface DeclaredModels {
   model: string;
@@ -47,16 +62,16 @@ export interface Substitution {
   effort?: string;
 }
 
-type ModelReader = (lines: readonly Line[]) => SessionModels;
+type ModelReader = (lines: readonly Line[], context: SessionContext) => SessionModels;
 
-const READERS: ReadonlyMap<string, ModelReader> = new Map([["claude-code", claudeCode]]);
+const READERS: ReadonlyMap<string, ModelReader> = new Map<string, ModelReader>([["claude-code", claudeCode], ["codex-cli", codex]]);
 
-export function sessionModels(tool: string, journal: string): SessionModels {
+export function sessionModels(tool: string, journal: string, context: SessionContext = {}): SessionModels {
   const reader = READERS.get(tool);
   if (reader === undefined) throw new ScoreError(`Tool ${tool} has no model reader: the model of its runs cannot be checked`);
   const lines = jsonLines(journal);
   if (lines === undefined) throw new ScoreError(`The journal of ${tool} is not readable: the model of the run cannot be checked`);
-  return reader(lines);
+  return reader(lines, context);
 }
 
 // Début de session (B2 de la revue de #250) : le journal montre-t-il une
@@ -67,20 +82,32 @@ export interface SessionStart {
   answered: boolean;
 }
 
-const START_READERS: ReadonlyMap<string, (lines: readonly Line[]) => SessionStart> = new Map([
+type StartReader = (lines: readonly Line[], context: SessionContext) => SessionStart;
+
+const START_READERS: ReadonlyMap<string, StartReader> = new Map<string, StartReader>([
   ["claude-code", (lines) => ({ started: lines.some((line) => line["type"] === "system" && line["subtype"] === "init"), answered: lines.some((line) => line["type"] === "assistant") })],
+  // Codex (#236, C1) : un fil ouvert ; en local, une requête que la passerelle
+  // a vue servie ; sinon un message de l'agent ou un tour terminé.
+  [
+    "codex-cli",
+    (lines, context) => ({
+      started: lines.some((line) => line["type"] === "thread.started"),
+      answered: context.access === "local" ? served(gatewayLines(context.gateway ?? "")).length > 0 : lines.some((line) => line["type"] === "turn.completed" || (line["type"] === "item.completed" && object(line["item"])?.["type"] === "agent_message")),
+    }),
+  ],
 ]);
 
-export function sessionStart(tool: string, journal: string): SessionStart {
+export function sessionStart(tool: string, journal: string, context: SessionContext = {}): SessionStart {
   const reader = START_READERS.get(tool);
   if (reader === undefined) throw new ScoreError(`Tool ${tool} has no session reader: a failure before its agent cannot be checked`);
   // Ligne à ligne : une ligne illisible ne cache pas les autres.
-  return reader(journal.split("\n").flatMap((line) => jsonLines(line) ?? []));
+  return reader(journal.split("\n").flatMap((line) => jsonLines(line) ?? []), context);
 }
 
 export function substitution(declared: DeclaredModels, session: SessionModels): Substitution {
   const models = [...session.main.filter((model) => model !== declared.model), ...session.annex.filter((model) => model !== declared.model && !declared.annexModels.includes(model))];
-  const effortChecked = session.effort !== undefined;
+  // `default` : le niveau du modèle, que rien ne demande ni ne juge (#236).
+  const effortChecked = session.effort !== undefined && declared.effort !== "default";
   const effortDiffers = effortChecked && session.effort !== declared.effort;
   return { substituted: models.length > 0 || effortDiffers, models: [...new Set(models)], effortChecked, ...(effortDiffers ? { effort: session.effort as string } : {}) };
 }
@@ -119,4 +146,72 @@ function claudeCode(lines: readonly Line[]): SessionModels {
       }
     : undefined;
   return { main, annex: annex.filter((model) => !main.includes(model)), ...(outputTokens === undefined ? {} : { outputTokens }) };
+}
+
+function object(value: unknown): Line | undefined {
+  return typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Line) : undefined;
+}
+
+function gatewayLines(gateway: string): Line[] {
+  const lines = jsonLines(gateway);
+  if (lines === undefined) throw new ScoreError("The log of the bench gateway is not readable: the model of the run cannot be checked");
+  return lines;
+}
+
+// Les requêtes au modèle que la passerelle a vues servies en entier.
+export function served(lines: readonly Line[]): Line[] {
+  return lines.filter((line) => line["kind"] === "request" && line["path"] === "/v1/responses" && line["allowed"] === true && line["completed"] === true);
+}
+
+// Codex CLI (#236, B1, E2). Le flux `--json` ne nomme ni le modèle ni
+// l'effort (0.174.0, `exec_events.rs`). En local, ils se lisent dans le
+// journal de la passerelle, que l'agent n'atteint pas ; sinon dans le fichier
+// de session de Codex, écrit dans le conteneur (`turn_context`).
+function codex(_journal: readonly Line[], context: SessionContext): SessionModels {
+  return context.access === "local" ? codexLocal(context) : codexSession(context);
+}
+
+function codexLocal({ gateway, annexModels = [] }: SessionContext): SessionModels {
+  if (gateway === undefined) throw new ScoreError("A local run of Codex has no log of the bench gateway: its model cannot be checked");
+  const requests = served(gatewayLines(gateway));
+  if (requests.length === 0) throw new ScoreError("The log of the bench gateway shows no request of the model served: the model of the run cannot be checked");
+  const main: string[] = [];
+  const annex: string[] = [];
+  const efforts: string[] = [];
+  let total = 0;
+  let other = 0;
+  let readable = true;
+  for (const request of requests) {
+    const model = request["model"] as string;
+    const isAnnex = annexModels.includes(model);
+    add(isAnnex ? annex : main, model);
+    // Le modèle que le serveur nomme, s'il diffère de celui demandé.
+    if (typeof request["served"] === "string" && request["served"] !== model) add(main, request["served"]);
+    if (!isAnnex) add(efforts, request["effort"]);
+    const tokens = object(request["usage"])?.["output_tokens"];
+    if (typeof tokens === "number") {
+      total += tokens;
+      if (isAnnex) other += tokens;
+    } else readable = false;
+  }
+  if (main.length === 0) throw new ScoreError("The log of the bench gateway shows no request of the model served, only annex ones: the model of the run cannot be checked");
+  const duration = requests.reduce((sum, request) => sum + (typeof request["durationMs"] === "number" ? (request["durationMs"] as number) : 0), 0);
+  return { main, annex, ...(efforts.length === 1 ? { effort: efforts[0] as string } : {}), ...(readable ? { outputTokens: { total, annex: other } } : {}), modelApiMs: duration };
+}
+
+function codexSession({ rollout, annexModels = [] }: SessionContext): SessionModels {
+  if (rollout === undefined) throw new ScoreError("A remote run of Codex has no session file: its model cannot be checked");
+  const lines = jsonLines(rollout);
+  if (lines === undefined) throw new ScoreError("The session file of Codex is not readable: the model of the run cannot be checked");
+  const turns = lines.flatMap((line) => (line["type"] === "turn_context" ? [object(line["payload"]) ?? {}] : []));
+  if (turns.length === 0) throw new ScoreError("The session file of Codex has no turn: the model of the run cannot be checked");
+  const main: string[] = [];
+  const annex: string[] = [];
+  const efforts: string[] = [];
+  for (const turn of turns) {
+    const model = turn["model"];
+    add(typeof model === "string" && annexModels.includes(model) ? annex : main, model);
+    add(efforts, turn["effort"]);
+  }
+  return { main, annex, ...(efforts.length === 1 ? { effort: efforts[0] as string } : {}) };
 }

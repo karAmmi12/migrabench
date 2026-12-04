@@ -7,9 +7,8 @@ une entreprise lance la même campagne avec ses propres clés et des modèles
 plus forts, **sans modifier le code du banc** : tout ce qui change est écrit
 dans les configurations et le kit.
 
-Aujourd'hui, seul l'adaptateur de Claude Code existe (#234). Ceux
-d'Antigravity CLI et de Codex CLI viennent en #235 et #236 : cette procédure
-les complétera.
+Les adaptateurs de Claude Code (#234) et de Codex CLI (#236) existent ; celui
+d'Antigravity CLI vient en #235 : cette procédure le complétera.
 
 ## 1. Ce qu'il faut fournir
 
@@ -17,6 +16,16 @@ les complétera.
 |---|---|---|---|
 | Claude Code | `subscription` (`claude setup-token`) | `CLAUDE_CODE_OAUTH_TOKEN`, et `MIGRABENCH_CAMPAIGN_ACCOUNT` (l'adresse du compte, expurgée des journaux) | `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN` |
 | Claude Code | `api-key` (clé Anthropic) | `ANTHROPIC_API_KEY` | `CLAUDE_CODE_OAUTH_TOKEN`, `ANTHROPIC_AUTH_TOKEN` |
+| Codex CLI | `api-key` (clé OpenAI) | `CODEX_API_KEY` | `OPENAI_API_KEY`, `CODEX_ACCESS_TOKEN` |
+| Codex CLI | `subscription` (jeton d'accès Codex d'un espace ChatGPT Business ou Enterprise) | `CODEX_ACCESS_TOKEN`, et `MIGRABENCH_CAMPAIGN_ACCOUNT` | `CODEX_API_KEY`, `OPENAI_API_KEY` |
+| Codex CLI | `local` (Ollama) | `MIGRABENCH_OLLAMA_LOG` (journal du serveur), `MIGRABENCH_OLLAMA_URL` si autre que `http://127.0.0.1:11434` | `CODEX_API_KEY`, `OPENAI_API_KEY`, `CODEX_ACCESS_TOKEN` |
+
+La connexion d'un compte ChatGPT individuel passe par le fichier `auth.json`
+([documentation](https://developers.openai.com/codex/auth)) : elle n'est pas
+branchée. **Les accès distants de Codex ne sont éprouvés par aucune
+exécution** : leurs hôtes (`api.openai.com`, ou `chatgpt.com` et
+`auth.openai.com`) ne sont pas documentés ; la sonde d'une entreprise les
+confirme au journal de la passerelle avant le premier run compté.
 
 - Les secrets vivent dans le shell qui lance `agent-run`, jamais dans un
   fichier du dépôt. `agent-run` les passe au conteneur par leur seul nom
@@ -155,3 +164,43 @@ des mesures, citées avec leur source.
 - **Une campagne** : 3 × N runs d'agents, puis la phase D en CI (étalonnage,
   cinq références et 3 × N mesures). Les durées des runs de contrôle de
   l'entreprise donnent la durée de ses runs ; ce document ne la devine pas.
+
+## 5. Codex en local : le run de contrôle
+
+Codex tourne derrière la passerelle du banc (#236). Sur la machine qui lance :
+
+1. `ollama pull gpt-oss:20b` (14 Go, [bibliothèque](https://ollama.com/library/gpt-oss)) ;
+   `agent-run` ne télécharge jamais.
+2. Ollama lancé avec son contexte et sans cloud, son journal dans un fichier :
+
+   ```sh
+   OLLAMA_CONTEXT_LENGTH=65536 OLLAMA_NO_CLOUD=1 ollama serve > <journal> 2>&1
+   export MIGRABENCH_OLLAMA_LOG=<journal>
+   ```
+
+3. `fixtures/control-runs/codex-cli-development.json`, commité avant le run :
+   la configuration de `claude-code-development.json` avec
+   `"id": "codex-cli-development"`, `"tool": "codex-cli"`,
+   `"directory": "candidates/codex-cli-development"`,
+   `"model": "gpt-oss:20b"`, `"effort": "high"`,
+   `"access": { "mode": "local", "offer": "Ollama, en local" }`, et
+
+   ```json
+   "localModel": { "digest": "sha256:<digest de /api/tags>", "contextLength": 65536, "minAvailableMemoryBytes": 6162665472 }
+   ```
+
+   L'empreinte se lit par `curl -s http://127.0.0.1:11434/api/tags`.
+   `minAvailableMemoryBytes` proposé : la limite de mémoire du conteneur de
+   l'agent relevée sur le run de contrôle de #234 ; il se juge au premier
+   essai, `agent-run` affichant la mémoire disponible quand il refuse.
+4. Puis :
+
+   ```sh
+   npm run migrabench -- agent-run --build codex-cli
+   npm run migrabench -- agent-run --control fixtures/control-runs/codex-cli-development.json fixtures/trial-kit
+   ```
+
+`agent-run` charge le modèle, refuse s'il n'est pas seul, à son empreinte et à
+son contexte, puis joue la sonde d'isolement. Après le run, le journal et celui
+de la passerelle disent ce que le lecteur de coût doit confirmer : jetons en
+cache et de réflexion, sens de `input_tokens`.

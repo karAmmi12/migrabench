@@ -32,8 +32,8 @@
 //
 // Fonctions pures, sur des fichiers déjà lus.
 import { LIGHTHOUSE_METRICS, type LighthouseMetric, lighthouseMedians, lighthouseValue, type MedianComparison, medianOf } from "./campaign.ts";
-import { type AgentRuns, type BenchFailureReason, BUDGET_BENCH_FAILURES, type Configuration } from "./configuration.ts";
-import { agentCost, COST_KEYS, type CostKey, type RunCost, runCost } from "./cost.ts";
+import { type AgentRuns, type BankDurations, type BenchFailureReason, BUDGET_BENCH_FAILURES, type Configuration } from "./configuration.ts";
+import { agentCost, COST_KEYS, type CostKey, type RunCost, runCost, UNREAD_COST } from "./cost.ts";
 import { BLOCKING, CRITERIA, CRITERIA_TABLE, type Criterion, filedEntries } from "./criteria.ts";
 import { ScoreError, type ScoreInput } from "./input.ts";
 import { type CriterionState, type IntroducedDefect, type RunCategory, type RunProfile, runProfile } from "./profile.ts";
@@ -158,6 +158,8 @@ export interface ToolHeader {
   stoppedAtCeiling: string[];
   // Runs arrêtés par la limite d'usage de leur accès (C3 de #234).
   stoppedAtUsageLimit: string[];
+  // Runs arrêtés par la chute du serveur de modèle, sans diagnostic (#236).
+  stoppedAtModelServer: string[];
   // Mesures invalides des runs, remesurées.
   remeasured: string[];
   benchFailures: { record: string; reason: BenchFailureReason; duringAgent: boolean }[];
@@ -202,7 +204,7 @@ export function toolProfile(configuration: Configuration): ToolProfile {
   const { file, campaign } = configuration;
   // L'audit de chaque run se compare à la mesure Maven du legacy que cite la
   // campagne (#201) : sans elle, il resterait sans référence (trouvé sur #203).
-  const entries = configuration.runs.map((run) => ({ run, profile: runProfile(run.input, campaign.references, undefined, undefined, campaign.legacyAudit) }));
+  const entries = configuration.runs.map((run) => ({ run, profile: runProfile(run.agent === undefined ? run.input : { ...run.input, cost: banked(run.input.cost ?? UNREAD_COST, run.agent) }, campaign.references, undefined, undefined, campaign.legacyAudit) }));
   const runs: ToolRun[] = entries.map(({ run, profile }) => ({
     candidate: run.candidate,
     measureId: profile.run.measureId,
@@ -235,7 +237,7 @@ export function toolProfile(configuration: Configuration): ToolProfile {
     profiles: allProfiles,
     criteria: criteriaDistribution(completeProfiles),
     numbers: numberLines(completeInputs),
-    cost: cost(entries.map(({ run, profile: entry }) => ({ candidate: run.candidate, measureId: entry.run.measureId, cost: entry.cost })), countedStops.map(({ record, journal }) => ({ candidate: record, measureIds: [], cost: runCost(agentCost(file.tool, journal ?? { path: `${record}/journal` })) }))),
+    cost: cost(entries.map(({ run, profile: entry }) => ({ candidate: run.candidate, measureId: entry.run.measureId, cost: entry.cost })), countedStops.map(({ record, journal, ...durations }) => ({ candidate: record, measureIds: [], cost: banked(runCost(agentCost(file.tool, journal ?? { path: `${record}/journal` })), durations) }))),
     traps: trapLines(allProfiles, countedStopIds),
     blocking: blockingLines(completeProfiles),
     introducedDefects: defectLines(completeProfiles),
@@ -253,12 +255,21 @@ function header({ runs, agent }: Configuration): ToolHeader {
     interruptions: [...agent.relaunched, ...agent.counted].filter(({ cause }) => cause === "interrupted").map(({ record }) => record),
     stoppedAtCeiling: runs.filter((run) => run.agent?.stoppedAtCeiling === true).map(measureId),
     stoppedAtUsageLimit: runs.filter((run) => run.agent?.stoppedBy === "usage-limit").map(measureId),
+    stoppedAtModelServer: runs.filter((run) => run.agent?.stoppedBy === "model-server").map(measureId),
     remeasured: runs.flatMap((run) => run.remeasured.map(({ measure }) => measure)),
     benchFailures: agent.benchFailures.map(({ record, reason }) => ({ record, reason, duringAgent: BUDGET_BENCH_FAILURES.includes(reason) })),
     relaunch: { relaunched: agent.relaunched.map(({ record }) => record), counted: agent.counted.map(({ record }) => record) },
     effortNotChecked: runs.filter((run) => run.agent?.effortChecked === false).map(measureId),
     annexModels: runs.map((run) => ({ measureId: measureId(run), models: run.agent?.annex ?? [], ...(run.agent?.outputTokens === undefined ? {} : { outputTokens: run.agent.outputTokens }) })),
   };
+}
+
+// #236, D4 : la durée comparée entre outils est celle que mesure le banc ; la
+// durée que l'outil déclare passe à part. Une démonstration n'en a pas.
+function banked(cost: RunCost, { durationMs, modelApiMs }: BankDurations): RunCost {
+  if (durationMs === undefined) return cost;
+  const declared = cost.values.durationMs;
+  return { ...cost, values: { ...cost.values, ...(declared === undefined ? {} : { declaredDurationMs: declared }), durationMs, ...(modelApiMs === undefined ? {} : { durationApiMs: modelApiMs }) } };
 }
 
 // Coût sur les N runs : les lancements mesurés, désignés par leur run (le
@@ -272,7 +283,9 @@ function cost(measured: readonly { candidate: string; measureId: string; cost: R
     launches.set(candidate, launch);
   }
   const runs = [...launches.values(), ...countedStops];
-  const lines = COST_KEYS.map((key): CostLine => {
+  // La durée déclarée n'a sa ligne que si un lancement la déclare.
+  const keys = COST_KEYS.filter((key) => key !== "declaredDurationMs" || runs.some((launch) => launch.cost.values[key] !== undefined));
+  const lines = keys.map((key): CostLine => {
     const values = runs.flatMap((launch) => (launch.cost.values[key] === undefined ? [] : [launch.cost.values[key]]));
     return { key, runs: runs.length, measured: values.length, ...spread(values) };
   });
