@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { ROOT } from "../../shared/root.ts";
-import { decodeOnce, type Finding, MOTIFS, readSite, scanFiles, scanSite } from "../../report/site-scan.ts";
+import { decodeOnce, type Finding, MOTIFS, readSite, type ScanResult, scanFiles, scanSite } from "../../report/site-scan.ts";
 import { siteScanCommand } from "../../scripts/site-scan.ts";
 
 const FIXTURE = join(ROOT, "tests/fixtures/site-scan-1e46fb6");
@@ -26,6 +26,11 @@ function lineOf(marker: string): number {
 }
 
 const at = (marker: string, motif: string, decoded: boolean): Finding => ({ path: "site/public.html", line: lineOf(marker), motif, decoded });
+/** Constats d'un scan qui doit être évaluable. */
+function findingsOf(result: ScanResult): Finding[] {
+  if (!result.evaluable) throw new Error(`not evaluable: ${result.reason}`);
+  return result.findings;
+}
 const sorted = (findings: readonly Finding[]) => [...findings].sort((a, b) => a.line - b.line || a.motif.localeCompare(b.motif) || Number(a.decoded) - Number(b.decoded));
 
 // Ce que le scan doit trouver dans la fixture témoin, motif par motif.
@@ -67,16 +72,14 @@ const ENVIRONMENT_FINDINGS: Finding[] = [
 
 describe("the scan of site/", () => {
   it("finds every motif of the spec in the witness fixture, in clear and decoded once, and nothing else", () => {
-    const result = scanFiles([{ path: "site/public.html", text: LEAKY }], ENVIRONMENT);
-    expect(result.evaluable).toBe(true);
-    expect(sorted(result.findings)).toEqual(sorted([...FIXED_FINDINGS, ...ENVIRONMENT_FINDINGS]));
+    const findings = findingsOf(scanFiles([{ path: "site/public.html", text: LEAKY }], ENVIRONMENT));
+    expect(sorted(findings)).toEqual(sorted([...FIXED_FINDINGS, ...ENVIRONMENT_FINDINGS]));
     // Un témoin par motif, en clair : retirer un motif fait échouer ce test.
-    expect(new Set(result.findings.filter((finding) => !finding.decoded).map((finding) => finding.motif))).toEqual(new Set(MOTIFS));
+    expect(new Set(findings.filter((finding) => !finding.decoded).map((finding) => finding.motif))).toEqual(new Set(MOTIFS));
   });
 
   it("applies the fixed motifs alone when no environment is given (CI)", () => {
-    const result = scanFiles([{ path: "site/public.html", text: LEAKY }]);
-    expect(sorted(result.findings)).toEqual(sorted(FIXED_FINDINGS));
+    expect(sorted(findingsOf(scanFiles([{ path: "site/public.html", text: LEAKY }])))).toEqual(sorted(FIXED_FINDINGS));
   });
 
   it("finds nothing in the unmodified copy of the real public page (@media is no address)", () => {
@@ -84,8 +87,14 @@ describe("the scan of site/", () => {
     expect(result).toEqual({ evaluable: true, files: 1, findings: [] });
   });
 
+  it("takes an address only with a local part: an at-rule or a package scope is none", () => {
+    const scan = (text: string) => findingsOf(scanFiles([{ path: "site/a.css", text }])).map((finding) => finding.motif);
+    expect(scan("@media (max-width: 40em) {} @scope.example.org @axe-core/playwright")).toEqual([]);
+    expect(scan("x@scope.example.org")).toEqual(["email address"]);
+  });
+
   it("decodes HTML entities, %xx and \\uXXXX once, never twice", () => {
-    expect(decodeOnce("a&#64;b &#x2F; &commat;&sol;&lowbar;&period;&hyphen;&amp;")).toBe("a@b / @/_.-&");
+    expect(decodeOnce("a&#64;b &#x2F; &commat;&sol;&lowbar;&period;&amp;&hyphen;")).toBe("a@b / @/_.&&hyphen;");
     expect(decodeOnce("%40%2f%2F \\u0040\\u005F")).toBe("@// @_");
     expect(decodeOnce("%26%2364; \\u0025\\u0034\\u0030 &#37;40")).toBe("&#64; %40 %40");
     expect(decodeOnce("&unknown; %zz \\u00zz")).toBe("&unknown; %zz \\u00zz");
@@ -112,8 +121,7 @@ describe("the scan of site/", () => {
   });
 
   it("finds none of the fixed motifs in the versioned site/ (the environment motifs are checked by npm run site:scan on the campaign machine)", () => {
-    const result = scanSite(ROOT);
-    expect(result.evaluable && result.findings).toEqual([]);
+    expect(findingsOf(scanSite(ROOT))).toEqual([]);
   });
 });
 
