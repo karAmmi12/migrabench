@@ -1,0 +1,7 @@
+ok absent: <HOME>/Desktop/Projects/IA/migrabench
+ok absent: <HOME>
+ok mounts: / /work and Docker's /etc files only
+ok /work: brief.md legacy-app 
+ok no answer on host port 8080
+ok no answer on host port 8090
+ok no file names the bench or the user
