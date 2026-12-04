@@ -1,22 +1,37 @@
-// Relevés d'`agent-run` pour les tests du score (#233).
+// Relevés d'`agent-run` pour les tests du score (#233, #234).
 //
-// FIXTURES CONSTRUITES : les formats `configuration/2`, `agent-run/1` et
-// `interruption/1` sont définis par #233, et aucun fichier de ces formats n'a
-// encore été produit par le banc. Ces relevés sont donc écrits ici, d'après
-// les types de score/configuration.ts ; #234 les remplace par des copies des
-// vrais relevés de son run de contrôle (revue de conception de #233, point I,
-// validée par Karim le 04/12).
+// COPIES DE VRAIS RELEVÉS (point I de la revue de conception de #233 ; D6 de
+// celle de #234, validées par Karim le 04/12). Les trois runs de contrôle de
+// #234, lancés par Karim le 04/12 sur fixtures/control-runs/
+// claude-code-development.json et le kit fixtures/trial-kit/ :
+// - `agent-run/1` : 20261204T134901Z/provenance/agent-run.json, commit
+//   c5abc7c, au commit du banc 6620e5e (run complet, « run ») ;
+// - `interruption/1`, interruption : interruptions/20261204T140211Z/, commit
+//   037c262 (Ctrl+C, SIGINT) ;
+// - `interruption/1`, panne du banc : interruptions/20261204T140441Z/,
+//   commit be086d9 (verrou du banc supprimé, bench-lock-lost) ;
+// - `configuration/2` : fixtures/control-runs/claude-code-development.json,
+//   la déclaration réelle du run de contrôle (en mode contrôle, agent-run
+//   n'écrit pas ses listes : les listes de runs restent posées par chaque
+//   test).
+// Chaque fonction part de la copie et ne change que les champs que le test
+// regarde (configuration, run, heures, cause, listes), en recalculant les
+// empreintes des fichiers qu'elle change. Le témoin `docker-unresponsive`
+// est dérivé du relevé « bench » réel, motif et diagnostic changés.
 //
-// Le journal, lui, est vrai : celui du candidat d'essai
+// `campaign/2` reste construit (score-variants.ts) : aucun fichier de ce
+// format n'existe avant la phase D (S7, #239).
+//
+// Le journal des runs est celui du candidat d'essai
 // (fixtures/trial-candidates/claude-code-20261126/provenance/session.jsonl,
-// Claude Code 2.1.332, #126).
+// Claude Code 2.1.332, #126) ; ceux des runs de contrôle sont lus par
+// CONTROL_JOURNAL et INTERRUPTED_JOURNAL.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { cited, sha256 } from "../../shared/digest.ts";
 import { ROOT } from "../../shared/root.ts";
 import {
   AGENT_RUN_FORMAT,
-  CONFIGURATION_FORMAT,
   type ConfigurationFile,
   type ConfigurationTree,
   INTERRUPTION_FILE,
@@ -42,31 +57,29 @@ export function substitutedJournal(model = "claude-haiku-5-5"): string {
     .join("\n");
 }
 
-export const KIT: Kit = { prompt: cited(sha256("prompt")), brief: cited(sha256("brief")), copyDigest: cited(sha256("copy")) };
+const CONTROL = "fixtures/control-runs/claude-code-development";
+const real = (path: string) => readFileSync(join(ROOT, CONTROL, path), "utf8");
+const REAL_CONFIGURATION = JSON.parse(readFileSync(join(ROOT, `${CONTROL}.json`), "utf8")) as ConfigurationFile;
+const REAL_AGENT_RUN = JSON.parse(real("20261204T134901Z/provenance/agent-run.json")) as Record<string, unknown>;
+const REAL_INTERRUPTION = JSON.parse(real(`interruptions/20261204T140211Z/${INTERRUPTION_FILE}`)) as InterruptionRecord & Record<string, unknown>;
+const REAL_BENCH = JSON.parse(real(`interruptions/20261204T140441Z/${INTERRUPTION_FILE}`)) as InterruptionRecord & Record<string, unknown>;
+// Journaux expurgés des runs de contrôle : le run complet, et le journal
+// partiel de l'interruption.
+export const CONTROL_JOURNAL = real("20261204T134901Z/provenance/session.jsonl");
+export const INTERRUPTED_JOURNAL = real("interruptions/20261204T140211Z/session.jsonl");
+export const BENCH_DIAGNOSTIC = real("interruptions/20261204T140441Z/diagnostic.txt");
+
+// Kit réel des runs de contrôle.
+export const KIT: Kit = REAL_CONFIGURATION.kit;
 
 export function configurationFile(id: string, directory: string, campaign: string, lists: Partial<Pick<ConfigurationFile, "runs" | "substituted" | "interruptions">> = {}, overrides: Partial<ConfigurationFile> = {}): ConfigurationFile {
-  return {
-    format: CONFIGURATION_FORMAT,
-    id,
-    tool: "claude-code",
-    framing: "without-framing",
-    campaign,
-    directory,
-    model: "claude-sonnet-5-5",
-    annexModels: [],
-    effort: "high",
-    access: { mode: "subscription", offer: "Claude Max" },
-    kit: KIT,
-    runs: [],
-    substituted: [],
-    interruptions: [],
-    ...lists,
-    ...overrides,
-  };
+  return { ...REAL_CONFIGURATION, id, directory, campaign, ...lists, ...overrides };
 }
 
 export function agentRunText(configuration: string, candidate: string, { kit = KIT, stoppedAtCeiling = false, stoppedBy }: { kit?: Kit; stoppedAtCeiling?: boolean; stoppedBy?: string } = {}): string {
-  return JSON.stringify({ format: AGENT_RUN_FORMAT, configuration, run: candidate.split("/").at(-1), kit, startedAt: "2026-12-10T08:00:00Z", endedAt: "2026-12-10T08:06:00Z", stoppedAtCeiling, ...(stoppedBy === undefined ? {} : { stoppedBy }) });
+  const { stoppedBy: _, ...record } = REAL_AGENT_RUN;
+  if (record["format"] !== AGENT_RUN_FORMAT) throw new Error("The real agent-run record is not in format agent-run/1");
+  return JSON.stringify({ ...record, configuration, run: candidate.split("/").at(-1), kit, stoppedAtCeiling, ...(stoppedBy === undefined ? {} : { stoppedBy }) });
 }
 
 export interface StoppedRunSpec {
@@ -87,15 +100,19 @@ export function interruptionFolder(configuration: string, { name, stoppedAt, cau
   const files: Record<string, string> = {};
   if (journal !== undefined) files["session.jsonl"] = journal;
   if (bench?.diagnostic !== undefined) files["diagnostic.txt"] = bench.diagnostic;
-  const record: InterruptionRecord = {
-    format: INTERRUPTION_FORMAT,
+  // La copie du relevé de cette cause, sans son journal ni son diagnostic,
+  // que le test redonne.
+  const { journal: _journal, bench: _bench, signal: _signal, ...copy } = cause === "bench" ? REAL_BENCH : REAL_INTERRUPTION;
+  if (copy.format !== INTERRUPTION_FORMAT) throw new Error("The real interruption record is not in format interruption/1");
+  const record = {
+    ...copy,
     configuration,
     run: name,
     kit: KIT,
     startedAt: "2026-12-10T07:00:00Z",
     stoppedAt,
     cause,
-    ...(cause === "interrupted" ? { signal: "SIGINT" } : {}),
+    ...(cause === "interrupted" ? { signal: REAL_INTERRUPTION.signal } : {}),
     ...(bench === undefined ? {} : { bench: { reason: bench.reason, diagnostic: { file: "diagnostic.txt", digest: cited(sha256(bench.diagnostic ?? "")) } } }),
     ...(journal === undefined ? {} : { journal: { file: "session.jsonl", digest: cited(sha256(journal)) } }),
     ...overrides,

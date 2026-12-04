@@ -7,7 +7,7 @@
 import { describe, expect, it } from "vitest";
 import { classify, type LaunchFacts } from "../../../runner/agent-run/outcome.ts";
 import { CLAUDE_CODE } from "../../../runner/agents/claude-code.ts";
-import { configurationFile, substitutedJournal, TRIAL_JOURNAL } from "../../score/agent-records.ts";
+import { CONTROL_JOURNAL, configurationFile, substitutedJournal, TRIAL_JOURNAL } from "../../score/agent-records.ts";
 
 const CONFIGURATION = configurationFile("claude-code-without-framing", "candidates/claude-code-without-framing", "results/campaigns/x.json");
 const facts = (overrides: Partial<LaunchFacts> = {}): LaunchFacts => ({ journal: TRIAL_JOURNAL, exitCode: 0, stoppedAtCeiling: false, slept: false, ...overrides });
@@ -29,6 +29,10 @@ const usageLimited = (line: Record<string, unknown>) => (line["type"] === "resul
 describe("a launch that ran to its end", () => {
   it("is a run of N, with the real journal", () => {
     expect(outcome()).toEqual({ kind: "run" });
+  });
+
+  it("is a run of N with the journal of the control run of #234: no annex model, the declared model only", () => {
+    expect(outcome({ journal: CONTROL_JOURNAL })).toEqual({ kind: "run" });
   });
 
   it("counts a failed agent in N: exit code, error, its own process killed, its memory limit (C1)", () => {

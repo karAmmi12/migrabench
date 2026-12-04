@@ -6,7 +6,7 @@
 // et des variantes dérivées de lui, chacune décrite à sa construction.
 import { describe, expect, it } from "vitest";
 import { CLAUDE_CODE } from "../../../runner/agents/claude-code.ts";
-import { configurationFile, TRIAL_JOURNAL } from "../../score/agent-records.ts";
+import { CONTROL_JOURNAL, configurationFile, INTERRUPTED_JOURNAL, TRIAL_JOURNAL } from "../../score/agent-records.ts";
 
 const SUBSCRIPTION = configurationFile("claude-code-without-framing", "candidates/claude-code-without-framing", "results/campaigns/x.json");
 // Le témoin de l'issue : la même configuration, en mode clé d'API, sans
@@ -45,6 +45,11 @@ describe("the command and the container of Claude Code", () => {
 describe("the reading of the journal of Claude Code", () => {
   it("reads the real journal: a session opened with the subscription, the version, an answer of the model, no usage limit", () => {
     expect(CLAUDE_CODE.readSession(TRIAL_JOURNAL)).toEqual({ started: true, access: "subscription", accessSeen: "none", toolVersion: "2.1.332", modelAnswered: true });
+  });
+
+  it("reads the journals of the control runs of #234: the complete run, and the partial journal of the interruption", () => {
+    expect(CLAUDE_CODE.readSession(CONTROL_JOURNAL)).toEqual({ started: true, access: "subscription", accessSeen: "none", toolVersion: "2.1.332", modelAnswered: true });
+    expect(CLAUDE_CODE.readSession(INTERRUPTED_JOURNAL)).toMatchObject({ started: true, access: "subscription", modelAnswered: true });
   });
 
   it("reads a session that never opened: no init line, or an empty journal (C2)", () => {

@@ -11,7 +11,7 @@ import { cited, sha256 } from "../../shared/digest.ts";
 import type { VersionedMeasure } from "../../score/campaign-file.ts";
 import { BENCH_FAILURE_REASONS, checkConfiguration, checkSameKit, type ConfigurationFile, type ConfigurationTree, measuredPath } from "../../score/configuration.ts";
 import { ScoreError } from "../../score/input.ts";
-import { agentRunText, configurationFile, interruptionFolder, interruptionPath, KIT, substitutedJournal, TRIAL_JOURNAL, tree } from "./agent-records.ts";
+import { agentRunText, BENCH_DIAGNOSTIC, configurationFile, INTERRUPTED_JOURNAL, interruptionFolder, interruptionPath, KIT, substitutedJournal, TRIAL_JOURNAL, tree } from "./agent-records.ts";
 import { asRun, CAMPAIGN_25755F0, campaign25755f0, type Input, MIGRATED, versionedMeasures } from "./score-variants.ts";
 
 const campaign = campaign25755f0();
@@ -198,6 +198,20 @@ describe("a bench failure during a run (C8 corrected)", () => {
   it("accepts the reasons that agent-run detects before the session or on the access (C2 and C3 of #234)", () => {
     expect(BENCH_FAILURE_REASONS).toEqual(["docker-unresponsive", "bench-lock-lost", "session-not-started", "access-mismatch", "usage-limit-before-start"]);
     for (const reason of BENCH_FAILURE_REASONS) expect(withBench({ reason, diagnostic: DIAGNOSTIC }).agent?.benchFailures.map((failure) => failure.reason)).toEqual([reason]);
+  });
+
+  it("reads the real bench record and the real partial journal of the control runs of #234", () => {
+    const configuration = check(
+      configurationFile(ID, DIRECTORY, CAMPAIGN_25755F0, { runs: [run(1), run(2)], interruptions: [interruptionPath(ID, "run-3"), interruptionPath(ID, "run-4")] }),
+      tree(ID, [run(1), run(2)], {
+        interruptions: [
+          interruptionFolder(ID, { name: "run-3", stoppedAt: "2026-12-10T09:00:00Z", journal: INTERRUPTED_JOURNAL }),
+          interruptionFolder(ID, { name: "run-4", stoppedAt: "2026-12-10T10:00:00Z", cause: "bench", journal: INTERRUPTED_JOURNAL, bench: { reason: "bench-lock-lost", diagnostic: BENCH_DIAGNOSTIC } }),
+        ],
+      }),
+    );
+    expect(configuration.agent?.relaunched.map(({ record, signal }) => [record, signal])).toEqual([[interruptionPath(ID, "run-3"), "SIGINT"]]);
+    expect(configuration.agent?.benchFailures.map(({ reason, diagnostic }) => [reason, diagnostic])).toEqual([["bench-lock-lost", BENCH_DIAGNOSTIC]]);
   });
 
   it("refuses a reason outside the closed list: a label typed by hand", () => {
