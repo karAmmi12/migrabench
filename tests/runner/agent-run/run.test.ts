@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { agentRun, recoverRun } from "../../../runner/agent-run/run.ts";
 import type { AgentRunRecord, ConfigurationFile, InterruptionRecord } from "../../../score/configuration.ts";
 import { substitutedJournal, TRIAL_JOURNAL } from "../../score/agent-records.ts";
+import { RELAY_LOG, substitutedRelay } from "../../score/relay-fixtures.ts";
 import { ACCOUNT, configuration, DIRECTORY, type FakeHost, fakeHost, type FakeOptions, ID, readJson, TOKEN, VM_OF_04_12 } from "./fake-host.ts";
 
 function mkdirSafe(root: string, path: string): string {
@@ -101,6 +102,7 @@ describe("the refusals before the stack (steps 0 and 1)", () => {
       const dir = mkdirSafe(h.root, `results/interruptions/${ID}/${name}`);
       writeFileSync(join(dir, "interruption.json"), JSON.stringify(record));
       if (journal !== undefined) writeFileSync(join(dir, "session.jsonl"), journal);
+      writeFileSync(join(dir, "gateway.jsonl"), journal === undefined ? RELAY_LOG : substitutedRelay());
     }
     writeFileSync(join(h.root, `results/configurations/${ID}.json`), JSON.stringify(configuration({ runs: [`${DIRECTORY}/run-03`], interruptions: Object.keys(records).map((name) => `results/interruptions/${ID}/${name}`) })));
     mkdirSafe(h.root, `${DIRECTORY}/run-03`);
@@ -138,7 +140,7 @@ describe("a complete run", () => {
     expect(result).toMatchObject({ status: "done", outcome: { kind: "run" } });
     const runDir = (result as { runDir: string }).runDir;
     expect(runDir).toMatch(/^fixtures\/control-runs\/claude-code-without-framing\/\d{8}T\d{6}Z$/);
-    expect(files(h.root, runDir)).toEqual([`${runDir}/candidate/.env`, `${runDir}/candidate/package.json`, `${runDir}/provenance/agent-run.json`, `${runDir}/provenance/isolation.txt`, `${runDir}/provenance/session.jsonl`]);
+    expect(files(h.root, runDir)).toEqual([`${runDir}/candidate/.env`, `${runDir}/candidate/package.json`, `${runDir}/provenance/agent-run.json`, `${runDir}/provenance/gateway.jsonl`, `${runDir}/provenance/isolation.txt`, `${runDir}/provenance/session.jsonl`]);
     const journal = readFileSync(join(h.root, runDir, "provenance/session.jsonl"), "utf8");
     expect(journal).not.toContain("/Users/someone");
     expect(journal).not.toContain(ACCOUNT);
@@ -147,19 +149,25 @@ describe("a complete run", () => {
     expect(record).toMatchObject({ format: "agent-run/1", configuration: ID, kit: configuration().kit, stoppedAtCeiling: false, mode: "control", toolVersion: "2.1.332 (Claude Code)", delivery: { delivered: true, removed: [], redactions: [{ file: ".env", label: "<OAUTH_TOKEN>", count: 1 }] } });
     expect(Object.keys(record)).toEqual(expect.arrayContaining(["machineLoad", "durationMs", "ceilingMs", "container", "journal", "benchCommit", "image"]));
     expect(JSON.stringify(record)).not.toContain(TOKEN);
-    expect(h.calls.at(-3)).toMatch(/^git commit /);
+    expect(h.calls.at(-4)).toMatch(/^git commit /);
     expect(h.calls.slice(-2)).toEqual(["stack up", "lock release"]);
     expect(h.calls.filter((call) => call.startsWith("docker rm"))).toHaveLength(1);
   });
 
-  it("passes the credential of the declared access only, by its name, in API key mode (witness of the issue)", async () => {
+  it("gives the secret of the declared access to the gateway, and a placeholder to the agent, in API key mode (witness of the issue; #256, A5)", async () => {
     const h = host({ env: { ANTHROPIC_API_KEY: "sk-ant-api-fake" } });
+    const rules: unknown[] = [];
+    h.docker.startGateway = async (_, __, found) => void rules.push(found.relay?.credential);
     writeFileSync(join(h.root, `results/configurations/${ID}.json`), JSON.stringify(configuration({ access: { mode: "api-key", offer: "API" } })));
     await agentRun(h, CONTROL);
     const run = h.calls.find((call) => call.startsWith("docker run")) as string;
-    expect(run).toContain("-e ANTHROPIC_API_KEY ");
+    expect(run).toContain("-e ANTHROPIC_API_KEY=sk-ant-api03-placeholder ");
+    expect(run).not.toContain("-e ANTHROPIC_API_KEY ");
     expect(run).not.toContain("CLAUDE_CODE_OAUTH_TOKEN");
     expect(run).not.toContain("sk-ant-api-fake");
+    expect(rules.at(-1)).toEqual({ variable: "ANTHROPIC_API_KEY", header: "x-api-key" });
+    const probe = h.calls.find((call) => call.startsWith("docker probe")) as string;
+    expect(probe).toContain("api.anthropic.com");
   });
 
   it("limits the memory and the processes of the container, and names it to remove it (D5)", async () => {
@@ -193,7 +201,7 @@ describe("a counted run (B2, B4)", () => {
   });
 
   it("lists a substituted run apart, with its output (C4)", async () => {
-    const h = host({ agent: { journal: substitutedJournal() } });
+    const h = host({ gatewayLog: substitutedRelay() });
     await agentRun(h, COUNTED);
     const file = readJson<ConfigurationFile>(h, `results/configurations/${ID}.json`);
     expect([file.runs, file.substituted]).toEqual([[], [`${DIRECTORY}/run-01`]]);
@@ -207,7 +215,7 @@ describe("an interruption (witness of the issue, D1 to D4)", () => {
     const result = await agentRun(h, COUNTED);
     expect(result).toMatchObject({ status: "done", outcome: { kind: "interrupted", signal: "SIGINT" } });
     const recordDir = `results/interruptions/${ID}/run-01`;
-    expect(files(h.root, recordDir)).toEqual([`${recordDir}/interruption.json`, `${recordDir}/isolation.txt`, `${recordDir}/session.jsonl`]);
+    expect(files(h.root, recordDir)).toEqual([`${recordDir}/gateway.jsonl`, `${recordDir}/interruption.json`, `${recordDir}/isolation.txt`, `${recordDir}/session.jsonl`]);
     expect(files(h.root, DIRECTORY)).toEqual([]);
     const record = readJson<InterruptionRecord & Record<string, unknown>>(h, `${recordDir}/interruption.json`);
     expect(record).toMatchObject({ format: "interruption/1", configuration: ID, run: "run-01", cause: "interrupted", signal: "SIGINT", journal: { file: "session.jsonl" }, droppedLastLine: true });

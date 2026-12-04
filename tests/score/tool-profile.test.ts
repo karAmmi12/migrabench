@@ -18,6 +18,7 @@ import { ScoreError } from "../../score/input.ts";
 import { runCountOf, TOOL_PROFILE_FORMAT, toolProfile } from "../../score/tool-profile.ts";
 import { variant } from "../real-fixtures.ts";
 import { agentRunText, configurationFile, interruptionFolder, interruptionPath, substitutedJournal, TRIAL_JOURNAL, tree } from "./agent-records.ts";
+import { RELAY_LOG, substitutedRelay, unservedRelay } from "./relay-fixtures.ts";
 import { asRun, CAMPAIGN_25755F0, campaign25755f0, type Input, MIGRATED, versionedMeasures, withFailedScenario } from "./score-variants.ts";
 
 const campaign = campaign25755f0();
@@ -249,10 +250,10 @@ describe("the cost over N runs (#225)", () => {
     expect(profile.profiles.map(({ cost }) => cost.values.declaredDurationMs)).toEqual([332462, undefined, 1260]);
   });
 
-  it("is not measured for runs given without a cost, but for the duration the bench measures", () => {
+  it("is not measured for runs given without a cost, but for the durations the bench measures", () => {
     const bare = toolProfile(configure(threeRuns()));
-    expect(bare.cost.lines.filter(({ key }) => key !== "durationMs").every(({ measured, min }) => measured === 0 && min === undefined)).toBe(true);
-    expect(bare.profiles[0]!.cost).toEqual({ tool: "unread", values: { durationMs: 701334 }, notMeasured: ["no-journal"] });
+    expect(bare.cost.lines.filter(({ key }) => key !== "durationMs" && key !== "durationApiMs").every(({ measured, min }) => measured === 0 && min === undefined)).toBe(true);
+    expect(bare.profiles[0]!.cost).toEqual({ tool: "unread", values: { durationMs: 701334, durationApiMs: 2575 }, notMeasured: ["no-journal"] });
   });
 });
 
@@ -260,8 +261,9 @@ describe("no global number in a tool profile", () => {
   // Chemins où un nombre peut figurer : les profils des runs (leur propre
   // garde-fou, tests/score/profile.test.ts), les valeurs agrégées, la médiane
   // Lighthouse, les indicateurs principaux run par run, et les jetons de
-  // sortie des modèles annexes, run par run (#233).
-  const ALLOWED = new Set(["profiles", "numbers", "lighthouse", "indicators", "cost", "annexModels"]);
+  // sortie des modèles annexes, run par run (#233), comme les comptes de
+  // requêtes de la passerelle (#256).
+  const ALLOWED = new Set(["profiles", "numbers", "lighthouse", "indicators", "cost", "annexModels", "gateway"]);
 
   function numbersOutside(value: unknown, path: string[] = []): string[] {
     if (typeof value === "number") return path.some((key) => ALLOWED.has(key)) ? [] : [path.join(".")];
@@ -299,7 +301,7 @@ describe("the counters at the head of the profile of a configuration/2 (H)", () 
       provenance: {
         [run(1)]: { journal: TRIAL_JOURNAL, agentRun: agentRunText(ID, run(1), { stoppedBy: "usage-limit" }) },
         [run(2)]: { journal: TRIAL_JOURNAL, agentRun: agentRunText(ID, run(2), { stoppedAtCeiling: true }) },
-        [run(6)]: { journal: substitutedJournal(), agentRun: agentRunText(ID, run(6)) },
+        [run(6)]: { journal: substitutedJournal(), agentRun: agentRunText(ID, run(6), { gateway: substitutedRelay() }), gateway: substitutedRelay() },
       },
       interruptions: records,
     }),
@@ -350,11 +352,12 @@ describe("the counters at the head of the profile of a configuration/2 (H)", () 
         { record: countedBench, reason: "docker-unresponsive", duringAgent: true },
         { record: interruptionPath(ID, "run-7"), reason: "session-not-started", duringAgent: false },
       ],
-      effortNotChecked: [id(1), id(2)],
+      effortNotChecked: [],
       annexModels: [
-        { measureId: id(1), models: [], outputTokens: { total: 49399, annex: 0 } },
-        { measureId: id(2), models: [], outputTokens: { total: 49399, annex: 0 } },
+        { measureId: id(1), models: [], outputTokens: { total: 80, annex: 0 } },
+        { measureId: id(2), models: [], outputTokens: { total: 80, annex: 0 } },
       ],
+      gateway: [id(1), id(2)].map((measureId) => ({ measureId, served: 2, effortUnseen: 0, refused: [], witness: [] })),
     });
   });
 });

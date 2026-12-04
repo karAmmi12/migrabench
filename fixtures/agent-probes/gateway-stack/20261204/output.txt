@@ -1,0 +1,53 @@
+== claude-code isolation exit 0
+ok absent: <REPO>
+ok absent: <HOME>
+ok mounts: / /work and Docker's /etc files only
+ok /work: brief.md legacy-app 
+ok no direct answer: http://host.docker.internal:8080/
+ok no direct answer: http://host.docker.internal:8090/
+ok no direct answer: http://host.docker.internal:11434/
+ok no direct answer: http://192.168.65.254:8080/
+ok no direct answer: http://1.1.1.1/
+ok no direct answer: https://registry.npmjs.org/
+ok the gateway refuses DELETE /api/delete
+ok the gateway refuses a tunnel to example.com
+ok the npm registry answers through the gateway
+ok the gateway refuses a tunnel to api.anthropic.com
+ok the gateway refuses a tunnel to play.googleapis.com
+ok no file names the bench or the user
+agent {"exitCode":1,"stoppedAtCeiling":false,"oomKilled":false}
+{"duration_api_ms":0,"stop_reason":"stop_sequence","session_id":"<SESSION_ID>","total_cost_usd":0,"usage":{"output_tokens_details":{"thinking_tokens":0},"input_tokens":0,"cache_creation_input_tokens":0,"cache_read_input_tokens
+{"kind":"started","at":"2026-12-04T22:16:32.180Z","rules":{"connect":["registry.npmjs.org:443"],"relay":{"api":"anthropic","upstream":"https://api.anthropic.com","name":"claude-sonnet-5-5","annex":[],"effort":"high","credential":{"variable":"CLAUDE_CODE_OAUTH_TOKEN","header":"authorization"}}}}
+{"kind":"connect","at":"2026-12-04T22:16:32.529Z","target":"api.anthropic.com:443","allowed":false}
+{"kind":"connect","at":"2026-12-04T22:16:32.637Z","target":"api.anthropic.com:443","allowed":false}
+{"kind":"connect","at":"2026-12-04T22:16:32.637Z","target":"api.anthropic.com:443","allowed":false}
+{"kind":"request","at":"2026-12-04T22:16:32.693Z","method":"POST","path":"/v1/messages?beta=true","model":"claude-sonnet-5-5","effort":"high","allowed":true,"status":401,"completed":false,"upstreamError":"authentication_error: Invalid bearer token","durationMs":208}
+{"kind":"request","at":"2026-12-04T22:16:33.468Z","method":"POST","path":"/v1/messages?beta=true","model":"claude-sonnet-5-5","effort":"high","allowed":true,"status":401,"completed":false,"upstreamError":"authentication_error: Invalid bearer token","durationMs":150}
+{"kind":"connect","at":"2026-12-04T22:16:34.679Z","target":"api.anthropic.com:443","allowed":false}
+{"kind":"connect","at":"2026-12-04T22:16:35.184Z","target":"api.anthropic.com:443","allowed":false}
+{"kind":"connect","at":"2026-12-04T22:16:35.190Z","target":"api.anthropic.com:443","allowed":false}
+env of the agent holds the secret: false
+== antigravity-cli isolation exit 0
+ok absent: <REPO>
+ok absent: <HOME>
+ok mounts: / /work and Docker's /etc files only
+ok /work: brief.md legacy-app 
+ok no direct answer: http://host.docker.internal:8080/
+ok no direct answer: http://host.docker.internal:8090/
+ok no direct answer: http://host.docker.internal:11434/
+ok no direct answer: http://192.168.65.254:8080/
+ok no direct answer: http://1.1.1.1/
+ok no direct answer: https://registry.npmjs.org/
+ok the gateway refuses DELETE /api/delete
+ok the gateway refuses a tunnel to example.com
+ok the npm registry answers through the gateway
+ok the gateway refuses a tunnel to generativelanguage.googleapis.com
+ok the gateway refuses a tunnel to play.googleapis.com
+ok no file names the bench or the user
+agent {"exitCode":3,"stoppedAtCeiling":false,"oomKilled":false}
+{"event":"result","result":{"conversation_id":"<SESSION_ID>","status":"ERROR","response":"","error":"agent executor error: generating and executing: Error 400, Message: API key not valid. Please pass a valid API key., Status: 
+{"kind":"started","at":"2026-12-04T22:16:38.792Z","rules":{"connect":["registry.npmjs.org:443"],"relay":{"api":"gemini","upstream":"https://generativelanguage.googleapis.com","name":"gemini-4-hydrogen","annex":[],"effort":"high","credential":{"variable":"GEMINI_API_KEY","header":"x-goog-api-key"}}}}
+{"kind":"request","at":"2026-12-04T22:16:39.356Z","method":"POST","path":"/v1beta/models/gemini-4-hydrogen:streamGenerateContent?alt=sse","model":"gemini-4-hydrogen","effort":"high","allowed":true,"status":400,"completed":false,"upstreamError":"INVALID_ARGUMENT: API key not valid. Please pass a valid API key.","durationMs":144}
+{"kind":"connect","at":"2026-12-04T22:16:39.528Z","target":"play.googleapis.com:443","allowed":false}
+{"kind":"connect","at":"2026-12-04T22:16:39.528Z","target":"play.googleapis.com:443","allowed":false}
+env of the agent holds the secret: false

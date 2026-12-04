@@ -6,7 +6,7 @@ import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
-import { AGENT_STOP, runAgent } from "../../../runner/agent-run/real-host.ts";
+import { AGENT_STOP, runAgent, startGateway } from "../../../runner/agent-run/real-host.ts";
 import { DOCKER_TIMEOUTS } from "../../../shared/docker-timeouts.ts";
 
 const dir = mkdtempSync(join(tmpdir(), "mb-agent-docker-"));
@@ -18,10 +18,11 @@ writeFileSync(
   `#!/bin/sh
 echo "$*" >> "${log}"
 case "$1" in
-  run) echo $$ > "${dir}/run.pid"; echo '{"type":"system","subtype":"init"}'; [ "$MODE" = oom ] && exit 137; exec sleep 5 ;;
+  run) case "$*" in *--detach*) exit 0 ;; esac; echo $$ > "${dir}/run.pid"; echo '{"type":"system","subtype":"init"}'; [ "$MODE" = oom ] && exit 137; exec sleep 5 ;;
   stop|rm) [ "$MODE" = mute ] && exec sleep 5; kill "$(cat "${dir}/run.pid")" 2>/dev/null; exit 0 ;;
   inspect) if [ "$MODE" = oom ]; then echo "137 true"; else echo "143 false"; fi ;;
   version) [ "$MODE" = mute ] && exec sleep 5; echo 27 ;;
+  logs) echo '{"kind":"started"}' ;;
 esac
 `,
 );
@@ -77,5 +78,14 @@ describe("the docker run of the agent", { timeout: 20_000 }, () => {
     const exit = await launch(60_000, controller.signal);
     expect(exit.stoppedAtCeiling).toBe(false);
     expect(readFileSync(log, "utf8")).toContain("rm --force agent-run-x");
+  });
+});
+
+describe("the docker run of the gateway", () => {
+  it("gets the secret of a relay by the name of its variable, never its value (#256, A5)", async () => {
+    await startGateway("agent-run-x-gateway", "agent-run-x-net", { connect: [], relay: { api: "anthropic", upstream: "https://api.anthropic.com", name: "m", annex: [], effort: "high", credential: { variable: "CLAUDE_CODE_OAUTH_TOKEN", header: "authorization" } } });
+
+    const run = readFileSync(log, "utf8").split("\n").find((line) => line.startsWith("run "));
+    expect(run).toContain("--env CLAUDE_CODE_OAUTH_TOKEN --env GATEWAY_RULES=");
   });
 });

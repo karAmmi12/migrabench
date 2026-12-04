@@ -16,8 +16,13 @@
 //
 // Le constat se fait sur le journal, jamais sur le résultat.
 //
+// #236 et #256 : pour un accès local et pour un outil au relais, ce journal est
+// celui de la passerelle du banc (score/gateway-models.ts) ; celui de l'outil
+// n'est qu'un témoin. C1 à C4 valent pour le journal qui fait foi.
+//
 // Fonctions pures, sur un journal déjà lu.
 import { jsonLines, type Line } from "./cost.ts";
+import { type GatewayCalls, gatewaySession, relayStart, witness } from "./gateway-models.ts";
 import { ScoreError } from "./input.ts";
 
 export interface SessionModels {
@@ -32,6 +37,10 @@ export interface SessionModels {
   effort?: string;
   // Durée des appels au modèle, mesurée par la passerelle du banc.
   modelApiMs?: number;
+  // Run au relais (#256) : les requêtes vues par la passerelle, et les modèles
+  // que le journal de l'outil nomme sans qu'elle les ait servis.
+  calls?: GatewayCalls;
+  witness?: string[];
 }
 
 // Ce qu'un lecteur lit à côté du journal de l'outil (#236) : le mode d'accès
@@ -40,6 +49,10 @@ export interface SessionModels {
 export interface SessionContext {
   access?: "subscription" | "api-key" | "local";
   annexModels?: readonly string[];
+  // Déclaration que lit un run au relais (#256).
+  model?: string;
+  apiModel?: string;
+  servedModels?: readonly string[];
   gateway?: string;
   rollout?: string;
   // Journal de l'outil, écrit sur sa sortie d'erreur (#235).
@@ -48,6 +61,7 @@ export interface SessionContext {
 
 export const GATEWAY_FILE = "gateway.jsonl";
 export const ROLLOUT_FILE = "rollout.jsonl";
+export const TOOL_LOG_FILE = "tool.log";
 
 export interface DeclaredModels {
   model: string;
@@ -66,9 +80,24 @@ export interface Substitution {
 
 type ModelReader = (lines: readonly Line[], context: SessionContext) => SessionModels;
 
-const READERS: ReadonlyMap<string, ModelReader> = new Map<string, ModelReader>([["claude-code", claudeCode], ["codex-cli", codex]]);
+const READERS: ReadonlyMap<string, ModelReader> = new Map<string, ModelReader>([["codex-cli", codex]]);
+
+// Les outils au relais de la passerelle (#256) : elle est la source de vérité
+// de leur modèle, quel que soit l'accès. Pour chacun, les modèles que son
+// journal nomme : le témoin secondaire.
+const RELAYED: ReadonlyMap<string, (journal: string, context: SessionContext) => string[]> = new Map([
+  ["claude-code", claudeCodeNames],
+  ["antigravity-cli", antigravityNames],
+]);
+
+// Codex n'y est qu'en mode clé d'API (B7) : en local la passerelle fait foi
+// autrement (#236), et l'abonnement ChatGPT reste en tunnel.
+export function relayed(tool: string, access?: SessionContext["access"]): boolean {
+  return RELAYED.has(tool) || (tool === "codex-cli" && access === "api-key");
+}
 
 export function sessionModels(tool: string, journal: string, context: SessionContext = {}): SessionModels {
+  if (relayed(tool, context.access)) return relayedModels((RELAYED.get(tool) ?? codexNames)(journal, context), context);
   const reader = READERS.get(tool);
   if (reader === undefined) throw new ScoreError(`Tool ${tool} has no model reader: the model of its runs cannot be checked`);
   const lines = jsonLines(journal);
@@ -87,12 +116,15 @@ export interface SessionStart {
 type StartReader = (lines: readonly Line[], context: SessionContext) => SessionStart;
 
 const START_READERS: ReadonlyMap<string, StartReader> = new Map<string, StartReader>([
-  ["claude-code", (lines) => ({ started: lines.some((line) => line["type"] === "system" && line["subtype"] === "init"), answered: lines.some((line) => line["type"] === "assistant") })],
+  // Au relais (#256, B5) : la session se lit au journal de l'outil, la réponse
+  // du modèle à la passerelle.
+  ["claude-code", (lines, context) => relayStarted(lines.some((line) => line["type"] === "system" && line["subtype"] === "init"), context)],
+  ["antigravity-cli", (lines, context) => relayStarted(lines.some((line) => line["event"] === "init"), context)],
   // Codex (#236, C1) : un fil ouvert ; en local, une requête que la passerelle
   // a vue servie ; sinon un message de l'agent ou un tour terminé.
   [
     "codex-cli",
-    (lines, context) => ({
+    (lines, context) => relayed("codex-cli", context.access) ? relayStarted(lines.some((line) => line["type"] === "thread.started"), context) : ({
       started: lines.some((line) => line["type"] === "thread.started"),
       answered: context.access === "local" ? served(gatewayLines(context.gateway ?? "")).length > 0 : lines.some((line) => line["type"] === "turn.completed" || (line["type"] === "item.completed" && object(line["item"])?.["type"] === "agent_message")),
     }),
@@ -118,36 +150,46 @@ function add(list: string[], model: unknown): void {
   if (typeof model === "string" && !list.includes(model)) list.push(model);
 }
 
+function relayStarted(started: boolean, { gateway }: SessionContext): SessionStart {
+  return { started, answered: gateway !== undefined && relayStart(gateway).answered };
+}
+
+function relayedModels(names: readonly string[], { gateway, model, apiModel, annexModels = [], servedModels }: SessionContext): SessionModels {
+  if (gateway === undefined) throw new ScoreError("A run behind the relay has no log of the bench gateway: its model cannot be checked");
+  const session = gatewaySession(gateway, { model: model ?? apiModel ?? "", ...(apiModel === undefined ? {} : { apiModel }), annexModels, ...(servedModels === undefined ? {} : { servedModels }) });
+  return { ...session, witness: witness(names, session) };
+}
+
+// Ligne à ligne : le témoin n'a pas à être lisible en entier (B4).
+const readableLines = (journal: string): Line[] => journal.split("\n").flatMap((line) => jsonLines(line) ?? []);
+
 // Claude Code, flux `stream-json`, relevé sur le journal du candidat d'essai
-// (2.1.332) : `system/init.model` ; `message.model` de chaque ligne
-// `assistant`, dont `parent_tool_use_id` est nul sur le fil principal ;
-// `modelUsage` de la dernière ligne `result` (cumulée, sous-agents compris,
-// score/cost.ts). Aucun champ ne porte le niveau d'effort.
-function claudeCode(lines: readonly Line[]): SessionModels {
-  const init = lines.find((line) => line["type"] === "system" && line["subtype"] === "init");
-  if (init === undefined || typeof init["model"] !== "string") throw new ScoreError("The Claude Code journal has no init line with a model: the model of the run cannot be checked");
-  const main: string[] = [init["model"]];
-  const annex: string[] = [];
-  for (const line of lines) {
-    if (line["type"] !== "assistant") continue;
-    const message = line["message"];
-    const model = typeof message === "object" && message !== null ? (message as Line)["model"] : undefined;
-    const parent = line["parent_tool_use_id"];
-    add(parent === null || parent === undefined ? main : annex, model);
+// (2.1.332) : `system/init.model`, `message.model` de chaque ligne
+// `assistant`, `modelUsage` des lignes `result`.
+function claudeCodeNames(journal: string): string[] {
+  const names: string[] = [];
+  for (const line of readableLines(journal)) {
+    if (line["type"] === "system" && line["subtype"] === "init") add(names, line["model"]);
+    if (line["type"] === "assistant") add(names, object(line["message"])?.["model"]);
+    if (line["type"] === "result") for (const model of Object.keys(object(line["modelUsage"]) ?? {})) add(names, model);
   }
-  const result = lines.filter((line) => line["type"] === "result").at(-1);
-  const usage = result?.["modelUsage"];
-  const byModel = typeof usage === "object" && usage !== null ? Object.entries(usage as Record<string, unknown>) : [];
-  for (const [model] of byModel) if (!main.includes(model)) add(annex, model);
-  const counted = byModel.map(([model, entry]) => [model, typeof entry === "object" && entry !== null ? (entry as Line)["outputTokens"] : undefined] as const);
-  const readable = counted.length > 0 && counted.every(([, tokens]) => typeof tokens === "number");
-  const outputTokens = readable
-    ? {
-        total: counted.reduce((sum, [, tokens]) => sum + (tokens as number), 0),
-        annex: counted.filter(([model]) => annex.includes(model)).reduce((sum, [, tokens]) => sum + (tokens as number), 0),
-      }
-    : undefined;
-  return { main, annex: annex.filter((model) => !main.includes(model)), ...(outputTokens === undefined ? {} : { outputTokens }) };
+  return names;
+}
+
+// Codex : le flux `--json` ne nomme aucun modèle ; son fichier de session, si.
+function codexNames(_journal: string, { rollout = "" }: SessionContext): string[] {
+  const names: string[] = [];
+  for (const line of readableLines(rollout)) if (line["type"] === "turn_context") add(names, object(line["payload"])?.["model"]);
+  return names;
+}
+
+// Antigravity CLI : l'événement `init` du flux, qui répète le modèle demandé,
+// et les lignes « Resolving model » du journal de l'outil (sonde de #235).
+function antigravityNames(journal: string, { toolLog = "" }: SessionContext): string[] {
+  const names: string[] = [];
+  for (const line of readableLines(journal)) if (line["event"] === "init") add(names, object(line["init"])?.["model"]);
+  for (const found of toolLog.matchAll(/Resolving model ([A-Za-z0-9._-]+)/g)) add(names, found[1]);
+  return names;
 }
 
 function object(value: unknown): Line | undefined {

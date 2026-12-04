@@ -133,7 +133,10 @@ export async function startGateway(name: string, network: string, rules: Paramet
     return result;
   };
   await checked(["network", "create", "--internal", network]);
-  await checked(["run", "--detach", "--name", name, "--cap-drop", "ALL", "--security-opt", "no-new-privileges", "--env", `${RULES_VARIABLE}=${JSON.stringify(rules)}`, GATEWAY_IMAGE]);
+  // Le secret d'un relais passe au conteneur de la passerelle par le seul nom
+  // de sa variable (#256, A5).
+  const secret = rules.relay === undefined ? [] : ["--env", rules.relay.credential.variable];
+  await checked(["run", "--detach", "--name", name, "--cap-drop", "ALL", "--security-opt", "no-new-privileges", ...secret, "--env", `${RULES_VARIABLE}=${JSON.stringify(rules)}`, GATEWAY_IMAGE]);
   await checked(["network", "connect", "--alias", GATEWAY_HOST, network, name]);
   // La passerelle écoute dès sa première ligne.
   for (let attempt = 0; attempt < 50; attempt++) {

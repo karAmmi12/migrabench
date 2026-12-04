@@ -23,10 +23,14 @@ Les adaptateurs des trois outils existent : Claude Code (#234), Codex CLI
 
 La connexion d'un compte ChatGPT individuel passe par le fichier `auth.json`
 ([documentation](https://developers.openai.com/codex/auth)) : elle n'est pas
-branchée. **Les accès distants de Codex ne sont éprouvés par aucune
-exécution** : leurs hôtes (`api.openai.com`, ou `chatgpt.com` et
-`auth.openai.com`) ne sont pas documentés ; la sonde d'une entreprise les
-confirme au journal de la passerelle avant le premier run compté.
+branchée. **Les accès distants de Codex ne sont éprouvés avec aucun vrai
+secret** : la sonde d'une entreprise les confirme au journal de la passerelle
+avant le premier run compté. En clé d'API, l'API est relayée par la passerelle
+(essayé avec une fausse clé sur la vraie pile,
+`fixtures/agent-probes/gateway-stack/20261204-codex-api-key/`). En abonnement,
+la passerelle ouvre un tunnel vers `chatgpt.com` et `auth.openai.com`, hôtes
+non documentés : le modèle se lit alors dans le fichier de session écrit dans
+le conteneur, **non vérifié par la passerelle**.
 
 **Antigravity CLI : une entreprise passe par une clé d'API payante.** C'est
 le même mode d'accès (`api-key`) que la clé gratuite de la campagne AS-IS,
@@ -40,9 +44,11 @@ lue le 04/12). C'est un constat, pas un oubli. Les identifiants Google Cloud
 pas branchés non plus, puisque `agent-run` ne lit un secret que par son nom.
 
 - Les secrets vivent dans le shell qui lance `agent-run`, jamais dans un
-  fichier du dépôt. `agent-run` les passe au conteneur par leur seul nom
-  (`docker run -e NOM`) : leur valeur n'apparaît dans aucune ligne de
-  commande.
+  fichier du dépôt. `agent-run` les passe par leur seul nom (`docker run -e
+  NOM`) : leur valeur n'apparaît dans aucune ligne de commande. Pour Claude
+  Code, Antigravity CLI et Codex en clé d'API, ils vont **au conteneur de la
+  passerelle** ; l'agent ne reçoit qu'une valeur factice (#256). Seul le jeton
+  d'abonnement de Codex va au conteneur de l'agent.
 - Une variable « refusée » donnerait un autre accès que celui déclaré : en
   mode non interactif, Claude Code prend `ANTHROPIC_API_KEY` avant
   `CLAUDE_CODE_OAUTH_TOKEN` (documentation de Claude Code, page
@@ -82,17 +88,26 @@ avant son premier run (le score refuse une déclaration qui change ensuite) :
   --effort …`) ; le score compare `model` à ce que le journal montre, sans
   table d'alias.
 - `annexModels` : les modèles que l'outil lance de lui-même pour des tâches
-  annexes, relevés sur le run de contrôle. Un modèle absent de cette liste
-  rend le run « substitué ».
+  annexes, **sous leur nom dans l'API**, relevés sur le run de contrôle dans
+  les requêtes que le journal de la passerelle montre refusées. Au relais, un
+  modèle absent de cette liste est refusé et compté ; le run n'est
+  « substitué » que si la réponse du fournisseur nomme un autre modèle que
+  celui demandé. **Une annexe ne se déclare pas sur ses seules requêtes
+  refusées** : après l'avoir déclarée, rejouer un run de contrôle, où elle est
+  servie, et relever dans le journal de la passerelle le nom que donne la
+  réponse (`served`). S'il diffère du nom demandé, le mettre dans
+  `servedModels` ; sinon une requête de l'agent vers cette annexe rendrait son
+  run substitué, donc relancé.
+- `apiModel` : le nom du modèle dans l'API quand l'outil le nomme autrement.
+  Obligatoire pour Antigravity CLI (`gemini-4-hydrogen-high` est le nom de
+  l'outil, `gemini-4-hydrogen` celui de l'API).
+- `servedModels` (facultatif) : les autres noms que le fournisseur peut donner
+  dans sa réponse, relevés sur le run de contrôle.
 - `kit` : les empreintes du kit `prompts/as-is/` et de la copie expurgée du
   legacy. Toutes les configurations d'une campagne ont le même kit.
-- **À confirmer par la sonde de session d'une entreprise en mode clé
-  d'API** : `agent-run` attend `apiKeySource: "ANTHROPIC_API_KEY"` dans
-  l'événement `system/init` du journal. Cette valeur n'est pas documentée
-  et n'a encore été relevée sur aucun journal (seule `none`, avec le jeton
-  d'abonnement, l'est). Si la sonde montre une autre valeur, le run est une
-  panne du banc `access-mismatch` : corriger l'adaptateur avant le premier
-  run compté, par une PR qui cite la sonde.
+- Au relais, l'accès est celui du secret que pose la passerelle : le banc ne
+  le lit plus dans le journal de l'outil. Le relais en clé d'API Anthropic
+  n'est éprouvé avec aucun vrai secret.
 
 Le kit `prompts/as-is/campaign.json` porte le plafond (`ceilingMs`), N
 (`n`) et la VM de Docker (`dockerVm`), fixés avant le premier run compté :
@@ -122,6 +137,15 @@ Le kit `prompts/as-is/campaign.json` porte le plafond (`ceilingMs`), N
   cette VM ; chaque relevé la cite en octets (`container.memoryBytes`), avec
   la VM du lancement (`docker`). Le score refuse un lancement dont ces
   valeurs diffèrent du kit.
+
+### Le réseau des agents
+
+Chaque agent est sur un réseau Docker interne ; la passerelle du banc est son
+seul chemin. Elle ouvre un tunnel vers le registre npm et relaie l'API du
+modèle déclaré ; tout le reste est refusé et noté, **télémétrie comprise, de la
+même façon pour les trois outils**. Les outils exécutés chez le fournisseur
+(recherche web, lecture d'URL, exécution de code) sont refusés. Le journal de
+la passerelle, versionné avec chaque run, fait foi pour le modèle et l'effort.
 
 ## 3. Lancer
 

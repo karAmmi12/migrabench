@@ -148,6 +148,62 @@ Revue de conception de #236 validée par Karim le 04/12, avec ses corrections.
   lecteur le lit quand il n'est pas nul. À confirmer sur le journal du run de
   contrôle, avec le sens de `input_tokens` face au cache, non relevé d'ici là.
 
+### La passerelle pour les trois outils (#256)
+
+Revue de conception de #256 validée par Karim le 04/12. Elle remplace, pour
+Claude Code et Antigravity CLI, le réseau ordinaire de Docker, le secret passé
+au conteneur de l'agent (`agent-run`, étapes 5 et 7) et la lecture du modèle
+dans le journal de l'outil.
+
+- **Relais.** L'outil parle HTTP à la passerelle (`ANTHROPIC_BASE_URL`,
+  `GOOGLE_GEMINI_BASE_URL`, et `openai_base_url` pour Codex en clé d'API), qui
+  parle HTTPS au fournisseur. Aucun tunnel n'est ouvert vers l'API d'un modèle
+  relayé. Les accès distants de Codex par
+  abonnement ChatGPT restent en tunnel : leur modèle n'est pas vérifié par la
+  passerelle.
+- **Secret** (écart validé) : il vit dans le conteneur de la passerelle, passé
+  par le seul nom de sa variable ; l'agent reçoit une valeur factice. L'accès
+  est conforme par construction et prouvé par une requête servie. Sur un 401, ni
+  le corps ni le message du fournisseur, qui citent la clé, ne sont rendus à
+  l'agent ou relevés.
+- **Ce qui est relayé** : les routes des messages, le modèle déclaré
+  (`apiModel`, le nom vu par l'API, quand l'outil le nomme autrement) et les
+  annexes, des champs d'une liste fermée, et les seuls outils exécutés par le
+  client. La recherche web, la lecture d'URL et l'exécution de code chez le
+  fournisseur sont refusées (écart validé), comme les contenus désignés par
+  une URL.
+- **Un autre modèle ou un autre effort demandé** est refusé, compté et
+  affiché, jamais une substitution ni une relance : la passerelle ne distingue
+  pas un repli de l'outil d'une requête de l'agent.
+- **Substitution** : la réponse du fournisseur à une requête relayée nomme un
+  autre modèle que celui demandé, hors des noms servis déclarés
+  (`servedModels`). C'est la seule. Chaque annexe déclarée a donc été servie au
+  moins une fois dans un run de contrôle, et le nom que sa réponse donne est
+  relevé avant le premier run compté.
+- **Effort** : comparé à la déclaration sur le modèle déclaré quand la requête
+  le montre (`output_config.effort`, `thinkingConfig.thinkingLevel`) ; un
+  budget de réflexion en nombre est refusé ; une requête sans effort passe et
+  se compte. On prouve que l'effort est demandé, pas qu'il est appliqué.
+- **Journal de l'outil** : témoin secondaire. Un modèle qu'il nomme et que la
+  passerelle n'a pas servi est relevé, sans substitution ni relance.
+- **Arrêts** : « le modèle a répondu » se lit à la passerelle. Un 429 du
+  fournisseur sans requête servie : `usage-limit-before-start`. Aucune requête
+  servie à la fin : `model-server-unavailable`, hors budget, avec le journal de
+  la passerelle.
+- **Télémétrie**, pour la page publique : « La télémétrie et tout appel hors du
+  registre npm et de l'API du modèle déclarée sont bloqués, de la même façon
+  pour les trois outils. » Aucune variable de désactivation n'est ajoutée à
+  Claude Code ni à Antigravity CLI. Sur les sondes du 04/12, ce blocage n'a
+  fait échouer ni l'un ni l'autre (Claude Code avec le vrai jeton,
+  `fixtures/agent-probes/claude-code-relay/` ; Antigravity CLI avec un faux
+  modèle, à confirmer par son run de contrôle). Limites écrites : les outils
+  tournent sans leurs réglages distants ni outils web, et Claude Code derrière
+  une adresse remplacée change certains délais et fonctions
+  (https://code.claude.com/docs/en/llm-gateway,
+  https://code.claude.com/docs/en/network-config, lues le 04/12).
+- **Runs de contrôle** : ils se jouent tous derrière la passerelle ; celui de
+  Claude Code (#234) est rejoué, et le plafond se calcule sur ces durées.
+
 ### Configuration `configuration/2`
 
 - Champs ajoutés à `configuration/1` (`score/configuration.ts`) : `model`

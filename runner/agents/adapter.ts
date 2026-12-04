@@ -57,8 +57,12 @@ export interface AgentAdapter {
   secretLabels: Readonly<Record<string, string>>;
   command(prompt: string, configuration: ConfigurationFile): string[];
   readSession(journal: string, context?: SessionContext): SessionReading;
-  // Absent : le conteneur de l'agent garde le réseau ordinaire de Docker
-  // (Claude Code, jusqu'à #256). `modelServer` : le serveur de modèle local,
+  // L'outil nomme son modèle autrement que l'API : la configuration doit
+  // déclarer `apiModel` (#256, B1).
+  needsApiModel?: true;
+  // Le réseau de l'agent derrière la passerelle. Avec un relais, les secrets
+  // vont à la passerelle, jamais au conteneur de l'agent (#256, A5).
+  // `modelServer` : le serveur de modèle local,
   // vu de la passerelle.
   network?(configuration: ConfigurationFile, modelServer: string): AgentNetwork;
   // Dossier des fichiers de session de l'outil dans le conteneur.

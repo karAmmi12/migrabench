@@ -1,0 +1,36 @@
+// Jetable : agent-run sur la vraie pile Docker avec un secret factice : sonde
+// d'isolement, puis l'agent derrière la vraie passerelle.
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { GATEWAY_ISOLATION_SCRIPT } from "../../runner/agent-run/isolation.ts";
+import { realHost } from "../../runner/agent-run/real-host.ts";
+import { imageDigest } from "../../runner/agent-run/run.ts";
+import { DOCKERFILE_LABEL } from "../../runner/agent-run/plan.ts";
+import { ADAPTERS } from "../../runner/agents/index.ts";
+const host = realHost();
+for (const tool of ["claude-code", "antigravity-cli"]) {
+  const adapter = ADAPTERS.get(tool)!;
+  await host.docker.build(adapter.image, adapter.dockerfileDir, { [DOCKERFILE_LABEL]: imageDigest(host.root, adapter.dockerfileDir) });
+  await host.docker.build("migrabench-gateway", "runner/agents/gateway", { [DOCKERFILE_LABEL]: imageDigest(host.root, "runner/agents/gateway") });
+  const config: any = tool === "claude-code" ? { model: "claude-sonnet-5-5", annexModels: [], effort: "high", access: { mode: "subscription" } } : { model: "gemini-4-hydrogen-high", apiModel: "gemini-4-hydrogen", annexModels: [], effort: "high", access: { mode: "api-key" } };
+  const { rules, env } = adapter.network!(config, "");
+  process.env[rules.relay!.credential.variable] = "fake-secret-of-the-stack-probe";
+  const work = host.temp("p256-work-"); mkdirSync(join(work, "legacy-app")); writeFileSync(join(work, "brief.md"), "x");
+  const journal = host.temp("p256-journal-");
+  const name = `p256-${tool}`, network = `${name}-net`, gateway = `${name}-gateway`;
+  const args = (suffix: string) => ["run", "--name", `${name}-${suffix}`, "--hostname", "workstation", "--cap-drop", "ALL", "--security-opt", "no-new-privileges", "--mount", `type=bind,source=${work},target=/work`, "--network", network, ...Object.entries(env).flatMap(([k, v]) => ["-e", `${k}=${v}`])];
+  try {
+    await host.docker.startGateway(gateway, network, rules);
+    const probe = await host.docker.probe([...args("iso"), "--rm", adapter.image, "sh", "-c", GATEWAY_ISOLATION_SCRIPT, "isolation", host.root, host.machine.home, host.machine.user, "", new URL(rules.relay!.upstream).host]);
+    console.log(`== ${tool} isolation exit ${probe.code}\n${probe.output}`);
+    await host.docker.removeGateway(gateway, network); await host.docker.startGateway(gateway, network, rules);
+    const j = join(journal, "session.jsonl"), e = join(journal, "stderr.txt");
+    const exit = await host.docker.runAgent({ args: [...args("agent"), adapter.image, ...adapter.command("hi", config)], container: `${name}-agent`, workDir: work, journalPath: j, stderrPath: e, ceilingMs: 90_000, abort: new AbortController().signal });
+    console.log("agent", JSON.stringify(exit));
+    console.log(readFileSync(j, "utf8").split("\n").filter((l) => /"result"/.test(l)).map((l) => l.slice(0, 250)).join("\n"));
+    console.log(((await host.docker.gatewayLog(gateway)) ?? "").split("\n").map((l) => l.slice(0, 330)).join("\n"));
+    console.log("env of the agent holds the secret:", JSON.stringify(env).includes("fake-secret-of-the-stack-probe"));
+  } finally {
+    await host.docker.remove(`${name}-agent`); await host.docker.removeGateway(gateway, network);
+  }
+}

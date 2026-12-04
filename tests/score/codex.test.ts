@@ -57,11 +57,11 @@ describe("the models of a local run of Codex, read in the log of the gateway (B1
 
 describe("the models of a remote run of Codex, read in its session file (E2)", () => {
   it("are those of its turns", () => {
-    expect(sessionModels("codex-cli", CODEX_JOURNAL, { access: "api-key", rollout: ROLLOUT })).toMatchObject({ main: [MODEL], effort: "high" });
+    expect(sessionModels("codex-cli", CODEX_JOURNAL, { access: "subscription", rollout: ROLLOUT })).toMatchObject({ main: [MODEL], effort: "high" });
   });
 
   it("are not evaluable without the session file, or without a turn", () => {
-    expect(() => sessionModels("codex-cli", CODEX_JOURNAL, { access: "api-key" })).toThrow("no session file");
+    expect(() => sessionModels("codex-cli", CODEX_JOURNAL, { access: "subscription" })).toThrow("no session file");
     const noTurn = jsonl(lines(ROLLOUT).filter((line) => line["type"] !== "turn_context"));
     expect(() => sessionModels("codex-cli", CODEX_JOURNAL, { access: "subscription", rollout: noTurn })).toThrow("no turn");
   });
@@ -75,7 +75,7 @@ describe("the start of a session of Codex (C1)", () => {
   });
 
   it("is answered, remotely, by a message of the agent or a completed turn", () => {
-    expect(sessionStart("codex-cli", CODEX_JOURNAL, { access: "api-key" })).toEqual({ started: true, answered: true });
+    expect(sessionStart("codex-cli", CODEX_JOURNAL, { access: "subscription" })).toEqual({ started: true, answered: true });
   });
 });
 
