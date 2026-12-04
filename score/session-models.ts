@@ -42,6 +42,8 @@ export interface SessionContext {
   annexModels?: readonly string[];
   gateway?: string;
   rollout?: string;
+  // Journal de l'outil, écrit sur sa sortie d'erreur (#235).
+  toolLog?: string;
 }
 
 export const GATEWAY_FILE = "gateway.jsonl";

@@ -73,8 +73,16 @@ describe("the command and the container of Antigravity CLI", () => {
 });
 
 describe("the reading of the journal of Antigravity CLI", () => {
-  it("reads a session opened, an answer of the model, and no access written in the stream (D1, B2)", () => {
+  it("reads a session opened and an answer of the model; without the log of the tool, no access (D1, B2)", () => {
     expect(ANTIGRAVITY_CLI.readSession(journal(INIT, ANSWER, result("SUCCESS")))).toEqual({ started: true, modelAnswered: true });
+  });
+
+  it("reads the access in the real log of the tool, and leaves unknown a method never seen; the first line holds (B2)", () => {
+    const toolLog = readFileSync("fixtures/agent-probes/antigravity-cli/no-network-20261204/tool.log", "utf8");
+    expect(ANTIGRAVITY_CLI.readSession(journal(INIT, ANSWER), { toolLog })).toMatchObject({ access: "api-key", accessSeen: "gemini_api_key" });
+    const other = "I1204 auth.go:157] ChainedAuth: authenticated via oauth_personal (effective: oauth_personal)\n";
+    const unknown = ANTIGRAVITY_CLI.readSession(journal(INIT, ANSWER), { toolLog: `${other}${toolLog}` });
+    expect([unknown.access, unknown.accessSeen]).toEqual([undefined, "oauth_personal"]);
   });
 
   it("reads the real stream of the probe without network: a session opened, error steps that are no answer, no quota (fixtures/agent-probes/antigravity-cli)", () => {

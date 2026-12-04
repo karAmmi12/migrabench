@@ -28,18 +28,25 @@
 //
 // Flux `stream-json` (page `docs/cli/headless`) : une ligne par événement,
 // nommé par `event` (`init`, `step_update`, `result`). Il ne porte ni l'accès
-// ni la version de l'outil : l'accès reste non relevé (B2), donc refusé par
-// `classify` tant que le journal de l'outil ou la passerelle ne le donne pas.
+// ni la version de l'outil. L'accès se lit dans le journal de l'outil (B2) :
+// « ChainedAuth: authenticated via gemini_api_key (effective:
+// gemini_api_key) », relevé par la sonde hors réseau
+// (fixtures/agent-probes/antigravity-cli/). La première ligne fait foi : elle
+// précède le travail de l'agent, qui ne peut qu'ajouter des lignes au flux.
+// Sans elle, l'accès n'est pas relevé : `classify` refuse le run.
 // Erreur de quota (D2) : `429 RESOURCE_EXHAUSTED` (aistudio.google.com,
 // `docs/rate-limits`), lue seulement dans `error` d'un résultat en erreur,
 // jamais dans la réponse de l'agent.
 import { jsonLines, type Line } from "../../score/cost.ts";
-import type { AgentAdapter, SessionReading } from "./adapter.ts";
+import type { SessionContext } from "../../score/session-models.ts";
+import type { AccessMode, AgentAdapter, SessionReading } from "./adapter.ts";
 
 const API_KEY = "GEMINI_API_KEY";
 const ADC = "AGY_ADC_AUTH";
 const BASE_URL = "GOOGLE_GEMINI_BASE_URL";
 
+const AUTHENTICATED = /ChainedAuth: authenticated via \S+ \(effective: ([^)\s]+)\)/;
+const ACCESS_METHODS: Readonly<Record<string, AccessMode>> = { gemini_api_key: "api-key" };
 const QUOTA = /\b429\b|RESOURCE_EXHAUSTED/;
 const SETTINGS = { modelProvider: "gemini", enableTerminalSandbox: false };
 
@@ -48,7 +55,7 @@ function payload(line: Line, name: string): Line | undefined {
   return typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Line) : undefined;
 }
 
-function readSession(journal: string): SessionReading {
+function readSession(journal: string, context: SessionContext = {}): SessionReading {
   // Ligne à ligne : une ligne illisible ne cache pas les autres.
   const lines = journal.split("\n").flatMap((text) => (text.trim() === "" ? [] : (jsonLines(text) ?? [])));
   const started = lines.some((line) => payload(line, "init") !== undefined);
@@ -63,7 +70,15 @@ function readSession(journal: string): SessionReading {
   }).at(-1);
   const error = result?.["status"] === "ERROR" ? result["error"] : undefined;
   const usageLimit = typeof error === "string" && QUOTA.test(error);
-  return { started: true, modelAnswered, ...(usageLimit ? { usageLimit: true as const } : {}) };
+  const accessSeen = AUTHENTICATED.exec(context.toolLog ?? "")?.[1];
+  const access = accessSeen === undefined ? undefined : ACCESS_METHODS[accessSeen];
+  return {
+    started: true,
+    ...(access === undefined ? {} : { access }),
+    ...(accessSeen === undefined ? {} : { accessSeen }),
+    modelAnswered,
+    ...(usageLimit ? { usageLimit: true as const } : {}),
+  };
 }
 
 export const ANTIGRAVITY_CLI: AgentAdapter = {
@@ -72,6 +87,7 @@ export const ANTIGRAVITY_CLI: AgentAdapter = {
   image: "migrabench-agent-antigravity-cli",
   dockerfileDir: "runner/agents/antigravity-cli",
   journalName: "session.jsonl",
+  toolLog: "tool.log",
   versionCommand: ["agy", "--version"],
   credentials(mode) {
     if (mode === "api-key") return { passed: [API_KEY], refused: [ADC, BASE_URL] };

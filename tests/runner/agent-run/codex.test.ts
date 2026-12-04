@@ -24,7 +24,7 @@ const configuration = (mode: "local" | "subscription" | "api-key") =>
 
 describe("the adapter of Codex CLI", () => {
   it("is known to agent-run", () => {
-    expect([...ADAPTERS.keys()]).toEqual(["claude-code", "codex-cli"]);
+    expect([...ADAPTERS.keys()]).toEqual(["claude-code", "codex-cli", "antigravity-cli"]);
   });
 
   // Exigence entreprise (ADR 0012, E1 corrigé) : les trois modes, sans

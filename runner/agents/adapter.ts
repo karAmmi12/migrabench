@@ -63,4 +63,8 @@ export interface AgentAdapter {
   network?(configuration: ConfigurationFile, modelServer: string): AgentNetwork;
   // Dossier des fichiers de session de l'outil dans le conteneur.
   sessionDirectory?: string;
+  // Nom du journal de l'outil versionné à côté de son journal, quand l'outil
+  // l'écrit sur sa sortie d'erreur, capturée par l'hôte hors de portée de
+  // l'agent (Antigravity CLI, #235, C2).
+  toolLog?: string;
 }
