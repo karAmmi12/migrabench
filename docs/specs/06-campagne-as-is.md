@@ -168,8 +168,10 @@ trois adaptateurs. Dans l'ordre :
    l'adresse du compte de campagne, lue dans l'environnement.
 8. Provenance : version de l'outil, image, empreintes, heures de début et de
    fin, durée, arrêt au plafond ou non, et **la charge de la machine**
-   (charge moyenne et mémoire libre au début et à la fin). Pour Codex en
-   local, la provenance dit que la durée d'appel au modèle mesure la machine.
+   (charge moyenne et mémoire libre au début et à la fin), et **les limites
+   du conteneur en valeur absolue** (mémoire en octets, nombre de
+   processus). Pour Codex en local, la provenance dit que la durée d'appel
+   au modèle mesure la machine.
 9. Commit de la sortie brute sur une branche neuve, sous
    `candidates/<configuration>/<run>`, sans `node_modules/` ; pile relancée,
    verrou libéré. La PR se fusionne en merge commit (ADR 0010).
@@ -183,14 +185,25 @@ plafond ».
 l'étalonnage (#71, #108). Le conteneur de l'agent est supprimé, le verrou
 libéré, la pile relancée, et le run est noté dans un fichier de la branche,
 avec son journal partiel expurgé, l'heure et le signal reçu, sans commit de
-sortie brute. **Au plus une relance après interruption par configuration sur
-toute la campagne.** À partir de la deuxième interruption, le run compte
-dans N comme run non complet « interrompu », sans relance. Une interruption
-n'est jamais un choix fait sur ce que l'agent produit ; la rétro de l'étape
-compte les interruptions et leur cause.
+sortie brute. Une interruption n'est jamais un choix fait sur ce que l'agent
+produit ; la rétro de l'étape compte les interruptions et leur cause.
 
-**Panne du banc** (verrou, Docker) pendant un run : relance, comme une
-mesure invalide. Un run raté de l'agent compte.
+**Panne du banc** (verrou, Docker) pendant l'agent : même traitement, avec
+son diagnostic versionné. Un run raté de l'agent compte.
+
+**Un seul budget de relance** (décision de Karim du 04/12, #250) : les
+interruptions et les pannes du banc survenues pendant l'agent partagent **au
+plus une relance hors de N par configuration sur toute la campagne, toutes
+causes confondues**. À partir du deuxième arrêt, le run compte dans N comme
+run non complet, avec sa cause affichée (« interrompu » ou « panne du
+banc »), sans relance. Raison : l'opérateur peut lire la sortie de l'agent
+pendant le run, puis provoquer une panne (verrou supprimé, Docker arrêté) ;
+sans budget, la panne servirait de tri (règle 7). Une vraie panne répétée de
+Docker se voit dans le profil : c'est le prix de cette garantie.
+
+Les pannes **avant le démarrage de l'agent** restent hors budget : session
+jamais ouverte, limite d'usage avant la première réponse du modèle. À ce
+stade, il n'y a encore rien à lire.
 
 ### Prompt et kit figés
 
@@ -209,8 +222,12 @@ mesure invalide. Un run raté de l'agent compte.
   `brief.md` dans `/work`, en français.
 - La copie expurgée du legacy est figée de la même façon : son `copyDigest`
   est dans chaque configuration.
-- Le kit porte aussi le plafond, N et l'ordre des lancements de la phase D
-  (`prompts/as-is/campaign.json`).
+- Le kit porte aussi le plafond, N, l'ordre des lancements de la phase D et
+  **la mémoire de la VM de Docker** (`prompts/as-is/campaign.json`). La
+  limite de mémoire du conteneur en est une part fixe : `agent-run` refuse un
+  run compté si la VM n'a pas la taille écrite dans le kit (décision de Karim
+  du 04/12). Sans cela, un changement des réglages de Docker Desktop entre
+  deux runs changerait les conditions sans que rien ne le montre.
 
 ### Plafond de durée
 
@@ -401,8 +418,8 @@ le contrôle en ligne.
     service de modèle », le registre npm étant nommé comme seule exception ;
   - les jetons ne se comparent pas entre outils ;
   - les limites de l'ADR 0012.
-- En tête du profil de chaque outil : substitutions, interruptions, runs
-  arrêtés au plafond, remesures dues au banc.
+- En tête du profil de chaque outil : substitutions, interruptions, pannes
+  du banc pendant l'agent, runs arrêtés au plafond, remesures dues au banc.
 
 ### Guide v1
 
@@ -514,7 +531,8 @@ conception (`CLAUDE.md`, « Façon de travailler »).
 | #234 S2 | `migrabench agent-run` et l'adaptateur de Claude Code (fil traceur), interruption, prérequis, expurgation généralisée, procédure « campagne en entreprise » | complet | oui | S1 |
 | #235 S3 | Adaptateur d'Antigravity CLI (repli Gemini CLI), sondes, run de contrôle, lecteur de coût | complet | oui | S2 |
 | #236 S4 | Adaptateur de Codex CLI avec Ollama (repli OpenCode), sondes, journal du trafic sortant, run de contrôle, lecteur de coût | complet | oui | S2 |
-| #237 S5 | Gel de fin de phase B : run de contrôle de Claude Code, plafond, N, ordre de la phase D, kit `prompts/as-is/`, configurations, `hypothesis.json` final | allégé | non | S1, S3, S4 |
+| #250 S4 ter | Contrôles de campagne indépendants du verdict (même N, run hors configuration, candidat corrigé), budget unique de relance (interruptions et pannes du banc pendant l'agent), mémoire de la VM de Docker écrite dans le kit et contrôlée | complet | oui | S2 |
+| #237 S5 | Gel de fin de phase B : run de contrôle de Claude Code, plafond, N, ordre de la phase D, kit `prompts/as-is/`, configurations, `hypothesis.json` final | allégé | non | S1, S3, S4, S4 ter |
 | #238 S6 | Phase C : les 3 × N runs, lancés par Karim | allégé | non | S5, #206 (conditions des sorties) |
 | #239 S7 | Phase D : bases refigées, étalonnage, mesures en alternance, fichier de campagne, configurations | allégé | non | S6, #89 |
 | #240 S8 | Page publique v1 : phrases de l'ADR 0012, compteurs, scan des secrets et des données personnelles | complet | oui | S1 (code), S7 (critère) |
@@ -538,6 +556,12 @@ conception (`CLAUDE.md`, « Façon de travailler »).
   - un journal dont le modèle diffère de la déclaration : « modèle
     substitué » ;
   - deux interruptions dans une configuration : la seconde compte dans N ;
+  - une interruption puis une panne du banc pendant l'agent, dans une
+    configuration : la panne compte dans N, cause « panne du banc » ;
+  - une session jamais ouverte après une interruption : hors budget,
+    relancée ;
+  - une VM de Docker d'une autre taille que celle du kit : `agent-run`
+    refuse ;
   - un kit dont une empreinte diffère : `agent-run` refuse ;
   - un prérequis absent : refus avant toute action sur la pile ;
   - un adaptateur configuré en mode clé d'API sans changer le code ;
