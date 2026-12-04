@@ -12,6 +12,12 @@ chiffré : fidélité aux usages, sécurité, accessibilité, performance, coût
 
 État : étape 1 livrée (application legacy de test) ; étape 2 (oracle) en cours.
 
+## Licence
+
+Code sous [MIT](LICENSE) ; documentation, mesures et rapport sous
+[CC BY 4.0](LICENSE-CC-BY-4.0.txt). Périmètre, sorties d'agents IA et
+contenus tiers : [LICENSING.md](LICENSING.md).
+
 ## Lancer le legacy
 
 Prérequis : Docker (avec Compose v2).
