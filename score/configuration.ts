@@ -36,6 +36,7 @@ import { cited, sha256 } from "../shared/digest.ts";
 import type { Campaign, VersionedMeasure } from "./campaign-file.ts";
 import { ScoreError, type ScoreInput } from "./input.ts";
 import { benchCommit } from "./profile.ts";
+import { type LaunchConditions, launchConditions } from "./kit-campaign.ts";
 import { type SessionModels, type Substitution, sessionModels, sessionStart, substitution } from "./session-models.ts";
 
 export const CONFIGURATION_FORMAT = "configuration/2";
@@ -138,6 +139,9 @@ export interface AgentRunRecord {
   stoppedAtCeiling: boolean;
   // Absent : le run n'a pas été arrêté par une autre cause que le plafond.
   stoppedBy?: StopCause;
+  container?: { memoryBytes: number; pidsLimit: number };
+  // VM de Docker du lancement (#250) ; absent avant #250.
+  docker?: { vmMemoryBytes: number; desktop: string };
 }
 
 export interface InterruptionRecord {
@@ -154,6 +158,8 @@ export interface InterruptionRecord {
   bench?: { reason: string; diagnostic: { file: string; digest: string } };
   // Journal partiel expurgé.
   journal?: { file: string; digest: string };
+  container?: { memoryBytes: number; pidsLimit: number };
+  docker?: { vmMemoryBytes: number; desktop: string };
 }
 
 // Ce que l'appelant lit pour une configuration : les dossiers de son
@@ -173,7 +179,7 @@ export interface ConfigurationRun {
   // Mesures invalides du run, remesurées : comptées à part, jamais retirées.
   remeasured: { measure: string; reason: string }[];
   // Relevés d'agent-run ; absents pour une démonstration.
-  agent?: { stoppedAtCeiling: boolean; stoppedBy?: StopCause; effortChecked: boolean; annex: string[]; outputTokens?: { total: number; annex: number } };
+  agent?: { stoppedAtCeiling: boolean; stoppedBy?: StopCause; effortChecked: boolean; annex: string[]; outputTokens?: { total: number; annex: number }; conditions?: LaunchConditions };
 }
 
 export interface StoppedRun {
@@ -182,6 +188,8 @@ export interface StoppedRun {
   cause: "interrupted" | "bench";
   signal?: string;
   reason?: BenchFailureReason;
+  // Limites du conteneur et VM de Docker, quand le relevé les cite (#250).
+  conditions?: LaunchConditions;
   // Journal partiel, pour le coût d'un run interrompu compté.
   journal?: { path: string; text: string };
 }
@@ -260,7 +268,7 @@ export function checkConfiguration(file: ConfigurationFile, campaign: { path: st
     if (later.length > 0) throw new ScoreError(`Run ${candidate} has measures after ${chosen.input.measure.measureId}: ${later.map(({ path }) => path).join(", ")}`);
     const remeasured = measures.filter((entry) => entry !== chosen).map(({ path, input }) => ({ measure: path, reason: input.measure.verdict.reason }));
     const { record, session, substitution: found } = evidence.get(candidate) as RunEvidence;
-    const agent: NonNullable<ConfigurationRun["agent"]> = { stoppedAtCeiling: record.stoppedAtCeiling, ...(record.stoppedBy === undefined ? {} : { stoppedBy: record.stoppedBy }), effortChecked: found.effortChecked, annex: session.annex, ...(session.outputTokens === undefined ? {} : { outputTokens: session.outputTokens }) };
+    const agent: NonNullable<ConfigurationRun["agent"]> = { stoppedAtCeiling: record.stoppedAtCeiling, ...(record.stoppedBy === undefined ? {} : { stoppedBy: record.stoppedBy }), effortChecked: found.effortChecked, annex: session.annex, ...(session.outputTokens === undefined ? {} : { outputTokens: session.outputTokens }), ...conditionsOf(record) };
     return { candidate, measure: chosen.path, input: chosen.input, remeasured, agent };
   });
 
@@ -295,6 +303,11 @@ function checkDeclaration(file: ConfigurationFile): void {
 
 function sameKit(a: Kit, b: Kit): boolean {
   return a.prompt === b.prompt && a.brief === b.brief && a.copyDigest === b.copyDigest;
+}
+
+function conditionsOf(record: { container?: unknown; docker?: unknown }): { conditions?: LaunchConditions } {
+  const conditions = launchConditions(record);
+  return conditions === undefined ? {} : { conditions };
 }
 
 function describe(found: Substitution): string {
@@ -407,7 +420,7 @@ function checkedRecord(file: ConfigurationFile, path: string, files: Readonly<Re
     if (reason === "session-not-started" && start.started) throw new ScoreError(`${recordPath} is labelled session-not-started and its journal shows a session`);
     if (reason === "usage-limit-before-start" && start.answered) throw new ScoreError(`${recordPath} is labelled usage-limit-before-start and its journal shows an answer of the model`);
   }
-  const stopped: StoppedRun = { record: path, stoppedAt: record.stoppedAt, cause: record.cause, ...(record.signal === undefined ? {} : { signal: record.signal }), ...(reason === undefined ? {} : { reason }), ...(journal === undefined ? {} : { journal }) };
+  const stopped: StoppedRun = { record: path, stoppedAt: record.stoppedAt, cause: record.cause, ...conditionsOf(record), ...(record.signal === undefined ? {} : { signal: record.signal }), ...(reason === undefined ? {} : { reason }), ...(journal === undefined ? {} : { journal }) };
   return { record, stopped, ...(diagnostic === undefined ? {} : { diagnostic }) };
 }
 

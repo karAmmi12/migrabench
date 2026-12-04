@@ -10,7 +10,8 @@ import type { JSONReport } from "@playwright/test/reporter";
 import { cited, sha256 } from "../shared/digest.ts";
 import { CAMPAIGN_FORMAT, type CampaignFile, type CampaignInputs, checkCampaign, type VersionedMeasure } from "../score/campaign-file.ts";
 import { agentCost, journalName, runCost } from "../score/cost.ts";
-import { checkConfiguration, checkConfigurationHistory, checkSameKit, type Configuration, type ConfigurationFile } from "../score/configuration.ts";
+import { campaignRuns, checkCampaignRuns } from "../score/campaign-checks.ts";
+import { checkConfiguration, checkConfigurationHistory, checkSameKit, type Configuration, type ConfigurationFile, INTERRUPTIONS } from "../score/configuration.ts";
 import { configurationHistory, configurationTree } from "../score/configuration-git.ts";
 import { calibrationFacts, readRegularFile } from "../score/calibration-runs-git.ts";
 import { checkCriteriaFreeze, type FreezeInputs } from "../score/freeze.ts";
@@ -19,6 +20,7 @@ import { candidateHistory, declarationFacts } from "../score/declaration-git.ts"
 import { checkDemonstration, DEMONSTRATIONS, type DemonstrationFile, type DemonstrationMeasureText, trialSession } from "../score/demonstration.ts";
 import { HYPOTHESIS_FILE, type HypothesisFile } from "../score/hypothesis.ts";
 import { ScoreError, type ScoreMeasure } from "../score/input.ts";
+import { checkKitCampaign, KIT_CAMPAIGN_PATH } from "../score/kit-campaign.ts";
 import { LEGACY_POM, type VersionedLegacyAudit } from "../score/legacy-audit.ts";
 import type { ReportConfiguration, ReportInputs } from "./model.ts";
 
@@ -73,6 +75,14 @@ export function loadReportInputs(root: string): ReportInputs {
     return { kind: "configuration", label: `${file.tool}, ${file.framing}`, configuration };
   });
   const facts = declarationFacts(root);
+  // Contrôles de campagne, quel que soit le verdict de l'hypothèse (#250,
+  // A1) : un défaut refuse le rapport.
+  if (configurations.length > 0) {
+    if (!existsSync(join(root, KIT_CAMPAIGN_PATH))) throw new ScoreError(`${KIT_CAMPAIGN_PATH} is missing: the N and the Docker VM of the campaign cannot be checked`);
+    const kit = checkKitCampaign(readJson<unknown>(root, KIT_CAMPAIGN_PATH), KIT_CAMPAIGN_PATH);
+    const checked = configurations.map(({ configuration }) => configuration);
+    checkCampaignRuns(campaignRuns(kit, checked, { candidateFolders: [...facts.candidates], interruptionConfigurations: folders(join(root, INTERRUPTIONS)), corrections: (candidate) => candidateHistory(root, candidate).corrections }));
+  }
   // Le gel des critères d'une campagne comptée (#233, G2 à G4).
   if (campaignFile.format === CAMPAIGN_FORMAT) checkCriteriaFreeze({ campaign: campaignFile, hypothesisCommit: facts.commit, configurations: frozen, versioned: counted }, freezeHistory(root));
   return {
