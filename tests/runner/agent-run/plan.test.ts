@@ -72,9 +72,9 @@ describe("the name of a run (B1) and N (B3)", () => {
     expect(runNameProblem("best", [])).toBe("Run best is not the next free name of the configuration: run-01");
   });
 
-  it("counts in N the runs, the interruptions after the first, and every open launch whose outcome is not merged yet", () => {
-    expect(inN({ runs: 2, interruptions: ["2026-12-10T09:00:00Z", "2026-12-11T09:00:00Z"], open: 1 })).toBe(4);
-    expect(inN({ runs: 0, interruptions: ["2026-12-10T09:00:00Z"], open: 0 })).toBe(0);
+  it("counts in N the runs, the stops of the budget after the first, and every open launch whose outcome is not merged yet (#250)", () => {
+    expect(inN({ runs: 2, stops: 2, open: 1 })).toBe(4);
+    expect(inN({ runs: 0, stops: 1, open: 0 })).toBe(0);
   });
 });
 

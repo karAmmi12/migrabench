@@ -4,6 +4,7 @@
 // factice, qui note chaque action sans rien lancer.
 import type { SourceFile } from "../../scripts/legacy-copy.ts";
 import type { Kit } from "../../score/configuration.ts";
+import type { DockerVm } from "../../score/kit-campaign.ts";
 
 export interface MachineLoad {
   // Charge moyenne sur 1, 5 et 15 minutes (os.loadavg).
@@ -68,6 +69,7 @@ export interface RunState {
   ceilingMs?: number;
   memoryBytes?: number;
   pidsLimit?: number;
+  dockerVm?: DockerVm;
   loadStart?: MachineLoad;
   agent?: AgentFacts;
 }
@@ -107,8 +109,9 @@ export interface Host {
     image(name: string): Promise<{ present: boolean; id?: string; dockerfileDigest?: string }>;
     build(image: string, dockerfileDir: string, labels: Readonly<Record<string, string>>): Promise<void>;
     version(image: string, command: readonly string[]): Promise<string>;
-    // Mémoire de la machine virtuelle de Docker, en octets.
-    memTotal(): Promise<number>;
+    // VM de Docker : mémoire en octets (`docker info`) et plateforme du
+    // serveur (`docker version`).
+    vm(): Promise<DockerVm>;
     probe(args: string[]): Promise<{ code: number; output: string }>;
     benchContainers(): Promise<string[]>;
     runAgent(launch: AgentLaunch): Promise<AgentExit>;

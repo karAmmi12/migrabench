@@ -63,11 +63,11 @@ export function runNameProblem(requested: string, used: readonly string[]): stri
   return requested === next ? undefined : `Run ${requested} is not the next free name of the configuration: ${next}`;
 }
 
-// B3 : runs déjà dans N. Les interruptions après la première comptent
-// (D2 de #233), et chaque lancement ouvert, sans issue fusionnée, compte
-// par prudence.
-export function inN({ runs, interruptions, open }: { runs: number; interruptions: readonly string[]; open: number }): number {
-  return runs + Math.max(0, interruptions.length - 1) + open;
+// B3 : runs déjà dans N. Les arrêts du budget unique après le premier
+// comptent (interruptions et pannes du banc pendant l'agent, #250), et chaque
+// lancement ouvert, sans issue fusionnée, compte par prudence.
+export function inN({ runs, stops, open }: { runs: number; stops: number; open: number }): number {
+  return runs + Math.max(0, stops - 1) + open;
 }
 
 // A3 : la version de l'outil ne change pas dans une configuration.
