@@ -61,7 +61,7 @@ export function copyDelivery({ work, delivery, dest, secrets, maxFileBytes = GIT
           report.removed.push(path);
           continue;
         }
-        let content = readFileSync(from);
+        let content: Buffer = readFileSync(from);
         let changed = false;
         for (const { label, value } of usable) {
           const { buffer, count } = replaceAll(content, Buffer.from(value), Buffer.from(label));
