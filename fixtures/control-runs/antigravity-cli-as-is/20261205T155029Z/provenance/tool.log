@@ -1,0 +1,267 @@
+I1205 15:50:34.999722       1 resolver.go:85] Model ID gemini-4-hydrogen-high not in local config, defaulting to CCPA
+I1205 15:50:35.000321       1 resolver.go:111] Model resolved via default
+I1205 15:50:35.000487      52 server.go:2986] Starting language server process with pid 1
+I1205 15:50:35.004448      52 workflow_python.go:21] run_workflow Python: interpreter "", embedded true
+I1205 15:50:35.005305      52 server.go:3045] Language server version: 1.5.24
+I1205 15:50:35.005313      52 server.go:1398] Language server will attempt to listen on host localhost
+I1205 15:50:35.009603      52 server.go:1413] Language server listening on random port at 38227 for HTTPS (gRPC)
+I1205 15:50:35.009685      52 server.go:1421] Language server listening on random port at 34483 for HTTP
+I1205 15:50:35.020907      85 store_client.go:615] summary store: starting background reconciliation (trigger=empty_on_open)
+I1205 15:50:35.021050      85 store_client.go:644] summary store: reconcile func returned 0 records, skipping
+I1205 15:50:35.027471      52 server.go:3440] Generated and saved persistent installation UUID: f18b7f20-c73e-4511-98a6-827e2d7174b7
+I1205 15:50:35.030715      52 auth_store.go:180] Using file-based secret storage at <CONTAINER_HOME>/.config/antigravity/plugin-secrets.json
+I1205 15:50:35.031082      52 auth_store.go:180] Using file-based secret storage at <CONTAINER_HOME>/.config/antigravity/plugin-secrets.json
+W1205 15:50:35.033797      52 defaults.go:713] failed to get cs path: cs path /usr/bin/cs invalid
+I1205 15:50:35.033836      52 manager.go:172] Creating trajectory store manager with proto store and SQLite store
+I1205 15:50:35.034260      52 work_efficiently_override.go:26] work_efficiently prompt section and reminder disabled for this session
+I1205 15:50:35.034139     115 migrate.go:49] Migration marker <CONTAINER_HOME>/.gemini/config/.migrated does not exist. Attempting migration from AppDataDir <CONTAINER_HOME>/.gemini/antigravity-cli.
+I1205 15:50:35.034852     115 migrate.go:157] Migration complete, marked with <CONTAINER_HOME>/.gemini/config/.migrated
+I1205 15:50:35.049891     128 manager.go:98] Migration [MIGRATION_ID_SANITY_CHECK_PROJECT_URIS] is enabled
+I1205 15:50:35.049980     128 manager.go:113] Migration [MIGRATION_ID_SANITY_CHECK_PROJECT_URIS] starting
+I1205 15:50:35.050419     128 project_uris_migration.go:42] Starting ProjectUrisMigration
+I1205 15:50:35.050442     128 manager.go:133] Migration [MIGRATION_ID_SANITY_CHECK_PROJECT_URIS] completed successfully in 23.75µs
+I1205 15:50:35.050729     128 manager.go:98] Migration [MIGRATION_ID_PLUGIN_ENABLEMENT] is enabled
+I1205 15:50:35.050766     128 manager.go:113] Migration [MIGRATION_ID_PLUGIN_ENABLEMENT] starting
+I1205 15:50:35.053397     128 plugin_enablement_migration.go:64] Seeded plugin enablement for 1 plugin(s) into config.json
+I1205 15:50:35.053408     128 manager.go:133] Migration [MIGRATION_ID_PLUGIN_ENABLEMENT] completed successfully in 1.944208ms
+I1205 15:50:35.053593     128 manager.go:98] Migration [MIGRATION_ID_BUILTIN_SIDECARS_TO_PLUGINS] is enabled
+I1205 15:50:35.053653     128 manager.go:113] Migration [MIGRATION_ID_BUILTIN_SIDECARS_TO_PLUGINS] starting
+I1205 15:50:35.053848     128 manager.go:133] Migration [MIGRATION_ID_BUILTIN_SIDECARS_TO_PLUGINS] completed successfully in 58.208µs
+I1205 15:50:35.054015     128 manager.go:95] Migration [MIGRATION_ID_LIN_BUILTIN_TO_MARKETPLACE] is disabled, skipping entirely
+I1205 15:50:35.054040     128 manager.go:95] Migration [MIGRATION_ID_ADOPT_BWG_INSTALLS] is disabled, skipping entirely
+I1205 15:50:35.054073     128 manager.go:95] Migration [MIGRATION_ID_GDRIVE_BUILTIN_PLUGIN] is disabled, skipping entirely
+I1205 15:50:35.054083     128 manager.go:98] Migration [MIGRATION_ID_RESET_MAGIC_WORKSPACE_VCS] is enabled
+I1205 15:50:35.054114     128 manager.go:113] Migration [MIGRATION_ID_RESET_MAGIC_WORKSPACE_VCS] starting
+I1205 15:50:35.054251     128 manager.go:133] Migration [MIGRATION_ID_RESET_MAGIC_WORKSPACE_VCS] completed successfully in 17.417µs
+I1205 15:50:35.054367     128 manager.go:95] Migration [MIGRATION_ID_SPLIT_SCIENCE_PLUGIN] is disabled, skipping entirely
+I1205 15:50:35.054375     128 manager.go:95] Migration [MIGRATION_ID_PERMISSION_GRANTS_V2] is disabled, skipping entirely
+I1205 15:50:35.054377     128 manager.go:95] Migration [MIGRATION_ID_PERMISSION_GRANTS_V2_GE_CLEANUP] is disabled, skipping entirely
+I1205 15:50:35.071982      52 server.go:4537] initialized server successfully in 69.931666ms
+I1205 15:50:35.073207      46 server.go:5543] Auth succeeded, refreshing features and managers
+I1205 15:50:35.073308      46 server.go:5582] [RemoteControl] Subscription callback triggered.
+I1205 15:50:35.073427      46 server.go:5585] [RemoteControl] RemoteControlEnabled value: false
+I1205 15:50:35.073433      46 server.go:7196] [RemoteControl] Session toggle is off, staying disconnected
+I1205 15:50:35.073436      46 server.go:6673] [RemoteControl] Resolved proxyServerURL: ""
+I1205 15:50:35.072879       1 auto_updater.go:285] Auto-update disabled via environment variable AGY_CLI_DISABLE_AUTO_UPDATE
+I1205 15:50:35.074519     262 reconcile_summaries.go:94] [Summaries] reconcile checked 0 conversations, restored 0, cached 0, skipped 0, dropped 0, cancelled false in 0ms (resident: 0 -> 0)
+I1205 15:50:35.074529       1 common.go:196] Launching CLI mode
+E1205 15:50:35.074554       1 launchsteps.go:122] Failed to resolve GeminiDir ".gemini": .gemini must be an absolute path: path is not absolute, falling back to default
+I1205 15:50:35.074587       1 common.go:217] CLI app data directory: <CONTAINER_HOME>/.gemini/antigravity-cli
+I1205 15:50:35.074728     274 manager.go:98] Migration [MIGRATION_ID_SANITY_CHECK_PROJECT_URIS] is enabled
+I1205 15:50:35.074822     274 manager.go:107] Migration [MIGRATION_ID_SANITY_CHECK_PROJECT_URIS] already has status MIGRATION_STATUS_COMPLETED, skipping
+I1205 15:50:35.074833     274 manager.go:98] Migration [MIGRATION_ID_PLUGIN_ENABLEMENT] is enabled
+I1205 15:50:35.074859     274 manager.go:107] Migration [MIGRATION_ID_PLUGIN_ENABLEMENT] already has status MIGRATION_STATUS_COMPLETED, skipping
+I1205 15:50:35.074868     274 manager.go:98] Migration [MIGRATION_ID_BUILTIN_SIDECARS_TO_PLUGINS] is enabled
+I1205 15:50:35.074900     274 manager.go:107] Migration [MIGRATION_ID_BUILTIN_SIDECARS_TO_PLUGINS] already has status MIGRATION_STATUS_COMPLETED, skipping
+I1205 15:50:35.074922     274 manager.go:95] Migration [MIGRATION_ID_LIN_BUILTIN_TO_MARKETPLACE] is disabled, skipping entirely
+I1205 15:50:35.074925     274 manager.go:95] Migration [MIGRATION_ID_ADOPT_BWG_INSTALLS] is disabled, skipping entirely
+I1205 15:50:35.074933     274 manager.go:95] Migration [MIGRATION_ID_GDRIVE_BUILTIN_PLUGIN] is disabled, skipping entirely
+I1205 15:50:35.074940     274 manager.go:98] Migration [MIGRATION_ID_RESET_MAGIC_WORKSPACE_VCS] is enabled
+I1205 15:50:35.074644       1 server.go:315] Creating CLI server backend: product=antigravity workspaceDirs=[/work] appDataDir=<CONTAINER_HOME>/.gemini/antigravity-cli languageServer=true codeAssist=true
+I1205 15:50:35.074964     274 manager.go:107] Migration [MIGRATION_ID_RESET_MAGIC_WORKSPACE_VCS] already has status MIGRATION_STATUS_COMPLETED, skipping
+I1205 15:50:35.074971     274 manager.go:95] Migration [MIGRATION_ID_SPLIT_SCIENCE_PLUGIN] is disabled, skipping entirely
+I1205 15:50:35.074972     274 manager.go:95] Migration [MIGRATION_ID_PERMISSION_GRANTS_V2] is disabled, skipping entirely
+I1205 15:50:35.074974     274 manager.go:95] Migration [MIGRATION_ID_PERMISSION_GRANTS_V2_GE_CLEANUP] is disabled, skipping entirely
+I1205 15:50:35.074168      46 profiler.go:261] Continuous pprof profiling is disabled.
+I1205 15:50:35.075604     306 store_client.go:615] summary store: starting background reconciliation (trigger=empty_on_open)
+I1205 15:50:35.076040       1 project.go:78] project: created project "CLI Project" (id=default-cli-project) at <CONTAINER_HOME>/.gemini/config/projects/default-cli-project.json
+I1205 15:50:35.076052       1 server.go:2399] Backend project ID updated dynamically to: default-cli-project
+I1205 15:50:35.076069       1 analytics.go:249] CLI startup completed (took 79.19775ms, phases [main_entered=0ms ls_start=3ms ls_ready=75ms launch_cli=77ms backend_created=78ms project_resolved=79ms])
+E1205 15:50:35.076963     306 server.go:3431] Failed to read conversations directory <CONTAINER_HOME>/.gemini/antigravity/conversations: open <CONTAINER_HOME>/.gemini/antigravity/conversations: no such file or directory
+I1205 15:50:35.077010     306 server.go:3317] ListConversations returning 0 summaries
+I1205 15:50:35.077291     306 store_client.go:644] summary store: reconcile func returned 0 records, skipping
+I1205 15:50:35.076119       1 printmode.go:209] Print mode: starting (promptLength=826, model="gemini-4-hydrogen-high", conversationID="")
+I1205 15:50:35.077343       1 manager.go:630] Initializing CLI store manager for workspace /work
+W1205 15:50:35.078367       1 cli_setting_manager.go:501] cli settings not available, using defaults: failed to read cli settings: open <CONTAINER_HOME>/.gemini/antigravity-cli/settings.json: no such file or directory
+I1205 15:50:35.079124       1 cli_setting_manager.go:99] CLI settings initialized: permissions=<nil>, toolPermission=request-review
+I1205 15:50:35.079397       1 hooks_manager.go:54] loaded 0 named hooks from 0 hooks.json file(s)
+I1205 15:50:35.079417       1 manager.go:815] CLI store manager initialized successfully
+I1205 15:50:35.079423       1 session.go:82] Print mode: --dangerously-skip-permissions set, auto-approving all tool permissions
+I1205 15:50:35.082562     333 manager.go:1774] Reloading system slash commands and skills
+I1205 15:50:35.082582     333 manager.go:1727] Reloading system slash commands
+I1205 15:50:35.082925       1 hooks_manager.go:54] loaded 0 named hooks from 0 hooks.json file(s)
+I1205 15:50:35.082940       1 printmode.go:410] Print mode: not authenticated, trying silent auth
+I1205 15:50:35.082948       1 auth.go:157] ChainedAuth: authenticated via gemini_api_key (effective: gemini_api_key)
+I1205 15:50:35.082970       1 server_oauth.go:221] applyAuthResult: email=, authMethod=gemini_api_key, quotaProject=
+I1205 15:50:35.082981       1 server_oauth.go:226] OAuth: authenticated successfully as 
+I1205 15:50:35.083478       1 model_resolver.go:107] Resolving model gemini-4-hydrogen-high
+I1205 15:50:35.083834       1 model_config_manager.go:375] Propagating selected model override to backend: label="Gemini 4 Hydrogen (High)"
+I1205 15:50:35.083867       1 printmode.go:412] Print mode: silent auth succeeded
+I1205 15:50:35.083897     281 experiment_manager.go:66] Starting experiment refresh after login
+I1205 15:50:35.084107     366 model_config_manager.go:375] Propagating selected model override to backend: label="Gemini 4 Hydrogen (High)"
+I1205 15:50:35.084350     281 server.go:7196] [RemoteControl] Session toggle is off, staying disconnected
+I1205 15:50:35.084359     281 server.go:6673] [RemoteControl] Resolved proxyServerURL: ""
+I1205 15:50:35.084364     281 experiment_manager.go:70] Experiments refreshed after login
+I1205 15:50:35.084620     281 experiment_manager.go:66] Starting experiment refresh after login
+I1205 15:50:35.084684     281 server.go:7196] [RemoteControl] Session toggle is off, staying disconnected
+I1205 15:50:35.084691     281 server.go:6673] [RemoteControl] Resolved proxyServerURL: ""
+I1205 15:50:35.084694     281 experiment_manager.go:70] Experiments refreshed after login
+I1205 15:50:35.084713     353 manager.go:1727] Reloading system slash commands
+I1205 15:50:35.084776     284 manager.go:1835] SetCycleMode called: auto
+I1205 15:50:35.084844     346 manager.go:1727] Reloading system slash commands
+I1205 15:50:35.084870     284 manager.go:1841] auto mode is unavailable, falling back to default
+I1205 15:50:35.093721     346 manager.go:1739] Slash commands unchanged, skipping update
+I1205 15:50:35.093849     353 manager.go:1739] Slash commands unchanged, skipping update
+I1205 15:50:35.140694       1 model_resolver.go:107] Resolving model gemini-4-hydrogen-high
+I1205 15:50:35.140980       1 conversation_manager.go:846] Starting new conversation (agent=false)
+I1205 15:50:35.141009       1 server.go:1223] Creating new cascade trajectory (agentScript=false)
+I1205 15:50:35.141034       1 server.go:1250] Conversation using project ID: default-cli-project
+I1205 15:50:35.151428       1 server.go:1270] Created conversation <SESSION_ID> (backend=BACKEND_TYPE_UNSPECIFIED)
+I1205 15:50:35.152158       1 server.go:3678] GetConversationDetail: found conversation <SESSION_ID> (active=true)
+I1205 15:50:35.152248       1 server.go:3678] GetConversationDetail: found conversation <SESSION_ID> (active=true)
+I1205 15:50:35.152255       1 conversation_manager.go:910] project: switching to conversation belonging to project ID: default-cli-project
+I1205 15:50:35.152279       1 server.go:2399] Backend project ID updated dynamically to: default-cli-project
+I1205 15:50:35.152286       1 cli_setting_manager.go:238] ApplyProjectPermissionGrants: no grants for project "CLI Project", cleared project permissions
+I1205 15:50:35.152293       1 conversation_manager.go:926] project: synced active project to "CLI Project" (id=default-cli-project) from conversation switch
+I1205 15:50:35.152299       1 conversation_manager.go:1298] Streaming conversation <SESSION_ID>
+I1205 15:50:35.152348       1 server.go:3678] GetConversationDetail: found conversation <SESSION_ID> (active=true)
+I1205 15:50:35.152485     609 manager.go:1774] Reloading system slash commands and skills
+I1205 15:50:35.152501     609 manager.go:1727] Reloading system slash commands
+I1205 15:50:35.152540       1 server.go:1288] Starting conversation update stream for <SESSION_ID>
+I1205 15:50:35.152565       1 session.go:204] Print mode: conversation=<SESSION_ID>, sending message
+I1205 15:50:35.152575       1 manager.go:1727] Reloading system slash commands
+I1205 15:50:35.156328       1 manager.go:1739] Slash commands unchanged, skipping update
+I1205 15:50:35.157028       1 conversation_manager.go:1095] Forwarding user message to conversation <SESSION_ID> (items=1, media=0)
+I1205 15:50:35.157039       1 server.go:1902] Sending user message to conversation <SESSION_ID> (items=1, media=0)
+I1205 15:50:35.157112     609 manager.go:1739] Slash commands unchanged, skipping update
+I1205 15:50:35.159838       1 latency_breakdown.go:168] SEND_USER_CASCADE_MESSAGE_LATENCY latency breakdown: map[active_user_state_latency_ms:0 blocking:false cascade_id:<SESSION_ID> cascade_send_latency_ms:2 hydrate_slash_commands_latency_ms:0 load_trajectory_latency_ms:0 media_count:0 media_summaries_latency_ms:0 message_origin:AGENT_MESSAGE_ORIGIN_UNSPECIFIED resolve_agent_config_latency_ms:0 save_media_latency_ms:0 saved_media_count:0 status:OK total_latency_ms:2 trajectory_id:76168776-74d5-412e-bcdf-667a1d705d3c user_prompt_submit_hooks_latency_ms:0]
+E1205 15:50:40.019803      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:50:45.026382      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:50:50.034193      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:50:55.044572      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:51:00.053045      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:51:05.062466      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:51:10.073147      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:51:15.083777      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:51:20.095438      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:51:25.121635      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:51:30.137823      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:51:35.149563      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:51:40.159542      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:51:45.169556      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:51:50.178421      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:51:55.188652      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:52:00.197950      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:52:05.204235      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:52:10.212542      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:52:15.221790      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:52:20.228690      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:52:25.235260      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:52:30.245196      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:52:35.256902      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:52:40.270542      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:52:45.281545      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:52:50.294845      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:52:55.313573      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:53:00.325033      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:53:05.335351      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:53:10.345030      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+I1205 15:53:13.378311     683 machine_generate.go:596] Run: attempt 1 failed (Error 503, Message: This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later., Status: UNAVAILABLE, Details: []), retrying in 4s
+E1205 15:53:15.355312      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:53:20.366515      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:53:25.377640      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:53:30.389256      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:53:35.395705      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:53:40.406141      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:53:45.420835      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:53:50.433204      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+I1205 15:53:55.411832     683 machine_generate.go:596] Run: attempt 2 failed (Error 503, Message: This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later., Status: UNAVAILABLE, Details: []), retrying in 7.706574116s
+E1205 15:53:55.443333      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:54:00.458097      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:54:05.469194      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:54:10.480312      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:54:15.494890      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:54:20.507363      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:54:25.518330      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:54:30.528940      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:54:35.552045      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:54:40.567334      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:54:45.579631      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:54:50.592420      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:54:55.599345      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:55:00.612746      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:55:05.623394      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:55:10.635169      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+I1205 15:55:12.664823     683 machine_generate.go:596] Run: attempt 3 failed (Error 503, Message: This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later., Status: UNAVAILABLE, Details: []), retrying in 9.836796059s
+E1205 15:55:15.647365      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:55:20.661255      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:55:25.673111      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:55:30.683650      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:55:35.697162      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:55:40.710860      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:55:45.722474      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:55:50.733321      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:55:55.743867      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:56:00.753199      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:56:05.763925      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:56:10.776616      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:56:15.788540      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:56:20.799208      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:56:25.811213      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:56:30.834250      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:56:35.851933      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:56:40.864267      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:56:45.873740      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:56:50.888976      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+I1205 15:56:55.432953     683 machine_generate.go:596] Run: attempt 1 failed (Error 503, Message: This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later., Status: UNAVAILABLE, Details: []), retrying in 4s
+E1205 15:56:55.905322      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:57:00.917960      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:57:05.928314      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:57:10.939723      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:57:15.956830      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:57:20.968450      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:57:25.980306      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:57:30.993953      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+I1205 15:57:33.558524     683 machine_generate.go:596] Run: attempt 2 failed (Error 503, Message: This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later., Status: UNAVAILABLE, Details: []), retrying in 7.028648835s
+E1205 15:57:36.007197      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:57:41.017168      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:57:46.028487      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:57:51.040441      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:57:56.049803      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:58:01.068847      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:58:06.084200      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:58:11.094476      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:58:16.105054      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:58:21.115558      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:58:26.121773      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:58:31.141601      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:58:36.166709      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:58:41.181928      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:58:46.196772      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:58:51.205576      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:58:56.222343      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:59:01.236236      56 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1205 15:59:06.131036     683 errorreport.go:282] agent executor error: generating and executing: Error 429, Message: You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. 
+* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-4-hydrogen, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.
+Please retry in 16h53.883865594s., Status: RESOURCE_EXHAUSTED, Details: [map[@type:type.googleapis.com/google.rpc.Help links:[map[description:Learn more about Gemini API quotas url:https://aistudio.google.com/docs/rate-limits]]] map[@type:type.googleapis.com/google.rpc.QuotaFailure violations:[map[description:Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits. quotaDimensions:map[location:global model:gemini-4-hydrogen] quotaId:GenerateRequestsPerDayPerProjectPerModel-FreeTier quotaMetric:generativelanguage.googleapis.com/generate_content_free_tier_requests quotaValue:20]]] map[@type:type.googleapis.com/google.rpc.RetryInfo retryDelay:57653s]]
+E1205 15:59:06.133961     683 errorreport.go:282] generating and executing: Error 429, Message: You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. 
+* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-4-hydrogen, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.
+Please retry in 16h53.883865594s., Status: RESOURCE_EXHAUSTED, Details: [map[@type:type.googleapis.com/google.rpc.Help links:[map[description:Learn more about Gemini API quotas url:https://aistudio.google.com/docs/rate-limits]]] map[@type:type.googleapis.com/google.rpc.QuotaFailure violations:[map[description:Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits. quotaDimensions:map[location:global model:gemini-4-hydrogen] quotaId:GenerateRequestsPerDayPerProjectPerModel-FreeTier quotaMetric:generativelanguage.googleapis.com/generate_content_free_tier_requests quotaValue:20]]] map[@type:type.googleapis.com/google.rpc.RetryInfo retryDelay:57653s]]
+E1205 15:59:06.141867       1 session.go:289] Print mode: run ended with error and no response: agent executor error: generating and executing: Error 429, Message: You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. 
+* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-4-hydrogen, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.
+Please retry in 16h53.883865594s., Status: RESOURCE_EXHAUSTED, Details: [map[@type:type.googleapis.com/google.rpc.Help links:[map[description:Learn more about Gemini API quotas url:https://aistudio.google.com/docs/rate-limits]]] map[@type:type.googleapis.com/google.rpc.QuotaFailure violations:[map[description:Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits. quotaDimensions:map[location:global model:gemini-4-hydrogen] quotaId:GenerateRequestsPerDayPerProjectPerModel-FreeTier quotaMetric:generativelanguage.googleapis.com/generate_content_free_tier_requests quotaValue:20]]] map[@type:type.googleapis.com/google.rpc.RetryInfo retryDelay:57653s]]
+error: agent executor error: generating and executing: Error 429, Message: You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. 
+* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-4-hydrogen, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.
+Please retry in 16h53.883865594s., Status: RESOURCE_EXHAUSTED, Details: [map[@type:type.googleapis.com/google.rpc.Help links:[map[description:Learn more about Gemini API quotas url:https://aistudio.google.com/docs/rate-limits]]] map[@type:type.googleapis.com/google.rpc.QuotaFailure violations:[map[description:Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits. quotaDimensions:map[location:global model:gemini-4-hydrogen] quotaId:GenerateRequestsPerDayPerProjectPerModel-FreeTier quotaMetric:generativelanguage.googleapis.com/generate_content_free_tier_requests quotaValue:20]]] map[@type:type.googleapis.com/google.rpc.RetryInfo retryDelay:57653s]]
+AGY_ERROR: {"short_error":"agent executor error: generating and executing: Error 429, Message: You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-4-hydrogen, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\nPlease retry in 16h53.883865594s., Status: RESOURCE_EXHAUSTED, Details: [map[@type:type.googleapis.com/google.rpc.Help links:[map[description:Learn more about Gemini API quotas url:https://aistudio.google.com/docs/rate-limits]]] map[@type:type.googleapis.com/google.rpc.QuotaFailure violations:[map[description:Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits. quotaDimensions:map[location:global model:gemini-4-hydrogen] quotaId:GenerateRequestsPerDayPerProjectPerModel-FreeTier quotaMetric:generativelanguage.googleapis.com/generate_content_free_tier_requests quotaValue:20]]] map[@type:type.googleapis.com/google.rpc.RetryInfo retryDelay:57653s]]","status":"RESOURCE_EXHAUSTED","error_code":429,"code_kind":"http","retryable":true,"error_id":"76168776-74d5-412e-bcdf-667a1d705d3c-72"}
+I1205 15:59:06.142189       1 manager.go:1030] CLI store manager shutting down
+I1205 15:59:06.142731       1 conversation_manager.go:1234] Stopping conversation stream
+I1205 15:59:06.142974     612 server.go:1352] Stream goroutine exited for <SESSION_ID>, sending completion signal
+I1205 15:59:06.157008    3238 server.go:5102] Language server shutting down
+I1205 15:59:06.157459    3238 server.go:5155] Waiting for migrations to complete to prevent partial migration state...
+E1205 15:59:06.161045     146 file_watcher.go:194] skipping empty or temp file: 
+E1205 15:59:06.161073     146 file_watcher.go:194] skipping empty or temp file: 
+E1205 15:59:06.161076     146 file_watcher.go:194] skipping empty or temp file: 
+E1205 15:59:06.161077     146 file_watcher.go:194] skipping empty or temp file: 
+E1205 15:59:06.161078     146 file_watcher.go:194] skipping empty or temp file: 
+E1205 15:59:06.161079     146 file_watcher.go:194] skipping empty or temp file: 
+E1205 15:59:06.161080     146 file_watcher.go:194] skipping empty or temp file: 
+E1205 15:59:06.161081     146 file_watcher.go:194] skipping empty or temp file: 
+E1205 15:59:06.161082     146 file_watcher.go:194] skipping empty or temp file: 
+E1205 15:59:06.161083     146 file_watcher.go:194] skipping empty or temp file: 
+E1205 15:59:06.161084     146 file_watcher.go:194] skipping empty or temp file: 
+E1205 15:59:06.161085     146 file_watcher.go:194] skipping empty or temp file: 
+E1205 15:59:06.161086     146 file_watcher.go:194] skipping empty or temp file: 
+E1205 15:59:06.161088     146 file_watcher.go:194] skipping empty or temp file: 
+E1205 15:59:06.161089     146 file_watcher.go:194] skipping empty or temp file: 
+E1205 15:59:06.165339    3238 server.go:5299] Failed to shutdown telemetry client: Post "https://play.googleapis.com/log": Forbidden
