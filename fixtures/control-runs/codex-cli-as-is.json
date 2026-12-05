@@ -1,0 +1,27 @@
+{
+  "format": "configuration/2",
+  "id": "codex-cli-as-is",
+  "tool": "codex-cli",
+  "framing": "without-framing",
+  "directory": "candidates/codex-cli-as-is",
+  "model": "gpt-oss:20b",
+  "annexModels": [],
+  "effort": "high",
+  "access": {
+    "mode": "local",
+    "offer": "Ollama, en local"
+  },
+  "localModel": {
+    "digest": "sha256:f38aa0c53da5f8c49d08c43a99df24ff53167fe68e24664a7777288e7656fdfe",
+    "contextLength": 65536,
+    "minAvailableMemoryBytes": 6162665472
+  },
+  "kit": {
+    "prompt": "sha256:2c5d7ac35461299fa2b09305da5caf087e5761e51b984166484dc1060bd0ea10",
+    "brief": "sha256:2ae078ea26feca1c10bc404b5ad4274cb29d61dd2bba3ae669391ee924cffc49",
+    "copyDigest": "sha256:b40449e480f3c1158f987467487dc0f3f335b32f6cba01560d0d93c32a88450a"
+  },
+  "runs": [],
+  "substituted": [],
+  "interruptions": []
+}
