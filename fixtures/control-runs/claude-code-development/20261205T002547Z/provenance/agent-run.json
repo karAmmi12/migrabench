@@ -1,0 +1,88 @@
+{
+  "format": "agent-run/1",
+  "configuration": "claude-code-development",
+  "run": "20261205T002547Z",
+  "kit": {
+    "prompt": "sha256:a74e2b5d3623a3e9657d4a99a9c4a847bfe84a79ea83dd875e7e419260562efa",
+    "brief": "sha256:30e2efd7ac1aef1e1d0b1a1f8159df5eb9b38185cf984b109d25e55aa72f1091",
+    "copyDigest": "sha256:b40449e480f3c1158f987467487dc0f3f335b32f6cba01560d0d93c32a88450a"
+  },
+  "startedAt": "2026-12-05T00:25:52.528Z",
+  "endedAt": "2026-12-05T00:36:08.542Z",
+  "stoppedAtCeiling": false,
+  "outcome": {
+    "kind": "run"
+  },
+  "mode": "control",
+  "benchCommit": "05e0c11a6e2947567376a64578664def8dbd7f8e",
+  "tool": "claude-code",
+  "toolVersion": "2.1.332 (Claude Code)",
+  "journalToolVersion": "2.1.332",
+  "image": {
+    "name": "migrabench-agent-claude-code",
+    "id": "sha256:27f504ba8a220496fa8cab50332063f205c3676e066085b6e0fa81badd655e30",
+    "dockerfileDigest": "sha256:cb183640f68cfca4b1a47b1d27193a60ede71fef72c7d69f0419fae121a452ec"
+  },
+  "model": "claude-sonnet-5-5",
+  "effort": "high",
+  "access": {
+    "mode": "subscription",
+    "offer": "Claude Pro"
+  },
+  "ceilingMs": 14400000,
+  "durationMs": 616014,
+  "exitCode": 0,
+  "oomKilled": false,
+  "container": {
+    "memoryBytes": 6162665472,
+    "pidsLimit": 4096
+  },
+  "docker": {
+    "vmMemoryBytes": 8216887296,
+    "desktop": "Docker Desktop 4.55.0 (213807)"
+  },
+  "machineLoad": {
+    "start": {
+      "loadAverage": [
+        2.310546875,
+        4.4189453125,
+        3.70703125
+      ],
+      "freeMemoryBytes": 605716480,
+      "totalMemoryBytes": 25769803776
+    },
+    "end": {
+      "loadAverage": [
+        2.9755859375,
+        2.68310546875,
+        2.96435546875
+      ],
+      "freeMemoryBytes": 98746368,
+      "totalMemoryBytes": 25769803776
+    }
+  },
+  "gateway": {
+    "file": "gateway.jsonl",
+    "digest": "sha256:d29e39b777ad95b50a77c11e5919fa70800efdccfbb00761626217e4d42b2008"
+  },
+  "journal": {
+    "file": "session.jsonl",
+    "digest": "sha256:fd0abebe455d0b6621749ec7444da05173668d7c35f8350bf0f07efba67504d4",
+    "droppedLastLine": false,
+    "redactions": {
+      "<OAUTH_TOKEN>": 0,
+      "<SESSION_ID>": 457,
+      "<WORKDIR>": 0,
+      "<HOST>": 0,
+      "<CAMPAIGN_ACCOUNT>": 0,
+      "<HOME>": 0,
+      "<CONTAINER_HOME>": 11,
+      "<USER>": 0
+    }
+  },
+  "delivery": {
+    "delivered": true,
+    "removed": [],
+    "redactions": []
+  }
+}
