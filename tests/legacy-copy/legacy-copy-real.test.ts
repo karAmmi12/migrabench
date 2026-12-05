@@ -11,10 +11,13 @@ import { readBenchEnv, ROOT } from "../../shared/root.ts";
 
 const legacy = readLegacyFiles(ROOT);
 const copy = expurgate(legacy);
-const kit = ["prompt.md", "brief.md"].map((name) => ({
-  path: `fixtures/trial-kit/${name}`,
-  content: readFileSync(join(ROOT, "fixtures/trial-kit", name), "utf8"),
-}));
+// Le kit d'essai et celui de la campagne (#262), que reçoit l'agent.
+const kit = ["fixtures/trial-kit", "prompts/as-is"].flatMap((dir) =>
+  ["prompt.md", "brief.md"].map((name) => ({
+    path: `${dir}/${name}`,
+    content: readFileSync(join(ROOT, dir, name), "utf8"),
+  })),
+);
 
 // Noms des scénarios de l'oracle, tels qu'exécutés : relevés dans l'oracle.json
 // de la dernière mesure comptée versionnée, une vraie sortie du banc.

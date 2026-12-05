@@ -38,6 +38,8 @@ configuration de contrôle par outil à ses empreintes.
   la même copie expurgée que le kit d'essai.
 - `fixtures/control-runs/README.md` et `docs/campagne-entreprise.md` §5 : les
   commandes des runs de contrôle de la phase B, sur `prompts/as-is`.
+- `tests/legacy-copy/legacy-copy-real.test.ts` : le témoin « aucun terme du
+  banc » lit aussi `prompts/as-is/prompt.md` et `brief.md`.
 
 ## Les choix faits et pourquoi
 
@@ -71,6 +73,12 @@ configuration de contrôle par outil à ses empreintes.
 - **`npx vitest run tests/runner/agent-run tests/score`** répondait « No test
   files found ». Cause : la configuration de Vitest déclare plusieurs projets
   (`pure`, `stack`, `bench-tools`). Résolution : `--project pure`.
+- **Le témoin « aucun terme du banc » ne lisait que le kit d'essai.** Trouvé
+  par la revue séparée de #262 : `tests/legacy-copy/legacy-copy-real.test.ts`
+  ne contrôlait que `fixtures/trial-kit/`, alors que l'agent recevra
+  `prompts/as-is/`, que plus aucune correction ne touche après le gel.
+  Correction : le témoin lit les deux kits ; les deux nouveaux cas passent
+  (202 tests du fichier).
 
 ## Leçons
 
@@ -78,6 +86,9 @@ configuration de contrôle par outil à ses empreintes.
   dans les conditions de la campagne, kit compris : la question se pose avant
   de lancer, pas après. Le run de contrôle de Claude Code du 05/12, joué sur
   le kit d'essai, est à refaire.
+- Un nouveau fichier que reçoit l'agent hérite des contrôles de l'ancien : en
+  copiant le kit, chercher les tests qui lisent le chemin copié
+  (`grep -rn trial-kit tests/`). La revue de #262 a trouvé le témoin oublié.
 
 ## Vérifier soi-même
 
