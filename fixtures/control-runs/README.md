@@ -14,7 +14,21 @@ liste de configuration ni dans le budget de relances.
 - `<configuration>/interruptions/<heure UTC>/` : une interruption ou une
   panne du banc, `interruption.json` et le journal partiel expurgé.
 
-`claude-code-development.json` lance Claude Code sur le kit du candidat
-d'essai (`fixtures/trial-kit/`), kit de développement de #234. La
-configuration de la campagne et son kit `prompts/as-is/` viennent en S5
-(#237).
+`claude-code-development.json` et `antigravity-cli-development.json` lancent
+leur outil sur le kit du candidat d'essai (`fixtures/trial-kit/`), kit de
+développement de #234 et #235. Leurs runs ne comptent pas pour le plafond.
+
+Les runs de contrôle de la phase B se lancent sur le kit de la campagne,
+`prompts/as-is/`, pour que le plafond se calcule sur le prompt réel (G1 de la
+revue de conception de #237, validée par Karim le 05/12, #262) :
+
+```sh
+npm run migrabench -- agent-run --control fixtures/control-runs/claude-code-as-is.json prompts/as-is
+npm run migrabench -- agent-run --control fixtures/control-runs/antigravity-cli-as-is.json prompts/as-is
+npm run migrabench -- agent-run --control fixtures/control-runs/codex-cli-as-is.json prompts/as-is
+```
+
+`<outil>-as-is.json` déclare les empreintes de `prompts/as-is/prompt.md` et
+`brief.md`, et la même copie expurgée que le kit d'essai. Les configurations
+de la campagne (`results/configurations/`) et `prompts/as-is/campaign.json`
+viennent au commit de gel (#237).

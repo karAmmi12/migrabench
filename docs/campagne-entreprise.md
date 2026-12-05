@@ -214,26 +214,24 @@ Codex tourne derrière la passerelle du banc (#236). Sur la machine qui lance :
    export MIGRABENCH_OLLAMA_LOG=<journal>
    ```
 
-3. `fixtures/control-runs/codex-cli-development.json`, commité avant le run :
-   la configuration de `claude-code-development.json` avec
-   `"id": "codex-cli-development"`, `"tool": "codex-cli"`,
-   `"directory": "candidates/codex-cli-development"`,
-   `"model": "gpt-oss:20b"`, `"effort": "high"`,
-   `"access": { "mode": "local", "offer": "Ollama, en local" }`, et
+3. `fixtures/control-runs/codex-cli-as-is.json`, commité avant le run, au
+   format `configuration/2`, aux empreintes du kit `prompts/as-is/` (#262), avec
 
    ```json
    "localModel": { "digest": "sha256:<digest de /api/tags>", "contextLength": 65536, "minAvailableMemoryBytes": 6162665472 }
    ```
 
-   L'empreinte se lit par `curl -s http://127.0.0.1:11434/api/tags`.
-   `minAvailableMemoryBytes` proposé : la limite de mémoire du conteneur de
-   l'agent relevée sur le run de contrôle de #234 ; il se juge au premier
-   essai, `agent-run` affichant la mémoire disponible quand il refuse.
+   L'empreinte se lit par `curl -s http://127.0.0.1:11434/api/tags`
+   (`sha256:f38aa0c5…` pour `gpt-oss:20b`, relevée le 05/12 avec Ollama
+   0.40.21). `minAvailableMemoryBytes` proposé : la limite de mémoire du
+   conteneur de l'agent relevée sur le run de contrôle de #234 ; il se juge
+   au premier essai, `agent-run` affichant la mémoire disponible quand il
+   refuse.
 4. Puis :
 
    ```sh
    npm run migrabench -- agent-run --build codex-cli
-   npm run migrabench -- agent-run --control fixtures/control-runs/codex-cli-development.json fixtures/trial-kit
+   npm run migrabench -- agent-run --control fixtures/control-runs/codex-cli-as-is.json prompts/as-is
    ```
 
 `agent-run` charge le modèle, refuse s'il n'est pas seul, à son empreinte et à
