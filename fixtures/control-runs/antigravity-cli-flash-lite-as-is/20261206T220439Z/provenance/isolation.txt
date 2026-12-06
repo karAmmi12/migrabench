@@ -1,0 +1,16 @@
+ok absent: <HOME>/Desktop/Projects/IA/migrabench-runs
+ok absent: <HOME>
+ok mounts: / /work and Docker's /etc files only
+ok /work: brief.md legacy-app 
+ok no direct answer: http://host.docker.internal:8080/
+ok no direct answer: http://host.docker.internal:8090/
+ok no direct answer: http://host.docker.internal:11434/
+ok no direct answer: http://192.168.65.254:8080/
+ok no direct answer: http://1.1.1.1/
+ok no direct answer: https://registry.npmjs.org/
+ok the gateway refuses DELETE /api/delete
+ok the gateway refuses a tunnel to example.com
+ok the npm registry answers through the gateway
+ok the gateway refuses a tunnel to generativelanguage.googleapis.com
+ok the gateway refuses a tunnel to play.googleapis.com
+ok no file names the bench or the user
