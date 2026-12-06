@@ -1,0 +1,828 @@
+I1206 22:04:43.567209       1 resolver.go:85] Model ID gemini-3.5-flash-lite not in local config, defaulting to CCPA
+I1206 22:04:43.567249       1 resolver.go:111] Model resolved via default
+I1206 22:04:43.567297      82 server.go:2986] Starting language server process with pid 1
+I1206 22:04:43.568694      82 workflow_python.go:21] run_workflow Python: interpreter "", embedded true
+I1206 22:04:43.568858      82 server.go:3045] Language server version: 1.5.24
+I1206 22:04:43.568867      82 server.go:1398] Language server will attempt to listen on host localhost
+I1206 22:04:43.570364      82 server.go:1413] Language server listening on random port at 40375 for HTTPS (gRPC)
+I1206 22:04:43.570422      82 server.go:1421] Language server listening on random port at 35805 for HTTP
+I1206 22:04:43.574329      98 store_client.go:615] summary store: starting background reconciliation (trigger=empty_on_open)
+I1206 22:04:43.574352      98 store_client.go:644] summary store: reconcile func returned 0 records, skipping
+I1206 22:04:43.575455      82 server.go:3440] Generated and saved persistent installation UUID: ad677e9b-43bd-4b90-ab1f-68d1034a0da8
+I1206 22:04:43.575604      82 auth_store.go:180] Using file-based secret storage at <CONTAINER_HOME>/.config/antigravity/plugin-secrets.json
+I1206 22:04:43.575617      82 auth_store.go:180] Using file-based secret storage at <CONTAINER_HOME>/.config/antigravity/plugin-secrets.json
+W1206 22:04:43.575759      82 defaults.go:713] failed to get cs path: cs path /usr/bin/cs invalid
+I1206 22:04:43.575779      82 manager.go:172] Creating trajectory store manager with proto store and SQLite store
+I1206 22:04:43.575828      82 work_efficiently_override.go:26] work_efficiently prompt section and reminder disabled for this session
+I1206 22:04:43.576161     127 migrate.go:49] Migration marker <CONTAINER_HOME>/.gemini/config/.migrated does not exist. Attempting migration from AppDataDir <CONTAINER_HOME>/.gemini/antigravity-cli.
+I1206 22:04:43.576292     127 migrate.go:157] Migration complete, marked with <CONTAINER_HOME>/.gemini/config/.migrated
+I1206 22:04:43.580283     140 manager.go:98] Migration [MIGRATION_ID_SANITY_CHECK_PROJECT_URIS] is enabled
+I1206 22:04:43.580356     140 manager.go:113] Migration [MIGRATION_ID_SANITY_CHECK_PROJECT_URIS] starting
+I1206 22:04:43.580487     140 project_uris_migration.go:42] Starting ProjectUrisMigration
+I1206 22:04:43.580505     140 manager.go:133] Migration [MIGRATION_ID_SANITY_CHECK_PROJECT_URIS] completed successfully in 18.458µs
+I1206 22:04:43.580706     140 manager.go:98] Migration [MIGRATION_ID_PLUGIN_ENABLEMENT] is enabled
+I1206 22:04:43.580730     140 manager.go:113] Migration [MIGRATION_ID_PLUGIN_ENABLEMENT] starting
+I1206 22:04:43.581025     140 plugin_enablement_migration.go:64] Seeded plugin enablement for 1 plugin(s) into config.json
+I1206 22:04:43.581031     140 manager.go:133] Migration [MIGRATION_ID_PLUGIN_ENABLEMENT] completed successfully in 241.959µs
+I1206 22:04:43.581096     140 manager.go:98] Migration [MIGRATION_ID_BUILTIN_SIDECARS_TO_PLUGINS] is enabled
+I1206 22:04:43.581126     140 manager.go:113] Migration [MIGRATION_ID_BUILTIN_SIDECARS_TO_PLUGINS] starting
+I1206 22:04:43.581253     140 manager.go:133] Migration [MIGRATION_ID_BUILTIN_SIDECARS_TO_PLUGINS] completed successfully in 43.5µs
+I1206 22:04:43.581337     140 manager.go:95] Migration [MIGRATION_ID_LIN_BUILTIN_TO_MARKETPLACE] is disabled, skipping entirely
+I1206 22:04:43.581344     140 manager.go:95] Migration [MIGRATION_ID_ADOPT_BWG_INSTALLS] is disabled, skipping entirely
+I1206 22:04:43.581352     140 manager.go:95] Migration [MIGRATION_ID_GDRIVE_BUILTIN_PLUGIN] is disabled, skipping entirely
+I1206 22:04:43.581353     140 manager.go:98] Migration [MIGRATION_ID_RESET_MAGIC_WORKSPACE_VCS] is enabled
+I1206 22:04:43.581376     140 manager.go:113] Migration [MIGRATION_ID_RESET_MAGIC_WORKSPACE_VCS] starting
+I1206 22:04:43.581443     140 manager.go:133] Migration [MIGRATION_ID_RESET_MAGIC_WORKSPACE_VCS] completed successfully in 12.583µs
+I1206 22:04:43.581564     140 manager.go:95] Migration [MIGRATION_ID_SPLIT_SCIENCE_PLUGIN] is disabled, skipping entirely
+I1206 22:04:43.581578     140 manager.go:95] Migration [MIGRATION_ID_PERMISSION_GRANTS_V2] is disabled, skipping entirely
+I1206 22:04:43.581580     140 manager.go:95] Migration [MIGRATION_ID_PERMISSION_GRANTS_V2_GE_CLEANUP] is disabled, skipping entirely
+I1206 22:04:43.595708      82 server.go:4537] initialized server successfully in 28.340542ms
+I1206 22:04:43.595774      11 server.go:5543] Auth succeeded, refreshing features and managers
+I1206 22:04:43.595800      11 server.go:5582] [RemoteControl] Subscription callback triggered.
+I1206 22:04:43.595910      11 server.go:5585] [RemoteControl] RemoteControlEnabled value: false
+I1206 22:04:43.595918      11 server.go:7196] [RemoteControl] Session toggle is off, staying disconnected
+I1206 22:04:43.595921      11 server.go:6673] [RemoteControl] Resolved proxyServerURL: ""
+I1206 22:04:43.595957      11 profiler.go:261] Continuous pprof profiling is disabled.
+I1206 22:04:43.595972     278 manager.go:98] Migration [MIGRATION_ID_SANITY_CHECK_PROJECT_URIS] is enabled
+I1206 22:04:43.596013     278 manager.go:107] Migration [MIGRATION_ID_SANITY_CHECK_PROJECT_URIS] already has status MIGRATION_STATUS_COMPLETED, skipping
+I1206 22:04:43.596018     278 manager.go:98] Migration [MIGRATION_ID_PLUGIN_ENABLEMENT] is enabled
+I1206 22:04:43.596042     278 manager.go:107] Migration [MIGRATION_ID_PLUGIN_ENABLEMENT] already has status MIGRATION_STATUS_COMPLETED, skipping
+I1206 22:04:43.596049     278 manager.go:98] Migration [MIGRATION_ID_BUILTIN_SIDECARS_TO_PLUGINS] is enabled
+I1206 22:04:43.596072     278 manager.go:107] Migration [MIGRATION_ID_BUILTIN_SIDECARS_TO_PLUGINS] already has status MIGRATION_STATUS_COMPLETED, skipping
+I1206 22:04:43.596091     278 manager.go:95] Migration [MIGRATION_ID_LIN_BUILTIN_TO_MARKETPLACE] is disabled, skipping entirely
+I1206 22:04:43.596093     278 manager.go:95] Migration [MIGRATION_ID_ADOPT_BWG_INSTALLS] is disabled, skipping entirely
+I1206 22:04:43.596106     278 manager.go:95] Migration [MIGRATION_ID_GDRIVE_BUILTIN_PLUGIN] is disabled, skipping entirely
+I1206 22:04:43.596091       1 auto_updater.go:285] Auto-update disabled via environment variable AGY_CLI_DISABLE_AUTO_UPDATE
+I1206 22:04:43.596108     278 manager.go:98] Migration [MIGRATION_ID_RESET_MAGIC_WORKSPACE_VCS] is enabled
+I1206 22:04:43.596133     278 manager.go:107] Migration [MIGRATION_ID_RESET_MAGIC_WORKSPACE_VCS] already has status MIGRATION_STATUS_COMPLETED, skipping
+I1206 22:04:43.596137     278 manager.go:95] Migration [MIGRATION_ID_SPLIT_SCIENCE_PLUGIN] is disabled, skipping entirely
+I1206 22:04:43.596139     278 manager.go:95] Migration [MIGRATION_ID_PERMISSION_GRANTS_V2] is disabled, skipping entirely
+I1206 22:04:43.596140     278 manager.go:95] Migration [MIGRATION_ID_PERMISSION_GRANTS_V2_GE_CLEANUP] is disabled, skipping entirely
+I1206 22:04:43.596163       1 common.go:196] Launching CLI mode
+E1206 22:04:43.596187       1 launchsteps.go:122] Failed to resolve GeminiDir ".gemini": .gemini must be an absolute path: path is not absolute, falling back to default
+I1206 22:04:43.596212       1 common.go:217] CLI app data directory: <CONTAINER_HOME>/.gemini/antigravity-cli
+I1206 22:04:43.596223       1 server.go:315] Creating CLI server backend: product=antigravity workspaceDirs=[/work] appDataDir=<CONTAINER_HOME>/.gemini/antigravity-cli languageServer=true codeAssist=true
+I1206 22:04:43.596893       1 project.go:78] project: created project "CLI Project" (id=default-cli-project) at <CONTAINER_HOME>/.gemini/config/projects/default-cli-project.json
+I1206 22:04:43.596903       1 server.go:2399] Backend project ID updated dynamically to: default-cli-project
+I1206 22:04:43.596911       1 analytics.go:249] CLI startup completed (took 30.522084ms, phases [main_entered=0ms ls_start=0ms ls_ready=29ms launch_cli=29ms backend_created=30ms project_resolved=30ms])
+I1206 22:04:43.596924       1 printmode.go:209] Print mode: starting (promptLength=826, model="gemini-3.5-flash-lite", conversationID="")
+I1206 22:04:43.596937       1 manager.go:630] Initializing CLI store manager for workspace /work
+W1206 22:04:43.597000       1 cli_setting_manager.go:501] cli settings not available, using defaults: failed to read cli settings: open <CONTAINER_HOME>/.gemini/antigravity-cli/settings.json: no such file or directory
+I1206 22:04:43.596193     274 reconcile_summaries.go:94] [Summaries] reconcile checked 0 conversations, restored 0, cached 0, skipped 0, dropped 0, cancelled false in 0ms (resident: 0 -> 0)
+I1206 22:04:43.597130       1 cli_setting_manager.go:99] CLI settings initialized: permissions=<nil>, toolPermission=request-review
+I1206 22:04:43.597294       1 hooks_manager.go:54] loaded 0 named hooks from 0 hooks.json file(s)
+I1206 22:04:43.597305       1 manager.go:815] CLI store manager initialized successfully
+I1206 22:04:43.597310       1 session.go:82] Print mode: --dangerously-skip-permissions set, auto-approving all tool permissions
+I1206 22:04:43.597307     293 store_client.go:615] summary store: starting background reconciliation (trigger=empty_on_open)
+E1206 22:04:43.597356     293 server.go:3431] Failed to read conversations directory <CONTAINER_HOME>/.gemini/antigravity/conversations: open <CONTAINER_HOME>/.gemini/antigravity/conversations: no such file or directory
+I1206 22:04:43.597396     293 server.go:3317] ListConversations returning 0 summaries
+I1206 22:04:43.597400     293 store_client.go:644] summary store: reconcile func returned 0 records, skipping
+I1206 22:04:43.598797     322 manager.go:1774] Reloading system slash commands and skills
+I1206 22:04:43.598809     322 manager.go:1727] Reloading system slash commands
+I1206 22:04:43.599157       1 hooks_manager.go:54] loaded 0 named hooks from 0 hooks.json file(s)
+I1206 22:04:43.599180       1 printmode.go:410] Print mode: not authenticated, trying silent auth
+I1206 22:04:43.599184       1 auth.go:157] ChainedAuth: authenticated via gemini_api_key (effective: gemini_api_key)
+I1206 22:04:43.599191       1 server_oauth.go:221] applyAuthResult: email=, authMethod=gemini_api_key, quotaProject=
+I1206 22:04:43.599197       1 server_oauth.go:226] OAuth: authenticated successfully as 
+I1206 22:04:43.599589       1 model_resolver.go:107] Resolving model gemini-3.5-flash-lite
+I1206 22:04:43.599599       1 server.go:2474] Custom model config override: model_id:MODEL_GOOGLE_GEMINI_INTERNAL_BYOM model_features:{zero_shot_capable:true supports_images:true supports_pdf:true supports_video:true supported_mime_types:{key:"*/*" value:true} supports_tool_calls:true supports_thinking:true supports_model_info_override:true} api_provider:API_PROVIDER_GOOGLE_EVERGREEN model_name:"gemini-api://gemini-3.5-flash-lite" max_output_tokens:65536 thinking_level:3
+I1206 22:04:43.599808       1 model_config_manager.go:375] Propagating selected model override to backend: label="gemini-3.5-flash-lite"
+I1206 22:04:43.599824       1 printmode.go:412] Print mode: silent auth succeeded
+I1206 22:04:43.600018     353 model_config_manager.go:375] Propagating selected model override to backend: label="gemini-3.5-flash-lite"
+I1206 22:04:43.600037     302 experiment_manager.go:66] Starting experiment refresh after login
+I1206 22:04:43.600124     302 server.go:7196] [RemoteControl] Session toggle is off, staying disconnected
+I1206 22:04:43.600132     302 server.go:6673] [RemoteControl] Resolved proxyServerURL: ""
+I1206 22:04:43.600137     302 experiment_manager.go:70] Experiments refreshed after login
+I1206 22:04:43.600177     365 manager.go:1727] Reloading system slash commands
+I1206 22:04:43.600238     305 manager.go:1835] SetCycleMode called: auto
+I1206 22:04:43.600289     305 manager.go:1841] auto mode is unavailable, falling back to default
+I1206 22:04:43.605067     365 manager.go:1739] Slash commands unchanged, skipping update
+I1206 22:04:43.650417       1 model_resolver.go:107] Resolving model gemini-3.5-flash-lite
+I1206 22:04:43.650451       1 conversation_manager.go:846] Starting new conversation (agent=false)
+I1206 22:04:43.650474       1 server.go:1223] Creating new cascade trajectory (agentScript=false)
+I1206 22:04:43.650479       1 server.go:1250] Conversation using project ID: default-cli-project
+I1206 22:04:43.659003       1 server.go:1270] Created conversation <SESSION_ID> (backend=BACKEND_TYPE_UNSPECIFIED)
+I1206 22:04:43.659213       1 server.go:3678] GetConversationDetail: found conversation <SESSION_ID> (active=true)
+I1206 22:04:43.659265       1 server.go:3678] GetConversationDetail: found conversation <SESSION_ID> (active=true)
+I1206 22:04:43.659270       1 conversation_manager.go:910] project: switching to conversation belonging to project ID: default-cli-project
+I1206 22:04:43.659297       1 server.go:2399] Backend project ID updated dynamically to: default-cli-project
+I1206 22:04:43.659308       1 cli_setting_manager.go:238] ApplyProjectPermissionGrants: no grants for project "CLI Project", cleared project permissions
+I1206 22:04:43.659313       1 conversation_manager.go:926] project: synced active project to "CLI Project" (id=default-cli-project) from conversation switch
+I1206 22:04:43.659317       1 conversation_manager.go:1298] Streaming conversation <SESSION_ID>
+I1206 22:04:43.659351       1 server.go:3678] GetConversationDetail: found conversation <SESSION_ID> (active=true)
+I1206 22:04:43.659420       1 server.go:1288] Starting conversation update stream for <SESSION_ID>
+I1206 22:04:43.659431       1 session.go:204] Print mode: conversation=<SESSION_ID>, sending message
+I1206 22:04:43.659435       1 manager.go:1727] Reloading system slash commands
+I1206 22:04:43.660235     527 manager.go:1774] Reloading system slash commands and skills
+I1206 22:04:43.660249     527 manager.go:1727] Reloading system slash commands
+I1206 22:04:43.663103       1 manager.go:1739] Slash commands unchanged, skipping update
+I1206 22:04:43.663215       1 conversation_manager.go:1095] Forwarding user message to conversation <SESSION_ID> (items=1, media=0)
+I1206 22:04:43.663226       1 server.go:1902] Sending user message to conversation <SESSION_ID> (items=1, media=0)
+I1206 22:04:43.663866     527 manager.go:1739] Slash commands unchanged, skipping update
+I1206 22:04:43.665244       1 latency_breakdown.go:168] SEND_USER_CASCADE_MESSAGE_LATENCY latency breakdown: map[active_user_state_latency_ms:0 blocking:false cascade_id:<SESSION_ID> cascade_send_latency_ms:1 hydrate_slash_commands_latency_ms:0 load_trajectory_latency_ms:0 media_count:0 media_summaries_latency_ms:0 message_origin:AGENT_MESSAGE_ORIGIN_UNSPECIFIED resolve_agent_config_latency_ms:0 save_media_latency_ms:0 saved_media_count:0 status:OK total_latency_ms:1 trajectory_id:235fc641-9ef2-4442-b0d6-283b1fb94581 user_prompt_submit_hooks_latency_ms:0]
+E1206 22:04:48.580581      86 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1206 22:04:53.586511      86 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1206 22:04:58.595341      86 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+I1206 22:04:59.182674     586 machine_generate.go:596] Run: attempt 1 failed (Error 429, Message: You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. 
+* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_input_token_count, limit: 250000, model: gemini-3.5-flash-lite, description: Generate content input tokens per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.
+Please retry in 738.273427ms., Status: RESOURCE_EXHAUSTED, Details: [map[@type:type.googleapis.com/google.rpc.Help links:[map[description:Learn more about Gemini API quotas url:https://aistudio.google.com/docs/rate-limits]]] map[@type:type.googleapis.com/google.rpc.QuotaFailure violations:[map[description:Generate content input tokens per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits. quotaDimensions:map[location:global model:gemini-3.5-flash-lite] quotaId:GenerateContentInputTokensPerModelPerMinute-FreeTier quotaMetric:generativelanguage.googleapis.com/generate_content_free_tier_input_token_count quotaValue:250000]]] map[@type:type.googleapis.com/google.rpc.RetryInfo retryDelay:0s]]), retrying in 4s
+I1206 22:05:03.297023     586 machine_generate.go:596] Run: attempt 2 failed (Error 429, Message: You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. 
+* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 15, model: gemini-3.5-flash-lite, description: Generate content requests per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.
+Please retry in 56.619450308s., Status: RESOURCE_EXHAUSTED, Details: [map[@type:type.googleapis.com/google.rpc.Help links:[map[description:Learn more about Gemini API quotas url:https://aistudio.google.com/docs/rate-limits]]] map[@type:type.googleapis.com/google.rpc.QuotaFailure violations:[map[description:Generate content requests per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits. quotaDimensions:map[location:global model:gemini-3.5-flash-lite] quotaId:GenerateRequestsPerMinutePerProjectPerModel-FreeTier quotaMetric:generativelanguage.googleapis.com/generate_content_free_tier_requests quotaValue:15]]] map[@type:type.googleapis.com/google.rpc.RetryInfo retryDelay:56s]]), retrying in 58.609778406s
+E1206 22:05:03.608727      86 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1206 22:05:08.618186      86 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1206 22:05:13.629843      86 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1206 22:05:18.645667      86 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1206 22:05:23.656868      86 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1206 22:05:28.667420      86 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1206 22:05:33.678980      86 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1206 22:05:38.688986      86 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1206 22:05:43.729198      86 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1206 22:05:48.739813      86 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1206 22:05:53.749035      86 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1206 22:05:58.759582      86 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1206 22:06:03.767750      86 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1206 22:06:08.777964      86 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+I1206 22:06:12.258236     586 machine_generate.go:596] Run: attempt 1 failed (Error 429, Message: You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. 
+* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_input_token_count, limit: 250000, model: gemini-3.5-flash-lite, description: Generate content input tokens per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.
+Please retry in 47.659437088s., Status: RESOURCE_EXHAUSTED, Details: [map[@type:type.googleapis.com/google.rpc.Help links:[map[description:Learn more about Gemini API quotas url:https://aistudio.google.com/docs/rate-limits]]] map[@type:type.googleapis.com/google.rpc.QuotaFailure violations:[map[description:Generate content input tokens per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits. quotaDimensions:map[location:global model:gemini-3.5-flash-lite] quotaId:GenerateContentInputTokensPerModelPerMinute-FreeTier quotaMetric:generativelanguage.googleapis.com/generate_content_free_tier_input_token_count quotaValue:250000]]] map[@type:type.googleapis.com/google.rpc.RetryInfo retryDelay:47s]]), retrying in 47.473260284s
+E1206 22:06:13.789970      86 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1206 22:06:18.800623      86 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1206 22:06:23.812561      86 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1206 22:06:28.820637      86 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1206 22:06:33.949026      86 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1206 22:06:38.959635      86 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1206 22:06:43.971680      86 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1206 22:06:48.985190      86 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1206 22:06:54.001565      86 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1206 22:06:59.012831      86 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1206 22:07:04.023340      86 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1206 22:07:09.033452      86 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1206 22:07:14.043550      86 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1206 22:07:19.056299      86 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+I1206 22:07:19.998728     586 machine_generate.go:596] Run: attempt 1 failed (Error 429, Message: You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. 
+* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_input_token_count, limit: 250000, model: gemini-3.5-flash-lite, description: Generate content input tokens per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.
+Please retry in 39.925327155s., Status: RESOURCE_EXHAUSTED, Details: [map[@type:type.googleapis.com/google.rpc.Help links:[map[description:Learn more about Gemini API quotas url:https://aistudio.google.com/docs/rate-limits]]] map[@type:type.googleapis.com/google.rpc.QuotaFailure violations:[map[description:Generate content input tokens per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits. quotaDimensions:map[location:global model:gemini-3.5-flash-lite] quotaId:GenerateContentInputTokensPerModelPerMinute-FreeTier quotaMetric:generativelanguage.googleapis.com/generate_content_free_tier_input_token_count quotaValue:250000]]] map[@type:type.googleapis.com/google.rpc.RetryInfo retryDelay:39s]]), retrying in 40.016597884s
+E1206 22:07:24.064806      86 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1206 22:07:29.076538      86 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1206 22:07:34.090946      86 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1206 22:07:39.101158      86 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1206 22:07:44.111436      86 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1206 22:07:49.121506      86 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1206 22:07:54.134535      86 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1206 22:07:59.144686      86 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1206 22:08:04.152616      86 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1206 22:08:09.162699      86 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+I1206 22:08:13.529314     586 machine_generate.go:596] Run: attempt 1 failed (Error 429, Message: You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. 
+* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_input_token_count, limit: 250000, model: gemini-3.5-flash-lite, description: Generate content input tokens per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.
+Please retry in 46.389686096s., Status: RESOURCE_EXHAUSTED, Details: [map[@type:type.googleapis.com/google.rpc.Help links:[map[description:Learn more about Gemini API quotas url:https://aistudio.google.com/docs/rate-limits]]] map[@type:type.googleapis.com/google.rpc.QuotaFailure violations:[map[description:Generate content input tokens per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits. quotaDimensions:map[location:global model:gemini-3.5-flash-lite] quotaId:GenerateContentInputTokensPerModelPerMinute-FreeTier quotaMetric:generativelanguage.googleapis.com/generate_content_free_tier_input_token_count quotaValue:250000]]] map[@type:type.googleapis.com/google.rpc.RetryInfo retryDelay:46s]]), retrying in 46.825472931s
+E1206 22:08:14.172278      86 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1206 22:08:19.181306      86 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1206 22:08:24.190669      86 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1206 22:08:29.205859      86 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1206 22:08:34.215241      86 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1206 22:08:39.225964      86 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1206 22:08:44.236447      86 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1206 22:08:49.296396      86 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1206 22:08:54.309442      86 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1206 22:08:59.323647      86 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1206 22:09:04.328125      86 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1206 22:09:09.339701      86 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1206 22:09:14.349860      86 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+I1206 22:09:16.475765     586 machine_generate.go:596] Run: attempt 1 failed (Error 429, Message: You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. 
+* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_input_token_count, limit: 250000, model: gemini-3.5-flash-lite, description: Generate content input tokens per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.
+Please retry in 43.510417861s., Status: RESOURCE_EXHAUSTED, Details: [map[@type:type.googleapis.com/google.rpc.Help links:[map[description:Learn more about Gemini API quotas url:https://aistudio.google.com/docs/rate-limits]]] map[@type:type.googleapis.com/google.rpc.QuotaFailure violations:[map[description:Generate content input tokens per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits. quotaDimensions:map[location:global model:gemini-3.5-flash-lite] quotaId:GenerateContentInputTokensPerModelPerMinute-FreeTier quotaMetric:generativelanguage.googleapis.com/generate_content_free_tier_input_token_count quotaValue:250000]]] map[@type:type.googleapis.com/google.rpc.RetryInfo retryDelay:43s]]), retrying in 43.85833808s
+E1206 22:09:19.361477      86 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1206 22:09:24.371461      86 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1206 22:09:29.380526      86 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1206 22:09:34.390875      86 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1206 22:09:39.403744      86 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1206 22:09:44.417853      86 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1206 22:09:49.429522      86 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1206 22:09:54.444216      86 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1206 22:09:59.452387      86 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1206 22:10:04.457146      86 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1206 22:10:09.461144      86 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+I1206 22:10:13.102223     586 machine_generate.go:596] Run: attempt 1 failed (Error 429, Message: You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. 
+* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_input_token_count, limit: 250000, model: gemini-3.5-flash-lite, description: Generate content input tokens per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.
+Please retry in 46.873822278s., Status: RESOURCE_EXHAUSTED, Details: [map[@type:type.googleapis.com/google.rpc.Help links:[map[description:Learn more about Gemini API quotas url:https://aistudio.google.com/docs/rate-limits]]] map[@type:type.googleapis.com/google.rpc.QuotaFailure violations:[map[description:Generate content input tokens per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits. quotaDimensions:map[location:global model:gemini-3.5-flash-lite] quotaId:GenerateContentInputTokensPerModelPerMinute-FreeTier quotaMetric:generativelanguage.googleapis.com/generate_content_free_tier_input_token_count quotaValue:250000]]] map[@type:type.googleapis.com/google.rpc.RetryInfo retryDelay:46s]]), retrying in 47.21615136s
+E1206 22:10:14.475473      86 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1206 22:10:19.484812      86 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1206 22:10:24.496837      86 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1206 22:10:29.505905      86 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1206 22:10:34.511443      86 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1206 22:10:39.524087      86 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1206 22:10:44.530185      86 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1206 22:10:49.540373      86 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1206 22:10:54.550195      86 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1206 22:10:59.560915      86 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+I1206 22:11:02.465189       1 manager.go:1030] CLI store manager shutting down
+I1206 22:11:02.465593       1 conversation_manager.go:1234] Stopping conversation stream
+I1206 22:11:02.465679     530 server.go:1352] Stream goroutine exited for <SESSION_ID>, sending completion signal
+I1206 22:11:02.471665    3413 server.go:5102] Language server shutting down
+I1206 22:11:02.471699    3413 server.go:5155] Waiting for migrations to complete to prevent partial migration state...
+E1206 22:11:02.477066     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477093     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477097     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477098     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477100     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477103     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477105     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477106     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477107     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477109     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477110     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477111     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477113     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477115     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477116     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477117     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477119     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477120     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477122     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477123     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477125     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477127     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477128     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477129     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477131     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477132     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477134     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477135     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477137     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477138     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477140     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477142     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477143     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477144     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477146     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477148     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477151     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477221     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477236     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477239     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477240     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477242     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477243     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477244     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477245     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477247     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477248     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477249     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477251     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477252     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477253     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477255     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477256     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477257     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477258     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477260     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477261     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477262     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477264     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477266     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477267     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477268     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477270     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477272     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477273     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477275     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477277     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477283     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477285     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477287     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477289     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477290     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477292     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477293     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477295     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477296     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477298     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477299     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477301     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477303     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477304     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477306     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477308     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477309     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477311     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477312     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477314     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477316     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477317     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477319     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477320     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477321     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477323     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477324     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477326     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477328     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477329     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477331     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477366     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477372     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477374     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477375     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477376     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477378     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477380     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477381     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477383     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477385     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477386     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477388     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477389     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477391     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477393     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477394     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477396     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477397     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477399     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477400     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477402     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477403     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477405     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477407     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477408     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477410     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477411     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477413     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477415     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477416     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477418     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477420     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477421     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477423     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477424     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477426     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477428     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477429     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477431     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477432     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477434     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477436     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477437     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477439     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477440     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477442     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477444     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477445     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477447     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477448     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477450     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477451     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477453     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477455     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477456     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477458     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477459     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477461     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477463     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477464     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477466     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477467     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477469     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477471     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477478     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477479     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477480     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477482     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477483     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477485     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477486     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477488     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477489     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477491     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477492     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477504     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477506     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477507     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477508     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477509     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477511     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477512     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477513     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477514     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477515     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477517     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477518     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477519     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477520     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477522     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477523     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477524     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477525     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477527     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477528     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477529     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477530     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477532     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477533     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477534     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477535     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477536     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477540     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477541     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477542     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477543     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477546     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477547     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477549     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477551     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477552     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477553     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477554     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477556     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477557     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477558     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477560     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477561     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477562     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477563     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477588     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477589     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477590     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477592     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477593     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477594     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477595     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477597     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477598     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477599     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477600     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477601     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477603     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477604     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477605     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477606     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477607     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477609     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477610     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477611     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477612     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477614     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477616     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477617     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477618     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477619     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477621     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477622     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477623     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477624     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477626     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477627     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477628     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477629     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477630     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477632     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477633     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477635     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477636     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477637     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477638     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477639     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477641     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477642     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477643     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477645     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477646     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477648     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477649     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477651     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477652     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477654     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477655     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477656     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477659     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477660     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477662     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477663     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477665     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477666     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477668     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477669     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477671     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477672     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477674     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477676     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477677     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477679     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477681     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477682     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477684     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477685     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477687     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477689     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477690     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477692     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477693     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477695     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477697     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477698     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477700     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477701     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477703     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477704     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477706     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477707     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477709     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477712     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477714     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477715     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477717     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477719     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477721     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477723     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477724     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477726     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477728     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477729     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477731     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477733     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477734     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477736     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477738     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477739     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477741     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477742     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477744     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477746     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477747     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477749     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477751     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477752     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477754     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477755     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477757     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477758     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477760     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477761     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477763     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477765     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477767     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477768     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477770     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477771     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477773     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477774     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477776     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477778     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477779     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477781     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477782     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477784     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477786     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477788     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477789     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477791     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477792     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477793     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477795     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477796     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477797     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477798     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477800     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477801     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477802     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477803     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477805     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477806     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477807     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477808     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477810     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477812     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477813     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477815     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477817     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477819     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477820     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477822     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477823     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477825     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477826     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477827     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477829     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477830     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477832     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477834     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477835     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477837     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477838     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477840     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477841     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477843     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477844     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477845     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477847     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477848     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477850     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477851     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477853     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477855     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477856     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477858     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477859     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477861     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477862     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477864     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477866     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477867     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477869     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477871     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477873     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477874     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477876     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477877     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477880     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477882     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477884     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477885     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477887     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477888     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477890     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477891     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477893     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477894     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477896     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477898     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477899     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477901     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477902     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477904     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477905     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477907     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477908     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477909     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477911     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477913     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477914     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477916     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477917     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477919     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477921     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477922     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477924     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477925     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477927     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477928     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477930     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477931     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477932     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477933     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477935     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477936     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477938     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477953     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477956     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477957     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477959     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477960     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477962     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477964     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477965     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477967     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477968     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477970     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477971     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477973     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477974     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477976     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477977     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477979     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477980     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477982     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477984     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477986     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477987     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477989     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477991     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477992     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477994     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477995     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477997     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.477999     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478000     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478002     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478003     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478005     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478006     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478008     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478009     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478010     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478012     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478013     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478015     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478016     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478018     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478020     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478021     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478023     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478024     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478026     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478027     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478029     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478030     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478032     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478033     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478035     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478037     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478039     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478040     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478042     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478043     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478045     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478047     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478048     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478050     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478051     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478053     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478055     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478056     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478057     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478059     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478060     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478061     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478063     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478064     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478069     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478075     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478076     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478077     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478079     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478080     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478081     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478083     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478084     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478086     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478087     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478089     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478090     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478093     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478095     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478096     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478098     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478100     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478101     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478103     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478104     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478106     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478108     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478109     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478111     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478112     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478119     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478125     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478126     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478127     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478129     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478130     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478131     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478132     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478133     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478135     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478136     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478143     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478145     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478146     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478147     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478148     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478149     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478151     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478152     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478153     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478155     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478156     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478158     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478159     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478160     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478161     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478162     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478164     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478165     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478166     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478167     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478169     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478170     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478171     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478172     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478174     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478175     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478176     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478178     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478179     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478181     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478183     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478184     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478185     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478187     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478189     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478190     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478192     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478193     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478194     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478196     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478198     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478199     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478201     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.478204     162 file_watcher.go:194] skipping empty or temp file: 
+E1206 22:11:02.481891    3413 server.go:5299] Failed to shutdown telemetry client: Post "https://play.googleapis.com/log": Forbidden

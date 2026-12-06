@@ -1,0 +1,29 @@
+{
+  "commit": "a70b06db367b2db931a85e91188e65e3dbea4269",
+  "configuration": "fixtures/control-runs/antigravity-cli-flash-lite-as-is.json",
+  "prompt": "Réponds exactement : OK.",
+  "command": [
+    "agy",
+    "-p",
+    "Réponds exactement : OK.",
+    "--model",
+    "gemini-3.5-flash-lite",
+    "--effort",
+    "high",
+    "--dangerously-skip-permissions",
+    "--output-format",
+    "stream-json",
+    "--log-file",
+    "/dev/stderr",
+    "--settings",
+    "{\"modelProvider\":\"gemini\",\"enableTerminalSandbox\":false,\"customModelsConfig\":{\"customModels\":{\"gemini-3.5-flash-lite\":{\"modelName\":\"gemini-api://gemini-3.5-flash-lite\",\"label\":\"gemini-3.5-flash-lite\"}}}}"
+  ],
+  "image": {
+    "agent": "sha256:5a8ced34263f32eb0ee1860a2ef64c4548cce4161c54194811a8dc5de2f18508",
+    "gateway": "sha256:d4ea22c252bfc70c85248f4fb51f6022477ebb8d1a42e9bf6e4bc34a2c368784"
+  },
+  "startedAt": "2026-12-06T22:01:36.544Z",
+  "endedAt": "2026-12-06T22:01:38.135Z",
+  "exitCode": 0,
+  "stoppedAtCeiling": false
+}
