@@ -231,7 +231,8 @@ pour une machine qui tient le modèle.
    marge seule, 1 073 741 824 ; ensuite, l'écart entre
    `modelServer.memory.availableAfterLoadBytes` et
    `minAvailableDuringRunBytes` du relevé d'un run de contrôle, plus cette
-   marge (ADR 0014).
+   marge (ADR 0014). Exemple relevé : 7 009 796 096 pour `qwen3.5:4b` sur la
+   machine de Karim.
 4. Puis :
 
    ```sh

@@ -15,7 +15,7 @@
   "localModel": {
     "digest": "sha256:7f3251fa6878a78a606bcb3c074283306e5ad2ea411a7774a9dd98a4bc7f2d13",
     "contextLength": 65536,
-    "minAvailableMemoryBytes": 1073741824
+    "minAvailableMemoryBytes": 7009796096
   },
   "kit": {
     "prompt": "sha256:2c5d7ac35461299fa2b09305da5caf087e5761e51b984166484dc1060bd0ea10",

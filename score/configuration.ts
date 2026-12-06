@@ -180,6 +180,8 @@ export interface ConfigurationIdentity {
   id: string;
   tool: string;
   framing: string;
+  // Mode d'accès : un accès local se lit dans le journal de la passerelle.
+  access?: (typeof ACCESS_MODES)[number];
   campaign: string;
   directory: string;
   runs: string[];
@@ -348,7 +350,7 @@ export function checkConfiguration(file: ConfigurationFile, campaign: { path: st
   checkServerVersions([...[...evidence.values()].map(({ record }) => record.modelServer), ...stopped.servers]);
   const { servers: _, ...runsStopped } = stopped;
   const agent: AgentRuns = { ...runsStopped, substituted: [...substituted, ...stopped.substituted] };
-  return { file: { id: file.id, tool: file.tool, framing: file.framing, campaign: file.campaign, directory: file.directory, runs: file.runs }, campaignPath: campaign.path, campaign: campaign.campaign, runs, agent };
+  return { file: { id: file.id, tool: file.tool, framing: file.framing, access: file.access.mode, campaign: file.campaign, directory: file.directory, runs: file.runs }, campaignPath: campaign.path, campaign: campaign.campaign, runs, agent };
 }
 
 // Les configurations d'une campagne ont le même kit (B1).

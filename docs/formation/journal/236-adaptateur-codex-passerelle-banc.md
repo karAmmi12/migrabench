@@ -41,6 +41,12 @@ sur son journal restent à faire par Karim : le ticket reste ouvert.
   décharge le modèle et relève la mémoire ; `offCampaign` dans
   `score/configuration.ts` ; `fixtures/control-runs/codex-cli-off-campaign*` et
   `scripts/fill-local-model-digest.ts` pour le run hors campagne.
+- Après le run hors campagne : `score/cost.ts` lit les jetons de Codex en local
+  dans le journal de la passerelle (`CostContext`, raison `no-gateway-log`) ;
+  `tests/score/codex-real-run.test.ts` lit en place le vrai journal du run
+  (`fixtures/control-runs/codex-cli-off-campaign/20261206T132247Z/`, commit
+  `8b252b9`) et son extrait du journal d'Ollama (`ollama-extract.log`, avec sa
+  provenance) ; le seuil de mémoire de la configuration hors campagne.
 
 ## Les choix faits et pourquoi
 
@@ -72,6 +78,16 @@ sur son journal restent à faire par Karim : le ticket reste ouvert.
 - **Seuil de mémoire tiré d'un run** : écart entre la mémoire après chargement
   et son plus bas, plus 1 Gio. Écartée : la limite du conteneur de l'agent,
   prise dans la VM.
+- **La passerelle fait foi pour les jetons en local.** Écarté : le total du
+  journal de l'outil, 52 839 496 entrées contre 52 625 522 pour les 1547
+  requêtes servies en entier ; l'écart n'est pas expliqué requête par requête
+  (12 requêtes autorisées n'ont pas fini).
+- **Lire le vrai journal en place**, plutôt que copier 18 Mo de fixtures : les
+  fichiers sont versionnés au commit `8b252b9`, qui reste dans l'historique de
+  `main` (fusion en merge commit).
+- **Seuil de mémoire** de la configuration hors campagne : 10 726 916 096 −
+  4 790 861 824 + 1 073 741 824 = 7 009 796 096. Celle de `gpt-oss:20b` repasse
+  à la marge seule : aucune mesure n'existe pour ce modèle.
 
 ## Difficultés rencontrées
 
@@ -110,6 +126,15 @@ sur son journal restent à faire par Karim : le ticket reste ouvert.
   code : `agent-run` charge lui-même `gpt-oss:20b` (14,50 Go relevés par
   Karim) avant de mesurer, et ne le déchargeait jamais, refus compris.
   Résolution : ADR 0014.
+- Le sens de `input_tokens` ne se tranchait pas sur le seul journal de Codex :
+  `total_tokens` vaut entrée plus sortie, et le cache lu reste inférieur à
+  l'entrée dans les deux lectures. Il s'est tranché sur une source
+  indépendante : le journal d'Ollama donne le prompt et le cache de chaque
+  requête, identiques à la passerelle pour 1521 requêtes sur 1521.
+- Les octets de réflexion et de commande comptés sur tout le run (552 116 et
+  985 487) ne disaient rien du sens de `output_tokens`. Il a fallu comparer
+  requête par requête : 834 réponses ont plus de jetons que d'octets hors
+  réflexion, ce qui est impossible si la réflexion n'était pas comptée.
 
 ## Leçons
 
@@ -123,6 +148,9 @@ sur son journal restent à faire par Karim : le ticket reste ouvert.
 - Un seuil de prérequis se tire d'une mesure du même objet : emprunter la
   limite d'un conteneur à la VM pour juger la mémoire de la machine désignait
   la mauvaise quantité.
+- Un sens de champ se tranche sur une source que l'outil mesuré n'écrit pas
+  (ici le journal du serveur de modèle), et au niveau de la requête : les
+  totaux d'un run entier laissent les deux lectures possibles.
 
 ## Vérifier soi-même
 
@@ -139,11 +167,20 @@ un conteneur sur le réseau ordinaire atteint un service de l'hôte lié à
 d'`agent-run` sur des conteneurs jetables à `56bc8b5`, sort avec le code 0, et
 `npm view is-number@7.0.0 version` répond `7.0.0` par la passerelle.
 
+```sh
+npm test -- tests/score/codex-real-run.test.ts   # le vrai journal du run hors campagne
+git show 8b252b9 --stat | tail -1               # le run, versionné
+```
+
+Attendu, observé le 06/12 : `Tests  10 passed (10)`, puis
+`52 files changed, 25903 insertions(+)`.
+
 ## Pour aller plus loin
 
-- Le run de contrôle (`docs/campagne-entreprise.md`, §5), puis la confirmation
-  du lecteur de coût : sens de `input_tokens` face au cache, jetons en cache et
-  de réflexion.
+- Le run de contrôle de Codex a eu lieu hors campagne (ADR 0014) : ses lecteurs
+  sont écrits sur son journal. Un run de `gpt-oss:20b` sur une machine qui le
+  tient (`docs/campagne-entreprise.md`, §5) confirmerait le sens des champs pour
+  ce modèle.
 - #256 : la passerelle pour Claude Code et Antigravity.
 - Limite : sur les accès distants, jamais éprouvés, la passerelle ne voit pas
   le contenu des tunnels ; modèle et effort viennent d'un fichier écrit dans le
