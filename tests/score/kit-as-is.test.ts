@@ -1,0 +1,115 @@
+// Le kit de la campagne AS-IS au gel des critères (#237) : `prompts/as-is/
+// campaign.json`, les configurations de `results/configurations/` et la
+// déclaration. Le plafond et N sont recalculés ici depuis les fichiers
+// versionnés des runs de contrôle, par les règles de la revue de conception
+// de #237 (G2, G3, G4, validées par Karim le 05/12 ; G9 et G10 le 07/12).
+import { createHash } from "node:crypto";
+import { readdirSync, readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import type { ConfigurationFile } from "../../score/configuration.ts";
+import { checkKitCampaign, KIT_CAMPAIGN_PATH } from "../../score/kit-campaign.ts";
+
+const read = <T>(path: string): T => JSON.parse(readFileSync(path, "utf8")) as T;
+const kit = checkKitCampaign(read<unknown>(KIT_CAMPAIGN_PATH), KIT_CAMPAIGN_PATH);
+const configurations = readdirSync("results/configurations").map((name) => read<ConfigurationFile>(`results/configurations/${name}`));
+const byTool = (tool: string) => configurations.find((file) => file.tool === tool)!;
+
+// Runs de contrôle derrière la passerelle, sur le kit prompts/as-is (G1).
+const CONTROL = "fixtures/control-runs";
+const CLAUDE = `${CONTROL}/claude-code-as-is/20261205T153702Z/provenance`;
+const FLASH_LITE = `${CONTROL}/antigravity-cli-flash-lite-as-is/20261206T220439Z/provenance`;
+const HYDROGEN = `${CONTROL}/antigravity-cli-as-is/20261205T155029Z/provenance`;
+interface Record {
+  durationMs: number;
+  stoppedAtCeiling: boolean;
+  stoppedBy?: string;
+  outcome: { kind: string };
+  kit: ConfigurationFile["kit"];
+}
+const record = (dir: string) => read<Record>(`${dir}/agent-run.json`);
+
+// Règle du plafond (spec, « Plafond de durée ») : max(10 × 332 462 ms,
+// 3 × la plus longue durée des runs de contrôle), arrondi aux 5 minutes du
+// dessus.
+const FIVE_MINUTES = 300_000;
+const ceiling = (durations: number[]) => FIVE_MINUTES * Math.ceil(Math.max(10 * 332_462, 3 * Math.max(...durations)) / FIVE_MINUTES);
+
+// Quota quotidien de Gemini 3.5 Flash Lite sur le projet de la campagne :
+// 500 requêtes, relevé de Karim dans AI Studio le 05/12 (ADR 0013).
+const FLASH_LITE_RPD = 500;
+// G3 : heures par jour où le Mac peut faire tourner un run (Karim, 05/12).
+const H = 12;
+const DAYS = 7;
+
+describe("the ceiling of the campaign (G2 of the review of #237)", () => {
+  it("is computed on the control runs finished by the agent on the as-is kit, the run cut by a usage limit left out", () => {
+    const counted = [record(CLAUDE), record(FLASH_LITE)];
+    for (const run of counted) {
+      expect(run).toMatchObject({ outcome: { kind: "run" }, stoppedAtCeiling: false });
+      expect(run.stoppedBy).toBeUndefined();
+    }
+    expect(record(HYDROGEN)).toMatchObject({ stoppedBy: "usage-limit" });
+    expect(counted.map((run) => run.durationMs)).toEqual([624_630, 379_275]);
+    expect(kit.ceilingMs).toBe(ceiling(counted.map((run) => run.durationMs)));
+    expect(kit.ceilingMs).toBe(3_600_000);
+  });
+});
+
+describe("N of the campaign (G3, G9, G10 of the review of #237)", () => {
+  it("is 5: each tool fits its quota five times, and the runs in series fit in 7 days of H hours", () => {
+    // Claude Code : les rate_limit_event du journal (G9), une borne basse.
+    const windows = readFileSync(`${CLAUDE}/session.jsonl`, "utf8")
+      .split("\n")
+      .filter((line) => line.includes('"type":"rate_limit_event"'))
+      .map((line) => (JSON.parse(line) as { rate_limit_info: { unifiedWindows: { five_hour: { utilization: number }; seven_day: { utilization: number } } } }).rate_limit_info.unifiedWindows);
+    const share = (key: "five_hour" | "seven_day") => windows.at(-1)![key].utilization - windows[0]![key].utilization;
+    expect([windows[0]!.five_hour.utilization, windows.at(-1)!.five_hour.utilization]).toEqual([0, 0.14]);
+    expect([windows[0]!.seven_day.utilization, windows.at(-1)!.seven_day.utilization]).toEqual([0.67, 0.68]);
+    expect(share("five_hour")).toBeLessThanOrEqual(1);
+    expect(5 * share("seven_day")).toBeLessThanOrEqual(1);
+
+    // Antigravity CLI : c, toutes les requêtes relayées, 429 compris (G10).
+    const requests = readFileSync(`${FLASH_LITE}/gateway.jsonl`, "utf8").split("\n").filter((line) => line.includes('"kind":"request"')).length;
+    expect(requests).toBe(52);
+    expect(Math.ceil(5 / Math.floor(FLASH_LITE_RPD / requests))).toBeLessThanOrEqual(DAYS);
+
+    // En série : le verrou du banc ne laisse tourner qu'un run à la fois.
+    expect(5 * (record(CLAUDE).durationMs + record(FLASH_LITE).durationMs)).toBeLessThanOrEqual(DAYS * H * 3_600_000);
+    expect(kit.n).toBe(5);
+  });
+});
+
+describe("the configurations of the campaign", () => {
+  it("are those of the two measured tools, Codex being plugged without a run (ADR 0014)", () => {
+    expect(configurations.map((file) => file.id).toSorted()).toEqual(["antigravity-cli-without-framing", "claude-code-without-framing"]);
+    for (const file of configurations) expect(file).toMatchObject({ format: "configuration/2", framing: "without-framing", directory: `candidates/${file.id}`, effort: "high", runs: [], substituted: [], interruptions: [] });
+  });
+
+  it("declare the model and the access of their control run, on the kit it ran on", () => {
+    expect(byTool("claude-code")).toMatchObject({ model: "claude-sonnet-5-5", annexModels: [], access: { mode: "subscription", offer: "Claude Pro" } });
+    expect(byTool("antigravity-cli")).toMatchObject({ model: "gemini-3.5-flash-lite", apiModel: "gemini-3.5-flash-lite", customModel: true, annexModels: [], access: { mode: "api-key" } });
+    expect(byTool("antigravity-cli").servedModels).toBeUndefined();
+    const digest = (name: string) => `sha256:${createHash("sha256").update(readFileSync(`prompts/as-is/${name}`)).digest("hex")}`;
+    for (const file of configurations) {
+      expect(file.kit).toEqual({ prompt: digest("prompt.md"), brief: digest("brief.md"), copyDigest: record(CLAUDE).kit.copyDigest });
+      expect(file.kit).toEqual(record(FLASH_LITE).kit);
+    }
+  });
+});
+
+describe("the order of phase D (G4 of the review of #237)", () => {
+  it("turns the head tool from one round to the next, the references cutting the candidates into gaps of 3, 3, 2 and 2", () => {
+    const names = { "claude-code-without-framing": "C", "antigravity-cli-without-framing": "A" } as const;
+    const order = kit.phaseD.map((entry) => ("reference" in entry ? "R" : `${names[entry.configuration as keyof typeof names]}${entry.rank}`)).join(" ");
+    expect(order).toBe("R C1 A1 A2 R C2 C3 A3 R A4 C4 R C5 A5 R");
+    expect(new Set(kit.phaseD.flatMap((entry) => ("configuration" in entry ? [entry.configuration] : [])))).toEqual(new Set(configurations.map((file) => file.id)));
+  });
+});
+
+describe("the declaration (ADR 0012, ADR 0013)", () => {
+  it("names in its tool pair the configuration with framing of the Google tool measured", () => {
+    const declaration = read<{ pairs: { framing: string[]; tool: string[] } }>("score/hypothesis.json");
+    expect(declaration.pairs.tool).toEqual(["claude-code-with-framing", `${byTool("antigravity-cli").tool}-with-framing`]);
+    expect(declaration.pairs.framing).toEqual(["claude-code-without-framing", "claude-code-with-framing"]);
+  });
+});

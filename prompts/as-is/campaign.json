@@ -1,0 +1,23 @@
+{
+  "format": "kit-campaign/1",
+  "ceilingMs": 3600000,
+  "n": 5,
+  "dockerVm": { "memoryBytes": 8216887296, "desktop": "Docker Desktop 4.55.0 (213807)" },
+  "phaseD": [
+    {"reference": 1},
+    {"configuration": "claude-code-without-framing", "rank": 1},
+    {"configuration": "antigravity-cli-without-framing", "rank": 1},
+    {"configuration": "antigravity-cli-without-framing", "rank": 2},
+    {"reference": 2},
+    {"configuration": "claude-code-without-framing", "rank": 2},
+    {"configuration": "claude-code-without-framing", "rank": 3},
+    {"configuration": "antigravity-cli-without-framing", "rank": 3},
+    {"reference": 3},
+    {"configuration": "antigravity-cli-without-framing", "rank": 4},
+    {"configuration": "claude-code-without-framing", "rank": 4},
+    {"reference": 4},
+    {"configuration": "claude-code-without-framing", "rank": 5},
+    {"configuration": "antigravity-cli-without-framing", "rank": 5},
+    {"reference": 5}
+  ]
+}
