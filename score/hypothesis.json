@@ -8,7 +8,7 @@
   },
   "pairs": {
     "framing": ["claude-code-without-framing", "claude-code-with-framing"],
-    "tool": ["claude-code-with-framing", "gemini-cli-with-framing"]
+    "tool": ["claude-code-with-framing", "antigravity-cli-with-framing"]
   },
   "overlap": "closed",
   "statisticalSignificance": "not-claimed"

@@ -84,6 +84,15 @@ export interface FakeOptions {
 // `docker version`).
 export const VM_OF_04_12: DockerVm = { memoryBytes: DOCKER_VM_OF_04_12.vmMemoryBytes, desktop: DOCKER_VM_OF_04_12.desktop };
 
+// Le fichier de campagne du kit, avec un ordre de phase D de la forme
+// contrôlée (G6 de la revue de #237) : cinq références, les N rangs de la
+// configuration du test entre elles.
+export function kitCampaignText(n: number): string {
+  const ranks = Array.from({ length: n }, (_, index) => ({ configuration: ID, rank: index + 1 }));
+  const phaseD = [{ reference: 1 }, ...ranks, { reference: 2 }, { reference: 3 }, { reference: 4 }, { reference: 5 }];
+  return JSON.stringify({ format: "kit-campaign/1", ceilingMs: 3_600_000, n, dockerVm: VM_OF_04_12, phaseD });
+}
+
 export function fakeHost(options: FakeOptions = {}): FakeHost {
   const root = mkdtempSync(join(tmpdir(), "mb-agent-run-repo-"));
   const temps: string[] = [root];
@@ -101,7 +110,7 @@ export function fakeHost(options: FakeOptions = {}): FakeHost {
   write("runner/agents/gateway/Dockerfile", "FROM node\n");
   write("prompts/as-is/prompt.md", PROMPT);
   write("prompts/as-is/brief.md", BRIEF);
-  write("prompts/as-is/campaign.json", JSON.stringify({ format: "kit-campaign/1", ceilingMs: 3_600_000, n: 3, dockerVm: VM_OF_04_12 }));
+  write("prompts/as-is/campaign.json", kitCampaignText(3));
   write("fixtures/dev-kit/prompt.md", PROMPT);
   write("fixtures/dev-kit/brief.md", BRIEF);
   write(`results/configurations/${ID}.json`, `${JSON.stringify(configuration(), null, 2)}\n`);

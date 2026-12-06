@@ -13,10 +13,19 @@ import { checkKitCampaign, containerMemoryBytes, dockerVmProblem, KIT_CAMPAIGN_F
 
 const DESKTOP = DOCKER_VM_OF_04_12.desktop;
 const VM = { memoryBytes: DOCKER_VM_OF_04_12.vmMemoryBytes, desktop: DESKTOP };
-const KIT = { format: KIT_CAMPAIGN_FORMAT, ceilingMs: 3_600_000, n: 5, dockerVm: VM };
+// Ordre de la phase D (G4 et G6 de la revue de conception de #237) : cinq
+// références, la première et la dernière en tête et en fin, chaque rang de
+// chaque configuration une fois, dans l'ordre des rangs.
+const C = "claude-code-without-framing";
+const A = "antigravity-cli-without-framing";
+const R = (reference: number) => ({ reference });
+const c = (rank: number) => ({ configuration: C, rank });
+const a = (rank: number) => ({ configuration: A, rank });
+const PHASE_D = [R(1), c(1), a(1), R(2), a(2), c(2), R(3), c(3), a(3), R(4), R(5)];
+const KIT = { format: KIT_CAMPAIGN_FORMAT, ceilingMs: 3_600_000, n: 3, dockerVm: VM, phaseD: PHASE_D };
 
 describe("the campaign file of the kit", () => {
-  it("reads the ceiling, N and the Docker VM", () => {
+  it("reads the ceiling, N, the Docker VM and the order of phase D", () => {
     expect(checkKitCampaign(KIT, "prompts/as-is/campaign.json")).toEqual(KIT);
   });
 
@@ -25,6 +34,27 @@ describe("the campaign file of the kit", () => {
     expect(() => checkKitCampaign({ ...KIT, dockerVm: { memoryBytes: 8216887296 } }, "k.json")).toThrow("k.json gives no Docker VM");
     expect(() => checkKitCampaign({ ...KIT, n: 0 }, "k.json")).toThrow("k.json gives no ceiling and no N");
     expect(() => checkKitCampaign({ ...KIT, format: "kit-campaign/0" }, "k.json")).toThrow("kit-campaign/1");
+  });
+
+  it("refuses a file without the order of phase D (G6 of the review of #237)", () => {
+    const { phaseD: _, ...without } = KIT;
+    expect(() => checkKitCampaign(without, "k.json")).toThrow("k.json gives no order of phase D");
+    expect(() => checkKitCampaign({ ...KIT, phaseD: [] }, "k.json")).toThrow("k.json gives no order of phase D");
+  });
+
+  it.each([
+    ["four references", [R(1), c(1), a(1), R(2), a(2), c(2), R(3), c(3), a(3), R(4)], "k.json gives 4 references in phase D, where a campaign has 5"],
+    ["references out of order", [R(1), c(1), a(1), R(3), a(2), c(2), R(2), c(3), a(3), R(4), R(5)], "k.json numbers the references of phase D 1, 3, 2, 4, 5, where they go 1 to 5 in order"],
+    ["no reference first", [c(1), R(1), a(1), R(2), a(2), c(2), R(3), c(3), a(3), R(4), R(5)], "k.json opens and closes phase D with something else than a reference"],
+    ["no reference last", [R(1), c(1), a(1), R(2), a(2), c(2), R(3), c(3), R(4), R(5), a(3)], "k.json opens and closes phase D with something else than a reference"],
+    ["a rank missing", [R(1), c(1), a(1), R(2), a(2), c(2), R(3), c(3), R(4), R(5)], `k.json gives ranks 1, 2 of ${A} in phase D, where N is 3: each rank once, in order`],
+    ["a rank twice", [R(1), c(1), a(1), R(2), a(2), c(2), R(3), c(3), a(3), a(3), R(4), R(5)], `k.json gives ranks 1, 2, 3, 3 of ${A} in phase D, where N is 3: each rank once, in order`],
+    ["ranks out of order", [R(1), c(1), a(2), R(2), a(1), c(2), R(3), c(3), a(3), R(4), R(5)], `k.json gives ranks 2, 1, 3 of ${A} in phase D, where N is 3: each rank once, in order`],
+    ["references only", [R(1), R(2), R(3), R(4), R(5)], "k.json gives no candidate in phase D"],
+    ["an entry of no known shape", [R(1), c(1), a(1), R(2), a(2), c(2), R(3), c(3), a(3), { configuration: C }, R(4), R(5)], "k.json has an entry of phase D that is neither a reference nor a configuration with its rank"],
+    ["a rank that is no integer", [R(1), c(1), a(1), R(2), a(2), c(2), R(3), c(3), a(3), R(4), { reference: 5, rank: 1 }], "k.json has an entry of phase D that is neither a reference nor a configuration with its rank"],
+  ])("refuses an order of phase D with %s", (_, phaseD, message) => {
+    expect(() => checkKitCampaign({ ...KIT, phaseD }, "k.json")).toThrow(message);
   });
 
   it("gives the memory limit of the container as the fixed share of the VM: the real control run", () => {

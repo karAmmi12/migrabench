@@ -379,9 +379,16 @@ stade, il n'y a encore rien à lire.
   par les runs de contrôle, **sinon N = 3**. Écrit dans le kit avant le
   premier run, jamais changé ensuite.
 - Quotas relevés pendant les runs de contrôle : la part du quota Claude que
-  prend un run (page d'usage de claude.ai avant et après), le nombre
-  d'appels d'un run Antigravity rapporté au quota quotidien du projet AI
-  Studio, la durée d'un run local.
+  prend un run, lue dans les `rate_limit_event` du journal de session
+  versionné (G9, 07/12) : le premier arrive après la première requête, la
+  part est une **borne basse**, écrite en limite ; le nombre de requêtes
+  d'un run Antigravity rapporté au quota quotidien du projet AI Studio,
+  **429 compris** (G10, 07/12 : la documentation ne dit pas s'ils entrent
+  dans le RPD, on compte par prudence) ; la durée d'un run local.
+- **Valeurs figées (G2, G3, G4)** : deux outils mesurés, Codex branché sans
+  run (ADR 0014). Plafond 3 600 000 ms, N = 5, ordre de la phase D dans
+  `prompts/as-is/campaign.json`, recalculés par `tests/score/kit-as-is.test.ts`
+  depuis les runs de contrôle versionnés.
 - **Ordre par tours** : tour 1 (Claude, Antigravity, Codex), puis tour 2,
   etc. Claude, un run par fenêtre de quota ; Antigravity, dans le quota
   quotidien (remis à zéro à minuit, heure du Pacifique) ; Codex, quand la
@@ -416,8 +423,17 @@ stade, il n'y a encore rien à lire.
 - **Les jetons ne se comparent pas entre outils** : Claude, Gemini et
   gpt-oss n'ont pas le même tokenizer. La page publique affiche les jetons
   de chaque outil sans les mettre côte à côte comme un critère commun, et ne
-  classe pas les outils dessus. Entre outils, on compare les durées ; les
-  jetons comparent les runs d'un même outil. La page le dit en une phrase.
+  classe pas les outils dessus. Les jetons comparent les runs d'un même
+  outil. La page le dit en une phrase.
+- **Les durées s'affichent, elles ne se comparent pas entre outils** (G8,
+  07/12). Chez Antigravity sur Flash Lite, 289,4 s des 379,3 s du run de
+  contrôle sont de l'attente imposée par le quota par minute de l'API
+  (d'un 429 à la requête servie suivante, lue dans le journal de la
+  passerelle) : la durée mesure surtout ce quota. La page affiche la durée
+  de chaque outil et, pour Antigravity, ce temps d'attente, à titre
+  d'information, sans comparer ni classer les outils dessus ; la limite est
+  écrite en clair. Le calcul se fait dans `report/` (#240) ; `score/` et le
+  plafond ne changent pas.
 
 ### Les quatre phases
 

@@ -1,0 +1,22 @@
+{
+  "format": "configuration/2",
+  "id": "claude-code-without-framing",
+  "tool": "claude-code",
+  "framing": "without-framing",
+  "directory": "candidates/claude-code-without-framing",
+  "model": "claude-sonnet-5-5",
+  "annexModels": [],
+  "effort": "high",
+  "access": {
+    "mode": "subscription",
+    "offer": "Claude Pro"
+  },
+  "kit": {
+    "prompt": "sha256:2c5d7ac35461299fa2b09305da5caf087e5761e51b984166484dc1060bd0ea10",
+    "brief": "sha256:2ae078ea26feca1c10bc404b5ad4274cb29d61dd2bba3ae669391ee924cffc49",
+    "copyDigest": "sha256:b40449e480f3c1158f987467487dc0f3f335b32f6cba01560d0d93c32a88450a"
+  },
+  "runs": [],
+  "substituted": [],
+  "interruptions": []
+}

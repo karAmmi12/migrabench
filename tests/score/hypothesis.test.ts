@@ -48,7 +48,7 @@ interface Config {
 
 const X_WITHOUT = "claude-code-without-framing";
 const X_WITH = "claude-code-with-framing";
-const Y_WITH = "gemini-cli-with-framing";
+const Y_WITH = "antigravity-cli-with-framing";
 
 // La vraie campagne 20261203-25755f0 est une campagne de démonstration
 // (`demonstration: true`, #223) : le verdict refuse de trancher sur elle. Pour
