@@ -58,11 +58,11 @@ Ce qu'elle montre :
 Sonde hors réseau de Gemini 3.5 Flash Lite déclaré en modèle personnalisé
 (ADR 0013).
 
-- **État** : branche `feat/235-flash-lite`, commit `449b41b`, arbre propre.
+- **État** : branche `feat/235-flash-lite`, commit `f02ab8b`, arbre propre.
   Image `migrabench-agent-antigravity-cli`
   `sha256:4b205a49164faee2e2721d75f9ee9a6591ab6382a4bdfce54c58a3dff4dfcd60`,
   Antigravity CLI 1.5.24.
-- **Heure** : du 2026-12-06T21:09:10Z au 2026-12-06T21:09:32Z.
+- **Heure** : du 2026-12-06T21:12:18Z au 2026-12-06T21:12:22Z.
 - **Montage** : celui de `../gateway-relay-offline/` (`docker run --network
   none`, `stub.mjs` en faux modèle sur le port 9000, proxy qui refuse tout
   sur le port 9001, clé factice `fake-probe-key`).
@@ -79,9 +79,8 @@ Ce qu'elle montre :
   `/v1beta/models/gemini-3.5-flash-lite:streamGenerateContent` avec
   `thinkingLevel: HIGH`, et sort en 0.
 - **Modèle absent de la liste.** Sans modèle personnalisé, l'outil refuse
-  Flash Lite. Avec `--effort`, le message est « --effort is not supported for
-  model » ; sans `--effort`, la sonde du 05/12 a relevé « is not recognized as
-  a known model or custom model in settings ».
+  Flash Lite : « is not recognized as a known model or custom model in
+  settings » sans `--effort`, « --effort is not supported for model » avec.
 - **Forme de la page de réglages refusée.** La forme décrite par
   https://antigravity.google/docs/settings, lue le 05/12 (une liste, avec une
   adresse de base dans `modelName`), est refusée : « invalid value for setting

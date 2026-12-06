@@ -1,5 +1,5 @@
 exit=0
-{"event":"result","result":{"conversation_id":"68934a84-b3ad-4d76-8ca4-c2dfc4fafa60","status":"SUCCESS","response":"done\n","duration_seconds":0.016132333,"num_turns":1,"usage":{"input_tokens":100,"ou
+{"event":"result","result":{"conversation_id":"190e048a-2b22-4717-9efc-6cca4f82b2bc","status":"SUCCESS","response":"done\n","duration_seconds":0.01926075,"num_turns":1,"usage":{"input_tokens":100,"out
       1 "generationConfig":{"maxOutputTokens":65536,"thinkingConfig":{"includeThoughts":true,"thinkingLevel":"HIGH"}}
       1 "url":"/v1beta/models/gemini-3.5-flash-lite:streamGenerateContent?alt=sse"
       2 label="gemini-3.5-flash-lite"

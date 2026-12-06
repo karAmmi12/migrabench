@@ -2,6 +2,10 @@
 exit=1
 "status":"ERROR"
 is not supported for model 
+=== known list, no custom model, no --effort
+exit=1
+"status":"ERROR"
+is not recognized as a known model or custom model in settings
 === form of the settings page (a list, with a base URL)
 exit=1
 Error: --settings: invalid value for setting "customModelsConfig": customModelsConfig: invalid value 
