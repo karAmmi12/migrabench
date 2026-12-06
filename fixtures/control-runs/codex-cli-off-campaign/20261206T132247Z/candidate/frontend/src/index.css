@@ -1,0 +1,10 @@
+* { box-sizing: border-box; }
+body { font-family: Tahoma, sans-serif; font-size: small; line-height: 1.5; margin: 0; padding: 10px; }
+h1 { color: #ffffff; text-align: center; padding: 5px; background-color: #336699; }
+p { margin-top: 10px; }
+table { border-collapse: collapse; }
+td, th { border-width: 1px; border-style: solid; padding: 5px; text-align: left; }
+th { background-color: #336699; color: white; }
+form { margin-bottom: 10px; }
+button { margin-top: 20px; }
+a { text-decoration: underline; color: blue; }

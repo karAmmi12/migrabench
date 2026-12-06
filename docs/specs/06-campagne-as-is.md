@@ -152,9 +152,18 @@ Revue de conception de #236 validée par Karim le 04/12, avec ses corrections.
   et au plus bas pendant l'agent, dont l'écart plus 1 Gio donne le seuil.
 - **Durée comparée entre outils** : celle que mesure le banc, pour les trois.
   Une durée déclarée par un outil s'affiche à titre d'information.
-- **Jetons écrits en cache chez Codex** : la version 0.174.0 a le champ ; le
-  lecteur le lit quand il n'est pas nul. À confirmer sur le journal du run de
-  contrôle, avec le sens de `input_tokens` face au cache, non relevé d'ici là.
+- **Jetons de Codex en local**, relevés sur le run de contrôle hors campagne
+  `20261206T132247Z` (commit `8b252b9`, `qwen3.5:4b`) : ils se lisent dans le
+  journal de la passerelle, somme des requêtes servies en entier, qui fait foi
+  (le total du journal de l'outil compte aussi des requêtes non terminées :
+  52 839 496 entrées contre 52 625 522). `input_tokens` compte le cache lu
+  (le journal d'Ollama donne, pour 1521 requêtes sur 1521, le même prompt et le
+  même cache) ; `output_tokens` compte la réflexion (834 réponses ont plus de
+  jetons que d'octets hors réflexion). Le fournisseur local ne renseigne ni la
+  réflexion (1539 éléments de réflexion au journal, zéro jeton) ni les écritures
+  en cache : « non mesuré », « usage non renseigné par le fournisseur local ».
+  Hors local, le lecteur lit le journal de l'outil, le sens de `input_tokens`
+  restant « non mesuré » faute de journal.
 
 ### La passerelle pour les trois outils (#256)
 

@@ -14,6 +14,7 @@ import { campaignRuns, checkCampaignRuns } from "../score/campaign-checks.ts";
 import { checkConfiguration, checkConfigurationHistory, checkSameKit, type Configuration, type ConfigurationFile, INTERRUPTIONS } from "../score/configuration.ts";
 import { configurationHistory, configurationTree } from "../score/configuration-git.ts";
 import { calibrationFacts, readRegularFile } from "../score/calibration-runs-git.ts";
+import { GATEWAY_FILE } from "../score/session-models.ts";
 import { checkCriteriaFreeze, type FreezeInputs } from "../score/freeze.ts";
 import { freezeHistory } from "../score/freeze-git.ts";
 import { candidateHistory, declarationFacts } from "../score/declaration-git.ts";
@@ -114,7 +115,9 @@ function withCosts(root: string, configuration: Configuration, provenance: (cand
     const name = journalName(tool);
     const path = `${provenance(run.candidate)}/${name ?? ""}`;
     const text = name !== undefined && committed(root, commit, path) ? gitShow(root, commit, path).toString("utf8") : undefined;
-    const cost = runCost(agentCost(tool, { path, ...(text === undefined ? {} : { text }) }), candidateHistory(root, run.candidate, commit).corrections);
+    const gatewayPath = `${provenance(run.candidate)}/${GATEWAY_FILE}`;
+    const gateway = configuration.file.access === "local" && committed(root, commit, gatewayPath) ? gitShow(root, commit, gatewayPath).toString("utf8") : undefined;
+    const cost = runCost(agentCost(tool, { path, ...(text === undefined ? {} : { text }) }, { ...(configuration.file.access === undefined ? {} : { access: configuration.file.access }), ...(gateway === undefined ? {} : { gateway }) }), candidateHistory(root, run.candidate, commit).corrections);
     return { ...run, input: { ...run.input, cost } };
   });
   return { ...configuration, runs };

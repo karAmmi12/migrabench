@@ -239,7 +239,7 @@ export function toolProfile(configuration: Configuration): ToolProfile {
     profiles: allProfiles,
     criteria: criteriaDistribution(completeProfiles),
     numbers: numberLines(completeInputs),
-    cost: cost(entries.map(({ run, profile: entry }) => ({ candidate: run.candidate, measureId: entry.run.measureId, cost: entry.cost })), countedStops.map(({ record, journal, ...durations }) => ({ candidate: record, measureIds: [], cost: banked(runCost(agentCost(file.tool, journal ?? { path: `${record}/journal` })), durations) }))),
+    cost: cost(entries.map(({ run, profile: entry }) => ({ candidate: run.candidate, measureId: entry.run.measureId, cost: entry.cost })), countedStops.map(({ record, journal, ...durations }) => ({ candidate: record, measureIds: [], cost: banked(runCost(agentCost(file.tool, journal ?? { path: `${record}/journal` }, { ...(file.access === undefined ? {} : { access: file.access }) })), durations) }))),
     traps: trapLines(allProfiles, countedStopIds),
     blocking: blockingLines(completeProfiles),
     introducedDefects: defectLines(completeProfiles),

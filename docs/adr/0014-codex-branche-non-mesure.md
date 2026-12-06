@@ -67,6 +67,17 @@ la VM ; et le modèle restait chargé après un refus.
   un run de contrôle, plus une marge de 1 Gio (1 073 741 824 octets,
   paramètre déclaré). Avant la première mesure, la marge seule.
 
+## Résultat du run hors campagne
+
+Run `20261206T132247Z`, versionné au commit `8b252b9` : 3 h 38 sur un plafond de
+4 h, `exitCode` 0, issue `run`. Mémoire disponible (Ollama 0.40.21, VM de
+Docker réveillée) : 10 726 916 096 octets après le chargement, 4 790 861 824 au
+plus bas pendant le run, soit un écart de 5 936 054 272 ; plus la marge, le seuil
+de `fixtures/control-runs/codex-cli-off-campaign.json` est de 7 009 796 096.
+Ce seuil est celui de `qwen3.5:4b` : il ne se transporte pas à un autre modèle.
+Le journal d'Ollama montre le déchargement à la fin du run (appel
+`/api/generate` à 18:00:59, puis « stopping mlx runner subprocess »).
+
 ## Options écartées
 
 - **OpenRouter gratuit** : le run mesurerait le quota, et le catalogue peut

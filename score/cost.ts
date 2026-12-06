@@ -7,15 +7,17 @@
 // un vrai journal. Un outil sans lecteur, un journal absent, illisible ou
 // d'un autre format, une valeur absente : « non mesuré », avec sa raison,
 // jamais 0 ni une valeur déduite. Le lecteur de Codex CLI (#236) est écrit sur
-// une vraie sortie de la sonde derrière la passerelle ; le run de contrôle le
-// confirme (dont le sens de `input_tokens` face au cache). Antigravity CLI
-// n'aura son lecteur qu'une fois son journal versionné.
+// une vraie sortie de la sonde derrière la passerelle, puis sur le journal du
+// run de contrôle hors campagne (tests/score/codex-real-run.test.ts) : en
+// local, les jetons viennent du journal de la passerelle, qui fait foi.
+// Antigravity CLI n'aura son lecteur qu'une fois son journal versionné.
 //
 // Les corrections humaines, elles, viennent de l'historique Git du candidat
 // (règle 5 de PROTOCOL.md, score/declaration-git.ts).
 //
 // Fonctions pures, sur un journal et un historique déjà lus.
 import { cited, sha256 } from "../shared/digest.ts";
+import { served } from "./session-models.ts";
 
 // Valeurs relevées dans un journal, dans l'ordre d'affichage. `outputTokens`
 // compte déjà `thinkingTokens`. `declaredCostUsd` est le montant que l'outil
@@ -43,8 +45,10 @@ export type CostKey = (typeof COST_KEYS)[number];
 // - `local-usage-missing` : usage tout à zéro après des sorties (#236, D2) ;
 // - `zero-unconfirmed` : un compte à zéro que rien ne confirme ;
 // - `input-scope-unknown` : le journal ne dit pas si l'entrée compte le cache ;
-// - `not-exposed` : l'outil n'a pas la clé.
-export type CostReason = "unknown-format" | "no-journal" | "unreadable" | "no-result" | "unfinished" | "zeroed" | "several-results" | "missing-field" | "local-usage-missing" | "zero-unconfirmed" | "input-scope-unknown" | "not-exposed";
+// - `not-exposed` : l'outil n'a pas la clé ;
+// - `no-gateway-log` : un accès local se lit dans le journal de la passerelle,
+//   qui n'est pas donné.
+export type CostReason = "no-gateway-log" | "unknown-format" | "no-journal" | "unreadable" | "no-result" | "unfinished" | "zeroed" | "several-results" | "missing-field" | "local-usage-missing" | "zero-unconfirmed" | "input-scope-unknown" | "not-exposed";
 
 export interface AgentCost {
   // Outil nommé par la configuration ou la démonstration.
@@ -87,10 +91,17 @@ interface Reading {
   notMeasured: CostReason[];
 }
 
+// Ce qui accompagne le journal d'un outil : son mode d'accès, et le journal de
+// la passerelle du banc d'un accès local (#236).
+export interface CostContext {
+  access?: "subscription" | "api-key" | "local";
+  gateway?: string;
+}
+
 interface JournalReader {
   // Nom du journal dans la provenance du candidat.
   file: string;
-  read(lines: readonly Line[]): Reading;
+  read(lines: readonly Line[], context: CostContext): Reading;
 }
 
 export type Line = Record<string, unknown>;
@@ -105,7 +116,7 @@ export function journalName(tool: string): string | undefined {
   return READERS.get(tool)?.file;
 }
 
-export function agentCost(tool: string, journal: JournalFile): AgentCost {
+export function agentCost(tool: string, journal: JournalFile, context: CostContext = {}): AgentCost {
   const reader = READERS.get(tool);
   if (reader === undefined) return { tool, values: {}, notMeasured: ["unknown-format"] };
   const { path, text } = journal;
@@ -113,7 +124,7 @@ export function agentCost(tool: string, journal: JournalFile): AgentCost {
   const read = { path, digest: cited(sha256(text)) };
   const lines = jsonLines(text);
   if (lines === undefined) return { tool, journal: read, values: {}, notMeasured: ["unreadable"] };
-  return { tool, journal: read, ...reader.read(lines) };
+  return { tool, journal: read, ...reader.read(lines, context) };
 }
 
 // Une ligne, un objet JSON ; `undefined` dès qu'une ligne n'en est pas un :
@@ -203,14 +214,43 @@ function opensOrContinuesTurn(line: Line): boolean {
   return type === "assistant" || type === "user" || type === "stream_event" || (type === "system" && line["subtype"] === "init");
 }
 
+// Codex en local (#236, run de contrôle hors campagne 20261206T132247Z) : les
+// jetons sont la somme des requêtes que la passerelle a vues servies en entier,
+// pas le total du journal de l'outil, qui compte aussi des requêtes non
+// terminées. Sens relevés sur ce run : `input_tokens` compte le cache lu (le
+// journal d'Ollama donne, requête par requête, le même prompt et le même cache),
+// `output_tokens` compte la réflexion (des réponses ont plus de jetons que
+// d'octets hors réflexion). Le fournisseur local ne renseigne ni la réflexion,
+// que le journal montre, ni les écritures en cache, que la passerelle n'a pas.
+function codexLocal(gateway: string | undefined): Reading {
+  const requests = gateway === undefined ? undefined : jsonLines(gateway);
+  if (requests === undefined) return { values: {}, notMeasured: [gateway === undefined ? "no-gateway-log" : "unreadable"] };
+  const calls = served(requests);
+  if (calls.length === 0) return { values: {}, notMeasured: ["no-result"] };
+  const usage = calls.map((call) => (isObject(call["usage"]) ? call["usage"] : {}));
+  const sum = (read: (one: Record<string, unknown>) => unknown) => usage.map((one) => amount(read(one)));
+  const total = (counts: (number | undefined)[]) => (counts.every((count) => count !== undefined) ? (counts as number[]).reduce((a, b) => a + b, 0) : undefined);
+  const details = (one: Record<string, unknown>, field: string) => (isObject(one["input_tokens_details"]) ? one["input_tokens_details"][field] : undefined);
+  const input = total(sum((one) => one["input_tokens"]));
+  const cached = total(sum((one) => details(one, "cached_tokens")));
+  const output = total(sum((one) => one["output_tokens"]));
+  const values: Reading["values"] = {};
+  if (input !== undefined && cached !== undefined && input >= cached && input - cached > 0) values.inputTokens = input - cached;
+  if (cached !== undefined && cached > 0) values.cacheReadTokens = cached;
+  if (output !== undefined && output > 0) values.outputTokens = output;
+  const complete = input !== undefined && cached !== undefined && output !== undefined;
+  return { values, notMeasured: [...(complete ? [] : (["missing-field"] as const)), "local-usage-missing", "not-exposed"] };
+}
+
 // Codex CLI, flux `codex exec --json` (0.174.0 : `exec/src/exec_events.rs`,
 // `event_processor_with_jsonl_output.rs` ; vraie sortie : tests/fixtures/
 // probe236-0.174.0/). `turn.completed.usage` reprend le total cumulé du fil :
 // le dernier fait foi. Le flux ne porte ni version, ni durée, ni montant.
 // `input_tokens` n'est pas relevé : le flux ne dit pas si le cache lu y est
 // compris, à trancher sur le journal du run de contrôle.
-function codex(lines: readonly Line[]): Reading {
+function codex(lines: readonly Line[], context: CostContext): Reading {
   if (!lines.some((line) => line["type"] === "thread.started")) return { values: {}, notMeasured: ["unknown-format"] };
+  if (context.access === "local") return codexLocal(context.gateway);
   const nothing = (reason: CostReason): Reading => ({ values: {}, notMeasured: [reason] });
   const completed = lines.filter((line) => line["type"] === "turn.completed");
   const last = completed.at(-1);
