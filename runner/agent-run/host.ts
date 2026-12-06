@@ -46,6 +46,8 @@ export interface AgentFacts {
   // Serveur de modèle tombé (#236, C3) : son journal, relevé à part, et la
   // mémoire disponible ; sans journal, le run compte.
   modelServerLost?: { logPath?: string; availableMemoryBytes: number };
+  // Mémoire disponible au plus bas relevé pendant l'agent d'un accès local.
+  minAvailableMemoryBytes?: number;
   loadEnd: MachineLoad;
 }
 
@@ -122,6 +124,9 @@ export interface Host {
     // VM de Docker : mémoire en octets (`docker info`) et plateforme du
     // serveur (`docker version`).
     vm(): Promise<DockerVm>;
+    // Fait tourner un conteneur : la VM de Docker sort de veille, ce que
+    // `docker info` ne suffit pas à faire.
+    wake(): Promise<void>;
     probe(args: string[]): Promise<{ code: number; output: string }>;
     benchContainers(): Promise<string[]>;
     runAgent(launch: AgentLaunch): Promise<AgentExit>;
@@ -141,6 +146,7 @@ export interface Host {
     upstream(): string;
     port(): string;
     load(model: string): Promise<void>;
+    unload(model: string): Promise<void>;
     facts(): Promise<ModelServerFacts>;
     alive(): Promise<boolean>;
     // Le modèle répond-il encore à une génération d'un jeton ?

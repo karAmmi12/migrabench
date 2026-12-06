@@ -128,6 +128,9 @@ export interface ConfigurationFile {
   annexModels: string[];
   effort: string;
   access: { mode: (typeof ACCESS_MODES)[number]; offer: string };
+  // Hors campagne (ADR 0014) : un run de contrôle qui sert à écrire des
+  // lecteurs ; ni run compté, ni N, ni plafond, ni comparaison.
+  offCampaign?: boolean;
   // Accès local (#236, B4) : le modèle que sert la machine.
   localModel?: LocalModel;
   kit: Kit;
@@ -152,6 +155,10 @@ export interface ModelServer {
   version: string;
   digest: string;
   contextLength: number;
+  // Mémoire disponible sur la machine, VM de Docker réveillée : après le
+  // chargement du modèle, et au plus bas relevé pendant l'agent. Leur écart,
+  // plus une marge, donne le seuil `minAvailableMemoryBytes` (ADR 0014).
+  memory?: { availableAfterLoadBytes: number; minAvailableDuringRunBytes?: number };
 }
 
 interface FileRef {
@@ -283,6 +290,7 @@ export interface Configuration {
 // versionnées et ce que l'appelant a lu de l'arbre.
 export function checkConfiguration(file: ConfigurationFile, campaign: { path: string; campaign: Campaign }, versioned: readonly VersionedMeasure[], tree: ConfigurationTree): Configuration {
   checkDeclaration(file);
+  if (file.offCampaign === true) throw new ScoreError(`Configuration ${file.id} is off campaign: it is never scored`);
   if (file.campaign === undefined) throw new ScoreError(`Configuration ${file.id} names no campaign`);
   if (file.campaign !== campaign.path) throw new ScoreError(`The configuration names campaign ${file.campaign}, where ${campaign.path} is given`);
   // Le répertoire est un dossier de candidates/ : un run rangé ailleurs ne

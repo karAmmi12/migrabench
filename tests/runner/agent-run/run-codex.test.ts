@@ -5,7 +5,7 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { agentRun } from "../../../runner/agent-run/run.ts";
+import { agentRun, recoverRun } from "../../../runner/agent-run/run.ts";
 import { checkConfiguration, type ConfigurationFile, measuredPath } from "../../../score/configuration.ts";
 import { CODEX_JOURNAL, GATEWAY_LOG, gatewayWith, MODEL, ROLLOUT } from "../../score/codex-fixtures.ts";
 import { asRun, CAMPAIGN_25755F0, campaign25755f0, type Input, MIGRATED, versionedMeasures } from "../../score/score-variants.ts";
@@ -115,5 +115,82 @@ describe("a model server or a gateway that fails", () => {
 
     expect(result).toMatchObject({ outcome: { kind: "bench", reason: "gateway-lost" } });
     expect(host.calls.filter((call) => call.startsWith("gateway ")).at(-1)).toContain("gateway remove");
+  });
+});
+
+// Mémoire du serveur de modèle (repli de #236, 06/12) : la VM de Docker est
+// réveillée avant de mesurer, le modèle est déchargé après un refus ou après
+// le run, et le relevé porte la mesure dont se tire le seuil.
+describe("the memory of a local run", () => {
+  const model = () => host.calls.filter((call) => /^(docker wake|model |lock )/.test(call));
+
+  it("is measured with the Docker VM woken and the model loaded, then the model is unloaded under the lock", async () => {
+    await start();
+
+    expect(model()).toEqual(["docker wake", `model load ${MODEL}`, "model facts", "lock acquire", `model unload ${MODEL}`, "lock release"]);
+  });
+
+  it("is recorded after the load and at its lowest during the run", async () => {
+    await start();
+
+    expect(readJson<object>(host, `${RUN}/provenance/agent-run.json`)).toMatchObject({ modelServer: { memory: { availableAfterLoadBytes: 10 ** 10, minAvailableDuringRunBytes: 4321 } } });
+  });
+
+  it("too small refuses the run and unloads the model", async () => {
+    const result = await start({ modelServer: { ...SERVER, availableMemoryBytes: 999 } });
+
+    expect(result).toMatchObject({ status: "refused", problems: [expect.stringContaining("Available memory is 999 bytes with the Docker VM awake and the model loaded")] });
+    expect(model().at(-1)).toBe(`model unload ${MODEL}`);
+  });
+
+  it("is not measured when the Docker VM cannot be woken: refused, nothing loaded", async () => {
+    const result = await start({ wakeFails: true });
+
+    expect(result).toMatchObject({ status: "refused", problems: [expect.stringContaining("The Docker VM cannot be woken: no container runs")] });
+    expect(model()).toEqual(["docker wake"]);
+  });
+
+  it("keeps the model loaded when another tool of the bench holds the lock: its run may use it", async () => {
+    const result = await start({ lockHeld: true });
+
+    expect(result).toMatchObject({ status: "refused" });
+    expect(model()).toEqual(["docker wake", `model load ${MODEL}`, "model facts", "lock acquire"]);
+  });
+
+  it("loads nothing when the launch is refused for another reason", async () => {
+    const result = await start({ dirty: ["README.md"] });
+
+    expect(result).toMatchObject({ status: "refused" });
+    expect(model()).toEqual([]);
+  });
+});
+
+describe("an off-campaign configuration", () => {
+  it("is refused as a counted run", async () => {
+    host = fakeHost({ env: {}, modelServer: SERVER });
+    writeFileSync(join(host.root, `results/configurations/${ID}.json`), JSON.stringify({ ...file(), offCampaign: true }));
+
+    const result = await agentRun(host, { mode: "counted", configuration: ID, run: "run-01" });
+
+    expect(result).toMatchObject({ status: "refused", problems: [expect.stringContaining("is off campaign")] });
+  });
+
+  it("is refused by the score", async () => {
+    await start();
+    const campaign = campaign25755f0();
+
+    expect(() => checkConfiguration({ ...file(), offCampaign: true, campaign: CAMPAIGN_25755F0, runs: [RUN] }, { path: CAMPAIGN_25755F0, campaign }, versionedMeasures(), { candidateDirs: [RUN], provenance: () => ({}), interruptions: [] })).toThrow("is off campaign");
+  });
+});
+
+describe("a recovered local run", () => {
+  it("unloads the model", async () => {
+    await start();
+    host.calls.length = 0;
+    host.state.write({ configuration: ID, configurationPath: `results/configurations/${ID}.json`, run: "run-02", mode: "counted", phase: "agent", container: "c", workDir: host.temp("w-"), journalPath: "/nonexistent", startedAt: "2026-12-06T00:00:00.000Z", runDir: `${DIRECTORY}/run-02`, recordDir: `results/interruptions/${ID}/run-02`, kit: DEV_KIT, toolVersion: "0.174.0", benchCommit: "c0ffee", image: "migrabench-agent-codex", modelServer: { version: "0.16.2", digest: `sha256:${DIGEST}`, contextLength: 65536 } });
+
+    await recoverRun(host);
+
+    expect(host.calls.filter((call) => /^(model |lock )/.test(call))).toEqual(["lock acquire", `model unload ${MODEL}`, "lock release"]);
   });
 });

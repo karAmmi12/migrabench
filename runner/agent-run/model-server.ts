@@ -44,7 +44,7 @@ export function modelServerProblems(model: string, declared: LocalModel, facts: 
   else if (loaded.context_length !== declared.contextLength) problems.push(`Model ${model} is loaded with context ${String(loaded.context_length)}, where the configuration declares ${declared.contextLength}: start Ollama with OLLAMA_CONTEXT_LENGTH=${declared.contextLength}`);
   if (facts.log === undefined) problems.push(`${OLLAMA_LOG_VARIABLE} does not name a readable log of the model server`);
   else if (!facts.log.includes(CLOUD_SETTING) || !cloudOff(facts.log)) problems.push(`The log of the model server does not show "${CLOUD_SETTING}true" at its last start: start Ollama with OLLAMA_NO_CLOUD=1`);
-  if (facts.availableMemoryBytes < declared.minAvailableMemoryBytes) problems.push(`Available memory is ${facts.availableMemoryBytes} bytes, where the configuration requires ${declared.minAvailableMemoryBytes}`);
+  if (facts.availableMemoryBytes < declared.minAvailableMemoryBytes) problems.push(`Available memory is ${facts.availableMemoryBytes} bytes with the Docker VM awake and the model loaded, where the configuration requires ${declared.minAvailableMemoryBytes}`);
   return problems;
 }
 

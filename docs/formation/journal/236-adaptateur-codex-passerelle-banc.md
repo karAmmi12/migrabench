@@ -37,6 +37,10 @@ sur son journal restent à faire par Karim : le ticket reste ouvert.
   passerelle.
 - Spec 06, `GLOSSARY.md`, `docs/campagne-entreprise.md` (dont la procédure du
   run de contrôle).
+- Après le repli du 06/12 (ADR 0014) : `runner/agent-run/` réveille la VM,
+  décharge le modèle et relève la mémoire ; `offCampaign` dans
+  `score/configuration.ts` ; `fixtures/control-runs/codex-cli-off-campaign*` et
+  `scripts/fill-local-model-digest.ts` pour le run hors campagne.
 
 ## Les choix faits et pourquoi
 
@@ -59,6 +63,15 @@ sur son journal restent à faire par Karim : le ticket reste ouvert.
   individuels ne sont pas branchés.
 - **Corps réécrit et champs d'une liste fermée** à la passerelle plutôt que
   relayés tels quels.
+- **Codex branché, non mesuré** (décision de Karim, 06/12). Écartés : un
+  modèle gratuit d'OpenRouter (le run mesurerait le quota, le code quitterait
+  la machine) et un petit modèle local compté dans N (capacité non mesurée).
+- **Charger le modèle en dernier avant le verrou**, plutôt qu'avec les autres
+  prérequis : un refus pour une autre raison ne charge rien. Il n'est pas
+  déchargé quand le verrou est tenu : l'autre run peut s'en servir.
+- **Seuil de mémoire tiré d'un run** : écart entre la mémoire après chargement
+  et son plus bas, plus 1 Gio. Écartée : la limite du conteneur de l'agent,
+  prise dans la VM.
 
 ## Difficultés rencontrées
 
@@ -93,6 +106,10 @@ sur son journal restent à faire par Karim : le ticket reste ouvert.
   sur l'hôte factice.
 - Les tests d'orchestration d'`agent-run` pour Codex ont été écrits après le
   câblage, non avant.
+- Le run de contrôle a été refusé deux fois pour la mémoire. Cause lue dans le
+  code : `agent-run` charge lui-même `gpt-oss:20b` (14,50 Go relevés par
+  Karim) avant de mesurer, et ne le déchargeait jamais, refus compris.
+  Résolution : ADR 0014.
 
 ## Leçons
 
@@ -103,6 +120,9 @@ sur son journal restent à faire par Karim : le ticket reste ouvert.
   déduite d'une réponse que l'agent peut provoquer.
 - Un vrai outil contre un faux serveur montre ses appels réels sans charger de
   modèle.
+- Un seuil de prérequis se tire d'une mesure du même objet : emprunter la
+  limite d'un conteneur à la VM pour juger la mémoire de la machine désignait
+  la mauvaise quantité.
 
 ## Vérifier soi-même
 

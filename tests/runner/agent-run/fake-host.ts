@@ -77,6 +77,7 @@ export interface FakeOptions {
   serverDown?: boolean;
   serverGenerates?: boolean;
   sessionFilesFail?: boolean;
+  wakeFails?: boolean;
 }
 
 // VM de Docker relevée le 04/12 sur la machine de campagne (`docker info`,
@@ -130,6 +131,10 @@ export function fakeHost(options: FakeOptions = {}): FakeHost {
       build: async (image) => void calls.push(`docker build ${image}`),
       version: async () => options.toolVersion ?? "2.1.332 (Claude Code)",
       vm: async () => options.vm ?? VM_OF_04_12,
+      wake: async () => {
+        calls.push("docker wake");
+        if (options.wakeFails === true) throw new Error("no container runs");
+      },
       probe: async (args) => {
         calls.push(`docker probe ${args.join(" ")}`);
         return { code: options.probeCode ?? 0, output: `ok absent: ${root}\nok absent: /Users/someone\n` };
@@ -162,7 +167,8 @@ export function fakeHost(options: FakeOptions = {}): FakeHost {
       upstream: () => "http://host.docker.internal:11434",
       port: () => "11434",
       load: async (model) => void calls.push(`model load ${model}`),
-      facts: async () => ({ version: "0.16.2", models: [], loaded: [], log: "Ollama cloud disabled: true", availableMemoryBytes: 10 ** 10, ...options.modelServer }),
+      unload: async (model) => void calls.push(`model unload ${model}`),
+      facts: async () => (calls.push("model facts"), { version: "0.16.2", models: [], loaded: [], log: "Ollama cloud disabled: true", availableMemoryBytes: 10 ** 10, ...options.modelServer }),
       alive: async () => options.serverDown !== true,
       generates: async () => options.serverGenerates === true,
       log: () => options.serverLog,

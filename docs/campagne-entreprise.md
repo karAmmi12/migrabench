@@ -214,19 +214,24 @@ Codex tourne derrière la passerelle du banc (#236). Sur la machine qui lance :
    export MIGRABENCH_OLLAMA_LOG=<journal>
    ```
 
+La campagne AS-IS de Karim ne mesure pas Codex (ADR 0014) ; ce qui suit vaut
+pour une machine qui tient le modèle.
+
 3. `fixtures/control-runs/codex-cli-as-is.json`, commité avant le run, au
    format `configuration/2`, aux empreintes du kit `prompts/as-is/` (#262), avec
 
    ```json
-   "localModel": { "digest": "sha256:<digest de /api/tags>", "contextLength": 65536, "minAvailableMemoryBytes": 6162665472 }
+   "localModel": { "digest": "sha256:<digest de /api/tags>", "contextLength": 65536, "minAvailableMemoryBytes": 1073741824 }
    ```
 
-   L'empreinte se lit par `curl -s http://127.0.0.1:11434/api/tags`
-   (`sha256:f38aa0c5…` pour `gpt-oss:20b`, relevée le 05/12 avec Ollama
-   0.40.21). `minAvailableMemoryBytes` proposé : la limite de mémoire du
-   conteneur de l'agent relevée sur le run de contrôle de #234 ; il se juge
-   au premier essai, `agent-run` affichant la mémoire disponible quand il
-   refuse.
+   L'empreinte se lit par `curl -s http://127.0.0.1:11434/api/tags`, ou s'écrit
+   par `node scripts/fill-local-model-digest.ts <configuration>`.
+   `minAvailableMemoryBytes` : la mémoire que doit encore avoir la machine, VM
+   de Docker réveillée et modèle chargé. Tant qu'aucun run ne l'a mesurée, la
+   marge seule, 1 073 741 824 ; ensuite, l'écart entre
+   `modelServer.memory.availableAfterLoadBytes` et
+   `minAvailableDuringRunBytes` du relevé d'un run de contrôle, plus cette
+   marge (ADR 0014).
 4. Puis :
 
    ```sh
@@ -234,7 +239,8 @@ Codex tourne derrière la passerelle du banc (#236). Sur la machine qui lance :
    npm run migrabench -- agent-run --control fixtures/control-runs/codex-cli-as-is.json prompts/as-is
    ```
 
-`agent-run` charge le modèle, refuse s'il n'est pas seul, à son empreinte et à
-son contexte, puis joue la sonde d'isolement. Après le run, le journal et celui
+`agent-run` réveille la VM de Docker, charge le modèle, refuse s'il n'est pas
+seul, à son empreinte et à son contexte, puis joue la sonde d'isolement ; il
+décharge le modèle après un refus ou après le run. Après le run, le journal et celui
 de la passerelle disent ce que le lecteur de coût doit confirmer : jetons en
 cache et de réflexion, sens de `input_tokens`.
