@@ -1,0 +1,1 @@
+{"modelProvider":"gemini","enableTerminalSandbox":false,"customModelsConfig":{"customModels":{"gemini-3.5-flash-lite":{"modelName":"gemini-api://gemini-3.5-flash-lite","label":"gemini-3.5-flash-lite"}}}}
