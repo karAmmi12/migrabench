@@ -49,8 +49,10 @@ describe("the relaunch budget of a stop behind the relay", () => {
 describe("the declared names of a configuration", () => {
   const file = configurationFile("antigravity-cli-without-framing", "candidates/antigravity-cli-without-framing", "results/campaigns/x.json", {}, { apiModel: "gemini-4-hydrogen" });
 
-  it.each(["apiModel", "servedModels"] as const)("freezes %s with the rest of the declaration", (field) => {
-    const changed = { ...file, [field]: field === "apiModel" ? "gemini-4-neon" : ["gemini-4-neon"], runs: [`${file.directory}/run-01`] };
+  const changes = { apiModel: "gemini-4-neon", servedModels: ["gemini-4-neon"], customModel: true } as const;
+
+  it.each(["apiModel", "servedModels", "customModel"] as const)("freezes %s with the rest of the declaration", (field) => {
+    const changed = { ...file, [field]: changes[field], runs: [`${file.directory}/run-01`] };
     const history = { file: "c.json", versions: [{ commit: "a", text: JSON.stringify(file) }, { commit: "b", text: JSON.stringify(changed) }], modified: false, deleted: [], addedIn: () => "b", isAncestor: () => true };
 
     expect(() => checkConfigurationHistory(changed, history)).toThrow("do not change after the first run");

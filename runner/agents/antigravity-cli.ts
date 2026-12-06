@@ -70,6 +70,22 @@ function network({ model, apiModel = model, annexModels, effort }: Configuration
 }
 const SETTINGS = { modelProvider: "gemini", enableTerminalSandbox: false };
 
+// Modèle personnalisé (G7 de #237, validée par Karim le 05/12) : Gemini 3.5
+// Flash Lite n'est pas dans la liste d'Antigravity CLI 1.5.24. La page
+// https://antigravity.google/docs/settings, section « customModelsConfig and
+// gcp », lue le 05/12, donne « a `modelName` in the form
+// `gemini-api://<base_url>/models/<model>` » sous `customModels` ; l'outil
+// refuse cette forme (« invalid value »). La forme acceptée, trouvée dans le
+// binaire (`customModels[%s]: modelName is required`) et prouvée par la sonde
+// hors réseau du 05/12, est une table nommée dont `modelName` n'a pas
+// d'adresse de base : l'appel part vers `/v1beta/models/<apiModel>`. Sans
+// `--effort`, l'outil envoie `thinkingBudget: -1`, que la passerelle refuse :
+// l'effort est toujours passé.
+function settings({ model, apiModel = model, customModel }: ConfigurationFile): object {
+  if (customModel !== true) return SETTINGS;
+  return { ...SETTINGS, customModelsConfig: { customModels: { [model]: { modelName: `gemini-api://${apiModel}`, label: model } } } };
+}
+
 function payload(line: Line, name: string): Line | undefined {
   const value = line["event"] === name ? line[name] : undefined;
   return typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Line) : undefined;
@@ -109,6 +125,7 @@ export const ANTIGRAVITY_CLI: AgentAdapter = {
   journalName: "session.jsonl",
   toolLog: "tool.log",
   needsApiModel: true,
+  customModels: true,
   network,
   versionCommand: ["agy", "--version"],
   credentials(mode) {
@@ -120,8 +137,9 @@ export const ANTIGRAVITY_CLI: AgentAdapter = {
     return "export the Gemini API key of the declared access (AI Studio)";
   },
   secretLabels: { [API_KEY]: "<API_KEY>" },
-  command(prompt, { model, effort }) {
-    return ["agy", "-p", prompt, "--model", model, "--effort", effort, "--dangerously-skip-permissions", "--output-format", "stream-json", "--log-file", "/dev/stderr", "--settings", JSON.stringify(SETTINGS)];
+  command(prompt, configuration) {
+    const { model, effort } = configuration;
+    return ["agy", "-p", prompt, "--model", model, "--effort", effort, "--dangerously-skip-permissions", "--output-format", "stream-json", "--log-file", "/dev/stderr", "--settings", JSON.stringify(settings(configuration))];
   },
   readSession,
 };

@@ -68,6 +68,13 @@ describe("the declaration of a configuration/2 (A1, B2)", () => {
     expect(() => check(twoRuns({ kit: { ...KIT, brief: "brief" } }), tree(ID, [run(1), run(2)]))).toThrow("kit");
   });
 
+  it("reads a custom model declared as true, and refuses any other value (G7 of #237)", () => {
+    expect(check(twoRuns({ customModel: true }), tree(ID, [run(1), run(2)])).runs).toHaveLength(2);
+    for (const value of [false, "true", 1]) {
+      expect(() => check(twoRuns({ customModel: value as true }), tree(ID, [run(1), run(2)]))).toThrow("declares customModel");
+    }
+  });
+
   it("refuses a run without the record of agent-run, or whose kit, configuration or run differ (B2)", () => {
     expect(() => check(twoRuns(), tree(ID, [run(1), run(2)], { provenance: { [run(1)]: { journal: TRIAL_JOURNAL } } }))).toThrow(`Run ${run(1)} has no record of agent-run`);
     const otherKit = agentRunText(ID, run(1), { kit: { ...KIT, prompt: cited(sha256("another prompt")) } });

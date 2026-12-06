@@ -42,6 +42,10 @@ describe("the prerequisites of the adapter, before the stack (step 0, witness of
   it("refuses a configuration of another tool than the adapter", () => {
     expect(prerequisiteProblems(CLAUDE_CODE, { ...SUBSCRIPTION, tool: "codex-cli" }, READY)).toEqual(["Configuration claude-code-without-framing declares tool codex-cli, where the adapter is claude-code"]);
   });
+
+  it("refuses a custom model to an adapter that cannot declare one (G7 of #237)", () => {
+    expect(prerequisiteProblems(CLAUDE_CODE, { ...SUBSCRIPTION, customModel: true }, READY)).toEqual(["Configuration claude-code-without-framing declares a custom model, which Claude Code cannot declare"]);
+  });
 });
 
 describe("the repository and the kit (step 1)", () => {
