@@ -26,7 +26,8 @@ function campaign(edit: (runs: CampaignRuns) => void = () => {}): CampaignRuns {
     launches: [runOf(id, "run-01"), runOf(id, "run-02")].map((path) => ({ path, conditions: structuredClone(CONDITIONS) })),
   });
   const runs: CampaignRuns = {
-    kit: { format: KIT_CAMPAIGN_FORMAT, ceilingMs: 3_600_000, n: 2, dockerVm: { memoryBytes: 8216887296, desktop: DESKTOP } },
+    // L'ordre de la phase D n'est pas lu par les contrôles de campagne (G6 de #237).
+    kit: { format: KIT_CAMPAIGN_FORMAT, ceilingMs: 3_600_000, n: 2, dockerVm: { memoryBytes: 8216887296, desktop: DESKTOP }, phaseD: [] },
     configurations: ["claude-code-without-framing", "codex-without-framing", "antigravity-without-framing"].map(configuration),
     candidateFolders: ["claude-code-without-framing", "codex-without-framing", "antigravity-without-framing"].flatMap((id) => [runOf(id, "run-01"), runOf(id, "run-02")]),
     interruptionConfigurations: ["claude-code-without-framing"],
@@ -149,7 +150,7 @@ describe("the inputs of the checks, read in the records of a configuration", () 
     );
   };
   const facts = { candidateFolders: [run(1), run(2)], interruptionConfigurations: [ID], corrections: () => [] };
-  const kit = (n: number): KitCampaign => ({ format: KIT_CAMPAIGN_FORMAT, ceilingMs: 3_600_000, n, dockerVm: { memoryBytes: 8216887296, desktop: DOCKER_VM_OF_04_12.desktop } });
+  const kit = (n: number): KitCampaign => ({ format: KIT_CAMPAIGN_FORMAT, ceilingMs: 3_600_000, n, dockerVm: { memoryBytes: 8216887296, desktop: DOCKER_VM_OF_04_12.desktop }, phaseD: [] });
 
   it("counts the stops in N and reads the conditions of every launch of the budget", () => {
     const runs = campaignRuns(kit(3), [configure(DOCKER_VM_OF_04_12)], facts);

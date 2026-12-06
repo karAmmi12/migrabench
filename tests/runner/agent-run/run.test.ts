@@ -9,7 +9,7 @@ import { agentRun, recoverRun } from "../../../runner/agent-run/run.ts";
 import type { AgentRunRecord, ConfigurationFile, InterruptionRecord } from "../../../score/configuration.ts";
 import { substitutedJournal, TRIAL_JOURNAL } from "../../score/agent-records.ts";
 import { RELAY_LOG, substitutedRelay } from "../../score/relay-fixtures.ts";
-import { ACCOUNT, configuration, DIRECTORY, type FakeHost, fakeHost, type FakeOptions, ID, readJson, TOKEN, VM_OF_04_12 } from "./fake-host.ts";
+import { ACCOUNT, configuration, DIRECTORY, type FakeHost, fakeHost, type FakeOptions, ID, kitCampaignText, readJson, TOKEN, VM_OF_04_12 } from "./fake-host.ts";
 
 function mkdirSafe(root: string, path: string): string {
   mkdirSync(join(root, path), { recursive: true });
@@ -88,7 +88,7 @@ describe("the refusals before the stack (steps 0 and 1)", () => {
     writeFileSync(join(h.root, `results/configurations/${ID}.json`), JSON.stringify(configuration({ runs: [`${DIRECTORY}/run-04`], interruptions: Object.keys(stops).map((name) => `results/interruptions/${ID}/${name}`) })));
     mkdirSafe(h.root, `${DIRECTORY}/run-04`);
     // 1 run + 1 arrêt compté (le second du budget) : 2 dans N.
-    writeFileSync(join(h.root, "prompts/as-is/campaign.json"), JSON.stringify({ format: "kit-campaign/1", ceilingMs: 3_600_000, n: 2, dockerVm: VM_OF_04_12 }));
+    writeFileSync(join(h.root, "prompts/as-is/campaign.json"), kitCampaignText(2));
     expect(await agentRun(h, { ...COUNTED, run: "run-05" })).toMatchObject({ status: "refused", problems: ["Configuration claude-code-without-framing has 2 runs in N already, N is 2"] });
   });
 
@@ -107,7 +107,7 @@ describe("the refusals before the stack (steps 0 and 1)", () => {
     writeFileSync(join(h.root, `results/configurations/${ID}.json`), JSON.stringify(configuration({ runs: [`${DIRECTORY}/run-03`], interruptions: Object.keys(records).map((name) => `results/interruptions/${ID}/${name}`) })));
     mkdirSafe(h.root, `${DIRECTORY}/run-03`);
     // Score : 1 run, run-01 substitué hors budget, run-02 relancé : 1 dans N.
-    writeFileSync(join(h.root, "prompts/as-is/campaign.json"), JSON.stringify({ format: "kit-campaign/1", ceilingMs: 3_600_000, n: 2, dockerVm: VM_OF_04_12 }));
+    writeFileSync(join(h.root, "prompts/as-is/campaign.json"), kitCampaignText(2));
     expect(await agentRun(h, { ...COUNTED, run: "run-04" })).toMatchObject({ status: "done" });
   });
 
