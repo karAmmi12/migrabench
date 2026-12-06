@@ -13,7 +13,7 @@
     "offer": "Ollama, en local, hors campagne"
   },
   "localModel": {
-    "digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+    "digest": "sha256:7f3251fa6878a78a606bcb3c074283306e5ad2ea411a7774a9dd98a4bc7f2d13",
     "contextLength": 65536,
     "minAvailableMemoryBytes": 1073741824
   },
