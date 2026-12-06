@@ -25,6 +25,7 @@ revue de conception de #237, validée par Karim le 05/12, #262) :
 ```sh
 npm run migrabench -- agent-run --control fixtures/control-runs/claude-code-as-is.json prompts/as-is
 npm run migrabench -- agent-run --control fixtures/control-runs/antigravity-cli-as-is.json prompts/as-is
+npm run migrabench -- agent-run --control fixtures/control-runs/antigravity-cli-flash-lite-as-is.json prompts/as-is
 npm run migrabench -- agent-run --control fixtures/control-runs/codex-cli-as-is.json prompts/as-is
 ```
 
@@ -32,3 +33,10 @@ npm run migrabench -- agent-run --control fixtures/control-runs/codex-cli-as-is.
 `brief.md`, et la même copie expurgée que le kit d'essai. Les configurations
 de la campagne (`results/configurations/`) et `prompts/as-is/campaign.json`
 viennent au commit de gel (#237).
+
+`antigravity-cli-as-is.json` reste sur `gemini-4-hydrogen-high` : son run
+`20261205T155029Z` a été coupé par le quota de 20 requêtes par jour, et il
+cite ce fichier. Le run de contrôle de Google se fait sur
+`antigravity-cli-flash-lite-as-is.json`, Gemini 3.5 Flash Lite déclaré en
+modèle personnalisé (ADR 0013), après la sonde réseau
+`node scripts/probe-relay-antigravity.ts`.

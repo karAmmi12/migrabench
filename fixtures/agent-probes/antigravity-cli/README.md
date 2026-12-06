@@ -52,3 +52,45 @@ Ce qu'elle montre :
   clé d'API.
 - La mise à jour automatique est coupée (« Auto-update disabled via
   environment variable AGY_CLI_DISABLE_AUTO_UPDATE »).
+
+## `flash-lite-offline-20261206/`
+
+Sonde hors réseau de Gemini 3.5 Flash Lite déclaré en modèle personnalisé
+(ADR 0013).
+
+- **État** : branche `feat/235-flash-lite`, commit `f02ab8b`, arbre propre.
+  Image `migrabench-agent-antigravity-cli`
+  `sha256:4b205a49164faee2e2721d75f9ee9a6591ab6382a4bdfce54c58a3dff4dfcd60`,
+  Antigravity CLI 1.5.24.
+- **Heure** : du 2026-12-06T21:12:18Z au 2026-12-06T21:12:22Z.
+- **Montage** : celui de `../gateway-relay-offline/` (`docker run --network
+  none`, `stub.mjs` en faux modèle sur le port 9000, proxy qui refuse tout
+  sur le port 9001, clé factice `fake-probe-key`).
+- **Fichiers** :
+  - `settings.json` : le réglage que produit l'adaptateur pour
+    `fixtures/control-runs/antigravity-cli-flash-lite-as-is.json` ;
+  - `agy-adapter.sh` et `adapter-command.txt` : l'outil lancé avec ce
+    réglage ;
+  - `witnesses.sh` et `witnesses.txt` : les témoins.
+
+Ce qu'elle montre :
+
+- Avec le réglage de l'adaptateur, l'outil appelle
+  `/v1beta/models/gemini-3.5-flash-lite:streamGenerateContent` avec
+  `thinkingLevel: HIGH`, et sort en 0.
+- **Modèle absent de la liste.** Sans modèle personnalisé, l'outil refuse
+  Flash Lite : « is not recognized as a known model or custom model in
+  settings » sans `--effort`, « --effort is not supported for model » avec.
+- **Forme de la page de réglages refusée.** La forme décrite par
+  https://antigravity.google/docs/settings, lue le 05/12 (une liste, avec une
+  adresse de base dans `modelName`), est refusée : « invalid value for setting
+  "customModelsConfig" ». La forme acceptée, une table nommée, vient du
+  binaire (`customModels[%s]: modelName is required`).
+- **Effort.** `--effort xhigh` part tel quel (`XHIGH`), alors que Flash Lite ne
+  documente pas ce niveau. Sans `--effort`, l'outil envoie
+  `thinkingBudget: -1`, que la passerelle refuse : l'adaptateur passe toujours
+  l'effort.
+
+Ce qu'elle ne montre pas : que l'API accepte `HIGH` pour Flash Lite, et le nom
+qu'elle donne au modèle. C'est le rôle de `scripts/probe-relay-antigravity.ts`,
+lancé par Karim avec sa clé, avant le run de contrôle.

@@ -76,4 +76,15 @@ describe("the control configuration of Antigravity CLI", () => {
     expect(prerequisiteProblems(ANTIGRAVITY_CLI, control, { env: { GEMINI_API_KEY: KEY }, image, dockerfileDigest: "sha256:x" })).toEqual([]);
     expect(prerequisiteProblems(ANTIGRAVITY_CLI, control, { env: {}, image, dockerfileDigest: "sha256:x" })).toEqual([expect.stringContaining("GEMINI_API_KEY is not set")]);
   });
+
+  // ADR 0013 : le run de contrôle de Google sur Flash Lite, au kit de la
+  // campagne, celui du run de contrôle de Claude Code sur prompts/as-is.
+  it("declares Gemini 3.5 Flash Lite as a custom model on the as-is kit, accepted by agent-run (ADR 0013)", () => {
+    const flashLite = JSON.parse(readFileSync("fixtures/control-runs/antigravity-cli-flash-lite-as-is.json", "utf8")) as ConfigurationFile;
+    const asIs = JSON.parse(readFileSync("fixtures/control-runs/claude-code-as-is.json", "utf8")) as ConfigurationFile;
+    const image = { present: true, dockerfileDigest: "sha256:x" };
+
+    expect(flashLite).toMatchObject({ tool: "antigravity-cli", model: "gemini-3.5-flash-lite", apiModel: "gemini-3.5-flash-lite", customModel: true, effort: "high", access: { mode: "api-key" }, kit: asIs.kit });
+    expect(prerequisiteProblems(ANTIGRAVITY_CLI, flashLite, { env: { GEMINI_API_KEY: KEY }, image, dockerfileDigest: "sha256:x" })).toEqual([]);
+  });
 });

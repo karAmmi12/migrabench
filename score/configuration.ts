@@ -125,6 +125,11 @@ export interface ConfigurationFile {
   // fournisseur peut donner dans sa réponse.
   apiModel?: string;
   servedModels?: string[];
+  // Modèle hors de la liste de l'outil, que l'adaptateur déclare lui-même
+  // (G7 de #237, validée par Karim le 05/12 : Gemini 3.5 Flash Lite dans
+  // Antigravity CLI). L'outil tourne alors hors de son usage prévu : ses
+  // réglages propres à chaque modèle peuvent ne pas s'appliquer.
+  customModel?: true;
   annexModels: string[];
   effort: string;
   access: { mode: (typeof ACCESS_MODES)[number]; offer: string };
@@ -371,6 +376,7 @@ function checkDeclaration(file: ConfigurationFile): void {
   if (!Array.isArray(file.annexModels) || !file.annexModels.every(text)) throw new ScoreError(`Configuration ${file.id} declares no list of annex models`);
   if (file.apiModel !== undefined && !text(file.apiModel)) throw new ScoreError(`Configuration ${file.id} declares an empty API model`);
   if (file.servedModels !== undefined && !(Array.isArray(file.servedModels) && file.servedModels.every(text))) throw new ScoreError(`Configuration ${file.id} declares no list of served models`);
+  if (file.customModel !== undefined && file.customModel !== true) throw new ScoreError(`Configuration ${file.id} declares customModel ${JSON.stringify(file.customModel)}, where only true is read`);
   if (!text(file.effort)) throw new ScoreError(`Configuration ${file.id} declares no effort`);
   if (!ACCESS_MODES.includes(file.access?.mode) || !text(file.access.offer)) throw new ScoreError(`Configuration ${file.id} declares no access mode among ${ACCESS_MODES.join(", ")} with its offer`);
   if (![file.kit?.prompt, file.kit?.brief, file.kit?.copyDigest].every((digest) => typeof digest === "string" && DIGEST.test(digest))) throw new ScoreError(`Configuration ${file.id} declares no kit of three sha256 digests`);
@@ -639,7 +645,7 @@ export interface ConfigurationHistory {
 }
 
 // Champs déclarés, immuables (A2) ; la campagne et les listes s'allongent.
-const DECLARED_FIELDS = ["format", "id", "tool", "framing", "directory", "model", "apiModel", "servedModels", "annexModels", "effort", "access", "localModel", "kit"] as const;
+const DECLARED_FIELDS = ["format", "id", "tool", "framing", "directory", "model", "apiModel", "servedModels", "customModel", "annexModels", "effort", "access", "localModel", "kit"] as const;
 
 function declared(file: ConfigurationFile): string {
   return JSON.stringify(DECLARED_FIELDS.map((field) => file[field]));

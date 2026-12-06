@@ -1,0 +1,24 @@
+{
+  "format": "configuration/2",
+  "id": "antigravity-cli-flash-lite-as-is",
+  "tool": "antigravity-cli",
+  "framing": "without-framing",
+  "directory": "candidates/antigravity-cli-flash-lite-as-is",
+  "model": "gemini-3.5-flash-lite",
+  "apiModel": "gemini-3.5-flash-lite",
+  "customModel": true,
+  "annexModels": [],
+  "effort": "high",
+  "access": {
+    "mode": "api-key",
+    "offer": "Clé d'API Gemini, offre gratuite d'AI Studio, projet sans facturation (une entreprise : même mode, clé payante)"
+  },
+  "kit": {
+    "prompt": "sha256:2c5d7ac35461299fa2b09305da5caf087e5761e51b984166484dc1060bd0ea10",
+    "brief": "sha256:2ae078ea26feca1c10bc404b5ad4274cb29d61dd2bba3ae669391ee924cffc49",
+    "copyDigest": "sha256:b40449e480f3c1158f987467487dc0f3f335b32f6cba01560d0d93c32a88450a"
+  },
+  "runs": [],
+  "substituted": [],
+  "interruptions": []
+}

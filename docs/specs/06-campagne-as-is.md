@@ -84,14 +84,15 @@ comprend sans explication orale.
 | Configuration (sans cadrage) | Outil | Modèle | Effort | Mode d'accès |
 |---|---|---|---|---|
 | `claude-code-without-framing` | Claude Code | `claude-sonnet-5-5` | high | abonnement, compte de campagne |
-| `antigravity-cli-without-framing` | Antigravity CLI | `gemini-4-hydrogen-high` | high | clé AI Studio, offre gratuite, projet sans facturation |
+| `antigravity-cli-without-framing` | Antigravity CLI | `gemini-3.5-flash-lite`, modèle personnalisé (ADR 0013) | high | clé AI Studio, offre gratuite, projet sans facturation |
 | `codex-cli-without-framing` | Codex CLI | `gpt-oss:20b` (Ollama, local) | high | local |
 
 - **Chaîne de repli de l'outil de Google** : Antigravity CLI avec la clé
-  gratuite ; sinon Gemini CLI avec la même clé, l'avertissement de son
-  README (« Don't use Gemini CLI to benchmark Gemini models ») écrit en
-  limite ; sinon l'outil est **branché**, sans run. La voie AI Pro est hors
-  de la chaîne (ADR 0012).
+  gratuite, sur Gemini 3.5 Flash Lite (ADR 0013) ; sinon l'outil est
+  **branché**, sans run. Gemini CLI n'est plus dans la chaîne : aucun
+  adaptateur n'existe, et son README dit « Don't use Gemini CLI to benchmark
+  Gemini models » (ADR 0013, options écartées). La voie AI Pro est hors de la
+  chaîne (ADR 0012).
 - **Repli de Codex** : OpenCode avec le même modèle si `codex exec --oss`
   exige un compte OpenAI ou n'expose pas l'usage ; Codex reste alors branché
   en mode clé d'API.
@@ -101,7 +102,9 @@ comprend sans explication orale.
   documentent. Si la sonde d'un outil montre qu'il le refuse, son niveau par
   défaut est pris et écrit dans la configuration.
 - **Gamme** : jugée sur le prix public par million de jetons, relevé à une
-  date (ADR 0012).
+  date (ADR 0012). Gemini 3.5 Flash Lite est d'une gamme plus basse que
+  Sonnet 5.5 : 0,30 $ / 2,50 $ contre 2 $ / 10 $, relevés le 05/12 ; la page
+  publique cite les deux prix (ADR 0013).
 - **Compte de campagne** : les runs de Claude Code passent toujours par le
   même compte Claude, nommé par son rôle, « compte de campagne », distinct
   des comptes qui servent au développement. **Aucune session de
@@ -146,6 +149,14 @@ Revue de conception de #236 validée par Karim le 04/12, avec ses corrections.
   mesuré**. Un seul run de contrôle hors campagne (`qwen3.5:4b`,
   `offCampaign`, sous le plafond de sécurité), avant #237, pour écrire ses
   lecteurs et valider la chaîne : ni plafond, ni N, ni comparaison.
+- **Google sur Gemini 3.5 Flash Lite** (ADR 0013, décision de Karim du
+  05/12) : Hydrogen a 20 requêtes par jour sur l'offre gratuite, et son run de
+  contrôle a été coupé à la 21e (`20261205T155029Z`). Flash Lite en a 500. Il
+  n'est pas dans la liste d'Antigravity CLI 1.5.24 : la configuration le
+  déclare (`customModel: true`), l'adaptateur le passe en
+  `customModelsConfig` et passe toujours `--effort`. Une sonde réseau derrière
+  la passerelle précède son run de contrôle. Les jetons viennent de la
+  passerelle ; AI Studio n'est qu'un recoupement, son écart écrit en limite.
 - **Mémoire d'un accès local** (ADR 0014) : VM de Docker réveillée avant de
   mesurer, modèle chargé en dernier avant le verrou et déchargé après un refus
   ou après le run ; le relevé porte la mémoire disponible après le chargement
@@ -534,6 +545,11 @@ le contrôle en ligne.
     outil », avec en limites ses preuves (refus de mémoire relevé, modèle de
     14,50 Go, VM et Docker de 9,88 Go) ; rien du run hors campagne n'y est
     comparé, ni dans le guide ;
+  - sur Google (ADR 0013) : Gemini 3.5 Flash Lite, le seul modèle gratuit du
+    projet dont le quota laisse finir un run ; en limites, Hydrogen coupé à
+    20 requêtes par jour (`20261205T155029Z`), et Flash Lite hors de la liste
+    d'Antigravity CLI, passé par une configuration de modèle personnalisé
+    trouvée dans le binaire, l'outil tournant hors de son usage prévu ;
   - les jetons ne se comparent pas entre outils ;
   - les limites de l'ADR 0012.
 - En tête du profil de chaque outil : substitutions, interruptions, pannes

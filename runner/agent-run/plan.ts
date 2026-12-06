@@ -21,6 +21,7 @@ export function prerequisiteProblems(adapter: AgentAdapter, configuration: Confi
   if (configuration.tool !== adapter.tool) return [`Configuration ${configuration.id} declares tool ${configuration.tool}, where the adapter is ${adapter.tool}`];
   const problems: string[] = [];
   const mode = configuration.access.mode;
+  if (configuration.customModel === true && adapter.canDeclareCustomModel !== true) problems.push(`Configuration ${configuration.id} declares a custom model, which ${adapter.name} cannot declare`);
   if (adapter.needsApiModel === true && (configuration.apiModel ?? "") === "") problems.push(`Configuration ${configuration.id} declares no apiModel: the name of the model in the API of ${adapter.name}, which differs from the one of the tool`);
   const { passed, refused } = adapter.credentials(mode);
   const set = (name: string) => (facts.env[name] ?? "") !== "";

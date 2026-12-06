@@ -366,6 +366,13 @@ sur le run de contrôle ; un autre rend le run **substitué**. La part des
 jetons de sortie des modèles annexes s'affiche dans le profil (#233).
 _Éviter_ : petit modèle, modèle secondaire
 
+**Modèle personnalisé** :
+Modèle absent de la liste d'un outil, que l'adaptateur déclare lui-même à
+l'outil parce que la configuration le marque ainsi. L'outil tourne alors hors
+de son usage prévu : ses réglages propres à chaque modèle peuvent ne pas
+s'appliquer (ADR 0013).
+_Éviter_ : modèle custom, modèle forcé
+
 **Gel des critères** :
 Commit, antérieur au premier run compté, qui fige le kit, les
 configurations et `score/hypothesis.json`. Après lui, `gates/`, `oracle/` et

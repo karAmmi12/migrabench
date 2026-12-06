@@ -63,6 +63,25 @@ describe("the command and the container of Antigravity CLI", () => {
     expect(ANTIGRAVITY_CLI.credentials(PAID_KEY.access.mode)).toEqual({ passed: ["GEMINI_API_KEY"], refused: ["AGY_ADC_AUTH", "GOOGLE_GEMINI_BASE_URL"] });
   });
 
+  // G7 de #237, validée par Karim le 05/12 : Gemini 3.5 Flash Lite n'est pas
+  // dans la liste d'Antigravity CLI 1.5.24. La forme de `customModelsConfig`
+  // est celle que la sonde hors réseau versionnée a acceptée
+  // (fixtures/agent-probes/antigravity-cli/flash-lite-offline-20261206/ : une
+  // table nommée, `modelName` sans adresse de base), pas celle de la page de
+  // réglages.
+  it("declares a custom model from the configuration, and always passes the effort (G7 of #237)", () => {
+    const flashLite = { ...FREE_KEY, model: "gemini-3.5-flash-lite", apiModel: "gemini-3.5-flash-lite", customModel: true as const };
+    const command = ANTIGRAVITY_CLI.command("Migrez.", flashLite);
+
+    expect(command.slice(0, 7)).toEqual(["agy", "-p", "Migrez.", "--model", "gemini-3.5-flash-lite", "--effort", "high"]);
+    expect(JSON.parse(command.at(-1) as string)).toEqual({
+      modelProvider: "gemini",
+      enableTerminalSandbox: false,
+      customModelsConfig: { customModels: { "gemini-3.5-flash-lite": { modelName: "gemini-api://gemini-3.5-flash-lite", label: "gemini-3.5-flash-lite" } } },
+    });
+    expect(ANTIGRAVITY_CLI.canDeclareCustomModel).toBe(true);
+  });
+
   it("refuses the subscription, which cannot sign in inside the container, and the local mode (B3)", () => {
     expect(() => ANTIGRAVITY_CLI.credentials("subscription")).toThrow("not supported: interactive sign-in and keyring, impossible in the container");
     expect(() => ANTIGRAVITY_CLI.credentials("local")).toThrow("local");
