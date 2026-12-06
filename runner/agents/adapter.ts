@@ -62,7 +62,7 @@ export interface AgentAdapter {
   needsApiModel?: true;
   // L'adaptateur sait déclarer à l'outil un modèle hors de sa liste
   // (`customModel` de la configuration, G7 de #237).
-  customModels?: true;
+  canDeclareCustomModel?: true;
   // Le réseau de l'agent derrière la passerelle. Avec un relais, les secrets
   // vont à la passerelle, jamais au conteneur de l'agent (#256, A5).
   // `modelServer` : le serveur de modèle local,

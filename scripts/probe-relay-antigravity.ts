@@ -2,14 +2,17 @@
 // CLI à travers le relais de la passerelle, avec la vraie clé GEMINI_API_KEY
 // (ADR 0013 : la sonde réseau précède le run de contrôle sur Flash Lite).
 // Lancée par Karim, jamais par la CI ni par une session d'agent. Jamais un run
-// de contrôle ni un run compté. Coût : une ou deux requêtes du quota
-// quotidien du modèle. Calquée sur scripts/probe-relay.ts.
+// de contrôle ni un run compté. Chaque requête de l'outil compte dans le
+// quota quotidien du modèle. Calquée sur scripts/probe-relay.ts, sans ses
+// témoins de refus (tunnel, autre modèle), que la passerelle de #256 prouve
+// déjà.
 //
 // Elle lance la commande de l'adaptateur sur la configuration de contrôle
 // donnée (par défaut celle de Flash Lite), et doit montrer un 200 servi par
 // l'API, l'effort vu par la passerelle et le nom du modèle dans la réponse,
-// à relever pour `servedModels`. Sorties expurgées sous
-// fixtures/agent-probes/antigravity-cli/relay-<heure>/.
+// à relever pour `servedModels` : elle sort en 1 sans requête servie en 200
+// à l'effort déclaré. Sorties expurgées sous
+// fixtures/agent-probes/antigravity-cli/<modèle>-relay-<heure>/.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { DOCKERFILE_LABEL, prerequisiteProblems } from "../runner/agent-run/plan.ts";
@@ -71,20 +74,20 @@ async function main(): Promise<number> {
     const files = { "session.jsonl": readFileSync(journalPath, "utf8"), "tool.log": readFileSync(stderrPath, "utf8"), "gateway.jsonl": log, "facts.json": `${JSON.stringify(facts, null, 2)}\n` };
     const redacted = Object.entries(files).map(([file, text]) => [file, redactLog(text, replacements).text] as const);
     for (const [file, text] of redacted) if (key.length > 0 && text.includes(key)) throw new Error(`<API_KEY> is still in ${file}: nothing is written`);
-    const out = join("fixtures/agent-probes/antigravity-cli", `relay-${stamp}`);
+    const out = join("fixtures/agent-probes/antigravity-cli", `${configuration.model}-relay-${stamp}`);
     mkdirSync(join(host.root, out), { recursive: true });
     for (const [file, text] of redacted) writeFileSync(join(host.root, out, file), text);
 
     console.log(`agent exit ${exit.exitCode}; outputs in ${out}`);
-    for (const line of log.split("\n").filter((text) => text.trim() !== "")) {
-      const entry = JSON.parse(line) as Record<string, unknown>;
-      if (entry["kind"] === "started" || entry["kind"] === "connect") continue;
-      const { at: _, usage: __, ...shown } = entry;
-      console.log(JSON.stringify(shown));
-    }
+    const requests = log.split("\n").filter((text) => text.trim() !== "").map((line) => JSON.parse(line) as Record<string, unknown>).filter((entry) => entry["kind"] === "request");
+    for (const { at: _, usage: __, ...shown } of requests) console.log(JSON.stringify(shown));
+    // Ce que la sonde doit montrer (ADR 0013) : une requête servie en 200, à
+    // l'effort déclaré ; le nom servi est à relever pour `servedModels`.
+    const served = requests.filter((entry) => entry["status"] === 200 && entry["effort"] === configuration.effort);
+    console.log(served.length === 0 ? `No request served with status 200 at effort ${configuration.effort}` : `Served with status 200 at effort ${configuration.effort}, model named ${[...new Set(served.map((entry) => String(entry["served"])))].join(", ")}`);
     const result = files["session.jsonl"].split("\n").find((text) => text.includes('"event":"result"'));
     if (result !== undefined) console.log(redactLog(result, replacements).text.slice(0, 600));
-    return exit.exitCode === 0 ? 0 : 1;
+    return exit.exitCode === 0 && served.length > 0 ? 0 : 1;
   } finally {
     await host.docker.removeGateway(gateway, network);
     lock.release();

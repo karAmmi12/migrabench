@@ -88,10 +88,11 @@ comprend sans explication orale.
 | `codex-cli-without-framing` | Codex CLI | `gpt-oss:20b` (Ollama, local) | high | local |
 
 - **Chaîne de repli de l'outil de Google** : Antigravity CLI avec la clé
-  gratuite ; sinon Gemini CLI avec la même clé, l'avertissement de son
-  README (« Don't use Gemini CLI to benchmark Gemini models ») écrit en
-  limite ; sinon l'outil est **branché**, sans run. La voie AI Pro est hors
-  de la chaîne (ADR 0012).
+  gratuite, sur Gemini 3.5 Flash Lite (ADR 0013) ; sinon l'outil est
+  **branché**, sans run. Gemini CLI n'est plus dans la chaîne : aucun
+  adaptateur n'existe, et son README dit « Don't use Gemini CLI to benchmark
+  Gemini models » (ADR 0013, options écartées). La voie AI Pro est hors de la
+  chaîne (ADR 0012).
 - **Repli de Codex** : OpenCode avec le même modèle si `codex exec --oss`
   exige un compte OpenAI ou n'expose pas l'usage ; Codex reste alors branché
   en mode clé d'API.
@@ -101,7 +102,9 @@ comprend sans explication orale.
   documentent. Si la sonde d'un outil montre qu'il le refuse, son niveau par
   défaut est pris et écrit dans la configuration.
 - **Gamme** : jugée sur le prix public par million de jetons, relevé à une
-  date (ADR 0012).
+  date (ADR 0012). Gemini 3.5 Flash Lite est d'une gamme plus basse que
+  Sonnet 5.5 : 0,30 $ / 2,50 $ contre 2 $ / 10 $, relevés le 05/12 ; la page
+  publique cite les deux prix (ADR 0013).
 - **Compte de campagne** : les runs de Claude Code passent toujours par le
   même compte Claude, nommé par son rôle, « compte de campagne », distinct
   des comptes qui servent au développement. **Aucune session de

@@ -77,7 +77,8 @@ const SETTINGS = { modelProvider: "gemini", enableTerminalSandbox: false };
 // `gemini-api://<base_url>/models/<model>` » sous `customModels` ; l'outil
 // refuse cette forme (« invalid value »). La forme acceptée, trouvée dans le
 // binaire (`customModels[%s]: modelName is required`) et prouvée par la sonde
-// hors réseau du 05/12, est une table nommée dont `modelName` n'a pas
+// hors réseau versionnée (fixtures/agent-probes/antigravity-cli/
+// flash-lite-offline-20261206/), est une table nommée dont `modelName` n'a pas
 // d'adresse de base : l'appel part vers `/v1beta/models/<apiModel>`. Sans
 // `--effort`, l'outil envoie `thinkingBudget: -1`, que la passerelle refuse :
 // l'effort est toujours passé.
@@ -125,7 +126,7 @@ export const ANTIGRAVITY_CLI: AgentAdapter = {
   journalName: "session.jsonl",
   toolLog: "tool.log",
   needsApiModel: true,
-  customModels: true,
+  canDeclareCustomModel: true,
   network,
   versionCommand: ["agy", "--version"],
   credentials(mode) {

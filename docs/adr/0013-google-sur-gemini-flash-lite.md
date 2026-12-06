@@ -9,7 +9,7 @@ L'ADR 0012 donne à Antigravity CLI `gemini-4-hydrogen-high`, sur une clé AI
 Studio de l'offre gratuite. Sur le projet de la campagne, Gemini 4 Hydrogen a
 5 RPM, 250K TPM et **20 requêtes par jour** (relevé de Karim dans AI Studio,
 05/12). Antigravity CLI consomme ce quota, pas celui de la ligne
-« Antigravity » d'AI Studio, restée vide.
+« Antigravity » d'AI Studio, restée vide (même relevé).
 
 Le run de contrôle `20261205T155029Z` (kit `prompts/as-is`, commit `045fd57`
 de la branche `control/runs-as-is`) a été coupé par un 429
@@ -36,7 +36,8 @@ AI Studio (https://aistudio.google.com/docs/rate-limits, lue le 05/12).
   d'Antigravity CLI 1.5.24, qui le refuse (« is not recognized as a known
   model or custom model in settings »). Il passe par `customModelsConfig`,
   sous la forme trouvée dans le binaire et acceptée par la sonde hors réseau
-  du 05/12, pas sous celle de la page de réglages
+  versionnée (`fixtures/agent-probes/antigravity-cli/flash-lite-offline-20261206/`),
+  pas sous celle de la page de réglages
   (https://antigravity.google/docs/settings, refusée par l'outil). La
   configuration le déclare (`customModel: true`) ; l'adaptateur en tire le
   réglage, et `agent-run` le refuse à un adaptateur qui ne sait pas le
