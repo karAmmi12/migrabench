@@ -228,6 +228,12 @@ hors de portée de l'agent, fait foi pour le trafic et pour le modèle servi
 (#236) ou relayé (#256).
 _Éviter_ : proxy, pare-feu
 
+**Run hors campagne** :
+Run de contrôle d'une configuration marquée `offCampaign` : il valide la chaîne
+d'un outil, n'entre ni dans N ni dans le plafond, et n'est comparé à aucun run
+(ADR 0014).
+_Éviter_ : run d'essai, run de calibrage
+
 **Relais du modèle** :
 Ce que fait la passerelle du banc pour une API de modèle distante : l'outil lui
 parle en HTTP, elle contrôle la requête, pose le secret de l'accès déclaré et

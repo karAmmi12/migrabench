@@ -179,6 +179,8 @@ export function ollama(env: NodeJS.ProcessEnv): Host["modelServer"] {
   return {
     upstream: () => `http://host.docker.internal:${port()}`,
     port,
+    // `keep_alive: 0` décharge le modèle (FAQ d'Ollama).
+    unload: async (model) => void (await get("/api/generate", { method: "POST", body: JSON.stringify({ model, keep_alive: 0, stream: false }) }, 60_000)),
     // Chargé sans prompt, et gardé le temps d'un run.
     load: async (model) => void (await get("/api/generate", { method: "POST", body: JSON.stringify({ model, keep_alive: "24h", stream: false }) }, MODEL_LOAD_MS)),
     facts: async () => {
@@ -261,6 +263,12 @@ export function realHost(): Host {
         const desktop = (await docker(["version", "--format", "{{.Server.Platform.Name}}"])).stdout.trim();
         if (!Number.isInteger(memoryBytes) || memoryBytes <= 0 || desktop === "") throw new Error(`Docker gives no memory or no platform for its VM: ${memoryBytes}, ${desktop}`);
         return { memoryBytes, desktop };
+      },
+      // L'image de la passerelle, déjà vérifiée : un conteneur sans réseau qui
+      // ne fait rien (Resource Saver de Docker Desktop).
+      wake: async () => {
+        const result = await docker(["run", "--rm", "--network", "none", "--entrypoint", "true", GATEWAY_IMAGE]);
+        if (result.code !== 0) throw new Error(`docker run of ${GATEWAY_IMAGE} failed: ${result.stderr.trim()}`);
       },
       probe: async (args) => {
         const result = await docker(args);

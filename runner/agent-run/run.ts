@@ -125,6 +125,13 @@ async function networkPrerequisites(host: Host, configuration: ConfigurationFile
   if (declared === undefined) return { problems: [`Configuration ${configuration.id} declares no local model`] };
   const urlIssue = serverUrlProblem(host.env[OLLAMA_URL_VARIABLE]);
   if (urlIssue !== undefined) return { problems: [urlIssue] };
+  // La VM de Docker en veille ne prend pas sa mémoire à la machine : elle est
+  // réveillée avant de mesurer (ADR 0014).
+  try {
+    await host.docker.wake();
+  } catch (error) {
+    return { problems: [`The Docker VM cannot be woken: ${(error as Error).message}`] };
+  }
   try {
     await host.modelServer.load(configuration.model);
   } catch (error) {
@@ -134,10 +141,25 @@ async function networkPrerequisites(host: Host, configuration: ConfigurationFile
   try {
     facts = await host.modelServer.facts();
   } catch (error) {
+    await unloadModel(host, configuration.model);
     return { problems: [`The model server does not answer: ${(error as Error).message}`] };
   }
   const problems = modelServerProblems(configuration.model, declared, facts);
-  return { problems, ...(problems.length > 0 ? {} : { modelServer: { version: facts.version, digest: declared.digest, contextLength: declared.contextLength } }) };
+  if (problems.length > 0) {
+    await unloadModel(host, configuration.model);
+    return { problems };
+  }
+  return { problems, modelServer: { version: facts.version, digest: declared.digest, contextLength: declared.contextLength, memory: { availableAfterLoadBytes: facts.availableMemoryBytes } } };
+}
+
+// Le modèle ne reste pas en mémoire après un refus ou un run (ADR 0014). Un
+// échec se dit, sans rien changer à l'issue.
+async function unloadModel(host: Host, model: string): Promise<void> {
+  try {
+    await host.modelServer.unload(model);
+  } catch (error) {
+    host.print(`agent-run: the model ${model} could not be unloaded, stop it (ollama stop ${model}): ${(error as Error).message}`);
+  }
 }
 
 // Empreintes du kit et de la copie que recevra l'agent.
@@ -158,15 +180,9 @@ export async function agentRun(host: Host, request: AgentRunRequest): Promise<Ag
   const image = await host.docker.image(adapter.image);
   const prerequisites = prerequisiteProblems(adapter, configuration, { env: host.env, image, dockerfileDigest });
   if (prerequisites.length > 0) return refused(prerequisites);
-  let modelServer: ModelServer | undefined;
-  if (adapter.network !== undefined) {
-    const network = await networkPrerequisites(host, configuration);
-    if (network.problems.length > 0) return refused(network.problems);
-    modelServer = network.modelServer;
-  }
-
   // Étape 1 : l'arbre, le commit, le kit, le nom du run, N, la version.
   const counted = request.mode === "counted";
+  if (counted && configuration.offCampaign === true) return refused([`Configuration ${configuration.id} is off campaign: it runs as a control run only (--control)`]);
   const head = host.repo.head();
   const repository = repositoryProblems({ counted, dirty: host.repo.dirty(), head, originMain: counted ? host.repo.originMain() : head });
   if (repository.length > 0) return refused(repository);
@@ -218,9 +234,20 @@ export async function agentRun(host: Host, request: AgentRunRequest): Promise<Ag
   const toolVersion = await host.docker.version(adapter.image, adapter.versionCommand);
   const versionIssue = toolVersionProblem(toolVersion, previousVersions(host, configuration));
   if (versionIssue !== undefined) return refused([versionIssue]);
+  // En dernier avant le verrou : un lancement refusé pour une autre raison ne
+  // charge aucun modèle.
+  let modelServer: ModelServer | undefined;
+  if (adapter.network !== undefined) {
+    const network = await networkPrerequisites(host, configuration);
+    if (network.problems.length > 0) return refused(network.problems);
+    modelServer = network.modelServer;
+  }
   if (modelServer !== undefined) {
     const serverIssue = serverVersionProblem(modelServer.version, previousServerVersions(host, configuration));
-    if (serverIssue !== undefined) return refused([serverIssue]);
+    if (serverIssue !== undefined) {
+      await unloadModel(host, configuration.model);
+      return refused([serverIssue]);
+    }
   }
 
   const base = counted ? undefined : `${CONTROL_RUNS}/${configuration.id}`;
@@ -242,6 +269,16 @@ export async function agentRun(host: Host, request: AgentRunRequest): Promise<Ag
   let benchFailure: AgentFacts["benchFailure"];
   // Serveur de modèle trouvé muet pendant l'agent (#236).
   let silent: { availableMemoryBytes: number } | undefined;
+  // Mémoire disponible au plus bas pendant l'agent d'un accès local.
+  let lowest: number | undefined;
+  const sampleMemory = () => {
+    if (modelServer === undefined) return;
+    try {
+      lowest = Math.min(lowest ?? Number.POSITIVE_INFINITY, host.modelServer.availableMemory());
+    } catch (error) {
+      host.print(`agent-run: the available memory is not read: ${(error as Error).message}`);
+    }
+  };
   const stopListening = host.signals.listen((signal) => {
     if (phase === "prepare") pending ??= signal;
     else if (phase === "agent") {
@@ -360,6 +397,7 @@ export async function agentRun(host: Host, request: AgentRunRequest): Promise<Ag
             agentAbort.abort();
           }
         } else if (modelServer !== undefined) {
+          sampleMemory();
           misses = (await host.modelServer.alive()) ? 0 : misses + 1;
           if (misses >= MODEL_SERVER_MISSES && !agentEnded && interruption === undefined) {
             silent = { availableMemoryBytes: host.modelServer.availableMemory() };
@@ -389,6 +427,7 @@ export async function agentRun(host: Host, request: AgentRunRequest): Promise<Ag
     lockLost();
     const endedAt = host.now();
     phase = "finishing";
+    sampleMemory();
     const collected = await collect(host, adapter, state);
     let modelServerLost: AgentFacts["modelServerLost"];
     if (network !== undefined && interruption === undefined && benchFailure === undefined) {
@@ -415,6 +454,7 @@ export async function agentRun(host: Host, request: AgentRunRequest): Promise<Ag
     }
     const facts: AgentFacts = {
       ...(modelServerLost === undefined ? {} : { modelServerLost }),
+      ...(lowest === undefined ? {} : { minAvailableMemoryBytes: lowest }),
       exit,
       endedAt: endedAt.toISOString(),
       slept: sleptBetween(host.machine.pmsetLog(), startedAt, endedAt),
@@ -434,6 +474,7 @@ export async function agentRun(host: Host, request: AgentRunRequest): Promise<Ag
     stopListening();
     if (containerStarted) await host.docker.remove(container);
     if (gatewayStarted) await host.docker.removeGateway(gatewayName, networkName);
+    if (modelServer !== undefined) await unloadModel(host, configuration.model);
     await host.stack.up();
     lock.release();
   }
@@ -463,6 +504,7 @@ export async function recoverRun(host: Host): Promise<AgentRunResult> {
     const agent: AgentFacts = { exit: { exitCode: -1, stoppedAtCeiling: false, oomKilled: false }, endedAt: journalWritten.toISOString(), slept: false, interruption: "unknown", loadEnd: host.machine.load() };
     return finish(host, adapter, configuration, { ...state, phase: "finishing", agent });
   } finally {
+    if (state.modelServer !== undefined) await unloadModel(host, configuration.model);
     await host.stack.up();
     lock.release();
   }
@@ -526,7 +568,7 @@ function finish(host: Host, adapter: AgentAdapter, configuration: ConfigurationF
     ...(refOf(GATEWAY_FILE) === undefined ? {} : { gateway: refOf(GATEWAY_FILE) }),
     ...(refOf(ROLLOUT_FILE) === undefined ? {} : { rollout: refOf(ROLLOUT_FILE) }),
     ...(adapter.toolLog === undefined || refOf(adapter.toolLog) === undefined ? {} : { toolLog: refOf(adapter.toolLog) }),
-    ...(state.modelServer === undefined ? {} : { modelServer: state.modelServer }),
+    ...(state.modelServer === undefined ? {} : { modelServer: withLowestMemory(state.modelServer, agent.minAvailableMemoryBytes) }),
   };
   const lost = refOf(SERVER_LOG_FILE) === undefined ? undefined : { log: refOf(SERVER_LOG_FILE), memory: { availableBytes: agent.modelServerLost?.availableMemoryBytes } };
   const facts = { ...launchFacts(adapter, configuration, state, agent, journal), ...evidence };
@@ -576,6 +618,10 @@ function finish(host: Host, adapter: AgentAdapter, configuration: ConfigurationF
   host.state.clear();
   host.print(`agent-run: ${configuration.id} ${state.run}: ${outcome.kind}, committed ${commit}`);
   return { status: "done", outcome, ...(delivered ? { runDir: dir } : { recordDir: dir }), commit };
+}
+
+function withLowestMemory(server: ModelServer, lowest: number | undefined): ModelServer {
+  return server.memory === undefined || lowest === undefined ? server : { ...server, memory: { ...server.memory, minAvailableDuringRunBytes: lowest } };
 }
 
 // Provenance commune aux deux relevés (étape 8).

@@ -142,6 +142,14 @@ Revue de conception de #236 validée par Karim le 04/12, avec ses corrections.
   unique (`model-server-lost`), à condition de versionner son journal et la
   mémoire relevée, sinon le run compte (`stoppedBy: "model-server"`).
   Passerelle perdue : `gateway-lost`, dans le budget.
+- **Codex dans la campagne AS-IS** (ADR 0014, 06/12) : branché, **non
+  mesuré**. Un seul run de contrôle hors campagne (`qwen3.5:4b`,
+  `offCampaign`, sous le plafond de sécurité), avant #237, pour écrire ses
+  lecteurs et valider la chaîne : ni plafond, ni N, ni comparaison.
+- **Mémoire d'un accès local** (ADR 0014) : VM de Docker réveillée avant de
+  mesurer, modèle chargé en dernier avant le verrou et déchargé après un refus
+  ou après le run ; le relevé porte la mémoire disponible après le chargement
+  et au plus bas pendant l'agent, dont l'écart plus 1 Gio donne le seuil.
 - **Durée comparée entre outils** : celle que mesure le banc, pour les trois.
   Une durée déclarée par un outil s'affiche à titre d'information.
 - **Jetons écrits en cache chez Codex** : la version 0.174.0 a le champ ; le
@@ -512,8 +520,11 @@ le contrôle en ligne.
 - Phrases écrites en clair :
   - « comparaison à budget nul, pas entre les meilleurs modèles de chaque
     fournisseur » ;
-  - pour Codex en local : « le prompt et le code ne sont envoyés à aucun
-    service de modèle », le registre npm étant nommé comme seule exception ;
+  - sur Codex (ADR 0014) : « à budget nul, sur une machine de 24 Go, ni le
+    quota gratuit ni le modèle local n'ont permis de mesurer un troisième
+    outil », avec en limites ses preuves (refus de mémoire relevé, modèle de
+    14,50 Go, VM et Docker de 9,88 Go) ; rien du run hors campagne n'y est
+    comparé, ni dans le guide ;
   - les jetons ne se comparent pas entre outils ;
   - les limites de l'ADR 0012.
 - En tête du profil de chaque outil : substitutions, interruptions, pannes
