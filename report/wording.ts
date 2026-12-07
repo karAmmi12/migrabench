@@ -142,7 +142,25 @@ export const LIGHTHOUSE_COMPARISON_WORDING: Record<MedianComparison["comparison"
 export const TOOL_WORDING: Record<string, string> = {
   "claude-code": "Claude Code (Anthropic)",
   "codex-cli": "Codex CLI (OpenAI)",
+  "antigravity-cli": "Antigravity CLI (Google)",
 };
+
+export const FRAMING_WORDING: Record<string, string> = { "without-framing": "sans cadrage", "with-framing": "avec cadrage" };
+
+// Chiffres relevés à la main, pas par le banc (#240, point 8) : chacun est
+// écrit tel quel dans l'ADR cité, ce que vérifie un test.
+const ADR_0013 = "docs/adr/0013-google-sur-gemini-flash-lite.md";
+const ADR_0014 = "docs/adr/0014-codex-branche-non-mesure.md";
+export const MANUAL_FIGURES = [
+  { id: "googleDailyRequests", value: "500 requêtes par jour", adr: ADR_0013 },
+  { id: "googleInputPrice", value: "0,30 $", adr: ADR_0013 },
+  { id: "googleOutputPrice", value: "2,50 $", adr: ADR_0013 },
+  { id: "anthropicPrices", value: "2 $ et 10 $", adr: ADR_0013 },
+  { id: "localModelMemory", value: "14,50 Go", adr: ADR_0014 },
+  { id: "dockerMemory", value: "9,88 Go", adr: ADR_0014 },
+  { id: "memoryRefusal", value: "Available memory is 2483093504 bytes, where the configuration requires 6162665472", adr: ADR_0014 },
+] as const;
+export const manualFigure = (id: (typeof MANUAL_FIGURES)[number]["id"]) => MANUAL_FIGURES.find((figure) => figure.id === id) as (typeof MANUAL_FIGURES)[number];
 
 // Parties d'un critère, pour la case du tableau comparatif (#203, relecture
 // de Karim, points 2 et 3). Chaque résultat rangé dans un critère, et chaque

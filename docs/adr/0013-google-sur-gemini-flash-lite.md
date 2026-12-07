@@ -63,6 +63,12 @@ AI Studio (https://aistudio.google.com/docs/rate-limits, lue le 05/12).
 
 - L'outil de Google tourne sur Gemini 3.5 Flash Lite, le seul modèle gratuit
   du projet dont le quota laisse finir un run.
+  **Correction du 07/12/2026** (décision de Karim, #240) : « le seul » est faux.
+  D'après le relevé des quotas du 05/12 (« Constat »), Gemini 3.1 Flash Lite a
+  les mêmes 500 requêtes par jour. La page écrit : « Gemini 3.5 Flash Lite et
+  3.1 Flash Lite sont les deux modèles gratuits du projet dont le quota (500
+  requêtes par jour) laisse finir un run ; le plus récent, 3.5 Flash Lite, a été
+  retenu. »
 - En limites, en clair : Hydrogen a été coupé à 20 requêtes par jour, avec sa
   preuve (`20261205T155029Z`). Flash Lite n'est pas dans la liste des modèles
   d'Antigravity CLI : il passe par une configuration de modèle personnalisé

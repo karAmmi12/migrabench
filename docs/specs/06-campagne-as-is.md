@@ -444,6 +444,13 @@ stade, il n'y a encore rien à lire.
   d'information, sans comparer ni classer les outils dessus ; la limite est
   écrite en clair. Le calcul se fait dans `report/` (#240) ; `score/` et le
   plafond ne changent pas.
+- **Affichage** (revue de conception de #240, validée le 07/12) : l'attente est
+  montrée pour tout outil relayé dont un run a un 429, sans nom d'outil dans la
+  règle ; un 429 que rien ne suit reste hors du total ; un journal absent ou
+  illisible est « non mesuré ». Le rapport d'une campagne qui n'est pas de
+  démonstration dit dans `report/report.json` quels textes il publie
+  (`statements` : `as-is` ou `none`) : un oubli est refusé, au lieu de faire
+  disparaître les limites en silence.
 
 ### Les quatre phases
 
@@ -571,8 +578,10 @@ le contrôle en ligne.
     outil », avec en limites ses preuves (refus de mémoire relevé, modèle de
     14,50 Go, VM et Docker de 9,88 Go) ; rien du run hors campagne n'y est
     comparé, ni dans le guide ;
-  - sur Google (ADR 0013) : Gemini 3.5 Flash Lite, le seul modèle gratuit du
-    projet dont le quota laisse finir un run ; en limites, Hydrogen coupé à
+  - sur Google (ADR 0013, corrigé le 07/12) : « Gemini 3.5 Flash Lite et 3.1
+    Flash Lite sont les deux modèles gratuits du projet dont le quota (500
+    requêtes par jour) laisse finir un run ; le plus récent, 3.5 Flash Lite, a
+    été retenu » ; en limites, Hydrogen coupé à
     20 requêtes par jour (`20261205T155029Z`), et Flash Lite hors de la liste
     d'Antigravity CLI, passé par une configuration de modèle personnalisé
     trouvée dans le binaire, l'outil tournant hors de son usage prévu ;
