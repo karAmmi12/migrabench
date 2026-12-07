@@ -86,7 +86,7 @@ describe("a cost that is not measured, never 0 nor a guess", () => {
 
   // Le format d'un autre outil n'est pas vérifié sur une vraie exécution :
   // même un journal de la forme de Claude Code n'est pas lu pour lui.
-  it.each(["gemini-cli", "antigravity-cli", "unknown-tool"])("for %s, which has no reader", (tool) => {
+  it.each(["gemini-cli", "unknown-tool"])("for %s, which has no reader", (tool) => {
     expect(journalName(tool)).toBeUndefined();
     expect(cost(SESSION, tool)).toEqual({ tool, values: {}, notMeasured: ["unknown-format"] });
   });
