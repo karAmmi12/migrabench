@@ -25,7 +25,8 @@
     "prelegacy-audit": "node scripts/check-node-version.mjs",
     "legacy-audit": "node scripts/legacy-audit.ts",
     "fetch:pull-heads": "git fetch --no-tags origin '+refs/pull/*/head:refs/remotes/origin/pull/*'",
-    "site:scan": "node scripts/site-scan.ts"
+    "site:scan": "node scripts/site-scan.ts",
+    "report:preview": "node scripts/preview-public.ts"
   },
   "devDependencies": {
     "@playwright/test": "1.65.1",

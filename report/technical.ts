@@ -23,8 +23,21 @@ export function renderTechnical(model: ReportModel): string {
     hypothesis(model),
     references(model),
     ...model.sections.map((section) => sectionHtml(section)),
+    ...(model.statements === "as-is" ? [asIsReadings()] : []),
   ];
   return page(TECHNICAL_TITLE, parts.join("\n"));
+}
+
+// Limites des relevés de la campagne AS-IS, pour le lecteur technique (#240,
+// point 9 ; G9 de #237 et ADR 0013).
+function asIsReadings(): string {
+  return [
+    "<h2>Limites des relevés de la campagne AS-IS</h2>",
+    "<ul>",
+    "<li>Part du quota de Claude Code qui a servi à fixer N : lue dans les <code>rate_limit_event</code> du journal de session d'un run de contrôle. Le premier arrive après la première requête : c'est une borne basse.</li>",
+    `<li>Jetons d'Antigravity CLI : lus à la passerelle. Le relevé d'AI Studio, fait à la main sur un run de contrôle, donne d'autres comptes (${fileLink("docs/adr/0013-google-sur-gemini-flash-lite.md")}).</li>`,
+    "</ul>",
+  ].join("\n");
 }
 
 function provenance(model: ReportModel): string {

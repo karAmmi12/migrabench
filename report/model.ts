@@ -17,6 +17,24 @@ import { ciRunId, ScoreError, type ScoreInput } from "../score/input.ts";
 import { type Banner, benchCommit, blockingBanner } from "../score/profile.ts";
 import { type ToolProfile, toolProfile } from "../score/tool-profile.ts";
 import { TRAPS, type TrapLine, trapStates } from "../score/traps.ts";
+import type { QuotaWaits } from "./quota.ts";
+
+export type Statements = "as-is" | "none";
+
+// Ce que déclare la configuration d'un outil, pour le titre et les limites.
+export interface DeclaredTool {
+  tool: string;
+  framing: string;
+  model: string;
+  effort: string;
+  offer: string;
+  customModel: boolean;
+}
+
+export interface ControlEvidence {
+  hydrogen: { path: string; served: number };
+  codexOtherModel: { path: string; model: string; refused: number; reasons: string[] };
+}
 
 // Une configuration du rapport : un outil et son cadrage (étape 6), ou la
 // démonstration du candidat d'essai (#203).
@@ -27,6 +45,8 @@ export interface ReportConfiguration {
   // Outil qui a produit le candidat d'essai, et son journal (provenance/
   // session.jsonl) : version, modèle, début du lancement.
   producedBy?: ProducedBy;
+  declared?: DeclaredTool;
+  quota?: { measureId: string; quota: QuotaWaits }[];
 }
 
 export interface ProducedBy extends TrialSession {
@@ -37,6 +57,8 @@ export interface ReportInputs {
   campaign: { path: string; campaign: Campaign };
   configurations: ReportConfiguration[];
   declaration: { hypothesis: HypothesisFile; facts: DeclarationFacts };
+  statements: Statements;
+  evidence?: ControlEvidence;
 }
 
 // Une mesure, désignée dans les pages : son identifiant, son dossier versionné
@@ -66,6 +88,9 @@ export interface ReportSection {
   // profil.
   measures: MeasureEntry[];
   profile: ToolProfile;
+  declared?: DeclaredTool;
+  // Un run par entrée, pour un outil relayé par la passerelle.
+  quota: { measureId: string; quota: QuotaWaits }[];
 }
 
 export type HypothesisStatus =
@@ -93,9 +118,11 @@ export interface ReportModel {
   traps: { id: string; title: string; family: string }[];
   sections: ReportSection[];
   hypothesis: HypothesisStatus;
+  statements: Statements;
+  evidence?: ControlEvidence;
 }
 
-export function reportModel({ campaign, configurations, declaration }: ReportInputs): ReportModel {
+export function reportModel({ campaign, configurations, declaration, statements, evidence }: ReportInputs): ReportModel {
   const { file } = campaign.campaign;
   const references = campaign.campaign.references.map((input, index): ReferenceEntry => {
     const path = file.references[index];
@@ -109,11 +136,11 @@ export function reportModel({ campaign, configurations, declaration }: ReportInp
       ...(typeof summary?.passRate === "number" ? { passRate: summary.passRate } : {}),
     };
   });
-  const sections = configurations.map(({ kind, label, configuration, producedBy }): ReportSection => {
+  const sections = configurations.map(({ kind, label, configuration, producedBy, declared, quota = [] }): ReportSection => {
     if (configuration.campaignPath !== campaign.path) throw new ScoreError(`Configuration ${configuration.file.id} is of campaign ${configuration.campaignPath}, where the report is of ${campaign.path}`);
     if (kind === "demonstration" && file.demonstration !== true) throw new ScoreError(`Demonstration ${configuration.file.id} is in a report of ${campaign.path}, which is not a demonstration campaign`);
     const npmDatabaseDays = [...new Set(configuration.runs.flatMap(({ input }) => (citesNpmDatabase(input) ? [npmDatabaseDay(input.measure)] : [])))].sort();
-    return { kind, label, ...(producedBy === undefined ? {} : { producedBy }), npmDatabaseDays, measures: configuration.runs.map(({ input, measure }) => measureEntry(input, measure)), profile: toolProfile(configuration) };
+    return { kind, label, ...(producedBy === undefined ? {} : { producedBy }), ...(declared === undefined ? {} : { declared }), quota, npmDatabaseDays, measures: configuration.runs.map(({ input, measure }) => measureEntry(input, measure)), profile: toolProfile(configuration) };
   });
   const { legacyAudit } = campaign.campaign;
   return {
@@ -132,6 +159,8 @@ export function reportModel({ campaign, configurations, declaration }: ReportInp
     traps: TRAPS.traps.map(({ id, title, family }) => ({ id, title, family })),
     sections,
     hypothesis: hypothesisStatus(declaration, sections.map(({ profile }) => profile)),
+    statements,
+    ...(evidence === undefined ? {} : { evidence }),
   };
 }
 
