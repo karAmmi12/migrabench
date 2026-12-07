@@ -17,6 +17,7 @@
 // Fonctions pures, sur un journal déjà lu.
 import { jsonLines, type Line } from "./cost.ts";
 import { ScoreError } from "./input.ts";
+import { generates } from "./model-routes.ts";
 import type { SessionModels } from "./session-models.ts";
 
 export interface RelayDeclaration {
@@ -41,16 +42,13 @@ export interface GatewayCalls {
 
 export type RelaySession = SessionModels & { calls: GatewayCalls };
 
-// Les routes qui font répondre le modèle : un décompte de jetons n'en est pas.
-const GENERATES = /^\/v1\/(messages|responses)(\?|$)|:(streamGenerateContent|generateContent)(\?|$)/;
-
 function requests(gateway: string): Line[] {
   const lines = jsonLines(gateway);
   if (lines === undefined) throw new ScoreError("The log of the bench gateway is not readable: the model of the run cannot be checked");
   return lines.filter((line) => line["kind"] === "request");
 }
 
-const generating = (lines: readonly Line[]) => lines.filter((line) => line["allowed"] === true && typeof line["path"] === "string" && GENERATES.test(line["path"]));
+const generating = (lines: readonly Line[]) => lines.filter((line) => line["allowed"] === true && generates(line["path"]));
 const answered = (line: Line) => line["status"] === 200 && line["completed"] === true;
 const record = (value: unknown): Line => (typeof value === "object" && value !== null ? (value as Line) : {});
 const number = (value: unknown) => (typeof value === "number" ? value : undefined);

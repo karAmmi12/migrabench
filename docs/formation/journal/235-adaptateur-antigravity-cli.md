@@ -200,6 +200,30 @@ contrôle `20261206T220439Z`, après le gel de #237.
   `thoughtsTokenCount` 47 915 (relevé de Karim, ADR 0013). La passerelle est
   retenue ; AI Studio n'est ni versionnable ni découpé par run.
 
+- **Une somme partielle publiée** (revue de #270) : une requête servie sans
+  `usage` comptait pour un cache lu de zéro, et `cacheReadTokens` passait de
+  1 375 764 à 1 318 932 dans l'essai de la revue. Sans `promptTokenCount` et
+  `totalTokenCount` partout, aucun jeton n'est relevé.
+- **Une entrée publiée sans son cache** (revue de #270) : le cache lu rejeté,
+  l'entrée restait le prompt entier. Elle ne l'est que si le cache lu l'est.
+- **Le journal de l'agent effaçait ceux de la passerelle** (revue de #270) :
+  une ligne non JSON, ou l'absence d'`init`, rendait tous les jetons « non
+  mesuré ». Le journal est lu ligne à ligne et ne touche que la durée.
+- **Cohérence vérifiée sur les seuls totaux** (revue de #270) : un cache lu
+  supérieur au prompt d'une requête passait. Contrôle requête par requête.
+- **Une durée de zéro publiée** (revue de #270) : « non mesuré » désormais.
+- **La spec disait la durée d'appel au modèle non exposée** (revue de #270)
+  alors que la passerelle la mesure. Phrase corrigée.
+- **Des raisons fausses** (revue de #270) : un champ absent était dit « zéro non
+  confirmé », et une réflexion à zéro confirmée par les totaux n'était pas
+  relevée. Corrigé, avec une raison de plus pour les comptes contradictoires.
+- **Un motif non ancré** (revue de #270) : une route citée dans la chaîne de
+  requête comptait pour une génération. Le prédicat est partagé avec le
+  contrôle du modèle (`score/model-routes.ts`).
+- **Des tests qui pouvaient comparer deux vides** (revue de #270) : plusieurs
+  attendus étaient le résultat d'un autre appel. Ils sont écrits en toutes
+  lettres.
+
 ## Leçons
 
 - **Une sonde sans réseau, avec une clé factice, donne le vrai format sans
@@ -223,6 +247,12 @@ contrôle `20261206T220439Z`, après le gel de #237.
 - **Avant un commit de gel, vérifier chaque livrable attendu dans les chemins
   gelés, pas seulement les tickets qu'on croit finis** : #235 était ouverte et
   son lecteur de coût manquait quand #237 a gelé `score/`.
+
+- **Une règle « absent vaut zéro » se borne d'abord à ce qui rend la réponse
+  complète** : sans cela, une réponse sans usage devient une somme de zéros. La
+  revue de #270 l'a montré.
+- **Un attendu de test s'écrit en valeurs** : « égal à l'autre appel » reste vert
+  quand les deux sont vides. La même revue l'a montré.
 
 ## Vérifier soi-même
 
@@ -257,16 +287,16 @@ Observé au commit `2110c7e`, arbre propre : `Tests  11 passed (11)`.
 - #256 : la passerelle pour Claude Code et Antigravity. Elle devient la
   source de vérité du modèle pour les trois outils ; le journal de l'outil
   reste un témoin.
-- La suite de #235 : le run de contrôle derrière la passerelle, puis les
-  lecteurs de coût et de modèle sur son journal, avant le gel (#237).
 - Limite connue : au démarrage, l'outil écrit « Model ID
   gemini-4-hydrogen-high not in local config, defaulting to CCPA ». Rien n'en
   est conclu avant le run de contrôle : si la passerelle voit
   `gemini-4-hydrogen` avec l'effort `high` dans le corps, la déclaration est
   respectée.
 - ADR 0012 : pourquoi Antigravity CLI, et le repli sur Gemini CLI.
-- #240 : la page publique, qui doit passer le journal de la passerelle au
-  lecteur.
 - Limites connues : un run interrompu compté n'a pas ses jetons
   (`score/tool-profile.ts` ne lui passe pas le journal de la passerelle) ; une
   réponse en 200 coupée avant la fin n'est pas comptée, comme pour Codex.
+- Limites connues : la durée déclarée vient de la sortie de l'agent, qui peut
+  l'écrire ; elle n'est qu'affichée. Le lecteur ne vérifie pas que l'agent s'est
+  arrêté après la ligne `result` (pas de raison `unfinished`, contrairement aux
+  deux autres lecteurs).

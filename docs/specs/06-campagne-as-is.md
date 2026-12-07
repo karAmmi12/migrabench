@@ -423,10 +423,17 @@ stade, il n'y a encore rien à lire.
   compte le cache lu et `totalTokenCount` la réflexion et les candidats
   (https://aistudio.google.com/api-reference/generate-content, lue le 07/12) ;
   sur le run de contrôle `20261206T220439Z`, le bilan de l'outil donne les mêmes
-  comptes, entrée hors cache. Écritures en cache, durée d'appel au modèle et
-  montant : « l'outil n'expose pas cette clé ». La durée du bilan est la durée
-  déclarée. Un run interrompu compté n'a pas ses jetons : son journal de
-  passerelle n'est pas lu.
+  comptes, entrée hors cache. La durée d'appel au modèle est mesurée par la
+  passerelle (`modelApiMs`, `durationApiMs` dans le profil). Écritures en cache
+  et montant : « l'outil n'expose pas cette clé ». La durée du bilan est la
+  durée déclarée : elle vient de la sortie de l'agent et n'est jamais comparée.
+  Un run interrompu compté n'a pas ses jetons : son journal de passerelle n'est
+  pas lu.
+  Règles de somme : une requête servie sans `promptTokenCount` et
+  `totalTokenCount` rend tous les jetons « non mesuré » ; l'entrée n'est publiée
+  que si le cache lu l'est ; le cache lu est comparé au prompt requête par
+  requête ; une réflexion à zéro que chaque total confirme est une mesure. Une
+  ligne illisible du journal de l'outil n'efface aucun jeton.
 - **Aucun montant calculé par le banc** : `declaredCostUsd` reste ce que
   l'outil déclare (#225). Le **coût réellement payé** vient du mode d'accès
   déclaré (abonnement à prix fixe, offre gratuite, local).
