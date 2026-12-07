@@ -9,8 +9,8 @@
 // jamais 0 ni une valeur déduite. Le lecteur de Codex CLI (#236) est écrit sur
 // une vraie sortie de la sonde derrière la passerelle, puis sur le journal du
 // run de contrôle hors campagne (tests/score/codex-real-run.test.ts) : en
-// local, les jetons viennent du journal de la passerelle, qui fait foi.
-// Antigravity CLI n'aura son lecteur qu'une fois son journal versionné.
+// local, les jetons viennent du journal de la passerelle, qui fait foi. Ceux
+// d'Antigravity CLI aussi, quel que soit son accès (ADR 0013).
 //
 // Les corrections humaines, elles, viennent de l'historique Git du candidat
 // (règle 5 de PROTOCOL.md, score/declaration-git.ts).
@@ -46,7 +46,7 @@ export type CostKey = (typeof COST_KEYS)[number];
 // - `zero-unconfirmed` : un compte à zéro que rien ne confirme ;
 // - `input-scope-unknown` : le journal ne dit pas si l'entrée compte le cache ;
 // - `not-exposed` : l'outil n'a pas la clé ;
-// - `no-gateway-log` : un accès local se lit dans le journal de la passerelle,
+// - `no-gateway-log` : les jetons se lisent dans le journal de la passerelle,
 //   qui n'est pas donné.
 export type CostReason = "no-gateway-log" | "unknown-format" | "no-journal" | "unreadable" | "no-result" | "unfinished" | "zeroed" | "several-results" | "missing-field" | "local-usage-missing" | "zero-unconfirmed" | "input-scope-unknown" | "not-exposed";
 
@@ -92,7 +92,7 @@ interface Reading {
 }
 
 // Ce qui accompagne le journal d'un outil : son mode d'accès, et le journal de
-// la passerelle du banc d'un accès local (#236).
+// la passerelle du banc, lu pour un accès local (#236) et pour Antigravity CLI.
 export interface CostContext {
   access?: "subscription" | "api-key" | "local";
   gateway?: string;
@@ -109,6 +109,7 @@ export type Line = Record<string, unknown>;
 const READERS: ReadonlyMap<string, JournalReader> = new Map([
   ["claude-code", { file: "session.jsonl", read: claudeCode }],
   ["codex-cli", { file: "session.jsonl", read: codex }],
+  ["antigravity-cli", { file: "session.jsonl", read: antigravity }],
 ]);
 
 // Nom du journal d'un outil ; `undefined` sans lecteur.
@@ -264,4 +265,64 @@ function codex(lines: readonly Line[], context: CostContext): Reading {
   const values = Object.fromEntries(counts.filter(([, count]) => count !== undefined && count > 0)) as Reading["values"];
   const reasons: CostReason[] = [...(counts.some(([, count]) => count === undefined) ? (["missing-field"] as const) : []), ...(counts.some(([, count]) => count === 0) ? (["zero-unconfirmed"] as const) : []), "input-scope-unknown", "not-exposed"];
   return { values, notMeasured: reasons };
+}
+
+// Antigravity CLI (#235, ADR 0013), écrit sur le run de contrôle
+// 20261206T220439Z (tests/score/antigravity-real-run.test.ts). Les jetons sont
+// la somme des requêtes de génération que la passerelle a vues servies en
+// entier : elle lit l'usage dans la réponse du fournisseur, que l'agent ne peut
+// pas écrire. Sens (https://aistudio.google.com/api-reference/generate-content,
+// lue le 07/12) : `promptTokenCount` compte le cache lu, et `totalTokenCount`
+// est la somme du prompt, des candidats et de la réflexion, aucun outil du
+// fournisseur n'étant relayé. Le bilan de l'outil, sur ce run, donne les mêmes
+// comptes, entrée hors cache. Du journal de l'outil ne vient que sa durée
+// déclarée.
+const GEMINI_GENERATES = /:(streamGenerateContent|generateContent)(\?|$)/;
+
+function antigravity(lines: readonly Line[], { gateway }: CostContext): Reading {
+  const nothing = (reason: CostReason): Reading => ({ values: {}, notMeasured: [reason] });
+  if (!lines.some((line) => line["event"] === "init")) return nothing("unknown-format");
+  if (gateway === undefined) return nothing("no-gateway-log");
+  const log = jsonLines(gateway);
+  if (log === undefined) return nothing("unreadable");
+  const usage = log
+    .filter((line) => line["kind"] === "request" && line["allowed"] === true && line["status"] === 200 && line["completed"] === true && GEMINI_GENERATES.test(String(line["path"])))
+    .map((line) => (isObject(line["usage"]) ? line["usage"] : {}));
+  if (usage.length === 0) return nothing("no-result");
+
+  const reasons = new Set<CostReason>();
+  const results = lines.filter((line) => line["event"] === "result");
+  const result = results[0]?.["result"];
+  const seconds = isObject(result) ? amount(result["duration_seconds"]) : undefined;
+  if (results.length === 0) reasons.add("no-result");
+  else if (results.length > 1) reasons.add("several-results");
+  else if (seconds === undefined) reasons.add("missing-field");
+
+  // Un compte absent d'une réponse vaut zéro quand le total le confirme.
+  const count = (one: Line, field: string) => (one[field] === undefined ? 0 : amount(one[field]));
+  const total = (counts: (number | undefined)[]) => (counts.every((one) => one !== undefined) ? (counts as number[]).reduce((sum, one) => sum + one, 0) : undefined);
+  const prompt = total(usage.map((one) => amount(one["promptTokenCount"])));
+  const candidates = total(usage.map((one) => count(one, "candidatesTokenCount")));
+  const thoughts = total(usage.map((one) => count(one, "thoughtsTokenCount")));
+  const confirmed = usage.every((one) => amount(one["totalTokenCount"]) === (amount(one["promptTokenCount"]) ?? NaN) + (count(one, "candidatesTokenCount") ?? NaN) + (count(one, "thoughtsTokenCount") ?? NaN));
+  // Sans aucune réponse qui dise ce qu'elle a lu du cache, la part du prompt
+  // hors cache est inconnue.
+  const cacheSaid = usage.some((one) => one["cachedContentTokenCount"] !== undefined);
+  const cached = total(usage.map((one) => count(one, "cachedContentTokenCount")));
+
+  const found: Partial<Record<JournalCostKey, number | undefined>> = {
+    inputTokens: cacheSaid && prompt !== undefined && cached !== undefined && prompt >= cached ? prompt - cached : undefined,
+    cacheReadTokens: cacheSaid ? cached : undefined,
+    outputTokens: confirmed && candidates !== undefined && thoughts !== undefined ? candidates + thoughts : undefined,
+    thinkingTokens: confirmed ? thoughts : undefined,
+  };
+  if (!cacheSaid) reasons.add("zero-unconfirmed");
+  const values: Reading["values"] = results.length === 1 && seconds !== undefined ? { durationMs: Math.round(seconds * 1000) } : {};
+  for (const [key, value] of Object.entries(found) as [JournalCostKey, number | undefined][]) {
+    if (value === 0) reasons.add("zero-unconfirmed");
+    else if (value !== undefined) values[key] = value;
+    else if (cacheSaid || (key !== "inputTokens" && key !== "cacheReadTokens")) reasons.add("missing-field");
+  }
+  // Ni écritures en cache, ni durée d'appel au modèle, ni montant.
+  return { values, notMeasured: [...reasons, "not-exposed"] };
 }

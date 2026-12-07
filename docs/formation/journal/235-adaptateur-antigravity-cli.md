@@ -11,6 +11,9 @@ fusionne l'adaptateur **sans lecteurs** : sur décision de Karim, le run de
 contrôle se fera derrière la passerelle du banc (#256). Les lecteurs de coût
 et de modèle s'écriront ensuite sur ce journal-là, et l'issue reste ouverte
 jusque-là.
+La suite est venue en deux temps : Gemini 3.5 Flash Lite en modèle
+personnalisé (#266, ADR 0013), puis le lecteur de coût, écrit sur le run de
+contrôle `20261206T220439Z`, après le gel de #237.
 
 ## Notions à connaître
 
@@ -32,6 +35,14 @@ jusque-là.
   l'agent et écrit sa sortie standard dans le journal, sa sortie d'erreur dans
   un fichier de l'hôte. Ce qui part sur la sortie d'erreur quitte donc le
   conteneur au moment où l'outil l'écrit.
+- **Usage d'une réponse de l'API Gemini** : `promptTokenCount` compte le cache
+  lu, et `totalTokenCount` additionne le prompt, les outils du fournisseur, la
+  réflexion et les candidats. Documentation :
+  https://aistudio.google.com/api-reference/generate-content
+- **Correction admise après le gel** : après le commit de gel, `score/` ne
+  change que par une correction qui ne s'appuie sur aucun candidat, listée par
+  le fichier de campagne (`admittedFixes`, `score/freeze.ts` ; spec 06, « Les
+  quatre phases » : `docs/specs/06-campagne-as-is.md`, source du dépôt).
 
 ## Ce qui a été construit
 
@@ -62,6 +73,11 @@ jusque-là.
   `tests/runner/agent-run/run-antigravity.test.ts` : l'adaptateur seul, puis
   `agent-run` de bout en bout sur l'hôte factice, avec le vrai journal de
   l'outil de la sonde.
+- `score/cost.ts` : le lecteur de coût d'Antigravity. Les jetons sont la somme
+  des requêtes de génération servies en entier au journal de la passerelle ; du
+  journal de l'outil ne vient que sa durée déclarée.
+- `tests/score/antigravity-real-run.test.ts` : le lecteur de coût et celui du
+  modèle sur le vrai journal expurgé du run de contrôle, lu en place.
 
 ## Les choix faits et pourquoi
 
@@ -98,6 +114,19 @@ jusque-là.
 - **Aucun lecteur de coût ni de modèle** dans cette PR : ils s'écrivent sur
   le vrai journal du run de contrôle (spec, « Lecteurs de journal de coût »),
   et ce run attend la passerelle de #256 (décision de Karim).
+- **Jetons lus à la passerelle** (ADR 0013), pas dans le bilan de l'outil :
+  l'agent ne peut pas écrire le journal de la passerelle. Le bilan sert de
+  confrontation : sur le run de contrôle, il donne les mêmes comptes.
+- **Un compte absent ne vaut zéro que si le total le confirme**
+  (`totalTokenCount`). Écarté : lire tout champ absent comme zéro.
+- **Aucun champ de cache dans tout le run : entrée « non mesurée »**, puisque
+  `promptTokenCount` compte le cache. Écarté : prendre le prompt entier pour
+  l'entrée.
+- **Correction après le gel, avant la phase C** (décision de Karim du 07/12),
+  plutôt que des jetons « non mesuré » sur la page : aucun candidat n'existe
+  encore, la correction ne peut en suivre aucun.
+- **Câblage dans `report/load.ts` laissé à #240** : le rapport ne passe encore
+  le journal de la passerelle qu'à un accès local.
 
 ## Difficultés rencontrées
 
@@ -149,6 +178,27 @@ jusque-là.
 - **Valeur sentinelle dans `run.ts`** (revue des normes) : une entrée au nom
   vide servait quand l'adaptateur n'a pas de journal d'outil. Remplacée par
   un ajout conditionnel.
+- **Le lecteur de coût manquait au gel.** Il était prévu sur #235 avant #237,
+  le gel est passé sans lui, et la page aurait affiché tous les jetons
+  d'Antigravity « non mesuré ». Trouvé à la revue de conception de #240, en
+  lisant `READERS` dans `score/cost.ts`. Résolu par cette correction admise.
+- **Une sonde non versionnée citée comme preuve** (revue des normes de #266) :
+  les citations renvoient maintenant à la sonde versionnée, rejouée avec le
+  témoin manquant.
+- **Un coût estimé annoncé par la sonde réseau** (revue des normes de #266) :
+  retiré.
+- **Gemini CLI resté dans la chaîne de repli de la spec** (revue de la spec de
+  #266) : retiré, et la gamme plus basse écrite.
+- **Une sonde réseau qui ne vérifiait ni le 200 ni l'effort** (revue de la spec
+  de #266) : elle les exige maintenant.
+- **Un test du journal absent qui lisait le journal** : passer `undefined` à un
+  paramètre qui a une valeur par défaut reprend cette valeur. Le test a échoué
+  à la première exécution verte ; l'absence se dit `null`.
+- **Deux relevés de jetons qui ne concordent pas.** Sur le run Hydrogen du
+  05/12, AI Studio donne 685 106 jetons en entrée et 19 875 en sortie ; la
+  passerelle `promptTokenCount` 741 192, `candidatesTokenCount` 3 634 et
+  `thoughtsTokenCount` 47 915 (relevé de Karim, ADR 0013). La passerelle est
+  retenue ; AI Studio n'est ni versionnable ni découpé par run.
 
 ## Leçons
 
@@ -170,6 +220,9 @@ jusque-là.
 - **Chaque nouvel outil apporte ses identifiants à expurger** : la liste de
   l'expurgation se relit à chaque adaptateur, pas seulement les secrets. La
   revue des normes l'a montré avec `conversation_id`.
+- **Avant un commit de gel, vérifier chaque livrable attendu dans les chemins
+  gelés, pas seulement les tickets qu'on croit finis** : #235 était ouverte et
+  son lecteur de coût manquait quand #237 a gelé `score/`.
 
 ## Vérifier soi-même
 
@@ -193,6 +246,11 @@ grep "ChainedAuth" fixtures/agent-probes/antigravity-cli/no-network-20261204/too
 ```
 
 Attendu : `... ChainedAuth: authenticated via gemini_api_key (effective: gemini_api_key)`.
+```sh
+npx vitest run tests/score/antigravity-real-run.test.ts
+```
+
+Observé au commit `2110c7e`, arbre propre : `Tests  11 passed (11)`.
 
 ## Pour aller plus loin
 
@@ -207,3 +265,8 @@ Attendu : `... ChainedAuth: authenticated via gemini_api_key (effective: gemini_
   `gemini-4-hydrogen` avec l'effort `high` dans le corps, la déclaration est
   respectée.
 - ADR 0012 : pourquoi Antigravity CLI, et le repli sur Gemini CLI.
+- #240 : la page publique, qui doit passer le journal de la passerelle au
+  lecteur.
+- Limites connues : un run interrompu compté n'a pas ses jetons
+  (`score/tool-profile.ts` ne lui passe pas le journal de la passerelle) ; une
+  réponse en 200 coupée avant la fin n'est pas comptée, comme pour Codex.

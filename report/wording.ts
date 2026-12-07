@@ -43,7 +43,7 @@ export const COST_REASON_WORDING: Record<CostReason, string> = {
   "missing-field": "le bilan du journal ne donne pas certaines des valeurs de la liste",
   "local-usage-missing": "usage non renseigné par le fournisseur local",
   "zero-unconfirmed": "l'outil donne zéro pour certaines valeurs, sans rien qui le confirme",
-  "no-gateway-log": "le journal de la passerelle du banc, d'où se lisent les jetons d'un accès local, n'est pas versionné",
+  "no-gateway-log": "le journal de la passerelle du banc, d'où se lisent les jetons, n'est pas versionné",
   "input-scope-unknown": "le journal ne dit pas si les jetons lus comptent ceux relus du cache",
   "not-exposed": "l'outil n'expose pas cette clé",
 };
