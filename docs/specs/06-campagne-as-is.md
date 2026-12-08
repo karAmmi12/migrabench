@@ -420,7 +420,13 @@ stade, il n'y a encore rien à lire.
 - **Antigravity CLI** (#235, correction admise après le gel `e86130b`, écrite
   avant tout run compté) : les jetons sont la somme des requêtes de génération
   que la passerelle a vues servies en entier (ADR 0013). `promptTokenCount`
-  compte le cache lu et `totalTokenCount` la réflexion et les candidats
+  compte le cache lu, et un `cachedContentTokenCount` absent d'un usage complet
+  vaut zéro : `UsageMetadata`, dans
+  `google/ai/generativelanguage/v1beta/generative_service.proto`
+  (googleapis/googleapis, commit `fe63159`, lu le 08/12), est en proto3, le
+  champ sans présence explicite, et le format JSON de proto3
+  (https://protobuf.dev/programming-guides/json/, lue le 08/12) omet son zéro.
+  `totalTokenCount` compte la réflexion et les candidats
   (https://aistudio.google.com/api-reference/generate-content, lue le 07/12) ;
   sur le run de contrôle `20261206T220439Z`, le bilan de l'outil donne les mêmes
   comptes, entrée hors cache. La durée d'appel au modèle est mesurée par la
@@ -432,8 +438,13 @@ stade, il n'y a encore rien à lire.
   Règles de somme : une requête servie sans `promptTokenCount` et
   `totalTokenCount` rend tous les jetons « non mesuré » ; l'entrée n'est publiée
   que si le cache lu l'est ; le cache lu est comparé au prompt requête par
-  requête ; une réflexion à zéro que chaque total confirme est une mesure. Une
-  ligne illisible du journal de l'outil n'efface aucun jeton.
+  requête ; un `cacheTokensDetails` sans son compte rend le cache et l'entrée
+  « non mesuré » ; la réflexion n'est publiée qu'avec la sortie, à zéro comprise
+  quand chaque total la confirme. Une ligne illisible du journal de l'outil
+  n'efface aucun jeton.
+  Limite : l'absence conjointe de `cachedContentTokenCount` et de
+  `cacheTokensDetails` est indiscernable d'un cache réellement à zéro, et
+  `totalTokenCount` ne peut pas confirmer un cache à zéro.
 - **Aucun montant calculé par le banc** : `declaredCostUsd` reste ce que
   l'outil déclare (#225). Le **coût réellement payé** vient du mode d'accès
   déclaré (abonnement à prix fixe, offre gratuite, local).

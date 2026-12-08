@@ -35,6 +35,10 @@ contrôle `20261206T220439Z`, après le gel de #237.
   l'agent et écrit sa sortie standard dans le journal, sa sortie d'erreur dans
   un fichier de l'hôte. Ce qui part sur la sortie d'erreur quitte donc le
   conteneur au moment où l'outil l'écrit.
+- **Zéro omis en proto3** : un champ sans présence explicite n'est pas écrit en
+  JSON quand il vaut zéro. Format : https://protobuf.dev/programming-guides/json/ ;
+  message `UsageMetadata` :
+  https://github.com/googleapis/googleapis/blob/fe631592a02195dc8e308f94aa5c38b289258541/google/ai/generativelanguage/v1beta/generative_service.proto
 - **Usage d'une réponse de l'API Gemini** : `promptTokenCount` compte le cache
   lu, et `totalTokenCount` additionne le prompt, les outils du fournisseur, la
   réflexion et les candidats. Documentation :
@@ -224,6 +228,16 @@ contrôle `20261206T220439Z`, après le gel de #237.
   attendus étaient le résultat d'un autre appel. Ils sont écrits en toutes
   lettres.
 
+- **Une réflexion publiée sans sa sortie** (relecture ciblée de #272) : avec une
+  sortie à zéro, rejetée, `thinkingTokens` sortait à 0. Elle ne se relève
+  qu'avec la sortie.
+- **Un détail de cache sans son compte lu comme un zéro** (relecture ciblée de
+  #272) : la règle « absent vaut zéro » ne regardait pas `cacheTokensDetails`.
+  Cache et entrée sont alors « non mesuré ».
+- **Une décision sourcée sur la mauvaise page** (relecture ciblée de #272) : le
+  zéro omis vient du `.proto` et du format JSON de proto3, pas de la page
+  d'AI Studio, qui reste la source de la composition du total.
+
 ## Leçons
 
 - **Une sonde sans réseau, avec une clé factice, donne le vrai format sans
@@ -253,6 +267,10 @@ contrôle `20261206T220439Z`, après le gel de #237.
   revue de #270 l'a montré.
 - **Un attendu de test s'écrit en valeurs** : « égal à l'autre appel » reste vert
   quand les deux sont vides. La même revue l'a montré.
+
+- **Une valeur qui est une part d'une autre se publie avec elle**, comme
+  l'entrée avec le cache lu puis la réflexion avec la sortie : la règle trouvée
+  une fois se cherche sur les autres paires. La relecture de #272 l'a montré.
 
 ## Vérifier soi-même
 
@@ -300,3 +318,6 @@ Observé au commit `2110c7e`, arbre propre : `Tests  11 passed (11)`.
   l'écrire ; elle n'est qu'affichée. Le lecteur ne vérifie pas que l'agent s'est
   arrêté après la ligne `result` (pas de raison `unfinished`, contrairement aux
   deux autres lecteurs).
+- Limite connue : l'absence conjointe de `cachedContentTokenCount` et de
+  `cacheTokensDetails` est indiscernable d'un cache réellement à zéro, et
+  `totalTokenCount` ne peut pas confirmer un cache à zéro.

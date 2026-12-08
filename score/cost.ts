@@ -276,11 +276,23 @@ function codex(lines: readonly Line[], context: CostContext): Reading {
 // 20261206T220439Z (tests/score/antigravity-real-run.test.ts). Les jetons sont
 // la somme des requêtes de génération que la passerelle a vues servies en
 // entier : elle lit l'usage dans la réponse du fournisseur, que l'agent ne peut
-// pas écrire, et aucune ligne du journal de l'outil ne les efface. Sens
-// (https://aistudio.google.com/api-reference/generate-content, lue le 07/12) :
-// `promptTokenCount` compte le cache lu, et `totalTokenCount` est la somme du
-// prompt, des candidats et de la réflexion, aucun outil du fournisseur n'étant
-// relayé. Le bilan de l'outil, sur ce run, donne les mêmes comptes, entrée hors
+// pas écrire, et aucune ligne du journal de l'outil ne les efface.
+//
+// Sens, de `UsageMetadata` dans google/ai/generativelanguage/v1beta/
+// generative_service.proto (googleapis/googleapis, commit fe63159, lu le
+// 08/12) : `promptTokenCount` compte le cache lu. Le message est en proto3 et
+// `cached_content_token_count` est un `int32` sans présence explicite : au
+// format JSON (https://protobuf.dev/programming-guides/json/, lue le 08/12),
+// son zéro est omis. Un compte de cache absent d'un usage complet vaut donc
+// zéro. La composition de `totalTokenCount`, réflexion comprise, que le
+// commentaire du .proto ne dit pas, vient de
+// https://aistudio.google.com/api-reference/generate-content (lue le 07/12),
+// aucun outil du fournisseur n'étant relayé. Limite : sans
+// `cachedContentTokenCount` ni `cacheTokensDetails`, rien ne distingue un cache
+// à zéro d'un compte perdu, et `totalTokenCount`, qui compte le prompt entier,
+// ne peut pas le confirmer.
+//
+// Le bilan de l'outil, sur ce run, donne les mêmes comptes, entrée hors
 // cache. Du journal de l'outil ne vient que sa durée déclarée, une valeur de la
 // sortie de l'agent, jamais comparée. La durée d'appel au modèle vient de la
 // passerelle, par le lecteur du modèle (score/gateway-models.ts). Ni écritures
@@ -319,7 +331,8 @@ function declaredDuration(lines: readonly Line[], reasons: Set<CostReason>): Rea
 // Les jetons des requêtes servies. Une somme à laquelle manque une requête
 // n'est pas une mesure : sans `promptTokenCount` et `totalTokenCount` partout,
 // aucun jeton n'est relevé. Un autre compte absent d'une réponse vaut zéro, le
-// total devant le confirmer pour les candidats et la réflexion.
+// total devant le confirmer pour les candidats et la réflexion ; un détail du
+// cache sans son compte, lui, se contredit.
 function geminiTokens(usage: readonly Line[], reasons: Set<CostReason>): Reading["values"] {
   const optional = (one: Line, field: string) => (one[field] === undefined ? 0 : amount(one[field]));
   const requests = usage.map((one) => ({
@@ -346,7 +359,8 @@ function geminiTokens(usage: readonly Line[], reasons: Set<CostReason>): Reading
 
   // Le cache lu, puis l'entrée, qui n'est connue que s'il l'est. Sans aucune
   // réponse qui le dise, la part du prompt hors cache est inconnue.
-  if (usage.every((one) => one["cachedContentTokenCount"] === undefined) || requests.some((one) => one.cached === undefined)) reasons.add("missing-field");
+  if (usage.some((one) => one["cacheTokensDetails"] !== undefined && one["cachedContentTokenCount"] === undefined)) reasons.add("inconsistent-usage");
+  else if (usage.every((one) => one["cachedContentTokenCount"] === undefined) || requests.some((one) => one.cached === undefined)) reasons.add("missing-field");
   else if (requests.some((one) => (one.cached as number) > (one.prompt as number))) reasons.add("inconsistent-usage");
   else {
     const cached = sum((one) => one.cached);
@@ -360,8 +374,10 @@ function geminiTokens(usage: readonly Line[], reasons: Set<CostReason>): Reading
   if (unconfirmed.length > 0) reasons.add(unconfirmed.every((one) => one.written) ? "inconsistent-usage" : "missing-field");
   else if (requests.some((one) => one.total === 0)) reasons.add("zero-unconfirmed");
   else {
-    publish("outputTokens", sum((one) => one.candidates) + sum((one) => one.thoughts));
-    values.thinkingTokens = sum((one) => one.thoughts);
+    const output = sum((one) => one.candidates) + sum((one) => one.thoughts);
+    publish("outputTokens", output);
+    // La réflexion est une part de la sortie : elle ne se relève qu'avec elle.
+    if (output > 0) values.thinkingTokens = sum((one) => one.thoughts);
   }
   return values;
 }

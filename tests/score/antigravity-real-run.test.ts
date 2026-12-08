@@ -121,10 +121,20 @@ describe("the cost of the real run of Antigravity CLI", () => {
   });
 
   it("reads no input when no request says what it read from the cache: its share of the prompt is unknown", () => {
-    const found = cost(usage(without("cachedContentTokenCount")));
+    const found = cost(usage(without("cachedContentTokenCount", "cacheTokensDetails")));
 
     expect(found.values).toEqual({ durationMs: 378781, outputTokens: 23977, thinkingTokens: 13576 });
     expect(found.notMeasured).toEqual(["missing-field", "not-exposed"]);
+  });
+
+  // Le détail du cache sans son compte : les deux champs de la réponse se
+  // contredisent.
+  it("reads neither input nor cache when a request details a cache it does not count", () => {
+    expect(served[10]?.["usage"]["cacheTokensDetails"]).toBeDefined();
+    const found = cost(request(10, (line) => ({ ...line, usage: without("cachedContentTokenCount")(line["usage"]) })));
+
+    expect(found.values).toEqual({ durationMs: 378781, outputTokens: 23977, thinkingTokens: 13576 });
+    expect(found.notMeasured).toEqual(["inconsistent-usage", "not-exposed"]);
   });
 
   it("reads no input when the cache read it could not publish is zero", () => {
@@ -163,6 +173,15 @@ describe("the cost of the real run of Antigravity CLI", () => {
 
     expect(found.values).toEqual({ ...VALUES, outputTokens: 10401, thinkingTokens: 0 });
     expect(found.notMeasured).toEqual(["not-exposed"]);
+  });
+
+  // La réflexion est une part de la sortie : sans sortie relevée, pas de
+  // réflexion.
+  it("reads no thinking when it reads no output", () => {
+    const found = cost(usage((one) => ({ ...one, candidatesTokenCount: 0, thoughtsTokenCount: 0, totalTokenCount: one["promptTokenCount"] })));
+
+    expect(found.values).toEqual({ durationMs: 378781, inputTokens: 155783, cacheReadTokens: 1375764 });
+    expect(found.notMeasured).toEqual(["zero-unconfirmed", "not-exposed"]);
   });
 
   // Un total à zéro sur une réponse servie ne confirme rien.
