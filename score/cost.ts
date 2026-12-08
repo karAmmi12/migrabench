@@ -17,6 +17,7 @@
 //
 // Fonctions pures, sur un journal et un historique déjà lus.
 import { cited, sha256 } from "../shared/digest.ts";
+import { generates } from "./model-routes.ts";
 import { served } from "./session-models.ts";
 
 // Valeurs relevées dans un journal, dans l'ordre d'affichage. `outputTokens`
@@ -41,14 +42,15 @@ export type CostKey = (typeof COST_KEYS)[number];
 // - `zeroed` : résultat d'un plantage, aux coûts remis à zéro ;
 // - `several-results` : plusieurs lignes de résultat, les durées ne se
 //   relèvent pas ;
-// - `missing-field` : la ligne de résultat ne porte pas la valeur ;
+// - `missing-field` : le journal ne porte pas la valeur ;
+// - `inconsistent-usage` : les comptes d'une requête se contredisent ;
 // - `local-usage-missing` : usage tout à zéro après des sorties (#236, D2) ;
 // - `zero-unconfirmed` : un compte à zéro que rien ne confirme ;
 // - `input-scope-unknown` : le journal ne dit pas si l'entrée compte le cache ;
 // - `not-exposed` : l'outil n'a pas la clé ;
 // - `no-gateway-log` : les jetons se lisent dans le journal de la passerelle,
 //   qui n'est pas donné.
-export type CostReason = "no-gateway-log" | "unknown-format" | "no-journal" | "unreadable" | "no-result" | "unfinished" | "zeroed" | "several-results" | "missing-field" | "local-usage-missing" | "zero-unconfirmed" | "input-scope-unknown" | "not-exposed";
+export type CostReason = "no-gateway-log" | "unknown-format" | "no-journal" | "unreadable" | "no-result" | "unfinished" | "zeroed" | "several-results" | "missing-field" | "inconsistent-usage" | "local-usage-missing" | "zero-unconfirmed" | "input-scope-unknown" | "not-exposed";
 
 export interface AgentCost {
   // Outil nommé par la configuration ou la démonstration.
@@ -101,6 +103,9 @@ export interface CostContext {
 interface JournalReader {
   // Nom du journal dans la provenance du candidat.
   file: string;
+  // Journal qui n'est qu'un témoin : une ligne illisible est passée, au lieu
+  // d'effacer ce que la passerelle a vu (comme score/session-models.ts).
+  byLine?: true;
   read(lines: readonly Line[], context: CostContext): Reading;
 }
 
@@ -109,7 +114,7 @@ export type Line = Record<string, unknown>;
 const READERS: ReadonlyMap<string, JournalReader> = new Map([
   ["claude-code", { file: "session.jsonl", read: claudeCode }],
   ["codex-cli", { file: "session.jsonl", read: codex }],
-  ["antigravity-cli", { file: "session.jsonl", read: antigravity }],
+  ["antigravity-cli", { file: "session.jsonl", byLine: true, read: antigravity }],
 ]);
 
 // Nom du journal d'un outil ; `undefined` sans lecteur.
@@ -123,7 +128,7 @@ export function agentCost(tool: string, journal: JournalFile, context: CostConte
   const { path, text } = journal;
   if (text === undefined) return { tool, values: {}, notMeasured: ["no-journal"] };
   const read = { path, digest: cited(sha256(text)) };
-  const lines = jsonLines(text);
+  const lines = reader.byLine ? text.split("\n").flatMap((line) => jsonLines(line) ?? []) : jsonLines(text);
   if (lines === undefined) return { tool, journal: read, values: {}, notMeasured: ["unreadable"] };
   return { tool, journal: read, ...reader.read(lines, context) };
 }
@@ -271,58 +276,108 @@ function codex(lines: readonly Line[], context: CostContext): Reading {
 // 20261206T220439Z (tests/score/antigravity-real-run.test.ts). Les jetons sont
 // la somme des requêtes de génération que la passerelle a vues servies en
 // entier : elle lit l'usage dans la réponse du fournisseur, que l'agent ne peut
-// pas écrire. Sens (https://aistudio.google.com/api-reference/generate-content,
-// lue le 07/12) : `promptTokenCount` compte le cache lu, et `totalTokenCount`
-// est la somme du prompt, des candidats et de la réflexion, aucun outil du
-// fournisseur n'étant relayé. Le bilan de l'outil, sur ce run, donne les mêmes
-// comptes, entrée hors cache. Du journal de l'outil ne vient que sa durée
-// déclarée.
-const GEMINI_GENERATES = /:(streamGenerateContent|generateContent)(\?|$)/;
-
+// pas écrire, et aucune ligne du journal de l'outil ne les efface.
+//
+// Sens, de `UsageMetadata` dans google/ai/generativelanguage/v1beta/
+// generative_service.proto (googleapis/googleapis, commit fe63159, lu le
+// 08/12) : `promptTokenCount` compte le cache lu. Le message est en proto3 et
+// `cached_content_token_count` est un `int32` sans présence explicite : au
+// format JSON (https://protobuf.dev/programming-guides/json/, lue le 08/12),
+// son zéro est omis. Un compte de cache absent d'un usage complet vaut donc
+// zéro. La composition de `totalTokenCount`, réflexion comprise, que le
+// commentaire du .proto ne dit pas, vient de
+// https://aistudio.google.com/api-reference/generate-content (lue le 07/12),
+// aucun outil du fournisseur n'étant relayé. Limite : sans
+// `cachedContentTokenCount` ni `cacheTokensDetails`, rien ne distingue un cache
+// à zéro d'un compte perdu, et `totalTokenCount`, qui compte le prompt entier,
+// ne peut pas le confirmer.
+//
+// Le bilan de l'outil, sur ce run, donne les mêmes comptes, entrée hors
+// cache. Du journal de l'outil ne vient que sa durée déclarée, une valeur de la
+// sortie de l'agent, jamais comparée. La durée d'appel au modèle vient de la
+// passerelle, par le lecteur du modèle (score/gateway-models.ts). Ni écritures
+// en cache, ni montant.
 function antigravity(lines: readonly Line[], { gateway }: CostContext): Reading {
   const nothing = (reason: CostReason): Reading => ({ values: {}, notMeasured: [reason] });
-  if (!lines.some((line) => line["event"] === "init")) return nothing("unknown-format");
   if (gateway === undefined) return nothing("no-gateway-log");
   const log = jsonLines(gateway);
   if (log === undefined) return nothing("unreadable");
   const usage = log
-    .filter((line) => line["kind"] === "request" && line["allowed"] === true && line["status"] === 200 && line["completed"] === true && GEMINI_GENERATES.test(String(line["path"])))
+    .filter((line) => line["kind"] === "request" && line["allowed"] === true && line["status"] === 200 && line["completed"] === true && generates(line["path"]))
     .map((line) => (isObject(line["usage"]) ? line["usage"] : {}));
   if (usage.length === 0) return nothing("no-result");
 
   const reasons = new Set<CostReason>();
+  const values = { ...declaredDuration(lines, reasons), ...geminiTokens(usage, reasons) };
+  return { values, notMeasured: [...reasons, "not-exposed"] };
+}
+
+// La durée du bilan de l'outil, quand le journal en porte un seul.
+function declaredDuration(lines: readonly Line[], reasons: Set<CostReason>): Reading["values"] {
+  const none = (reason: CostReason) => {
+    reasons.add(reason);
+    return {};
+  };
+  if (!lines.some((line) => line["event"] === "init")) return none("unknown-format");
   const results = lines.filter((line) => line["event"] === "result");
+  if (results.length !== 1) return none(results.length === 0 ? "no-result" : "several-results");
   const result = results[0]?.["result"];
   const seconds = isObject(result) ? amount(result["duration_seconds"]) : undefined;
-  if (results.length === 0) reasons.add("no-result");
-  else if (results.length > 1) reasons.add("several-results");
-  else if (seconds === undefined) reasons.add("missing-field");
+  if (seconds === undefined) return none("missing-field");
+  const durationMs = Math.round(seconds * 1000);
+  return durationMs === 0 ? none("zero-unconfirmed") : { durationMs };
+}
 
-  // Un compte absent d'une réponse vaut zéro quand le total le confirme.
-  const count = (one: Line, field: string) => (one[field] === undefined ? 0 : amount(one[field]));
-  const total = (counts: (number | undefined)[]) => (counts.every((one) => one !== undefined) ? (counts as number[]).reduce((sum, one) => sum + one, 0) : undefined);
-  const prompt = total(usage.map((one) => amount(one["promptTokenCount"])));
-  const candidates = total(usage.map((one) => count(one, "candidatesTokenCount")));
-  const thoughts = total(usage.map((one) => count(one, "thoughtsTokenCount")));
-  const confirmed = usage.every((one) => amount(one["totalTokenCount"]) === (amount(one["promptTokenCount"]) ?? NaN) + (count(one, "candidatesTokenCount") ?? NaN) + (count(one, "thoughtsTokenCount") ?? NaN));
-  // Sans aucune réponse qui dise ce qu'elle a lu du cache, la part du prompt
-  // hors cache est inconnue.
-  const cacheSaid = usage.some((one) => one["cachedContentTokenCount"] !== undefined);
-  const cached = total(usage.map((one) => count(one, "cachedContentTokenCount")));
-
-  const found: Partial<Record<JournalCostKey, number | undefined>> = {
-    inputTokens: cacheSaid && prompt !== undefined && cached !== undefined && prompt >= cached ? prompt - cached : undefined,
-    cacheReadTokens: cacheSaid ? cached : undefined,
-    outputTokens: confirmed && candidates !== undefined && thoughts !== undefined ? candidates + thoughts : undefined,
-    thinkingTokens: confirmed ? thoughts : undefined,
-  };
-  if (!cacheSaid) reasons.add("zero-unconfirmed");
-  const values: Reading["values"] = results.length === 1 && seconds !== undefined ? { durationMs: Math.round(seconds * 1000) } : {};
-  for (const [key, value] of Object.entries(found) as [JournalCostKey, number | undefined][]) {
+// Les jetons des requêtes servies. Une somme à laquelle manque une requête
+// n'est pas une mesure : sans `promptTokenCount` et `totalTokenCount` partout,
+// aucun jeton n'est relevé. Un autre compte absent d'une réponse vaut zéro, le
+// total devant le confirmer pour les candidats et la réflexion ; un détail du
+// cache sans son compte, lui, se contredit.
+function geminiTokens(usage: readonly Line[], reasons: Set<CostReason>): Reading["values"] {
+  const optional = (one: Line, field: string) => (one[field] === undefined ? 0 : amount(one[field]));
+  const requests = usage.map((one) => ({
+    prompt: amount(one["promptTokenCount"]),
+    total: amount(one["totalTokenCount"]),
+    cached: optional(one, "cachedContentTokenCount"),
+    candidates: optional(one, "candidatesTokenCount"),
+    thoughts: optional(one, "thoughtsTokenCount"),
+    // Les deux comptes de sortie sont écrits : un total qui diffère les
+    // contredit, au lieu de signaler un compte absent.
+    written: one["candidatesTokenCount"] !== undefined && one["thoughtsTokenCount"] !== undefined,
+  }));
+  const values: Reading["values"] = {};
+  type Request = (typeof requests)[number];
+  const sum = (read: (one: Request) => number | undefined) => requests.reduce((total, one) => total + (read(one) as number), 0);
+  const publish = (key: JournalCostKey, value: number) => {
     if (value === 0) reasons.add("zero-unconfirmed");
-    else if (value !== undefined) values[key] = value;
-    else if (cacheSaid || (key !== "inputTokens" && key !== "cacheReadTokens")) reasons.add("missing-field");
+    else values[key] = value;
+  };
+  if (requests.some((one) => one.prompt === undefined || one.total === undefined)) {
+    reasons.add("missing-field");
+    return values;
   }
-  // Ni écritures en cache, ni durée d'appel au modèle, ni montant.
-  return { values, notMeasured: [...reasons, "not-exposed"] };
+
+  // Le cache lu, puis l'entrée, qui n'est connue que s'il l'est. Sans aucune
+  // réponse qui le dise, la part du prompt hors cache est inconnue.
+  if (usage.some((one) => one["cacheTokensDetails"] !== undefined && one["cachedContentTokenCount"] === undefined)) reasons.add("inconsistent-usage");
+  else if (usage.every((one) => one["cachedContentTokenCount"] === undefined) || requests.some((one) => one.cached === undefined)) reasons.add("missing-field");
+  else if (requests.some((one) => (one.cached as number) > (one.prompt as number))) reasons.add("inconsistent-usage");
+  else {
+    const cached = sum((one) => one.cached);
+    publish("cacheReadTokens", cached);
+    if (cached > 0) publish("inputTokens", sum((one) => one.prompt) - cached);
+  }
+
+  // La sortie et la réflexion, quand chaque total les confirme. Un total à zéro
+  // sur une réponse servie ne confirme rien.
+  const unconfirmed = requests.filter((one) => one.candidates === undefined || one.thoughts === undefined || one.total !== (one.prompt as number) + one.candidates + one.thoughts);
+  if (unconfirmed.length > 0) reasons.add(unconfirmed.every((one) => one.written) ? "inconsistent-usage" : "missing-field");
+  else if (requests.some((one) => one.total === 0)) reasons.add("zero-unconfirmed");
+  else {
+    const output = sum((one) => one.candidates) + sum((one) => one.thoughts);
+    publish("outputTokens", output);
+    // La réflexion est une part de la sortie : elle ne se relève qu'avec elle.
+    if (output > 0) values.thinkingTokens = sum((one) => one.thoughts);
+  }
+  return values;
 }
