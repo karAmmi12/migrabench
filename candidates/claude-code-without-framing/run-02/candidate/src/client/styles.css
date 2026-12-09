@@ -1,0 +1,56 @@
+/* Même mise en page que les écrans d'origine : tableaux, bandeau bleu, polices du navigateur. */
+body {
+  margin: 8px;
+}
+
+table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+td,
+th {
+  padding: 2px;
+  text-align: left;
+  vertical-align: middle;
+}
+
+table.frame {
+  width: 100%;
+}
+
+table.frame > tbody > tr > td {
+  padding: 4px;
+}
+
+td.band {
+  background: #336699;
+  color: #ffffff;
+}
+
+td.band h1 {
+  color: #ffffff;
+}
+
+table.fields td {
+  padding: 2px;
+}
+
+table.results {
+  border-collapse: collapse;
+  border: 1px solid #808080;
+}
+
+table.results th,
+table.results td {
+  border: 1px solid #808080;
+  padding: 3px;
+}
+
+table.results th {
+  text-align: center;
+}
+
+ul.errors {
+  color: red;
+}
