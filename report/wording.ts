@@ -8,6 +8,7 @@ import type { CostKey, CostReason } from "../score/cost.ts";
 import type { Criterion } from "../score/criteria.ts";
 import type { LighthouseMetric, MedianComparison } from "../score/campaign.ts";
 import type { TrapState } from "../score/traps.ts";
+import type { NotCompleteCategory } from "../score/tool-profile.ts";
 
 export const CRITERION_WORDING: Record<Criterion, { name: string; question: string }> = {
   fidelity: { name: "Fidélité", question: "L'application migrée fait-elle la même chose que l'originale, pour un utilisateur qui la manipule ?" },
@@ -144,6 +145,17 @@ export const TOOL_WORDING: Record<string, string> = {
   "claude-code": "Claude Code (Anthropic)",
   "codex-cli": "Codex CLI (OpenAI)",
   "antigravity-cli": "Antigravity CLI (Google)",
+};
+
+// Cause d'un run non complet, affichée à côté de k sur N dans le guide (#241,
+// point B5) : un run non complet compte dans N.
+export const NOT_COMPLETE_WORDING: Record<NotCompleteCategory, string> = {
+  contract: "contrat du candidat non respecté",
+  "build-or-start": "construction ou démarrage en échec",
+  "stack-down": "pile tombée pendant l'exécution du candidat",
+  "not-a-migration": "pas une migration",
+  interrupted: "run interrompu",
+  "bench-failure": "panne du banc pendant l'agent",
 };
 
 export const FRAMING_WORDING: Record<string, string> = { "without-framing": "sans cadrage", "with-framing": "avec cadrage" };

@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<meta name="referrer" content="no-referrer">
+<title>Vérifier une migration faite par un agent</title>
+<style>
+:root { color-scheme: light; --ink: #1d1d1f; --muted: #5a5a60; --line: #d8d8de; --soft: #f4f4f7; --good: #17663a; --bad: #a51d24; --warn: #8a5a00; --accent: #1f4e9c; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: #fff; }
+main { max-width: 72rem; margin: 0 auto; padding: 1.5rem 1.25rem 4rem; }
+h1 { font-size: 1.9rem; line-height: 1.2; margin: 1.2rem 0 .4rem; }
+h2 { font-size: 1.4rem; margin: 2.4rem 0 .6rem; padding-top: .6rem; border-top: 2px solid var(--line); }
+h3 { font-size: 1.12rem; margin: 1.6rem 0 .5rem; }
+p, li { max-width: 52rem; }
+a { color: var(--accent); }
+code { font: .88em/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--soft); padding: .05em .3em; border-radius: 3px; overflow-wrap: anywhere; }
+table { border-collapse: collapse; width: 100%; margin: .6rem 0 1.2rem; font-size: .95rem; }
+th, td { border: 1px solid var(--line); padding: .45rem .6rem; text-align: left; vertical-align: top; }
+th { background: var(--soft); font-weight: 600; }
+caption { text-align: left; font-weight: 600; padding: .3rem 0; }
+.banner { border: 2px solid var(--warn); background: #fff7e6; padding: .9rem 1.1rem; border-radius: 6px; margin: 1rem 0 1.4rem; }
+.banner strong { color: var(--warn); }
+.meta { color: var(--muted); font-size: .92rem; }
+.good { color: var(--good); font-weight: 600; }
+.bad { color: var(--bad); font-weight: 600; }
+.neutral { color: var(--muted); font-weight: 600; }
+.runs { white-space: nowrap; font-size: .85rem; }
+.runs a { margin-right: .25rem; }
+.box { border: 1px solid var(--line); background: var(--soft); padding: .8rem 1rem; border-radius: 6px; margin: .8rem 0; }
+.small { font-size: .88rem; }
+dl { display: grid; grid-template-columns: max-content 1fr; gap: .3rem 1rem; }
+dt { font-weight: 600; }
+dd { margin: 0; }
+@media print { a { color: inherit; } .banner { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<main>
+<h1>Vérifier une migration faite par un agent</h1>
+<p>Ces recommandations viennent de ce que le banc a observé en construisant ses contrôles : chaque contrôle a été mis à l&#39;épreuve par une migration défectueuse qui cherchait à le faire passer. Le niveau de preuve et la source de chacune sont affichés à côté d&#39;elle.</p>
+<h2>Ce qui n&#39;a rien examiné n&#39;a rien prouvé</h2>
+<section id="verifier-controle-sans-examen">
+<p class="meta">Observé · vérification · Source : <a href="https://github.com/karAmmi12/migrabench/blob/main/docs/formation/retros/etape-3.md#règles-adoptées-pendant-létape">docs/formation/retros/etape-3.md, « règles-adoptées-pendant-létape »</a></p>
+<p>Traitez un contrôle qui n&#39;a rien examiné comme un échec, jamais comme une réussite : une migration peut faire taire un contrôle au lieu de le satisfaire.</p>
+</section>
+<section id="verifier-corps-des-reponses">
+<p class="meta">Observé · vérification · Source : <a href="https://github.com/karAmmi12/migrabench/blob/main/docs/formation/journal/153-valeur-temoin-corps-non-lus.md"><code>docs/formation/journal/153-valeur-temoin-corps-non-lus.md</code></a></p>
+<p>Quand vous cherchez une donnée qui ne doit pas sortir, assurez-vous que le corps des réponses a bien été lu : une réponse dont le corps n&#39;a pas été enregistré ne prouve pas l&#39;absence de fuite.</p>
+</section>
+<h2>Ce que la migration contrôle elle-même</h2>
+<section id="verifier-critere-du-candidat">
+<p class="meta">Observé · vérification · Source : <a href="https://github.com/karAmmi12/migrabench/blob/main/docs/formation/retros/etape-4.md#règles-adoptées-pendant-létape">docs/formation/retros/etape-4.md, « règles-adoptées-pendant-létape »</a>, <a href="https://github.com/karAmmi12/migrabench/blob/main/docs/formation/journal/180-extensions-sans-casse-scripts-node.md"><code>docs/formation/journal/180-extensions-sans-casse-scripts-node.md</code></a></p>
+<p>N&#39;écartez jamais un fichier de la vérification sur un critère que la migration contrôle elle-même, comme son nom, son extension ou son emplacement : un fichier renommé échappe sinon à l&#39;analyse.</p>
+</section>
+<section id="verifier-configuration-du-typage">
+<p class="meta">Observé · vérification · Source : <a href="https://github.com/karAmmi12/migrabench/blob/main/docs/formation/journal/136-porte-tsc-noemit.md"><code>docs/formation/journal/136-porte-tsc-noemit.md</code></a></p>
+<p>Vérifiez que la configuration du typage livrée par la migration contrôle vraiment le code : une configuration qui ne vérifie rien laisse passer la compilation sans rien contrôler.</p>
+</section>
+<section id="verifier-fichier-de-verrouillage">
+<p class="meta">Observé · vérification · Source : <a href="https://github.com/karAmmi12/migrabench/blob/main/docs/formation/retros/etape-4.md#ce-qui-a-marché">docs/formation/retros/etape-4.md, « ce-qui-a-marché »</a>, <a href="https://github.com/karAmmi12/migrabench/blob/main/docs/formation/journal/137-audit-dependances-osv-scanner.md"><code>docs/formation/journal/137-audit-dependances-osv-scanner.md</code></a></p>
+<p>Auditez les dépendances sur un fichier de verrouillage que vous avez relu : un fichier falsifié, vide ou remplacé par un autre format fausse l&#39;audit.</p>
+</section>
+<h2>Les pièges de l&#39;application d&#39;origine</h2>
+<section id="verifier-pieges-listes">
+<p class="meta">Observé · vérification · Source : <a href="https://github.com/karAmmi12/migrabench/blob/main/docs/formation/journal/198-pieges-correspondance-etats.md"><code>docs/formation/journal/198-pieges-correspondance-etats.md</code></a></p>
+<p>Avant de juger la migration, listez les comportements de l&#39;application d&#39;origine qui sont des pièges, ceux à corriger et ceux à préserver, puis vérifiez chacun : une migration peut corriger un défaut et perdre en même temps un comportement attendu.</p>
+</section>
+</main>
+</body>
+</html>

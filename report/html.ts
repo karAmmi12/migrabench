@@ -151,7 +151,7 @@ export function renderGuide(markdown: string, fallbackTitle: string): { title: s
   return { title, html };
 }
 
-function inline(text: string): string {
+export function inline(text: string): string {
   // Le code d'abord, échappé tel quel ; puis le gras et les liens du reste.
   return text
     .split(/(`[^`]+`)/)
