@@ -17,10 +17,10 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { runCountOf } from "../score/tool-profile.ts";
 import { commitLink, escapeHtml, fileLink, inline, link, renderGuide, REPOSITORY } from "./html.ts";
 import type { ReportModel, ReportSection } from "./model.ts";
 import { toolTitle } from "./public.ts";
+import { runCount } from "./runs.ts";
 import { NOT_COMPLETE_WORDING, TOOL_WORDING, TRAP_STATE_WORDING, TRAP_WORDING } from "./wording.ts";
 
 export const GUIDE_SOURCES = "docs/guide";
@@ -274,7 +274,7 @@ function measuredFacts(model: ReportModel, trap: string): string {
   const rows = model.sections.map((section: ReportSection) => {
     const line = section.profile.traps.find((entry) => entry.trap === trap);
     if (line === undefined) throw new Error(`Configuration ${section.label} has no line for trap ${trap}`);
-    const n = runCountOf(section.profile);
+    const n = runCount(section);
     const causes = Object.entries(section.profile.notComplete)
       .map(([category, ids]) => ({ category: category as keyof typeof NOT_COMPLETE_WORDING, count: ids.filter((id) => line.notComplete.includes(id)).length }))
       .filter(({ count }) => count > 0)

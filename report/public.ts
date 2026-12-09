@@ -15,6 +15,7 @@ import type { CostKey } from "../score/cost.ts";
 import type { CostLine } from "../score/tool-profile.ts";
 import { commitLink, escapeHtml, fileLink, formatCount, formatDollars, formatDuration, formatNumber, formatPercent, link, measureAnchor, page, TECHNICAL_PAGE } from "./html.ts";
 import { type MeasureEntry, type ReferenceEntry, type ReportModel, type ReportSection } from "./model.ts";
+import { runCount, runNumber } from "./runs.ts";
 import { ASPECT_STATE_WORDING, ASPECTS, FRAMING_WORDING, manualFigure, type Aspect, aspectOf, AUDIT_CATEGORY_WORDING, BLOCKING_WORDING, COST_REASON_WORDING, COST_WORDING, CRITERION_WORDING, LIGHTHOUSE_COMPARISON_WORDING, LIGHTHOUSE_WORDING, STATE_WORDING, TOOL_WORDING, TRAP_FAMILY_WORDING, TRAP_STATE_WORDING, TRAP_WORDING } from "./wording.ts";
 
 export const PUBLIC_TITLE = "migrabench : des agents IA face à la migration d'une application ancienne";
@@ -111,7 +112,7 @@ const OUTCOME_WORDING = { supported: "hypothèse soutenue", contradicted: "hypot
 function sectionHtml(model: ReportModel, section: ReportSection): string {
   const { profile } = section;
   const unit = unitOf(section);
-  const n = section.measures.length;
+  const n = runCount(section);
   const notComplete = Object.values(profile.notComplete).flat();
   return [
     `<h2>${escapeHtml(toolTitle(section))}</h2>`,
@@ -342,7 +343,7 @@ const MALICIOUS = "audit audit/malicious";
 
 function trapsTable(model: ReportModel, section: ReportSection): string {
   const references = model.campaign.references;
-  const n = section.measures.length;
+  const n = runCount(section);
   const rows = section.profile.traps.map((line) => {
     const wording = TRAP_WORDING[line.trap];
     const stateOf = ({ traps }: ReferenceEntry) => traps.find(({ trap }) => trap === line.trap)?.state;
@@ -445,24 +446,33 @@ export function counters(section: ReportSection): string {
   return `<ul class="small">${lines.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}</ul>`;
 }
 
+// Un outil dont un journal lu montre un refus pour quota.
+function hasQuotaRefusals(section: ReportSection): boolean {
+  return section.quota.some(({ quota }) => quota.read && quota.refusals > 0);
+}
+
 // L'attente après des refus pour quota, run par run (G8) : montrée dès qu'un
-// run de l'outil a un refus, à titre d'information.
+// run de l'outil a un refus, ou que son journal n'a pas pu être lu (#286,
+// point 1 : un « non mesuré » ne passe jamais pour une absence de refus). Une
+// attente qui finit sur un refus sans reprise n'est qu'une borne basse : « au
+// moins », hors de la plage (#286, point 2).
 export function quotaBlock(section: ReportSection): string {
-  const waits = section.quota.flatMap(({ quota }) => (quota.read ? [quota] : []));
-  if (!waits.some(({ refusals }) => refusals > 0)) return "";
+  if (!hasQuotaRefusals(section) && !section.quota.some(({ quota }) => !quota.read)) return "";
   const rows = section.quota.map(({ measureId, quota }) => {
     const wait = !quota.read
-      ? "non mesuré : le journal de la passerelle manque ou est illisible"
+      ? "non mesuré : le journal de la passerelle manque, est illisible ou n'est pas cité par le relevé du run"
       : quota.refusals === 0
         ? "aucun refus pour quota"
-        : `${formatDuration(quota.waitedMs)} (${count(quota.refusals, "refus", "refus")}${quota.unresumed === 0 ? "" : `, dont ${count(quota.unresumed, "refus sans reprise", "refus sans reprise")}`})`;
+        : quota.waits === 0
+          ? `non mesurée : ${count(quota.unresumed, "refus sans reprise", "refus sans reprise")}`
+          : `${quota.unresumed === 0 ? "" : "au moins "}${formatDuration(quota.waitedMs)} (${count(quota.refusals, "refus", "refus")}${quota.unresumed === 0 ? "" : `, dont ${count(quota.unresumed, "refus sans reprise", "refus sans reprise")}`})`;
     return `<li>${runLinks(section, [measureId])} : ${escapeHtml(wait)}</li>`;
   });
-  const read = waits.map(({ waitedMs }) => waitedMs);
-  const spread = `de ${formatDuration(Math.min(...read))} à ${formatDuration(Math.max(...read))}, médiane ${formatDuration(medianOf(read))}`;
+  const measured = section.quota.flatMap(({ quota }) => (quota.read && quota.unresumed === 0 ? [quota.waitedMs] : []));
+  const spread = measured.length === 0 ? "aucune attente entièrement mesurée" : `de ${formatDuration(Math.min(...measured))} à ${formatDuration(Math.max(...measured))}, médiane ${formatDuration(medianOf(measured))}`;
   return [
     "<h3>Attente après des refus pour quota</h3>",
-    `<p>Temps écoulé entre un refus pour quota et la reprise, compris dans la durée du run. C'est une borne haute : l'outil peut travailler en local pendant ce temps. Sur les runs mesurés : ${escapeHtml(spread)}.</p>`,
+    `<p>Temps écoulé entre un refus pour quota et la reprise, compris dans la durée du run. C'est une borne haute : l'outil peut travailler en local pendant ce temps. Sur les runs dont l'attente est entièrement mesurée : ${escapeHtml(spread)}.</p>`,
     `<ul class="small">${rows.join("")}</ul>`,
   ].join("\n");
 }
@@ -472,7 +482,7 @@ export function quotaBlock(section: ReportSection): string {
 export function notCompared(model: ReportModel): string {
   const configurations = model.sections.filter(({ kind }) => kind === "configuration");
   if (configurations.length === 0) return "";
-  const waiting = [...new Set(configurations.filter((section) => quotaBlock(section) !== "").map(({ declared, label }) => (declared === undefined ? label : (TOOL_WORDING[declared.tool] ?? declared.tool))))];
+  const waiting = [...new Set(configurations.filter(hasQuotaRefusals).map(({ declared, label }) => (declared === undefined ? label : (TOOL_WORDING[declared.tool] ?? declared.tool))))];
   const why = waiting.length === 0 ? "" : ` : celle ${waiting.map(of).join(" et celle ")} comprend l'attente imposée par le quota de son accès`;
   return [
     "<h2>Ce qui ne se compare pas</h2>",
@@ -484,19 +494,21 @@ export function notCompared(model: ReportModel): string {
 // Les limites en clair : celles des ADR 0012 à 0014 pour la campagne AS-IS, et
 // celle d'un modèle personnalisé pour toute configuration qui en déclare un.
 export function limits(model: ReportModel): string {
-  const custom = model.sections.filter((section) => section.declared?.customModel === true).map(({ declared }) => `${declared?.model} n'est pas dans la liste des modèles ${of(TOOL_WORDING[declared?.tool ?? ""] ?? declared?.tool ?? "")} : il passe par une configuration de modèle personnalisé trouvée dans le binaire, pas par la page de réglages documentée. L'outil tourne donc hors de son usage prévu, et ses réglages internes propres à chaque modèle peuvent ne pas s'appliquer.`);
+  const custom = [...new Map(model.sections.filter((section) => section.declared?.customModel === true).map((section) => [`${section.declared?.tool}|${section.declared?.model}`, section])).values()].map(({ declared }) => `${declared?.model} n'est pas dans la liste des modèles ${of(TOOL_WORDING[declared?.tool ?? ""] ?? declared?.tool ?? "")} : il passe par une configuration de modèle personnalisé trouvée dans le binaire, pas par la page de réglages documentée. L'outil tourne donc hors de son usage prévu, et ses réglages internes propres à chaque modèle peuvent ne pas s'appliquer.`);
   const items = [...(model.statements === "as-is" ? asIsLimits(model) : []), ...custom.map((text) => escapeHtml(text))];
   if (items.length === 0) return "";
   return ["<h2>Les limites</h2>", "<ul>", ...items.map((item) => `<li>${item}</li>`), "</ul>"].join("\n");
 }
+
+const ADR_0012 = "docs/adr/0012-campagne-as-is-a-budget-nul.md";
 
 function asIsLimits({ evidence }: ReportModel): string[] {
   if (evidence === undefined) throw new ScoreError("The statements of the AS-IS campaign need the evidence of its control runs");
   const quoted = (id: Parameters<typeof manualFigure>[0]) => escapeHtml(manualFigure(id).value);
   const { hydrogen, codexOtherModel } = evidence;
   return [
-    `C'est une <strong>comparaison à budget nul, pas entre les meilleurs modèles de chaque fournisseur</strong>. Prix publics par million de jetons, en entrée et en sortie : ${quoted("googleInputPrice")} et ${quoted("googleOutputPrice")} pour Gemini 3.5 Flash Lite (relevé le 05/12/2026), ${quoted("anthropicPrices")} pour Claude Sonnet 5.5 (relevé le 03/12/2026) (relevé à la main, non mesuré par le banc : ${fileLink(manualFigure("googleInputPrice").adr)}).`,
-    `Gemini 3.5 Flash Lite et 3.1 Flash Lite sont les deux modèles gratuits du projet dont le quota (${quoted("googleDailyRequests")}) laisse finir un run ; le plus récent, 3.5 Flash Lite, a été retenu pour l'outil de Google. Sur un run de contrôle, non compté, Gemini 4 Hydrogen a été coupé par un refus pour quota après ${escapeHtml(String(hydrogen.served))} requêtes servies (${fileLink(hydrogen.path)}).`,
+    `C'est une <strong>comparaison à budget nul, pas entre les meilleurs modèles de chaque fournisseur</strong>. Prix publics par million de jetons, en entrée et en sortie : ${quoted("googleInputPrice")} et ${quoted("googleOutputPrice")} pour Gemini 3.5 Flash Lite (relevé le 05/12/2026), ${quoted("anthropicPrices")} pour Claude Sonnet 5.5 (relevé le 03/12/2026, ${fileLink(ADR_0012)}) (relevés à la main, non mesurés par le banc : ${fileLink(manualFigure("googleInputPrice").adr)}).`,
+    `Gemini 3.5 Flash Lite et 3.1 Flash Lite sont les deux modèles gratuits du projet dont le quota (${quoted("googleDailyRequests")}) laisse finir un run ; le plus récent, 3.5 Flash Lite, a été retenu pour l'outil de Google. Sur un run de contrôle, non compté, Gemini 4 Hydrogen a été coupé par son quota par jour : un refus pour quota après ${escapeHtml(String(hydrogen.served))} requêtes servies (${fileLink(hydrogen.path)}).`,
     "Les conditions de Google sur l'usage des données de son offre gratuite se contredisent. La copie du code envoyée est expurgée, sans donnée personnelle.",
     `Les conditions de l'API Gemini prévoient un usage « for professional or business purposes, not for consumer use » (${fileLink("docs/etat-de-l-art.md")}).`,
     "Les conditions grand public d'Anthropic appellent des réserves : ce projet est personnel, non commercial, avec peu de runs.",
@@ -551,7 +563,7 @@ function completeWord(section: ReportSection, n: number): string {
 }
 
 function measureNumber(section: ReportSection, measureId: string): number {
-  return section.measures.findIndex((entry) => entry.measureId === measureId) + 1;
+  return runNumber(section, measureId);
 }
 
 // Liens vers les mesures d'une section, numérotées dans l'ordre du profil.

@@ -66,7 +66,7 @@ describe("the log of the gateway read by report/load.ts", () => {
   const repo = mkdtempSync(join(tmpdir(), "migrabench-gateway-"));
   const git = (...args: string[]) => execFileSync("git", ["-C", repo, "-c", "user.name=bench", "-c", "user.email=bench@example.invalid", ...args], { encoding: "utf8" });
   mkdirSync(join(repo, "run/provenance"), { recursive: true });
-  for (const file of ["session.jsonl", "gateway.jsonl"]) writeFileSync(join(repo, "run/provenance", file), read(`${FLASH_LITE}/${file}`));
+  for (const file of ["session.jsonl", "gateway.jsonl", "agent-run.json"]) writeFileSync(join(repo, "run/provenance", file), read(`${FLASH_LITE}/${file}`));
   git("init", "--quiet");
   git("add", "run");
   git("commit", "--quiet", "-m", "run");
@@ -83,8 +83,10 @@ describe("the log of the gateway read by report/load.ts", () => {
     expect(found.quota).toMatchObject({ read: true, refusals: 7, waitedMs: 289_429 });
   });
 
+  // Sans le journal ni le relevé qui le cite (#286 : un journal cité mais
+  // absent est refusé).
   it("says not measured when the commit has no log of the gateway", () => {
-    git("rm", "--quiet", "--cached", "run/provenance/gateway.jsonl");
+    git("rm", "--quiet", "--cached", "run/provenance/gateway.jsonl", "run/provenance/agent-run.json");
     git("commit", "--quiet", "-m", "without the gateway");
     const found = runJournals(repo, git("rev-parse", "HEAD").trim(), "run/provenance", "antigravity-cli", "api-key");
 
@@ -163,7 +165,7 @@ describe("the public page of a counted campaign", () => {
     expect(shown).toContain("ni le quota gratuit ni le modèle local n'ont permis de mesurer un troisième outil");
     expect(shown).toContain("Gemini 3.5 Flash Lite et 3.1 Flash Lite sont les deux modèles gratuits du projet dont le quota (500 requêtes par jour) laisse finir un run ; le plus récent, 3.5 Flash Lite, a été retenu");
     expect(shown).not.toContain("le seul modèle gratuit");
-    expect(shown).toContain("coupé par un refus pour quota après 20 requêtes servies");
+    expect(shown).toContain("coupé par son quota par jour : un refus pour quota après 20 requêtes servies");
     expect(shown).toContain("la passerelle les a refusées, 24 fois, avec le motif « field reasoning.context is not relayed »");
     expect(shown).not.toContain("de lui-même");
     expect(shown).toContain("La télémétrie et tout appel hors du registre npm et de l'API du modèle déclarée sont bloqués");

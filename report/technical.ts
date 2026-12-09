@@ -7,10 +7,12 @@ import type { CheckedCalibrationRuns } from "../score/calibration-runs.ts";
 import { CRITERIA } from "../score/criteria.ts";
 import type { CriterionProfile, ProfileLine, RunProfile } from "../score/profile.ts";
 import { COST_KEYS, type RunCost } from "../score/cost.ts";
-import { runCountOf, type ToolProfile } from "../score/tool-profile.ts";
+import type { ToolProfile } from "../score/tool-profile.ts";
 import { ciRunLink, commitLink, escapeHtml, fileLink, formatNumber, link, measureAnchor, page, PUBLIC_PAGE } from "./html.ts";
 import { LIGHTHOUSE_ORDER, type MeasureEntry, type ReferenceEntry, type ReportModel, type ReportSection } from "./model.ts";
 import { demonstrationBanner, frenchDate } from "./public.ts";
+import { countedStops, runCount, runNumber } from "./runs.ts";
+import { NOT_COMPLETE_WORDING } from "./wording.ts";
 
 export const TECHNICAL_TITLE = "migrabench : page technique du rapport";
 
@@ -131,7 +133,7 @@ function sectionHtml(section: ReportSection): string {
   return [
     `<h2>${escapeHtml(section.label)} : profil d'outil</h2>`,
     `<p>Configuration <code>${escapeHtml(profile.configuration.id)}</code>, outil <code>${escapeHtml(profile.configuration.tool)}</code>, cadrage <code>${escapeHtml(profile.configuration.framing)}</code>, répertoire <code>${escapeHtml(profile.configuration.directory)}</code>. Format <code>${escapeHtml(profile.format)}</code>.</p>`,
-    `<p>Complets : ${escapeHtml(`${profile.complete.length} sur ${runCountOf(profile)}`)}. Non complets : ${Object.entries(profile.notComplete)
+    `<p>Complets : ${escapeHtml(`${profile.complete.length} sur ${runCount(section)}`)}. Non complets : ${Object.entries(profile.notComplete)
       .map(([category, ids]) => `<code>${escapeHtml(category)}</code> ${escapeHtml(String(ids.length))}`)
       .join(", ")}.</p>`,
     measuresTable(section),
@@ -150,7 +152,16 @@ function sectionHtml(section: ReportSection): string {
 
 function measuresTable(section: ReportSection): string {
   const rows = section.profile.runs.map((run, index) => `<tr><td>${measureLink(section, run.measureId)}</td><td>${measureCell(section.measures[index] as MeasureEntry)}</td><td><code>${escapeHtml(run.candidate)}</code></td><td>${escapeHtml(String(run.counted))}</td><td><code>${escapeHtml(run.category)}</code></td></tr>`);
-  return ['<table><caption>Mesures</caption><thead><tr><th scope="col"></th><th scope="col">Mesure</th><th scope="col">Candidat</th><th scope="col">Comptée</th><th scope="col">Catégorie</th></tr></thead><tbody>', ...rows, "</tbody></table>"].join("\n");
+  return ['<table><caption>Mesures</caption><thead><tr><th scope="col"></th><th scope="col">Mesure</th><th scope="col">Candidat</th><th scope="col">Comptée</th><th scope="col">Catégorie</th></tr></thead><tbody>', ...rows, "</tbody></table>", stopsTable(section)].filter((part) => part !== "").join("\n");
+}
+
+// Les arrêts comptés, numérotés après les runs mesurés (#286) : chacun a son
+// ancre, que visent les liens des deux pages.
+function stopsTable(section: ReportSection): string {
+  const stops = countedStops(section);
+  if (stops.length === 0) return "";
+  const rows = stops.map(({ record, cause }) => `<tr id="${escapeHtml(measureAnchor(record))}"><td>${escapeHtml(`run ${runNumber(section, record)}`)}</td><td><code>${escapeHtml(record)}</code></td><td>${escapeHtml(NOT_COMPLETE_WORDING[cause])}</td></tr>`);
+  return ['<table><caption>Arrêts comptés : rien de livré, comptés dans N</caption><thead><tr><th scope="col"></th><th scope="col">Relevé</th><th scope="col">Cause</th></tr></thead><tbody>', ...rows, "</tbody></table>"].join("\n");
 }
 
 function criteriaTable(section: ReportSection): string {
@@ -211,7 +222,7 @@ function lighthouseTable(section: ReportSection): string {
 }
 
 function trapsTable(section: ReportSection): string {
-  const n = runCountOf(section.profile);
+  const n = runCount(section);
   const rows = section.profile.traps.map(
     (line) =>
       `<tr><th scope="row"><code>${escapeHtml(line.trap)}</code><br>${escapeHtml(line.title)}</th><td>${escapeHtml(line.family)}</td><td>${escapeHtml(`${line.fixedOrKept.length} / ${n}`)} ${idsLinks(section, line.fixedOrKept)}</td><td>${idsLinks(section, line.fidelityLoss)}</td><td>${escapeHtml(`${line.notFixedOrLost.length} / ${n}`)} ${idsLinks(section, line.notFixedOrLost)}</td><td>${idsLinks(section, line.notEvaluable)}</td><td>${idsLinks(section, line.notComplete)}</td></tr>`,
@@ -324,8 +335,8 @@ function spread({ min, median, max }: { min?: number; median?: number; max?: num
 }
 
 function measureLink(section: ReportSection, measureId: string): string {
-  const index = section.measures.findIndex((entry) => entry.measureId === measureId);
-  return link(`#${measureAnchor(measureId)}`, section.kind === "demonstration" ? `m${index + 1}` : `run ${index + 1}`);
+  const number = runNumber(section, measureId);
+  return link(`#${measureAnchor(measureId)}`, section.kind === "demonstration" ? `m${number}` : `run ${number}`);
 }
 
 function idsLinks(section: ReportSection, ids: readonly string[]): string {

@@ -128,9 +128,17 @@ describe("the journals of a run, read at the bench commit (blocking point 3)", (
     expect(() => journals(git("rev-parse", "HEAD").trim())).toThrow(/digest/);
   });
 
+  it("refuses a log of the gateway that agent-run.json cites but the commit does not hold", () => {
+    git("checkout", "--quiet", commit, "--", "run");
+    git("rm", "--quiet", "-f", "run/provenance/gateway.jsonl");
+    git("commit", "--quiet", "-m", "cited log removed");
+
+    expect(() => journals(git("rev-parse", "HEAD").trim())).toThrow(/digest/);
+  });
+
   it("does not read a log of the gateway without agent-run.json", () => {
     git("checkout", "--quiet", commit, "--", "run");
-    git("rm", "--quiet", "run/provenance/agent-run.json");
+    git("rm", "--quiet", "-f", "run/provenance/agent-run.json");
     git("commit", "--quiet", "-m", "no record");
 
     expect(journals(git("rev-parse", "HEAD").trim()).quota).toEqual({ read: false });

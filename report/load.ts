@@ -134,22 +134,43 @@ function withCosts(root: string, configuration: Configuration, provenance: (cand
 // outil relayé, l'attente après les refus pour quota. Le journal de la
 // passerelle donne aussi les jetons d'Antigravity CLI (ADR 0013) et d'un accès
 // local (#236).
+//
+// Un journal que cite le relevé `agent-run.json` du run, au même commit, se lit
+// à l'empreinte qu'il cite, sinon refus (#286, point 3). Le journal de la
+// passerelle ne se lit que cité : sans relevé (candidat d'essai d'une
+// démonstration) ou sans citation, il est non mesuré.
 export function runJournals(root: string, commit: string, provenance: string, tool: string, access?: Configuration["file"]["access"]): { cost: AgentCost; quota?: QuotaWaits } {
-  const at = (path: string) => (committed(root, commit, path) ? gitShow(root, commit, path).toString("utf8") : undefined);
+  const at = (path: string) => (committed(root, commit, path) ? gitShow(root, commit, path) : undefined);
+  const recordPath = `${provenance}/${AGENT_RUN_RECORD}`;
+  const recordBytes = at(recordPath);
+  const record = recordBytes === undefined ? undefined : (JSON.parse(recordBytes.toString("utf8")) as { gateway?: { file?: unknown; digest?: unknown }; journal?: { file?: unknown; digest?: unknown } });
+  const verified = (file: string, ref: { file?: unknown; digest?: unknown } | undefined): string | undefined => {
+    const path = `${provenance}/${file}`;
+    const bytes = at(path);
+    if (ref === undefined || ref.file !== file) return bytes?.toString("utf8");
+    if (bytes === undefined || cited(sha256(bytes)) !== ref.digest) throw new ScoreError(`${path} at ${commit} does not have the digest ${String(ref.digest)} that ${recordPath} cites`);
+    return bytes.toString("utf8");
+  };
   const name = journalName(tool);
   const path = `${provenance}/${name ?? ""}`;
-  const text = name === undefined ? undefined : at(path);
+  const text = name === undefined ? undefined : verified(name, record?.journal);
   const isRelayed = relayed(tool, access);
-  const gateway = isRelayed || access === "local" ? at(`${provenance}/${GATEWAY_FILE}`) : undefined;
+  const gateway = (isRelayed || access === "local") && record?.gateway?.file === GATEWAY_FILE ? verified(GATEWAY_FILE, record.gateway) : undefined;
   const cost = agentCost(tool, { path, ...(text === undefined ? {} : { text }) }, { ...(access === undefined ? {} : { access }), ...(gateway === undefined ? {} : { gateway }) });
   return { cost, ...(isRelayed ? { quota: quotaWaits(gateway) } : {}) };
 }
 
 export function checkStatements(statements: string | undefined, demonstration: boolean): Statements {
   if (statements === undefined && demonstration) return "none";
+  // Les phrases de la campagne AS-IS ne s'écrivent que sur une campagne
+  // comptée (#286, point 5).
+  if (statements === "as-is" && demonstration) throw new ScoreError(`${REPORT_FILE} gives "statements": "as-is" for a demonstration campaign: the statements of the AS-IS campaign are only for a counted one`);
   if (statements === "as-is" || statements === "none") return statements;
   throw new ScoreError(`${REPORT_FILE} must give "statements" ("as-is" or "none") for a campaign that is not a demonstration, where it says ${String(statements)}`);
 }
+
+// Le relevé d'un run écrit par `migrabench agent-run`.
+const AGENT_RUN_RECORD = "agent-run.json";
 
 const HYDROGEN_RUN = "fixtures/control-runs/antigravity-cli-as-is/20261205T155029Z";
 const CODEX_RUN = "fixtures/control-runs/codex-cli-off-campaign/20261206T132247Z";
