@@ -11,7 +11,7 @@ import { cited, sha256 } from "../shared/digest.ts";
 import { CAMPAIGN_FORMAT, type CampaignFile, type CampaignInputs, checkCampaign, type VersionedMeasure } from "../score/campaign-file.ts";
 import { type AgentCost, agentCost, journalName, jsonLines, runCost } from "../score/cost.ts";
 import { campaignRuns, checkCampaignRuns } from "../score/campaign-checks.ts";
-import { checkConfiguration, checkConfigurationHistory, checkSameKit, type Configuration, type ConfigurationFile, INTERRUPTIONS } from "../score/configuration.ts";
+import { checkConfiguration, checkConfigurationHistory, checkSameKit, type Configuration, type ConfigurationFile, type ConfigurationTree, INTERRUPTIONS, type Provenance } from "../score/configuration.ts";
 import { configurationHistory, configurationTree } from "../score/configuration-git.ts";
 import { calibrationFacts, readRegularFile } from "../score/calibration-runs-git.ts";
 import { GATEWAY_FILE, relayed } from "../score/session-models.ts";
@@ -64,7 +64,16 @@ export function loadReportInputs(root: string): ReportInputs {
     // lu au commit du banc de la campagne, celui des mesures : l'outil et la
     // date affichés sont ceux du candidat mesuré, pas de l'arbre de travail.
     const session = trialSession(gitShow(root, campaignFile.benchCommit, `${dirname(file.candidate)}/provenance/session.jsonl`).toString("utf8"));
-    const { configuration } = withCosts(root, checkDemonstration(file, campaign, versionedDemonstrations), (candidate) => `${dirname(candidate)}/provenance`);
+    const checked = checkDemonstration(file, campaign, versionedDemonstrations);
+    const { tool } = checked.file;
+    // Le candidat d'essai n'a pas de relevé agent-run.json : son journal se lit
+    // au commit du banc de la campagne, celui des mesures.
+    const { configuration } = withCosts(root, checked, (candidate) => {
+      const provenance = `${dirname(candidate)}/provenance`;
+      const name = journalName(tool);
+      const journal = name === undefined || !committed(root, campaignFile.benchCommit, `${provenance}/${name}`) ? undefined : gitShow(root, campaignFile.benchCommit, `${provenance}/${name}`).toString("utf8");
+      return { commit: campaignFile.benchCommit, journals: runJournals(journal === undefined ? {} : { journal }, provenance, tool, checked.file.access, false) };
+    });
     return { kind: "demonstration", label: file.label, configuration, producedBy: { tool: file.tool, ...session } };
   });
   const files = report.configurations.map((path) => ({ path, file: readJson<ConfigurationFile>(root, path) }));
@@ -77,9 +86,13 @@ export function loadReportInputs(root: string): ReportInputs {
     const { declarationCommit } = checkConfigurationHistory(file, history);
     const listed = [...file.runs, ...file.substituted];
     frozen.push({ id: file.id, declarationCommit, added: [...listed, ...file.interruptions].map(history.addedIn), candidates: listed });
-    const { configuration, quota } = withCosts(root, checkConfiguration(file, campaign, counted, configurationTree(root, file)), (candidate) => `${candidate}/provenance`);
+    const tree = configurationTree(root, file);
+    const { configuration, quota, provenanceCommits } = withCosts(root, checkConfiguration(file, campaign, counted, tree), (candidate) => configurationJournals(root, file, candidate, tree, history.addedIn));
     const declared = { tool: file.tool, framing: file.framing, model: file.model, effort: file.effort, offer: file.access.offer, customModel: file.customModel === true };
-    return { kind: "configuration", label: `${file.tool}, ${file.framing}`, configuration, declared, quota };
+    // Les arrêts comptés : leur journal partiel, lu par score/ au commit qui
+    // ajoute leur relevé.
+    for (const { record } of configuration.agent?.counted ?? []) provenanceCommits[record] = history.addedIn(record);
+    return { kind: "configuration", label: `${file.tool}, ${file.framing}`, configuration, declared, quota, provenanceCommits };
   });
   const facts = declarationFacts(root);
   // Contrôles de campagne, quel que soit le verdict de l'hypothèse (#250,
@@ -113,43 +126,103 @@ function calibrationRunsInputs(root: string, campaignPath: string, file: Campaig
   return { campaignPath, snapshot: { path, text: text(path) }, calibrationText: text(file.calibration.file), facts: calibrationFacts(root, { freeze: file.criteriaFreeze, benchCommit: file.benchCommit }) };
 }
 
-// Le coût de chaque run (#225) : le journal de l'agent dans la provenance du
-// candidat et les corrections de son historique Git, tous deux au commit du
-// banc de la campagne, celui de ses mesures. Un journal ajouté ou changé
-// après la mesure ne se lit pas.
-function withCosts(root: string, configuration: Configuration, provenance: (candidate: string) => string): { configuration: Configuration; quota: { measureId: string; quota: QuotaWaits }[] } {
+// Le coût de chaque run (#225) : le journal de l'agent et celui de la
+// passerelle, dans la provenance du candidat, au commit qui ajoute le run
+// (#286, relecture de #287, point 2 : comme score/configuration-git.ts, une
+// retouche ultérieure ne se lit pas), et les corrections de son historique
+// Git au commit du banc de la campagne, celui de ses mesures.
+function withCosts(root: string, configuration: Configuration, journalsOf: (candidate: string) => { commit: string; journals: { cost: AgentCost; quota?: QuotaWaits } }): { configuration: Configuration; quota: { measureId: string; quota: QuotaWaits }[]; provenanceCommits: Record<string, string> } {
   const commit = configuration.campaign.file.benchCommit;
-  const { tool, access } = configuration.file;
   const quota: { measureId: string; quota: QuotaWaits }[] = [];
+  const provenanceCommits: Record<string, string> = {};
   const runs = configuration.runs.map((run) => {
-    const journals = runJournals(root, commit, provenance(run.candidate), tool, access);
+    const { commit: read, journals } = journalsOf(run.candidate);
+    provenanceCommits[run.candidate] = read;
     if (journals.quota !== undefined) quota.push({ measureId: run.input.measure.measureId, quota: journals.quota });
     const cost = runCost(journals.cost, candidateHistory(root, run.candidate, commit).corrections);
     return { ...run, input: { ...run.input, cost } };
   });
-  return { configuration: { ...configuration, runs }, quota };
+  return { configuration: { ...configuration, runs }, quota, provenanceCommits };
 }
 
-// Les journaux d'un run à un commit : le coût que dit son journal, et, pour un
-// outil relayé, l'attente après les refus pour quota. Le journal de la
-// passerelle donne aussi les jetons d'Antigravity CLI (ADR 0013) et d'un accès
-// local (#236).
-export function runJournals(root: string, commit: string, provenance: string, tool: string, access?: Configuration["file"]["access"]): { cost: AgentCost; quota?: QuotaWaits } {
-  const at = (path: string) => (committed(root, commit, path) ? gitShow(root, commit, path).toString("utf8") : undefined);
+// Les journaux d'un run d'une configuration, lus par la fonction de score/
+// (`configurationTree(...).provenance`) au commit qui ajoute le run.
+export function configurationJournals(root: string, file: ConfigurationFile, candidate: string, tree: ConfigurationTree = configurationTree(root, file), addedIn: (path: string) => string = configurationHistory(root, `results/configurations/${file.id}.json`, file).addedIn): { commit: string; journals: { cost: AgentCost; quota?: QuotaWaits } } {
+  return { commit: addedIn(candidate), journals: runJournals(tree.provenance(candidate), `${candidate}/provenance`, file.tool, file.access?.mode, true) };
+}
+
+type FileRef = { file: string; digest: string };
+
+// Les journaux d'un run : le coût que dit son journal, et, pour un outil
+// relayé, l'attente après les refus pour quota. Le journal de la passerelle
+// donne aussi les jetons d'Antigravity CLI (ADR 0013) et d'un accès local
+// (#236).
+//
+// Le relevé agent-run.json fait foi (#286, relecture de #287, point 1) : un
+// relevé exigé et absent, illisible, qui n'est pas un objet, qui ne cite pas le
+// journal de l'outil ou celui de la passerelle d'un run relayé sous leur nom,
+// ou dont une empreinte diffère, refuse le rapport. Jamais de lecture sans
+// empreinte. Un journal de la passerelle que le relevé cite se vérifie même
+// quand l'outil ne le lit pas (dernière relecture de #287, point 1) : cité et
+// absent, ou d'une autre empreinte, il refuse aussi. Sans relevé (`required` faux, candidat d'essai d'une
+// démonstration), le journal de l'agent se lit tel quel et celui de la
+// passerelle ne se lit pas.
+export function runJournals(texts: Provenance, provenance: string, tool: string, access: Configuration["file"]["access"] | undefined, required: boolean): { cost: AgentCost; quota?: QuotaWaits } {
+  const recordPath = `${provenance}/${AGENT_RUN_RECORD}`;
+  const refuse = (why: string): never => {
+    throw new ScoreError(`${recordPath} ${why}`);
+  };
   const name = journalName(tool);
-  const path = `${provenance}/${name ?? ""}`;
-  const text = name === undefined ? undefined : at(path);
   const isRelayed = relayed(tool, access);
-  const gateway = isRelayed || access === "local" ? at(`${provenance}/${GATEWAY_FILE}`) : undefined;
-  const cost = agentCost(tool, { path, ...(text === undefined ? {} : { text }) }, { ...(access === undefined ? {} : { access }), ...(gateway === undefined ? {} : { gateway }) });
+  const readsGateway = isRelayed || access === "local";
+  let journal: string | undefined;
+  let gateway: string | undefined;
+  if (texts.agentRun === undefined) {
+    if (required) refuse("is missing: the journals of a counted run are read at the digests it cites");
+    journal = texts.journal;
+  } else {
+    let record: unknown;
+    try {
+      record = JSON.parse(texts.agentRun);
+    } catch {
+      refuse("is not JSON");
+    }
+    if (typeof record !== "object" || record === null || Array.isArray(record)) refuse("is not an object");
+    const fields = record as Record<string, unknown>;
+    const ref = (field: string, expected: string): FileRef => {
+      const value = fields[field];
+      if (typeof value !== "object" || value === null) refuse(`cites no ${field} (${expected})`);
+      const { file, digest } = value as Record<string, unknown>;
+      if (file !== expected) refuse(`cites ${field} ${String(file)}, where ${expected} is expected`);
+      if (typeof digest !== "string") refuse(`cites ${field} ${expected} without a digest`);
+      return { file: expected, digest: digest as string };
+    };
+    const verified = ({ file, digest }: FileRef, text: string | undefined): string => {
+      if (text === undefined || cited(sha256(text)) !== digest) throw new ScoreError(`${provenance}/${file} does not have the digest ${digest} that ${recordPath} cites`);
+      return text;
+    };
+    if (name !== undefined) journal = verified(ref("journal", name), texts.journal);
+    if (fields["gateway"] !== undefined || readsGateway) {
+      const checked = verified(ref("gateway", GATEWAY_FILE), texts.gateway);
+      if (readsGateway) gateway = checked;
+    }
+  }
+  const path = `${provenance}/${name ?? ""}`;
+  const cost = agentCost(tool, { path, ...(journal === undefined ? {} : { text: journal }) }, { ...(access === undefined ? {} : { access }), ...(gateway === undefined ? {} : { gateway }) });
   return { cost, ...(isRelayed ? { quota: quotaWaits(gateway) } : {}) };
 }
 
 export function checkStatements(statements: string | undefined, demonstration: boolean): Statements {
   if (statements === undefined && demonstration) return "none";
+  // Les phrases de la campagne AS-IS ne s'écrivent que sur une campagne
+  // comptée (#286, point 5).
+  if (statements === "as-is" && demonstration) throw new ScoreError(`${REPORT_FILE} gives "statements": "as-is" for a demonstration campaign: the statements of the AS-IS campaign are only for a counted one`);
   if (statements === "as-is" || statements === "none") return statements;
-  throw new ScoreError(`${REPORT_FILE} must give "statements" ("as-is" or "none") for a campaign that is not a demonstration, where it says ${String(statements)}`);
+  throw new ScoreError(`${REPORT_FILE} gives "statements": ${statements === undefined ? "nothing" : JSON.stringify(statements)}, where "as-is" (a counted campaign only) or "none" is expected`);
 }
+
+// Le relevé d'un run écrit par `migrabench agent-run`.
+const AGENT_RUN_RECORD = "agent-run.json";
 
 const HYDROGEN_RUN = "fixtures/control-runs/antigravity-cli-as-is/20261205T155029Z";
 const CODEX_RUN = "fixtures/control-runs/codex-cli-off-campaign/20261206T132247Z";

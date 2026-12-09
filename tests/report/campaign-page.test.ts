@@ -62,31 +62,21 @@ describe("the wait after a quota refusal", () => {
   });
 });
 
+// Les journaux d'un run de contrôle tels que les lit report/load.ts (la
+// lecture au commit qui ajoute le run est testée dans
+// tests/report/public-page-review.test.ts).
 describe("the log of the gateway read by report/load.ts", () => {
-  const repo = mkdtempSync(join(tmpdir(), "migrabench-gateway-"));
-  const git = (...args: string[]) => execFileSync("git", ["-C", repo, "-c", "user.name=bench", "-c", "user.email=bench@example.invalid", ...args], { encoding: "utf8" });
-  mkdirSync(join(repo, "run/provenance"), { recursive: true });
-  for (const file of ["session.jsonl", "gateway.jsonl"]) writeFileSync(join(repo, "run/provenance", file), read(`${FLASH_LITE}/${file}`));
-  git("init", "--quiet");
-  git("add", "run");
-  git("commit", "--quiet", "-m", "run");
-  const commit = git("rev-parse", "HEAD").trim();
-  // Après le commit du banc : jamais lu.
-  writeFileSync(join(repo, "run/provenance/gateway.jsonl"), "changed\n");
-  afterAll(() => rmSync(repo, { recursive: true, force: true }));
-  const journals = (provenance: string) => runJournals(repo, commit, provenance, "antigravity-cli", "api-key");
+  const texts = { agentRun: read(`${FLASH_LITE}/agent-run.json`), journal: read(`${FLASH_LITE}/session.jsonl`), gateway: read(`${FLASH_LITE}/gateway.jsonl`) };
 
-  it("gives the tokens of Antigravity and its quota wait, at the commit of the bench", () => {
-    const found = journals("run/provenance");
+  it("gives the tokens of Antigravity and its quota wait", () => {
+    const found = runJournals(texts, "run/provenance", "antigravity-cli", "api-key", true);
 
     expect(found.cost.values).toMatchObject({ inputTokens: 155783, outputTokens: 23977 });
     expect(found.quota).toMatchObject({ read: true, refusals: 7, waitedMs: 289_429 });
   });
 
-  it("says not measured when the commit has no log of the gateway", () => {
-    git("rm", "--quiet", "--cached", "run/provenance/gateway.jsonl");
-    git("commit", "--quiet", "-m", "without the gateway");
-    const found = runJournals(repo, git("rev-parse", "HEAD").trim(), "run/provenance", "antigravity-cli", "api-key");
+  it("says not measured without a record nor a log of the gateway, where no record is required", () => {
+    const found = runJournals({ journal: texts.journal }, "run/provenance", "antigravity-cli", "api-key", false);
 
     expect(found.cost.notMeasured).toEqual(["no-gateway-log"]);
     expect(found.quota).toEqual({ read: false });
@@ -163,7 +153,7 @@ describe("the public page of a counted campaign", () => {
     expect(shown).toContain("ni le quota gratuit ni le modèle local n'ont permis de mesurer un troisième outil");
     expect(shown).toContain("Gemini 3.5 Flash Lite et 3.1 Flash Lite sont les deux modèles gratuits du projet dont le quota (500 requêtes par jour) laisse finir un run ; le plus récent, 3.5 Flash Lite, a été retenu");
     expect(shown).not.toContain("le seul modèle gratuit");
-    expect(shown).toContain("coupé par un refus pour quota après 20 requêtes servies");
+    expect(shown).toContain("coupé par son quota par jour : un refus pour quota après 20 requêtes servies");
     expect(shown).toContain("la passerelle les a refusées, 24 fois, avec le motif « field reasoning.context is not relayed »");
     expect(shown).not.toContain("de lui-même");
     expect(shown).toContain("La télémétrie et tout appel hors du registre npm et de l'API du modèle déclarée sont bloqués");
