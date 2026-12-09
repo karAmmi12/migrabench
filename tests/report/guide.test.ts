@@ -150,9 +150,15 @@ describe("the form of a recommendation", () => {
     ["a source that is not versioned", observed("verifier-x", "Relisez.", "docs/formation/journal/absent.md"), /not versioned/i],
     ["a heading that the file does not have", observed("verifier-x", "Relisez.", `${RETRO}#titre-absent`), /heading/i],
     ["a pull request of another repository", observed("verifier-x", "Relisez.", "https://github.com/someone/else/pull/1"), /source/i],
+    ["a level inherited by every object", `{#verifier-x · constructor · vérification · ${FICHE}}\nRelisez.`, /level/i],
+    ["an anchor on a file that is not Markdown", observed("verifier-x", "Relisez.", "candidates/antigravity-cli-without-framing/run-01/candidate/candidate.json#name"), /anchor/i],
     ["a declaration in the middle of a paragraph", `Relisez.\n{#verifier-x · observé · vérification · ${FICHE}}`, /declaration/i],
   ])("fails with %s", (_name, block, pattern) => {
     fails([migrer(), verifier(block)], pattern);
+  });
+
+  it("accepts a versioned directory of a run as a source", () => {
+    expect(problems([migrer(), verifier(observed("verifier-run", "Relisez la sortie du run.", "candidates/antigravity-cli-without-framing/run-01"))])).toEqual([]);
   });
 
   it("fails on an identifier used twice, even across parts", () => {

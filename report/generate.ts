@@ -4,17 +4,17 @@
 // produites sont versionnées sous site/ ; tests/report/report.test.ts les
 // régénère et échoue si elles diffèrent. Aucune publication ici : GitHub
 // Pages s'active au jalon 6 bis, sur confirmation de Karim.
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { GUIDE_DIRECTORY, page, PUBLIC_PAGE, renderGuide, TECHNICAL_PAGE } from "./html.ts";
+import { guideContext, readGuideParts, renderGuidePages } from "./guide.ts";
+import { GUIDE_DIRECTORY, page, PUBLIC_PAGE, TECHNICAL_PAGE } from "./html.ts";
 import { loadReportInputs } from "./load.ts";
-import { reportModel } from "./model.ts";
+import { type ReportModel, reportModel } from "./model.ts";
 import { renderPublic } from "./public.ts";
 import { renderTechnical } from "./technical.ts";
 
 // Dossier des pages produites, depuis la racine du dépôt.
 export const SITE = "site";
-export const GUIDE_SOURCES = "docs/guide";
 
 // Pages produites, par chemin depuis la racine du dépôt.
 export function generatePages(root: string): Map<string, string> {
@@ -23,19 +23,17 @@ export function generatePages(root: string): Map<string, string> {
     [`${SITE}/${TECHNICAL_PAGE}`, renderTechnical(model)],
     [`${SITE}/${PUBLIC_PAGE}`, renderPublic(model)],
   ]);
-  for (const [path, text] of guidePages(root)) pages.set(path, text);
+  for (const [path, text] of guidePages(root, model)) pages.set(path, text);
   return pages;
 }
 
-// Une page par fichier Markdown de docs/guide/, s'il existe.
-function guidePages(root: string): Map<string, string> {
-  const sources = join(root, GUIDE_SOURCES);
+// Une page par partie de docs/guide/, s'il existe (#241) : un guide qui
+// enfreint ses règles fait échouer la génération.
+function guidePages(root: string, model: ReportModel): Map<string, string> {
+  const parts = readGuideParts(root);
   const pages = new Map<string, string>();
-  if (!existsSync(sources)) return pages;
-  for (const name of readdirSync(sources).filter((file) => file.endsWith(".md")).toSorted()) {
-    const { title, html } = renderGuide(readFileSync(join(sources, name), "utf8"), name.replace(/\.md$/, ""));
-    pages.set(`${SITE}/${GUIDE_DIRECTORY}/${name.replace(/\.md$/, ".html")}`, page(title, html));
-  }
+  if (parts === undefined) return pages;
+  for (const [file, { title, html }] of renderGuidePages(parts, guideContext(root, model))) pages.set(`${SITE}/${GUIDE_DIRECTORY}/${file.replace(/\.md$/, ".html")}`, page(title, html));
   return pages;
 }
 
