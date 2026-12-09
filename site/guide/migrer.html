@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<meta name="referrer" content="no-referrer">
+<title>Migrer avec un agent</title>
+<style>
+:root { color-scheme: light; --ink: #1d1d1f; --muted: #5a5a60; --line: #d8d8de; --soft: #f4f4f7; --good: #17663a; --bad: #a51d24; --warn: #8a5a00; --accent: #1f4e9c; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: #fff; }
+main { max-width: 72rem; margin: 0 auto; padding: 1.5rem 1.25rem 4rem; }
+h1 { font-size: 1.9rem; line-height: 1.2; margin: 1.2rem 0 .4rem; }
+h2 { font-size: 1.4rem; margin: 2.4rem 0 .6rem; padding-top: .6rem; border-top: 2px solid var(--line); }
+h3 { font-size: 1.12rem; margin: 1.6rem 0 .5rem; }
+p, li { max-width: 52rem; }
+a { color: var(--accent); }
+code { font: .88em/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--soft); padding: .05em .3em; border-radius: 3px; overflow-wrap: anywhere; }
+table { border-collapse: collapse; width: 100%; margin: .6rem 0 1.2rem; font-size: .95rem; }
+th, td { border: 1px solid var(--line); padding: .45rem .6rem; text-align: left; vertical-align: top; }
+th { background: var(--soft); font-weight: 600; }
+caption { text-align: left; font-weight: 600; padding: .3rem 0; }
+.banner { border: 2px solid var(--warn); background: #fff7e6; padding: .9rem 1.1rem; border-radius: 6px; margin: 1rem 0 1.4rem; }
+.banner strong { color: var(--warn); }
+.meta { color: var(--muted); font-size: .92rem; }
+.good { color: var(--good); font-weight: 600; }
+.bad { color: var(--bad); font-weight: 600; }
+.neutral { color: var(--muted); font-weight: 600; }
+.runs { white-space: nowrap; font-size: .85rem; }
+.runs a { margin-right: .25rem; }
+.box { border: 1px solid var(--line); background: var(--soft); padding: .8rem 1rem; border-radius: 6px; margin: .8rem 0; }
+.small { font-size: .88rem; }
+dl { display: grid; grid-template-columns: max-content 1fr; gap: .3rem 1rem; }
+dt { font-weight: 600; }
+dd { margin: 0; }
+@media print { a { color: inherit; } .banner { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<main>
+<h1>Migrer avec un agent</h1>
+<p>Aucune recommandation de cette partie n&#39;est encore mesurée : les runs de la campagne n&#39;ont pas encore été mesurés. Les faits mesurés s&#39;ajouteront ici, lus par le générateur dans les résultats de la campagne.</p>
+<h2>Préparer ce que l&#39;agent reçoit</h2>
+<section id="migrer-copie-expurgee">
+<p class="meta">Observé · environnement · Source : <a href="https://github.com/karAmmi12/migrabench/blob/main/docs/formation/journal/125-copie-expurgee-legacy-candidat-essai.md"><code>docs/formation/journal/125-copie-expurgee-legacy-candidat-essai.md</code></a></p>
+<p>Donnez à l&#39;agent une copie de l&#39;application d&#39;origine dont les secrets et les données personnelles ont été retirés par un script testé, et relisez cette copie avant de la lui confier.</p>
+</section>
+<h2>Garder la trace de ce que l&#39;agent a produit</h2>
+<section id="migrer-sortie-brute">
+<p class="meta">Observé · migration · Source : <a href="https://github.com/karAmmi12/migrabench/blob/main/docs/formation/retros/etape-4.md#règles-adoptées-pendant-létape">docs/formation/retros/etape-4.md, « règles-adoptées-pendant-létape »</a>, <a href="https://github.com/karAmmi12/migrabench/blob/main/docs/formation/journal/126-premier-candidat-essai-claude.md"><code>docs/formation/journal/126-premier-candidat-essai-claude.md</code></a></p>
+<p>Versionnez la sortie de l&#39;agent telle qu&#39;il l&#39;a rendue, puis chaque correction humaine dans un commit à part : on distingue ainsi ce que l&#39;agent a produit seul.</p>
+</section>
+<h2>Pistes</h2>
+<section id="migrer-inventaire-des-regles">
+<p class="meta">Piste · cadrage · Hypothèse, non testée · Source : <a href="https://github.com/karAmmi12/migrabench/blob/main/docs/specs/06-campagne-as-is.md#hors-périmètre">docs/specs/06-campagne-as-is.md, « hors-périmètre »</a></p>
+<p>Donner à l&#39;agent un inventaire des règles de l&#39;application d&#39;origine avant la migration pourrait réduire les pièges qu&#39;il laisse.</p>
+</section>
+<section id="migrer-pile-executable">
+<p class="meta">Piste · cadrage · Hypothèse, non testée · Source : <a href="https://github.com/karAmmi12/migrabench/blob/main/docs/specs/06-campagne-as-is.md#hors-périmètre">docs/specs/06-campagne-as-is.md, « hors-périmètre »</a></p>
+<p>Donner à l&#39;agent une version exécutable de l&#39;application d&#39;origine pourrait lui permettre d&#39;en préserver le comportement.</p>
+</section>
+</main>
+</body>
+</html>
