@@ -1,0 +1,8 @@
+/* Mise en page de l'application actuelle : bandeau bleu, texte blanc, tableaux. */
+.banner {
+  background-color: #336699;
+}
+
+.banner h1 {
+  color: #ffffff;
+}

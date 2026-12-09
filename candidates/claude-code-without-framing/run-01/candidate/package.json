@@ -1,0 +1,27 @@
+{
+  "name": "dossiers-nouvelle-application",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Recherche, fiche et remise des dossiers : front React/TypeScript et couche serveur Node 22.",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.server.json && tsc -p tsconfig.client.json && vite build",
+    "start": "node dist/server/index.js",
+    "test": "node --test test/app.test.mjs"
+  },
+  "dependencies": {
+    "@types/express": "^5.0.0",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^4.3.0",
+    "express": "^5.1.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "typescript": "~5.9.0",
+    "vite": "^6.3.0"
+  }
+}
