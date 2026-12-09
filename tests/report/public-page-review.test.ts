@@ -18,7 +18,7 @@ import { checkStatements, configurationJournals, controlEvidence, loadReportInpu
 import { type ReportConfiguration, type ReportModel, type ReportSection, reportModel } from "../../report/model.ts";
 import { limits, notCompared, quotaBlock, renderPublic } from "../../report/public.ts";
 import { quotaWaits } from "../../report/quota.ts";
-import { runOrder } from "../../report/runs.ts";
+import { countedStops, runOrder } from "../../report/runs.ts";
 import { renderTechnical } from "../../report/technical.ts";
 import type { ConfigurationFile, Provenance } from "../../score/configuration.ts";
 import { runCountOf, toolProfile } from "../../score/tool-profile.ts";
@@ -183,12 +183,54 @@ const real: ReportSection = { ...stopped, profile: realProfile, quota: [] };
 const realCampaign: ReportModel = { ...campaign, sections: [real] };
 const measured = demonstration.measures.length;
 
+// Dernière relecture de #287, point 1 : un journal de la passerelle cité par
+// le relevé se vérifie même quand l'outil ne le lit pas. Le run de contrôle
+// de Codex hors campagne cite le sien ; lu ici en accès par abonnement, où
+// Codex ne passe pas par la passerelle.
+const CODEX = `${CONTROL}/codex-cli-off-campaign/20261206T132247Z/provenance`;
+const codex = (agentRun: string = read(`${CODEX}/agent-run.json`)): Provenance => ({ agentRun, journal: read(`${CODEX}/session.jsonl`), gateway: read(`${CODEX}/gateway.jsonl`) });
+const codexJournals = (texts: Provenance) => runJournals(texts, "run/provenance", "codex-cli", "subscription", true);
+const FORGED = `sha256:${"0".repeat(64)}`;
+
+describe("a gateway log cited for a tool that does not read it (last review, point 1)", () => {
+  it("passes at its digest (witness)", () => {
+    expect(codexJournals(codex()).quota).toBeUndefined();
+  });
+
+  it("is refused with a forged digest", () => {
+    const record = JSON.parse(read(`${CODEX}/agent-run.json`)) as Record<string, Record<string, unknown>>;
+    const forged = JSON.stringify({ ...record, gateway: { ...record["gateway"], digest: FORGED } });
+
+    expect(() => codexJournals(codex(forged))).toThrow(`run/provenance/gateway.jsonl does not have the digest ${FORGED} that run/provenance/agent-run.json cites`);
+  });
+
+  it("is refused when cited and absent", () => {
+    const { gateway: _gateway, ...withoutGateway } = codex();
+
+    expect(() => codexJournals(withoutGateway)).toThrow(`run/provenance/gateway.jsonl does not have the digest ${JSON.parse(read(`${CODEX}/agent-run.json`)).gateway.digest} that run/provenance/agent-run.json cites`);
+  });
+});
+
 describe("counted stops of a real tool profile", () => {
   it("are numbered after the measured runs, by the hour they stopped (point 4)", () => {
     expect(runOrder(real)).toEqual([...demonstration.measures.map(({ measureId }) => measureId), BENCH, INTERRUPTED]);
     const technical = renderTechnical(realCampaign);
     expect(technical.indexOf(`id="${measureAnchor(BENCH)}"><td>run ${measured + 1}</td>`)).toBeGreaterThan(-1);
     expect(technical.indexOf(`id="${measureAnchor(INTERRUPTED)}"><td>run ${measured + 2}</td>`)).toBeGreaterThan(technical.indexOf(`id="${measureAnchor(BENCH)}"`));
+  });
+
+  it("are listed in the head of the public profile in the order of the runs (last review, point 2)", () => {
+    expect(text(renderPublic(realCampaign))).toContain(`(non complètes : run${measured + 1} run${measured + 2})`);
+  });
+
+  it("are each found in the stops that the profile counts, or refused (last review, point 3)", () => {
+    expect(countedStops(real)).toEqual([
+      { record: BENCH, cause: "bench-failure" },
+      { record: INTERRUPTED, cause: "interrupted" },
+    ]);
+    const header = realProfile.header as NonNullable<typeof realProfile.header>;
+    const ghost = { ...real, profile: { ...realProfile, header: { ...header, relaunch: { ...header.relaunch, counted: [BENCH, "ghost"] } } } };
+    expect(() => countedStops(ghost)).toThrow(`ghost is a counted stop of section ${real.label} that its profile counts neither as interrupted nor as a bench failure`);
   });
 
   it("are linked to their row of stops in the cost blocks, never left empty (point 3)", () => {
