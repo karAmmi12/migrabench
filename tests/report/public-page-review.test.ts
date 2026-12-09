@@ -161,7 +161,7 @@ describe("the journals of a run, read at the commit that adds it (blocking point
   writeFileSync(join(repo, candidate, "provenance/agent-run.json"), JSON.stringify({ ...record(), gateway: { file: "gateway.jsonl", digest: cited(sha256(withoutRefusals)) } }));
   git("commit", "--quiet", "-am", "429 erased, digest updated");
   afterAll(() => rmSync(repo, { recursive: true, force: true }));
-  const file = { id: "antigravity-cli-without-framing", tool: "antigravity-cli", framing: "without-framing", directory: "candidates/antigravity-cli-without-framing", access: "api-key" } as ConfigurationFile;
+  const file = { id: "antigravity-cli-without-framing", tool: "antigravity-cli", framing: "without-framing", directory: "candidates/antigravity-cli-without-framing", access: { mode: "api-key", offer: "offre" } } as unknown as ConfigurationFile;
 
   it("2f: a later commit that erases the 429 and updates the digest changes nothing", () => {
     expect(git("rev-parse", "HEAD").trim()).not.toBe(added);
@@ -197,7 +197,9 @@ describe("counted stops of a real tool profile", () => {
     const cell = publicPage.slice(start, publicPage.indexOf("</ul>", start));
     expect(cell).toContain(`<a href="technical.html#${measureAnchor(BENCH)}" title="${BENCH}">run${measured + 1}</a>`);
     expect(cell).toContain(`<a href="technical.html#${measureAnchor(INTERRUPTED)}" title="${INTERRUPTED}">run${measured + 2}</a>`);
-    expect(cell).toContain(`${measured + 2} lancements de l'agent`);
+    // Le candidat d'essai : un seul lancement, mesuré cinq fois ; plus les deux arrêts.
+    expect(realProfile.cost.runs.length).toBe(3);
+    expect(cell).toContain("3 lancements de l&#39;agent");
     const technical = renderTechnical(realCampaign);
     const table = (caption: string) => technical.slice(technical.indexOf(caption), technical.indexOf("</table>", technical.indexOf(caption)));
     for (const caption of ["<caption>Coût", "<caption>Journaux de l'agent"]) {

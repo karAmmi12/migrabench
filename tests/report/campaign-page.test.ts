@@ -62,33 +62,21 @@ describe("the wait after a quota refusal", () => {
   });
 });
 
+// Les journaux d'un run de contrôle tels que les lit report/load.ts (la
+// lecture au commit qui ajoute le run est testée dans
+// tests/report/public-page-review.test.ts).
 describe("the log of the gateway read by report/load.ts", () => {
-  const repo = mkdtempSync(join(tmpdir(), "migrabench-gateway-"));
-  const git = (...args: string[]) => execFileSync("git", ["-C", repo, "-c", "user.name=bench", "-c", "user.email=bench@example.invalid", ...args], { encoding: "utf8" });
-  mkdirSync(join(repo, "run/provenance"), { recursive: true });
-  for (const file of ["session.jsonl", "gateway.jsonl", "agent-run.json"]) writeFileSync(join(repo, "run/provenance", file), read(`${FLASH_LITE}/${file}`));
-  git("init", "--quiet");
-  git("add", "run");
-  git("commit", "--quiet", "-m", "run");
-  const commit = git("rev-parse", "HEAD").trim();
-  // Après le commit du banc : jamais lu.
-  writeFileSync(join(repo, "run/provenance/gateway.jsonl"), "changed\n");
-  afterAll(() => rmSync(repo, { recursive: true, force: true }));
-  const journals = (provenance: string) => runJournals(repo, commit, provenance, "antigravity-cli", "api-key");
+  const texts = { agentRun: read(`${FLASH_LITE}/agent-run.json`), journal: read(`${FLASH_LITE}/session.jsonl`), gateway: read(`${FLASH_LITE}/gateway.jsonl`) };
 
-  it("gives the tokens of Antigravity and its quota wait, at the commit of the bench", () => {
-    const found = journals("run/provenance");
+  it("gives the tokens of Antigravity and its quota wait", () => {
+    const found = runJournals(texts, "run/provenance", "antigravity-cli", "api-key", true);
 
     expect(found.cost.values).toMatchObject({ inputTokens: 155783, outputTokens: 23977 });
     expect(found.quota).toMatchObject({ read: true, refusals: 7, waitedMs: 289_429 });
   });
 
-  // Sans le journal ni le relevé qui le cite (#286 : un journal cité mais
-  // absent est refusé).
-  it("says not measured when the commit has no log of the gateway", () => {
-    git("rm", "--quiet", "--cached", "run/provenance/gateway.jsonl", "run/provenance/agent-run.json");
-    git("commit", "--quiet", "-m", "without the gateway");
-    const found = runJournals(repo, git("rev-parse", "HEAD").trim(), "run/provenance", "antigravity-cli", "api-key");
+  it("says not measured without a record nor a log of the gateway, where no record is required", () => {
+    const found = runJournals({ journal: texts.journal }, "run/provenance", "antigravity-cli", "api-key", false);
 
     expect(found.cost.notMeasured).toEqual(["no-gateway-log"]);
     expect(found.quota).toEqual({ read: false });

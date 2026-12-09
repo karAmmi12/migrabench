@@ -171,11 +171,11 @@ function criterionCell(section: ReportSection, criterion: Criterion): string {
 // non complets compris.
 function costCell(section: ReportSection): string {
   const { runs, lines } = section.profile.cost;
-  const measureIds = runs.flatMap((run) => run.measureIds);
+  const measureIds = runs.flatMap(launchIds);
   const launches = runs.length === 1 && measureIds.length > 1 ? `un seul lancement de l'agent, le même pour ${measureIds.length} ${unitOf(section).many}` : count(runs.length, "lancement de l'agent", "lancements de l'agent");
   const items = lines.map((line) => `<li>${escapeHtml(`${COST_WORDING[line.key]} : ${costText(line)}`)}</li>`);
   const reasons = new Map<string, string[]>();
-  for (const { cost, measureIds: ids } of runs) for (const reason of cost.notMeasured) reasons.set(reason, [...(reasons.get(reason) ?? []), ...ids]);
+  for (const run of runs) for (const reason of run.cost.notMeasured) reasons.set(reason, [...(reasons.get(reason) ?? []), ...launchIds(run)]);
   const why = [...reasons].map(([reason, ids]) => `<br><span class="neutral">non mesuré : ${escapeHtml(COST_REASON_WORDING[reason as keyof typeof COST_REASON_WORDING])}</span> <span class="runs">${runLinks(section, ids)}</span>`);
   return [`<span class="neutral">pas de comparaison possible</span> : ${escapeHtml(launches)} <span class="runs">${runLinks(section, measureIds)}</span>${why.join("")}`, `<ul class="small">${items.join("")}</ul>`].join("\n");
 }
@@ -460,7 +460,7 @@ export function quotaBlock(section: ReportSection): string {
   if (!hasQuotaRefusals(section) && !section.quota.some(({ quota }) => !quota.read)) return "";
   const rows = section.quota.map(({ measureId, quota }) => {
     const wait = !quota.read
-      ? "non mesuré : le journal de la passerelle manque, est illisible ou n'est pas cité par le relevé du run"
+      ? "non mesurée : le journal de la passerelle manque, est illisible ou n'est pas cité par le relevé du run"
       : quota.refusals === 0
         ? "aucun refus pour quota"
         : quota.waits === 0
@@ -560,6 +560,12 @@ function unitOf(section: ReportSection): { one: string; many: string } {
 function completeWord(section: ReportSection, n: number): string {
   const demonstration = section.kind === "demonstration";
   return n === 1 ? (demonstration ? "mesure complète" : "run complet") : demonstration ? "mesures complètes" : "runs complets";
+}
+
+// Un lancement de l'agent : ses mesures, ou l'arrêt compté qu'il est (#286,
+// relecture de #287, point 3), lié à sa ligne des arrêts.
+export function launchIds({ candidate, measureIds }: { candidate: string; measureIds: readonly string[] }): readonly string[] {
+  return measureIds.length > 0 ? measureIds : [candidate];
 }
 
 function measureNumber(section: ReportSection, measureId: string): number {

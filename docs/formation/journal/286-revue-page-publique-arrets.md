@@ -83,6 +83,42 @@ toucher aux chemins gelés.
   place : `git rm` refusait un fichier restauré et indexé. Corrigé par
   `git rm -f` ; le témoin a ensuite été lancé contre l'ancien
   `report/load.ts`, où il échoue.
+- Relecture ciblée de Gemini sur la PR #287, bloquant 1 : la vérification
+  d'empreinte échouait ouverte. Un `agent-run.json` illisible, `null`, sans
+  `journal`, ou qui nommait un autre fichier que `session.jsonl` ou
+  `gateway.jsonl` faisait lire le journal sans empreinte, ou passer la
+  passerelle en « non lu ». Correction : `runJournals` refuse chacun de ces
+  cas (`ScoreError`), refuse aussi un run compté sans relevé et un run relayé
+  dont le relevé ne cite pas la passerelle ; cas 2a à 2e en tests.
+- Même relecture, bloquant 2 : le relevé et les journaux étaient lus au commit
+  du banc, alors que score/ les lit au commit qui ajoute le run. Un commit
+  ultérieur qui efface les 429 et met l'empreinte à jour changeait la page.
+  Correction : `configurationJournals` passe par
+  `configurationTree(...).provenance` de score/, au commit `addedIn`, et la
+  page technique lie chaque journal à ce commit ; cas 2f en test (7 refus,
+  289 429 ms malgré le commit ultérieur).
+- Même relecture, point 3 : dans les blocs de coût, un arrêt compté
+  (`measureIds: []`) n'avait aucun lien. Correction : `launchIds` lie
+  l'arrêt à sa ligne du tableau des arrêts, testé sur un vrai `toolProfile`.
+- Même relecture, point 4 : les arrêts comptés étaient rangés « interruptions
+  puis pannes », pas par heure comme score/. Correction : l'ordre suit
+  `header.relaunch.counted` ; test avec une panne à 01:00 puis une
+  interruption à 02:00.
+- Même relecture, remarques 5 à 7 : « non mesurée » accordé avec « attente »,
+  message de `checkStatements` qui ne parle plus de démonstration à tort, et
+  numéro de run de `runProfileHtml` tiré de `runNumber`.
+- Pendant ces corrections, les cas 2a à 2e passaient avant le code pour une
+  mauvaise raison : l'ancienne signature levait une erreur Git dont le
+  message contenait « agent-run.json ». L'attente a été resserrée sur le
+  début du message, `run/provenance/agent-run.json `, et les cas sont alors
+  devenus rouges.
+- Une valeur attendue était fausse : « 7 lancements » au lieu de 3, car le
+  candidat d'essai a un seul lancement de l'agent mesuré cinq fois, plus les
+  deux arrêts. Corrigée dans le test, avec `realProfile.cost.runs.length`
+  vérifié à 3.
+- La branche de la PR était extraite dans le worktree de relecture : le
+  travail s'est fait sur une branche locale qui suit la même branche
+  distante, sans toucher à ce worktree.
 
 ## Leçons
 
@@ -95,6 +131,15 @@ toucher aux chemins gelés.
   fichiers versionnés : les dix relevés concordaient, sinon la page réelle
   aurait été refusée.
 - Un témoin ajouté après la correction se prouve contre l'ancien code.
+- Une vérification de provenance échoue fermée : tout relevé douteux refuse,
+  jamais de repli silencieux sur « non lu » ou sur une lecture sans
+  empreinte. La relecture de #287 l'a montré sur cinq relevés invalides.
+- Le rapport lit la provenance là où score/ la lit, par la même fonction :
+  deux lectures au même endroit ne peuvent pas diverger (cas 2f).
+- Un test rouge doit échouer pour la raison visée : une attente trop large
+  (« contient agent-run.json ») a fait passer cinq cas avant le code.
+- Un test de rendu se fait sur un vrai profil (`toolProfile`) : le profil
+  écrit à la main ne portait pas les lancements des arrêts dans les coûts.
 
 ## Vérifier soi-même
 

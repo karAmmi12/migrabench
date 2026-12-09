@@ -10,7 +10,7 @@ import { COST_KEYS, type RunCost } from "../score/cost.ts";
 import type { ToolProfile } from "../score/tool-profile.ts";
 import { ciRunLink, commitLink, escapeHtml, fileLink, formatNumber, link, measureAnchor, page, PUBLIC_PAGE } from "./html.ts";
 import { LIGHTHOUSE_ORDER, type MeasureEntry, type ReferenceEntry, type ReportModel, type ReportSection } from "./model.ts";
-import { demonstrationBanner, frenchDate } from "./public.ts";
+import { demonstrationBanner, frenchDate, launchIds } from "./public.ts";
 import { countedStops, runCount, runNumber } from "./runs.ts";
 import { NOT_COMPLETE_WORDING } from "./wording.ts";
 
@@ -146,7 +146,7 @@ function sectionHtml(section: ReportSection): string {
     blockingTable(section),
     defectsTable(section),
     numbersTable(section),
-    ...profile.profiles.map((run, index) => runProfileHtml(section, run, section.measures[index] as MeasureEntry, index)),
+    ...profile.profiles.map((run, index) => runProfileHtml(section, run, section.measures[index] as MeasureEntry)),
   ].join("\n");
 }
 
@@ -184,14 +184,14 @@ function costTable(section: ReportSection): string {
   const { runs, lines } = section.profile.cost;
   const rows = lines.map(
     (line) =>
-      `<tr><th scope="row"><code>${escapeHtml(line.key)}</code></th><td>${escapeHtml(`${line.measured} / ${line.runs}`)}</td><td>${spread(line)}</td><td>${runs.map(({ measureIds, cost }) => `${idsLinks(section, measureIds)} ${escapeHtml(cost.values[line.key] === undefined ? "non mesuré" : formatNumber(cost.values[line.key] as number, 4))}`).join("<br>")}</td></tr>`,
+      `<tr><th scope="row"><code>${escapeHtml(line.key)}</code></th><td>${escapeHtml(`${line.measured} / ${line.runs}`)}</td><td>${spread(line)}</td><td>${runs.map((run) => `${idsLinks(section, launchIds(run))} ${escapeHtml(run.cost.values[line.key] === undefined ? "non mesuré" : formatNumber(run.cost.values[line.key] as number, 4))}`).join("<br>")}</td></tr>`,
   );
   return ['<table><caption>Coût : tous les lancements de l\'agent, sans référence</caption><thead><tr><th scope="col">Valeur</th><th scope="col">Mesurée / lancements</th><th scope="col">min / médiane / max</th><th scope="col">Par lancement</th></tr></thead><tbody>', ...rows, "</tbody></table>"].join("\n");
 }
 
 function journalsTable(section: ReportSection): string {
-  const rows = section.profile.cost.runs.map(({ candidate, measureIds, cost }) => `<tr><td><code>${escapeHtml(candidate)}</code><br>${idsLinks(section, measureIds)}</td><td>${toolText(cost)}</td><td>${journalText(cost, section.profile.campaign.benchCommit)}</td><td>${correctionsText(cost)}</td><td>${cost.notMeasured.map((reason) => `<code>${escapeHtml(reason)}</code>`).join(", ") || "—"}</td></tr>`);
-  return ['<table><caption>Journaux de l\'agent, lus au commit du banc</caption><thead><tr><th scope="col">Candidat</th><th scope="col">Outil</th><th scope="col">Journal</th><th scope="col">Corrections humaines</th><th scope="col">Non mesuré</th></tr></thead><tbody>', ...rows, "</tbody></table>"].join("\n");
+  const rows = section.profile.cost.runs.map((run) => `<tr><td><code>${escapeHtml(run.candidate)}</code><br>${idsLinks(section, launchIds(run))}</td><td>${toolText(run.cost)}</td><td>${journalText(run.cost, section.provenanceCommits?.[run.candidate] ?? section.profile.campaign.benchCommit)}</td><td>${correctionsText(run.cost)}</td><td>${run.cost.notMeasured.map((reason) => `<code>${escapeHtml(reason)}</code>`).join(", ") || "—"}</td></tr>`);
+  return ['<table><caption>Journaux de l\'agent, lus au commit qui ajoute le run (au commit du banc pour une démonstration)</caption><thead><tr><th scope="col">Candidat</th><th scope="col">Outil</th><th scope="col">Journal</th><th scope="col">Corrections humaines</th><th scope="col">Non mesuré</th></tr></thead><tbody>', ...rows, "</tbody></table>"].join("\n");
 }
 
 function toolText({ tool, toolVersion, costBasis }: RunCost): string {
@@ -250,9 +250,9 @@ function numbersTable(section: ReportSection): string {
   return ['<table><caption>Valeurs numériques des runs complets</caption><thead><tr><th scope="col">Source</th><th scope="col">Valeur</th><th scope="col">Mesurée / complets</th><th scope="col">min / médiane / max</th><th scope="col">Par run</th></tr></thead><tbody>', ...rows, "</tbody></table>"].join("\n");
 }
 
-function runProfileHtml(section: ReportSection, run: RunProfile, entry: MeasureEntry, index: number): string {
+function runProfileHtml(section: ReportSection, run: RunProfile, entry: MeasureEntry): string {
   const parts = [
-    `<h3 id="${escapeHtml(measureAnchor(run.run.measureId))}">${escapeHtml(section.kind === "demonstration" ? `Mesure m${index + 1}` : `Run ${index + 1}`)} : <code>${escapeHtml(run.run.measureId)}</code></h3>`,
+    `<h3 id="${escapeHtml(measureAnchor(run.run.measureId))}">${escapeHtml(section.kind === "demonstration" ? `Mesure m${runNumber(section, run.run.measureId)}` : `Run ${runNumber(section, run.run.measureId)}`)} : <code>${escapeHtml(run.run.measureId)}</code></h3>`,
     "<dl>",
     `<dt>Mesure</dt><dd>${measureCell(entry)}</dd>`,
     `<dt>Candidat</dt><dd><code>${escapeHtml(run.run.candidate)}</code>, comptée : ${escapeHtml(String(run.run.counted))}, commit ${commitLink(run.run.benchCommit)}</dd>`,

@@ -47,6 +47,9 @@ export interface ReportConfiguration {
   producedBy?: ProducedBy;
   declared?: DeclaredTool;
   quota?: { measureId: string; quota: QuotaWaits }[];
+  // Commit où la provenance de chaque run et de chaque arrêt compté a été lue
+  // (#286) : celui qui l'ajoute.
+  provenanceCommits?: Record<string, string>;
 }
 
 export interface ProducedBy extends TrialSession {
@@ -91,6 +94,7 @@ export interface ReportSection {
   declared?: DeclaredTool;
   // Un run par entrée, pour un outil relayé par la passerelle.
   quota: { measureId: string; quota: QuotaWaits }[];
+  provenanceCommits?: Record<string, string>;
 }
 
 export type HypothesisStatus =
@@ -136,11 +140,11 @@ export function reportModel({ campaign, configurations, declaration, statements,
       ...(typeof summary?.passRate === "number" ? { passRate: summary.passRate } : {}),
     };
   });
-  const sections = configurations.map(({ kind, label, configuration, producedBy, declared, quota = [] }): ReportSection => {
+  const sections = configurations.map(({ kind, label, configuration, producedBy, declared, quota = [], provenanceCommits }): ReportSection => {
     if (configuration.campaignPath !== campaign.path) throw new ScoreError(`Configuration ${configuration.file.id} is of campaign ${configuration.campaignPath}, where the report is of ${campaign.path}`);
     if (kind === "demonstration" && file.demonstration !== true) throw new ScoreError(`Demonstration ${configuration.file.id} is in a report of ${campaign.path}, which is not a demonstration campaign`);
     const npmDatabaseDays = [...new Set(configuration.runs.flatMap(({ input }) => (citesNpmDatabase(input) ? [npmDatabaseDay(input.measure)] : [])))].sort();
-    return { kind, label, ...(producedBy === undefined ? {} : { producedBy }), ...(declared === undefined ? {} : { declared }), quota, npmDatabaseDays, measures: configuration.runs.map(({ input, measure }) => measureEntry(input, measure)), profile: toolProfile(configuration) };
+    return { kind, label, ...(producedBy === undefined ? {} : { producedBy }), ...(declared === undefined ? {} : { declared }), ...(provenanceCommits === undefined ? {} : { provenanceCommits }), quota, npmDatabaseDays, measures: configuration.runs.map(({ input, measure }) => measureEntry(input, measure)), profile: toolProfile(configuration) };
   });
   const { legacyAudit } = campaign.campaign;
   return {
