@@ -14,12 +14,15 @@ import { afterAll, describe, expect, it } from "vitest";
 import { ROOT } from "../../shared/root.ts";
 import { guideContext, renderGuidePages } from "../../report/guide.ts";
 import { measureAnchor } from "../../report/html.ts";
-import { checkStatements, controlEvidence, loadReportInputs, runJournals } from "../../report/load.ts";
-import { type ReportModel, type ReportSection, reportModel } from "../../report/model.ts";
+import { checkStatements, configurationJournals, controlEvidence, loadReportInputs, runJournals } from "../../report/load.ts";
+import { type ReportConfiguration, type ReportModel, type ReportSection, reportModel } from "../../report/model.ts";
 import { limits, notCompared, quotaBlock, renderPublic } from "../../report/public.ts";
 import { quotaWaits } from "../../report/quota.ts";
+import { runOrder } from "../../report/runs.ts";
 import { renderTechnical } from "../../report/technical.ts";
-import { runCountOf } from "../../score/tool-profile.ts";
+import type { ConfigurationFile, Provenance } from "../../score/configuration.ts";
+import { runCountOf, toolProfile } from "../../score/tool-profile.ts";
+import { cited, sha256 } from "../../shared/digest.ts";
 
 const CONTROL = "fixtures/control-runs";
 const FLASH_LITE = `${CONTROL}/antigravity-cli-flash-lite-as-is/20261206T220439Z/provenance`;
@@ -105,49 +108,118 @@ describe("the quota wait", () => {
   });
 });
 
-describe("the journals of a run, read at the bench commit (blocking point 3)", () => {
-  const repo = mkdtempSync(join(tmpdir(), "migrabench-digest-"));
+// Relecture ciblée de #287 (points 1 et 2) : le relevé et les journaux se
+// lisent au commit qui ajoute le run, par la fonction de score/, et une
+// vérification d'empreinte qui doute refuse.
+const provenanceText = (file: string) => read(`${FLASH_LITE}/${file}`);
+const flashLite = (agentRun: string = provenanceText("agent-run.json")): Provenance => ({ agentRun, journal: provenanceText("session.jsonl"), gateway: provenanceText("gateway.jsonl") });
+const record = () => JSON.parse(provenanceText("agent-run.json")) as Record<string, unknown>;
+const journalsOf = (texts: Provenance, required = true) => runJournals(texts, "run/provenance", "antigravity-cli", "api-key", required);
+
+describe("the journals of a run, checked against agent-run.json (blocking point 1)", () => {
+  it("reads the journals that agent-run.json cites, at their digest", () => {
+    expect(journalsOf(flashLite()).quota).toEqual({ read: true, refusals: 7, waits: 6, waitedMs: 289_429, unresumed: 0 });
+  });
+
+  it.each([
+    ["2a, a record that is not JSON", () => "{ not json"],
+    ["2b, a record that is null", () => "null"],
+    ["2c, a record without its journal", () => JSON.stringify({ ...record(), journal: undefined })],
+    ["2d, a journal named other than session.jsonl", () => JSON.stringify({ ...record(), journal: { ...(record()["journal"] as object), file: "other.jsonl" } })],
+    ["2e, a gateway log named other than gateway.jsonl", () => JSON.stringify({ ...record(), gateway: { ...(record()["gateway"] as object), file: "other.jsonl" } })],
+    ["a relayed run whose record cites no gateway log", () => JSON.stringify({ ...record(), gateway: undefined })],
+  ])("refuses %s, never reading a journal without its digest", (_name, agentRun) => {
+    expect(() => journalsOf(flashLite(agentRun()))).toThrow(/^run\/provenance\/agent-run\.json /);
+  });
+
+  it("refuses a gateway log with another digest, or cited and absent", () => {
+    expect(() => journalsOf({ ...flashLite(), gateway: `${provenanceText("gateway.jsonl")}\n` })).toThrow(/digest/);
+    const { gateway: _gateway, ...withoutGateway } = flashLite();
+    expect(() => journalsOf(withoutGateway)).toThrow(/digest/);
+  });
+
+  it("refuses a counted run without agent-run.json, and reads no gateway log for a demonstration without one", () => {
+    const { agentRun: _agentRun, ...withoutRecord } = flashLite();
+    expect(() => journalsOf(withoutRecord)).toThrow(/^run\/provenance\/agent-run\.json /);
+    expect(journalsOf(withoutRecord, false).quota).toEqual({ read: false });
+  });
+});
+
+describe("the journals of a run, read at the commit that adds it (blocking point 2)", () => {
+  const repo = mkdtempSync(join(tmpdir(), "migrabench-added-in-"));
   const git = (...args: string[]) => execFileSync("git", ["-C", repo, "-c", "user.name=bench", "-c", "user.email=bench@example.invalid", ...args], { encoding: "utf8" });
-  mkdirSync(join(repo, "run"), { recursive: true });
-  cpSync(join(ROOT, FLASH_LITE), join(repo, "run/provenance"), { recursive: true });
+  const candidate = "candidates/antigravity-cli-without-framing/run-01";
+  mkdirSync(join(repo, candidate), { recursive: true });
+  cpSync(join(ROOT, FLASH_LITE), join(repo, candidate, "provenance"), { recursive: true });
   git("init", "--quiet");
-  git("add", "run");
+  git("add", ".");
   git("commit", "--quiet", "-m", "run");
-  const commit = git("rev-parse", "HEAD").trim();
+  const added = git("rev-parse", "HEAD").trim();
+  // 2f : un commit ultérieur efface les 429 et met l'empreinte à jour.
+  const withoutRefusals = `${provenanceText("gateway.jsonl").split("\n").filter((line) => !line.includes('"status":429')).join("\n")}`;
+  writeFileSync(join(repo, candidate, "provenance/gateway.jsonl"), withoutRefusals);
+  writeFileSync(join(repo, candidate, "provenance/agent-run.json"), JSON.stringify({ ...record(), gateway: { file: "gateway.jsonl", digest: cited(sha256(withoutRefusals)) } }));
+  git("commit", "--quiet", "-am", "429 erased, digest updated");
   afterAll(() => rmSync(repo, { recursive: true, force: true }));
-  const journals = (at: string) => runJournals(repo, at, "run/provenance", "antigravity-cli", "api-key");
+  const file = { id: "antigravity-cli-without-framing", tool: "antigravity-cli", framing: "without-framing", directory: "candidates/antigravity-cli-without-framing", access: "api-key" } as ConfigurationFile;
 
-  it("reads the log of the gateway that agent-run.json cites, at its digest", () => {
-    expect(journals(commit).quota).toMatchObject({ read: true, refusals: 7 });
+  it("2f: a later commit that erases the 429 and updates the digest changes nothing", () => {
+    expect(git("rev-parse", "HEAD").trim()).not.toBe(added);
+    expect(configurationJournals(repo, file, candidate)).toMatchObject({ commit: added, journals: { quota: { read: true, refusals: 7, waitedMs: 289_429 } } });
+  });
+});
+
+// Point 3 et 4 : un vrai toolProfile, sur la configuration de la
+// démonstration à laquelle s'ajoutent deux arrêts comptés, une panne du banc
+// à 01:00 puis une interruption à 02:00 (rangés par heure, comme
+// score/configuration.ts les rend).
+const BENCH = "interruptions/antigravity-cli-without-framing/20261209T010000Z";
+const INTERRUPTED = "interruptions/antigravity-cli-without-framing/20261209T020000Z";
+const demonstrationConfiguration = (loadReportInputs(ROOT).configurations[0] as ReportConfiguration).configuration;
+const bench = { record: BENCH, stoppedAt: "2026-12-09T01:00:00.000Z", cause: "bench" as const, reason: "gateway-lost" as const };
+const interrupted = { record: INTERRUPTED, stoppedAt: "2026-12-09T02:00:00.000Z", cause: "interrupted" as const, signal: "SIGINT" };
+const realProfile = toolProfile({ ...demonstrationConfiguration, agent: { substituted: [], relaunched: [], counted: [bench, interrupted], benchFailures: [{ ...bench, diagnostic: "diagnostic" }] } });
+const real: ReportSection = { ...stopped, profile: realProfile, quota: [] };
+const realCampaign: ReportModel = { ...campaign, sections: [real] };
+const measured = demonstration.measures.length;
+
+describe("counted stops of a real tool profile", () => {
+  it("are numbered after the measured runs, by the hour they stopped (point 4)", () => {
+    expect(runOrder(real)).toEqual([...demonstration.measures.map(({ measureId }) => measureId), BENCH, INTERRUPTED]);
+    const technical = renderTechnical(realCampaign);
+    expect(technical.indexOf(`id="${measureAnchor(BENCH)}"><td>run ${measured + 1}</td>`)).toBeGreaterThan(-1);
+    expect(technical.indexOf(`id="${measureAnchor(INTERRUPTED)}"><td>run ${measured + 2}</td>`)).toBeGreaterThan(technical.indexOf(`id="${measureAnchor(BENCH)}"`));
   });
 
-  it("refuses a log of the gateway committed with another digest", () => {
-    writeFileSync(join(repo, "run/provenance/gateway.jsonl"), `${read(`${FLASH_LITE}/gateway.jsonl`)}\n`);
-    git("commit", "--quiet", "-am", "changed log");
-
-    expect(() => journals(git("rev-parse", "HEAD").trim())).toThrow(/digest/);
-  });
-
-  it("refuses a log of the gateway that agent-run.json cites but the commit does not hold", () => {
-    git("checkout", "--quiet", commit, "--", "run");
-    git("rm", "--quiet", "-f", "run/provenance/gateway.jsonl");
-    git("commit", "--quiet", "-m", "cited log removed");
-
-    expect(() => journals(git("rev-parse", "HEAD").trim())).toThrow(/digest/);
-  });
-
-  it("does not read a log of the gateway without agent-run.json", () => {
-    git("checkout", "--quiet", commit, "--", "run");
-    git("rm", "--quiet", "-f", "run/provenance/agent-run.json");
-    git("commit", "--quiet", "-m", "no record");
-
-    expect(journals(git("rev-parse", "HEAD").trim()).quota).toEqual({ read: false });
+  it("are linked to their row of stops in the cost blocks, never left empty (point 3)", () => {
+    const publicPage = renderPublic(realCampaign);
+    const start = publicPage.indexOf('<span class="neutral">pas de comparaison possible</span> : ');
+    const cell = publicPage.slice(start, publicPage.indexOf("</ul>", start));
+    expect(cell).toContain(`<a href="technical.html#${measureAnchor(BENCH)}" title="${BENCH}">run${measured + 1}</a>`);
+    expect(cell).toContain(`<a href="technical.html#${measureAnchor(INTERRUPTED)}" title="${INTERRUPTED}">run${measured + 2}</a>`);
+    expect(cell).toContain(`${measured + 2} lancements de l'agent`);
+    const technical = renderTechnical(realCampaign);
+    const table = (caption: string) => technical.slice(technical.indexOf(caption), technical.indexOf("</table>", technical.indexOf(caption)));
+    for (const caption of ["<caption>Coût", "<caption>Journaux de l'agent"]) {
+      expect(table(caption)).toContain(`<a href="#${measureAnchor(BENCH)}">run ${measured + 1}</a>`);
+      expect(table(caption)).toContain(`<a href="#${measureAnchor(INTERRUPTED)}">run ${measured + 2}</a>`);
+    }
   });
 });
 
 describe("the statements and the limits", () => {
   it("refuses the AS-IS statements on a demonstration campaign", () => {
     expect(() => checkStatements("as-is", true)).toThrow(/demonstration/);
+  });
+
+  it("names the statements it refuses, whatever the campaign (remark 6)", () => {
+    expect(() => checkStatements("other", true)).toThrow('report/report.json gives "statements": "other", where "as-is" (a counted campaign only) or "none" is expected');
+    expect(() => checkStatements("other", false)).toThrow('report/report.json gives "statements": "other", where "as-is" (a counted campaign only) or "none" is expected');
+  });
+
+  it("writes « non mesurée » for the wait of an unread log (remark 5)", () => {
+    const unread = { ...stopped, quota: [{ measureId: stopped.measures[0]?.measureId as string, quota: { read: false as const } }] };
+    expect(text(quotaBlock(unread))).toContain("run1 : non mesurée : le journal de la passerelle manque, est illisible ou n'est pas cité par le relevé du run");
   });
 
   it("says that Hydrogen was cut by a daily quota", () => {
