@@ -1,0 +1,7 @@
+/* Aspect des pages actuelles : styles par défaut du navigateur, bandeau #336699. */
+.banner {
+  background-color: #336699;
+}
+.banner h1 {
+  color: #ffffff;
+}
