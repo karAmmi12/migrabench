@@ -116,6 +116,23 @@ toucher aux chemins gelés.
   candidat d'essai a un seul lancement de l'agent mesuré cinq fois, plus les
   deux arrêts. Corrigée dans le test, avec `realProfile.cost.runs.length`
   vérifié à 3.
+- Dernière relecture de Gemini sur #287, point 1 : un journal de la passerelle
+  cité par `agent-run.json` n'était vérifié que si l'outil le lisait. Pour
+  `codex-cli` en accès par abonnement, une empreinte falsifiée ou un
+  `gateway.jsonl` cité mais absent passaient sans erreur. Correction : toute
+  passerelle citée se vérifie ; tests sur le run de contrôle de Codex, avec un
+  témoin qui passe à la bonne empreinte.
+- Même relecture, point 2 : la phrase d'en-tête « (non complètes : …) »
+  suivait l'ordre des catégories, pas celui des runs, et affichait run7 run6
+  sur le cas de la panne à 01:00 et de l'interruption à 02:00. Correction :
+  elle suit `runOrder`, et un run non complet hors de cet ordre refuse.
+- Même relecture, point 3 : `countedStops` classait en panne du banc tout
+  arrêt de l'en-tête absent des interruptions, même s'il manquait aussi des
+  pannes. Correction : un tel arrêt refuse.
+- Le premier test du point 2 attendait `run7)` collé à la parenthèse, alors
+  que `text()` laisse une espace après le lien : il était rouge pour cette
+  seule raison. L'attente a été corrigée, puis relancée contre l'ancien code,
+  qui affiche bien `run7 run6 )`.
 - La branche de la PR était extraite dans le worktree de relecture : le
   travail s'est fait sur une branche locale qui suit la même branche
   distante, sans toucher à ce worktree.
@@ -138,6 +155,12 @@ toucher aux chemins gelés.
   deux lectures au même endroit ne peuvent pas diverger (cas 2f).
 - Un test rouge doit échouer pour la raison visée : une attente trop large
   (« contient agent-run.json ») a fait passer cinq cas avant le code.
+- Une empreinte citée se vérifie toujours, que le fichier serve ou non : le
+  relevé engage tout ce qu'il cite (point 1 de la dernière relecture).
+- Un ordre partagé (`runOrder`) se suit partout où des runs sont listés ;
+  chaque liste qui le recalcule à part finit par diverger (point 2).
+- Après avoir corrigé l'attente d'un test rouge, relancer le test contre
+  l'ancien code pour voir qu'il échoue sur le comportement visé.
 - Un test de rendu se fait sur un vrai profil (`toolProfile`) : le profil
   écrit à la main ne portait pas les lancements des arrêts dans les coûts.
 

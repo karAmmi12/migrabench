@@ -15,7 +15,7 @@ import type { CostKey } from "../score/cost.ts";
 import type { CostLine } from "../score/tool-profile.ts";
 import { commitLink, escapeHtml, fileLink, formatCount, formatDollars, formatDuration, formatNumber, formatPercent, link, measureAnchor, page, TECHNICAL_PAGE } from "./html.ts";
 import { type MeasureEntry, type ReferenceEntry, type ReportModel, type ReportSection } from "./model.ts";
-import { runCount, runNumber } from "./runs.ts";
+import { runCount, runNumber, runOrder } from "./runs.ts";
 import { ASPECT_STATE_WORDING, ASPECTS, FRAMING_WORDING, manualFigure, type Aspect, aspectOf, AUDIT_CATEGORY_WORDING, BLOCKING_WORDING, COST_REASON_WORDING, COST_WORDING, CRITERION_WORDING, LIGHTHOUSE_COMPARISON_WORDING, LIGHTHOUSE_WORDING, STATE_WORDING, TOOL_WORDING, TRAP_FAMILY_WORDING, TRAP_STATE_WORDING, TRAP_WORDING } from "./wording.ts";
 
 export const PUBLIC_TITLE = "migrabench : des agents IA face à la migration d'une application ancienne";
@@ -113,7 +113,11 @@ function sectionHtml(model: ReportModel, section: ReportSection): string {
   const { profile } = section;
   const unit = unitOf(section);
   const n = runCount(section);
-  const notComplete = Object.values(profile.notComplete).flat();
+  // Dans l'ordre des runs, comme les tableaux (dernière relecture de #287,
+  // point 2) ; un run non complet hors de cet ordre refuse.
+  const notCompleteIds = new Set(Object.values(profile.notComplete).flat());
+  const notComplete = runOrder(section).filter((id) => notCompleteIds.has(id));
+  if (notComplete.length !== notCompleteIds.size) throw new Error(`Section ${section.label} has runs that are not complete outside its order of runs`);
   return [
     `<h2>${escapeHtml(toolTitle(section))}</h2>`,
     ...(section.declared === undefined ? [] : [`<p class="small">Accès : ${escapeHtml(section.declared.offer)}.</p>`]),

@@ -162,7 +162,9 @@ type FileRef = { file: string; digest: string };
 // relevé exigé et absent, illisible, qui n'est pas un objet, qui ne cite pas le
 // journal de l'outil ou celui de la passerelle d'un run relayé sous leur nom,
 // ou dont une empreinte diffère, refuse le rapport. Jamais de lecture sans
-// empreinte. Sans relevé (`required` faux, candidat d'essai d'une
+// empreinte. Un journal de la passerelle que le relevé cite se vérifie même
+// quand l'outil ne le lit pas (dernière relecture de #287, point 1) : cité et
+// absent, ou d'une autre empreinte, il refuse aussi. Sans relevé (`required` faux, candidat d'essai d'une
 // démonstration), le journal de l'agent se lit tel quel et celui de la
 // passerelle ne se lit pas.
 export function runJournals(texts: Provenance, provenance: string, tool: string, access: Configuration["file"]["access"] | undefined, required: boolean): { cost: AgentCost; quota?: QuotaWaits } {
@@ -201,8 +203,8 @@ export function runJournals(texts: Provenance, provenance: string, tool: string,
     };
     if (name !== undefined) journal = verified(ref("journal", name), texts.journal);
     if (fields["gateway"] !== undefined || readsGateway) {
-      const gatewayRef = ref("gateway", GATEWAY_FILE);
-      if (readsGateway) gateway = verified(gatewayRef, texts.gateway);
+      const checked = verified(ref("gateway", GATEWAY_FILE), texts.gateway);
+      if (readsGateway) gateway = checked;
     }
   }
   const path = `${provenance}/${name ?? ""}`;

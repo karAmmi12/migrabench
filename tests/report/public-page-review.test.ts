@@ -220,7 +220,7 @@ describe("counted stops of a real tool profile", () => {
   });
 
   it("are listed in the head of the public profile in the order of the runs (last review, point 2)", () => {
-    expect(text(renderPublic(realCampaign))).toContain(`(non complètes : run${measured + 1} run${measured + 2})`);
+    expect(text(renderPublic(realCampaign))).toContain(`(non complètes : run${measured + 1} run${measured + 2} )`);
   });
 
   it("are each found in the stops that the profile counts, or refused (last review, point 3)", () => {
