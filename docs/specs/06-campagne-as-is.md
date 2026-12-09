@@ -635,6 +635,20 @@ le contrôle en ligne.
   fichier versionné de `results/` ou de `candidates/` ; un nombre écrit dans
   le texte qui ne vient pas de la lecture du générateur ; une recommandation
   de catégorie « cadrage » ou « choix d'outil » au niveau « mesuré » en v1.
+- **Amendement du 09/12/2026** (revue de conception de #241, décisions de
+  Karim) : un « mesuré » cite toujours d'abord le fichier versionné d'une
+  campagne comptée de `results/campaigns/`, avec la clé lue ; un chemin de
+  `candidates/` n'en est qu'une source complémentaire, et `candidates/` seul
+  vaut au mieux « observé ». Le choix d'outil est refusé à tous les niveaux
+  en v1 ; le cadrage n'est permis qu'au niveau « piste », affiché comme
+  hypothèse. Le garde-fou contre une fausse catégorie est un contrôle
+  mécanique du texte de l'auteur (noms d'outils, de fournisseurs, de modèles
+  et de configurations, verbes de préférence, mots du cadrage), jamais la
+  catégorie déclarée. Un nombre écrit par l'auteur est refusé en chiffres,
+  en lettres et dans du code. Un run non complet compte dans N, avec sa
+  cause affichée. Le test du guide échoue donc aussi sur un « mesuré » dont
+  la première source n'est pas cette campagne, sur un choix d'outil à tout
+  niveau, et sur un cadrage hors « piste ».
 
 ### Lecture non technique
 
