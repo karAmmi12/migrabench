@@ -18,7 +18,9 @@
     "brief": "sha256:2ae078ea26feca1c10bc404b5ad4274cb29d61dd2bba3ae669391ee924cffc49",
     "copyDigest": "sha256:b40449e480f3c1158f987467487dc0f3f335b32f6cba01560d0d93c32a88450a"
   },
-  "runs": [],
+  "runs": [
+    "candidates/antigravity-cli-without-framing/run-01"
+  ],
   "substituted": [],
   "interruptions": []
 }
