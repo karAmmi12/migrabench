@@ -143,6 +143,11 @@ Décision de Karim le 25/11.
 - Les sélecteurs de l'oracle sont sémantiques (rôle, label), pas des id ou des classes.
 - Le legacy est volontairement ancien : ne pas le moderniser, ne pas monter ses versions.
 - Une sonde Playwright jetable s'écrit dans `.probes/` (ignoré par Git), jamais hors du dépôt.
+- **Ne jamais supprimer un worktree** (`git worktree remove`, `rm`) : ils
+  appartiennent à Karim. Un agent peut remettre un worktree sur
+  `origin/main` (`git -C <worktree> fetch origin && git -C <worktree> switch
+  --detach origin/main`), jamais le supprimer. Si le worktree a des
+  changements non committés, il n'y touche pas et le signale.
 
 ## Vocabulaire
 
