@@ -79,17 +79,91 @@ describe("N of the campaign (G3, G9, G10 of the review of #237)", () => {
   });
 });
 
+// Ce qu'une configuration de la campagne déclare au gel (#275) : tous ses
+// champs sauf les listes qu'agent-run fait grandir pendant la phase C et le
+// fichier de campagne ajouté en phase D. La déclaration est comparée en
+// entier ; des listes, on ne vérifie que la forme, sans lire aucun run.
+const digest = (name: string) => `sha256:${createHash("sha256").update(readFileSync(`prompts/as-is/${name}`)).digest("hex")}`;
+const KIT = { prompt: digest("prompt.md"), brief: digest("brief.md"), copyDigest: record(CLAUDE).kit.copyDigest };
+const DECLARATIONS: { [id: string]: Omit<ConfigurationFile, "runs" | "substituted" | "interruptions" | "campaign"> } = {
+  "claude-code-without-framing": {
+    format: "configuration/2",
+    id: "claude-code-without-framing",
+    tool: "claude-code",
+    framing: "without-framing",
+    directory: "candidates/claude-code-without-framing",
+    model: "claude-sonnet-5-5",
+    annexModels: [],
+    effort: "high",
+    access: { mode: "subscription", offer: "Claude Pro" },
+    kit: KIT,
+  },
+  "antigravity-cli-without-framing": {
+    format: "configuration/2",
+    id: "antigravity-cli-without-framing",
+    tool: "antigravity-cli",
+    framing: "without-framing",
+    directory: "candidates/antigravity-cli-without-framing",
+    model: "gemini-3.5-flash-lite",
+    apiModel: "gemini-3.5-flash-lite",
+    customModel: true,
+    annexModels: [],
+    effort: "high",
+    access: { mode: "api-key", offer: "Clé d'API Gemini, offre gratuite d'AI Studio, projet sans facturation (une entreprise : même mode, clé payante)" },
+    kit: KIT,
+  },
+};
+
+function expectCampaignConfiguration(file: ConfigurationFile): void {
+  const { runs, substituted, interruptions, campaign: _, ...declaration } = file;
+  expect(declaration).toEqual(DECLARATIONS[file.id]);
+  for (const list of [runs, substituted, interruptions]) expect(Array.isArray(list)).toBe(true);
+}
+
+describe("the check of a configuration of the campaign (#275)", () => {
+  const frozen = byTool("claude-code");
+  const base: ConfigurationFile = { ...frozen, runs: [], substituted: [], interruptions: [] };
+
+  it("passes a configuration whose lists grew with runs of phase C", () => {
+    expect(() => expectCampaignConfiguration({ ...base, runs: [`${base.directory}/run-01`] })).not.toThrow();
+    expect(() => expectCampaignConfiguration({ ...base, substituted: [`${base.directory}/run-02`], interruptions: [`results/interruptions/${base.id}/run-03`] })).not.toThrow();
+  });
+
+  it("refuses a configuration whose declaration changed", () => {
+    const changes: Partial<ConfigurationFile>[] = [
+      { model: "claude-opus-5-5" },
+      { effort: "medium" },
+      { framing: "with-framing" },
+      { directory: "candidates/other" },
+      { tool: "codex-cli" },
+      { annexModels: ["claude-haiku-5-5"] },
+      { access: { mode: "api-key", offer: "Anthropic API" } },
+      { kit: { ...base.kit, prompt: `sha256:${"0".repeat(64)}` } },
+      { offCampaign: true },
+      { customModel: true },
+      { servedModels: ["claude-sonnet-5-5-20261101"] },
+      { id: "codex-cli-without-framing" },
+    ];
+    for (const change of changes) expect(() => expectCampaignConfiguration({ ...base, ...change }), JSON.stringify(change)).toThrow();
+  });
+
+  it("refuses lists that are not lists", () => {
+    for (const field of ["runs", "substituted", "interruptions"] as const) {
+      expect(() => expectCampaignConfiguration({ ...base, [field]: undefined } as unknown as ConfigurationFile), field).toThrow();
+    }
+  });
+});
+
 describe("the configurations of the campaign", () => {
   it("are those of the two measured tools, Codex being plugged without a run (ADR 0014)", () => {
     expect(configurations.map((file) => file.id).toSorted()).toEqual(["antigravity-cli-without-framing", "claude-code-without-framing"]);
-    for (const file of configurations) expect(file).toMatchObject({ format: "configuration/2", framing: "without-framing", directory: `candidates/${file.id}`, effort: "high", runs: [], substituted: [], interruptions: [] });
+    for (const file of configurations) expectCampaignConfiguration(file);
   });
 
   it("declare the model and the access of their control run, on the kit it ran on", () => {
     expect(byTool("claude-code")).toMatchObject({ model: "claude-sonnet-5-5", annexModels: [], access: { mode: "subscription", offer: "Claude Pro" } });
     expect(byTool("antigravity-cli")).toMatchObject({ model: "gemini-3.5-flash-lite", apiModel: "gemini-3.5-flash-lite", customModel: true, annexModels: [], access: { mode: "api-key" } });
     expect(byTool("antigravity-cli").servedModels).toBeUndefined();
-    const digest = (name: string) => `sha256:${createHash("sha256").update(readFileSync(`prompts/as-is/${name}`)).digest("hex")}`;
     for (const file of configurations) {
       expect(file.kit).toEqual({ prompt: digest("prompt.md"), brief: digest("brief.md"), copyDigest: record(CLAUDE).kit.copyDigest });
       expect(file.kit).toEqual(record(FLASH_LITE).kit);
