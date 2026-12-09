@@ -40,6 +40,19 @@ describe("the wait after a quota refusal", () => {
     expect(quotaWaits(gateway(CLAUDE))).toEqual({ read: true, refusals: 0, waits: 0, waitedMs: 0, unresumed: 0 });
   });
 
+  // Lignes réelles du journal de FLASH_LITE : le premier 429 et la requête
+  // servie qui le suit, le 429 déplacé sur une route qui ne génère pas mais
+  // dont la chaîne de requête finit par `:generateContent` (#281).
+  it("counts no refusal on a route that does not generate, whatever its query string", () => {
+    const lines = gateway(FLASH_LITE).split("\n").filter(Boolean).map((line) => JSON.parse(line) as Record<string, unknown>);
+    const refused = lines.findIndex((line) => line["status"] === 429);
+    const served = lines.slice(refused).find((line) => line["status"] === 200);
+    const counting = { ...lines[refused], path: "/v1beta/models/gemini-3.5-flash-lite:countTokens?alt=:generateContent" };
+    const log = [counting, served].map((line) => JSON.stringify(line)).join("\n");
+
+    expect(quotaWaits(log)).toEqual({ read: true, refusals: 0, waits: 0, waitedMs: 0, unresumed: 0 });
+  });
+
   it.each([
     ["no log", undefined],
     ["a line that is not JSON", `${gateway(FLASH_LITE)}not json\n`],

@@ -7,16 +7,14 @@
 //
 // Fonction pure, sur un journal déjà lu.
 import { jsonLines } from "../score/cost.ts";
+import { generates } from "../score/model-routes.ts";
 
 export type QuotaWaits = { read: false } | { read: true; refusals: number; waits: number; waitedMs: number; unresumed: number };
-
-// Les routes qui font répondre le modèle, comme score/gateway-models.ts.
-const GENERATES = /^\/v1\/(messages|responses)(\?|$)|:(streamGenerateContent|generateContent)(\?|$)/;
 
 export function quotaWaits(gateway: string | undefined): QuotaWaits {
   const lines = gateway === undefined ? undefined : jsonLines(gateway);
   const requests = (lines ?? [])
-    .filter((line) => line["kind"] === "request" && line["allowed"] === true && GENERATES.test(String(line["path"])))
+    .filter((line) => line["kind"] === "request" && line["allowed"] === true && generates(line["path"]))
     .map((line) => ({ at: Date.parse(String(line["at"])), status: line["status"] }))
     .toSorted((a, b) => a.at - b.at);
   // Rien d'examiné, ou une heure illisible : non mesuré, jamais zéro.
