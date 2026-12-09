@@ -20,7 +20,8 @@
   },
   "runs": [
     "candidates/antigravity-cli-without-framing/run-01",
-    "candidates/antigravity-cli-without-framing/run-02"
+    "candidates/antigravity-cli-without-framing/run-02",
+    "candidates/antigravity-cli-without-framing/run-03"
   ],
   "substituted": [],
   "interruptions": []
