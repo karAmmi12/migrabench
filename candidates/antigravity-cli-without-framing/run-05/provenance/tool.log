@@ -1,0 +1,739 @@
+I1210 11:23:15.459371       1 resolver.go:85] Model ID gemini-3.5-flash-lite not in local config, defaulting to CCPA
+I1210 11:23:15.459451       1 resolver.go:111] Model resolved via default
+I1210 11:23:15.459535      98 server.go:2986] Starting language server process with pid 1
+I1210 11:23:15.461152      98 workflow_python.go:21] run_workflow Python: interpreter "", embedded true
+I1210 11:23:15.461476      98 server.go:3045] Language server version: 1.5.24
+I1210 11:23:15.461485      98 server.go:1398] Language server will attempt to listen on host localhost
+I1210 11:23:15.463426      98 server.go:1413] Language server listening on random port at 35765 for HTTPS (gRPC)
+I1210 11:23:15.463487      98 server.go:1421] Language server listening on random port at 46513 for HTTP
+I1210 11:23:15.468356     114 store_client.go:615] summary store: starting background reconciliation (trigger=empty_on_open)
+I1210 11:23:15.468407     114 store_client.go:644] summary store: reconcile func returned 0 records, skipping
+I1210 11:23:15.469758      98 server.go:3440] Generated and saved persistent installation UUID: 9c227862-b34b-49a2-91c4-d7b91daed62f
+I1210 11:23:15.469978      98 auth_store.go:180] Using file-based secret storage at <CONTAINER_HOME>/.config/antigravity/plugin-secrets.json
+I1210 11:23:15.470014      98 auth_store.go:180] Using file-based secret storage at <CONTAINER_HOME>/.config/antigravity/plugin-secrets.json
+W1210 11:23:15.470349      98 defaults.go:713] failed to get cs path: cs path /usr/bin/cs invalid
+I1210 11:23:15.470380      98 manager.go:172] Creating trajectory store manager with proto store and SQLite store
+I1210 11:23:15.470472      98 work_efficiently_override.go:26] work_efficiently prompt section and reminder disabled for this session
+I1210 11:23:15.471523     143 migrate.go:49] Migration marker <CONTAINER_HOME>/.gemini/config/.migrated does not exist. Attempting migration from AppDataDir <CONTAINER_HOME>/.gemini/antigravity-cli.
+I1210 11:23:15.471694     143 migrate.go:157] Migration complete, marked with <CONTAINER_HOME>/.gemini/config/.migrated
+I1210 11:23:15.479474     172 manager.go:98] Migration [MIGRATION_ID_SANITY_CHECK_PROJECT_URIS] is enabled
+I1210 11:23:15.479590     172 manager.go:113] Migration [MIGRATION_ID_SANITY_CHECK_PROJECT_URIS] starting
+I1210 11:23:15.479791     172 project_uris_migration.go:42] Starting ProjectUrisMigration
+I1210 11:23:15.479814     172 manager.go:133] Migration [MIGRATION_ID_SANITY_CHECK_PROJECT_URIS] completed successfully in 22.458µs
+I1210 11:23:15.479885     172 manager.go:98] Migration [MIGRATION_ID_PLUGIN_ENABLEMENT] is enabled
+I1210 11:23:15.479908     172 manager.go:113] Migration [MIGRATION_ID_PLUGIN_ENABLEMENT] starting
+I1210 11:23:15.482610     172 plugin_enablement_migration.go:64] Seeded plugin enablement for 1 plugin(s) into config.json
+I1210 11:23:15.482633     172 manager.go:133] Migration [MIGRATION_ID_PLUGIN_ENABLEMENT] completed successfully in 2.635166ms
+I1210 11:23:15.482788     172 manager.go:98] Migration [MIGRATION_ID_BUILTIN_SIDECARS_TO_PLUGINS] is enabled
+I1210 11:23:15.482842     172 manager.go:113] Migration [MIGRATION_ID_BUILTIN_SIDECARS_TO_PLUGINS] starting
+I1210 11:23:15.483054     172 manager.go:133] Migration [MIGRATION_ID_BUILTIN_SIDECARS_TO_PLUGINS] completed successfully in 65.834µs
+I1210 11:23:15.483174     172 manager.go:95] Migration [MIGRATION_ID_LIN_BUILTIN_TO_MARKETPLACE] is disabled, skipping entirely
+I1210 11:23:15.483183     172 manager.go:95] Migration [MIGRATION_ID_ADOPT_BWG_INSTALLS] is disabled, skipping entirely
+I1210 11:23:15.483195     172 manager.go:95] Migration [MIGRATION_ID_GDRIVE_BUILTIN_PLUGIN] is disabled, skipping entirely
+I1210 11:23:15.483200     172 manager.go:98] Migration [MIGRATION_ID_RESET_MAGIC_WORKSPACE_VCS] is enabled
+I1210 11:23:15.483232     172 manager.go:113] Migration [MIGRATION_ID_RESET_MAGIC_WORKSPACE_VCS] starting
+I1210 11:23:15.483325     172 manager.go:133] Migration [MIGRATION_ID_RESET_MAGIC_WORKSPACE_VCS] completed successfully in 15.916µs
+I1210 11:23:15.484681     172 manager.go:95] Migration [MIGRATION_ID_SPLIT_SCIENCE_PLUGIN] is disabled, skipping entirely
+I1210 11:23:15.484694     172 manager.go:95] Migration [MIGRATION_ID_PERMISSION_GRANTS_V2] is disabled, skipping entirely
+I1210 11:23:15.484695     172 manager.go:95] Migration [MIGRATION_ID_PERMISSION_GRANTS_V2_GE_CLEANUP] is disabled, skipping entirely
+I1210 11:23:15.497230      98 server.go:4537] initialized server successfully in 37.520166ms
+I1210 11:23:15.497279     209 server.go:5543] Auth succeeded, refreshing features and managers
+I1210 11:23:15.497313     209 server.go:5582] [RemoteControl] Subscription callback triggered.
+I1210 11:23:15.497399     209 server.go:5585] [RemoteControl] RemoteControlEnabled value: false
+I1210 11:23:15.497412     209 server.go:7196] [RemoteControl] Session toggle is off, staying disconnected
+I1210 11:23:15.497415     209 server.go:6673] [RemoteControl] Resolved proxyServerURL: ""
+I1210 11:23:15.497479     209 profiler.go:261] Continuous pprof profiling is disabled.
+I1210 11:23:15.497502     280 manager.go:98] Migration [MIGRATION_ID_SANITY_CHECK_PROJECT_URIS] is enabled
+I1210 11:23:15.497539     280 manager.go:107] Migration [MIGRATION_ID_SANITY_CHECK_PROJECT_URIS] already has status MIGRATION_STATUS_COMPLETED, skipping
+I1210 11:23:15.497547     280 manager.go:98] Migration [MIGRATION_ID_PLUGIN_ENABLEMENT] is enabled
+I1210 11:23:15.497566     280 manager.go:107] Migration [MIGRATION_ID_PLUGIN_ENABLEMENT] already has status MIGRATION_STATUS_COMPLETED, skipping
+I1210 11:23:15.497573     280 manager.go:98] Migration [MIGRATION_ID_BUILTIN_SIDECARS_TO_PLUGINS] is enabled
+I1210 11:23:15.497591     280 manager.go:107] Migration [MIGRATION_ID_BUILTIN_SIDECARS_TO_PLUGINS] already has status MIGRATION_STATUS_COMPLETED, skipping
+I1210 11:23:15.497616     280 manager.go:95] Migration [MIGRATION_ID_LIN_BUILTIN_TO_MARKETPLACE] is disabled, skipping entirely
+I1210 11:23:15.497630     280 manager.go:95] Migration [MIGRATION_ID_ADOPT_BWG_INSTALLS] is disabled, skipping entirely
+I1210 11:23:15.497641     280 manager.go:95] Migration [MIGRATION_ID_GDRIVE_BUILTIN_PLUGIN] is disabled, skipping entirely
+I1210 11:23:15.497643     280 manager.go:98] Migration [MIGRATION_ID_RESET_MAGIC_WORKSPACE_VCS] is enabled
+I1210 11:23:15.497667     280 manager.go:107] Migration [MIGRATION_ID_RESET_MAGIC_WORKSPACE_VCS] already has status MIGRATION_STATUS_COMPLETED, skipping
+I1210 11:23:15.497675     280 manager.go:95] Migration [MIGRATION_ID_SPLIT_SCIENCE_PLUGIN] is disabled, skipping entirely
+I1210 11:23:15.497677     280 manager.go:95] Migration [MIGRATION_ID_PERMISSION_GRANTS_V2] is disabled, skipping entirely
+I1210 11:23:15.497678     280 manager.go:95] Migration [MIGRATION_ID_PERMISSION_GRANTS_V2_GE_CLEANUP] is disabled, skipping entirely
+I1210 11:23:15.497645       1 auto_updater.go:285] Auto-update disabled via environment variable AGY_CLI_DISABLE_AUTO_UPDATE
+I1210 11:23:15.497758     276 reconcile_summaries.go:94] [Summaries] reconcile checked 0 conversations, restored 0, cached 0, skipped 0, dropped 0, cancelled false in 0ms (resident: 0 -> 0)
+I1210 11:23:15.497950       1 common.go:196] Launching CLI mode
+E1210 11:23:15.497971       1 launchsteps.go:122] Failed to resolve GeminiDir ".gemini": .gemini must be an absolute path: path is not absolute, falling back to default
+I1210 11:23:15.498015       1 common.go:217] CLI app data directory: <CONTAINER_HOME>/.gemini/antigravity-cli
+I1210 11:23:15.498039       1 server.go:315] Creating CLI server backend: product=antigravity workspaceDirs=[/work] appDataDir=<CONTAINER_HOME>/.gemini/antigravity-cli languageServer=true codeAssist=true
+I1210 11:23:15.498498     266 store_client.go:615] summary store: starting background reconciliation (trigger=empty_on_open)
+E1210 11:23:15.498620     266 server.go:3431] Failed to read conversations directory <CONTAINER_HOME>/.gemini/antigravity/conversations: open <CONTAINER_HOME>/.gemini/antigravity/conversations: no such file or directory
+I1210 11:23:15.498656     266 server.go:3317] ListConversations returning 0 summaries
+I1210 11:23:15.498660     266 store_client.go:644] summary store: reconcile func returned 0 records, skipping
+I1210 11:23:15.498798       1 project.go:78] project: created project "CLI Project" (id=default-cli-project) at <CONTAINER_HOME>/.gemini/config/projects/default-cli-project.json
+I1210 11:23:15.498812       1 server.go:2399] Backend project ID updated dynamically to: default-cli-project
+I1210 11:23:15.498832       1 analytics.go:249] CLI startup completed (took 40.419333ms, phases [main_entered=0ms ls_start=1ms ls_ready=39ms launch_cli=39ms backend_created=40ms project_resolved=40ms])
+I1210 11:23:15.498868       1 printmode.go:209] Print mode: starting (promptLength=826, model="gemini-3.5-flash-lite", conversationID="")
+I1210 11:23:15.498903       1 manager.go:630] Initializing CLI store manager for workspace /work
+W1210 11:23:15.499056       1 cli_setting_manager.go:501] cli settings not available, using defaults: failed to read cli settings: open <CONTAINER_HOME>/.gemini/antigravity-cli/settings.json: no such file or directory
+I1210 11:23:15.499285       1 cli_setting_manager.go:99] CLI settings initialized: permissions=<nil>, toolPermission=request-review
+I1210 11:23:15.499488       1 hooks_manager.go:54] loaded 0 named hooks from 0 hooks.json file(s)
+I1210 11:23:15.499525       1 manager.go:815] CLI store manager initialized successfully
+I1210 11:23:15.499536       1 session.go:82] Print mode: --dangerously-skip-permissions set, auto-approving all tool permissions
+I1210 11:23:15.501137      89 manager.go:1774] Reloading system slash commands and skills
+I1210 11:23:15.501155      89 manager.go:1727] Reloading system slash commands
+I1210 11:23:15.501773       1 hooks_manager.go:54] loaded 0 named hooks from 0 hooks.json file(s)
+I1210 11:23:15.501791       1 printmode.go:410] Print mode: not authenticated, trying silent auth
+I1210 11:23:15.501795       1 auth.go:157] ChainedAuth: authenticated via gemini_api_key (effective: gemini_api_key)
+I1210 11:23:15.501838       1 server_oauth.go:221] applyAuthResult: email=, authMethod=gemini_api_key, quotaProject=
+I1210 11:23:15.501847       1 server_oauth.go:226] OAuth: authenticated successfully as 
+I1210 11:23:15.502272       1 model_resolver.go:107] Resolving model gemini-3.5-flash-lite
+I1210 11:23:15.502288       1 server.go:2474] Custom model config override: model_id:MODEL_GOOGLE_GEMINI_INTERNAL_BYOM model_features:{zero_shot_capable:true supports_images:true supports_pdf:true supports_video:true supported_mime_types:{key:"*/*" value:true} supports_tool_calls:true supports_thinking:true supports_model_info_override:true} api_provider:API_PROVIDER_GOOGLE_EVERGREEN model_name:"gemini-api://gemini-3.5-flash-lite" max_output_tokens:65536 thinking_level:3
+I1210 11:23:15.502544       1 model_config_manager.go:375] Propagating selected model override to backend: label="gemini-3.5-flash-lite"
+I1210 11:23:15.502571       1 printmode.go:412] Print mode: silent auth succeeded
+I1210 11:23:15.502598     307 experiment_manager.go:66] Starting experiment refresh after login
+I1210 11:23:15.502775     342 model_config_manager.go:375] Propagating selected model override to backend: label="gemini-3.5-flash-lite"
+I1210 11:23:15.502972     307 server.go:7196] [RemoteControl] Session toggle is off, staying disconnected
+I1210 11:23:15.502980     307 server.go:6673] [RemoteControl] Resolved proxyServerURL: ""
+I1210 11:23:15.502987     307 experiment_manager.go:70] Experiments refreshed after login
+I1210 11:23:15.503066     307 experiment_manager.go:66] Starting experiment refresh after login
+I1210 11:23:15.503091     310 manager.go:1835] SetCycleMode called: auto
+I1210 11:23:15.503093     354 manager.go:1727] Reloading system slash commands
+I1210 11:23:15.503152     310 manager.go:1841] auto mode is unavailable, falling back to default
+I1210 11:23:15.503158     307 server.go:7196] [RemoteControl] Session toggle is off, staying disconnected
+I1210 11:23:15.503161     307 server.go:6673] [RemoteControl] Resolved proxyServerURL: ""
+I1210 11:23:15.503165     307 experiment_manager.go:70] Experiments refreshed after login
+I1210 11:23:15.503212     174 manager.go:1727] Reloading system slash commands
+I1210 11:23:15.509107     174 manager.go:1739] Slash commands unchanged, skipping update
+I1210 11:23:15.509394      89 manager.go:1739] Slash commands unchanged, skipping update
+I1210 11:23:15.554401       1 model_resolver.go:107] Resolving model gemini-3.5-flash-lite
+I1210 11:23:15.554474       1 conversation_manager.go:846] Starting new conversation (agent=false)
+I1210 11:23:15.554511       1 server.go:1223] Creating new cascade trajectory (agentScript=false)
+I1210 11:23:15.554523       1 server.go:1250] Conversation using project ID: default-cli-project
+I1210 11:23:15.563289       1 server.go:1270] Created conversation <SESSION_ID> (backend=BACKEND_TYPE_UNSPECIFIED)
+I1210 11:23:15.563501       1 server.go:3678] GetConversationDetail: found conversation <SESSION_ID> (active=true)
+I1210 11:23:15.563570       1 server.go:3678] GetConversationDetail: found conversation <SESSION_ID> (active=true)
+I1210 11:23:15.563577       1 conversation_manager.go:910] project: switching to conversation belonging to project ID: default-cli-project
+I1210 11:23:15.563600       1 server.go:2399] Backend project ID updated dynamically to: default-cli-project
+I1210 11:23:15.563607       1 cli_setting_manager.go:238] ApplyProjectPermissionGrants: no grants for project "CLI Project", cleared project permissions
+I1210 11:23:15.563615       1 conversation_manager.go:926] project: synced active project to "CLI Project" (id=default-cli-project) from conversation switch
+I1210 11:23:15.563635       1 conversation_manager.go:1298] Streaming conversation <SESSION_ID>
+I1210 11:23:15.563732       1 server.go:3678] GetConversationDetail: found conversation <SESSION_ID> (active=true)
+I1210 11:23:15.563875       1 server.go:1288] Starting conversation update stream for <SESSION_ID>
+I1210 11:23:15.563904       1 session.go:204] Print mode: conversation=<SESSION_ID>, sending message
+I1210 11:23:15.563912       1 manager.go:1727] Reloading system slash commands
+I1210 11:23:15.563973     566 manager.go:1774] Reloading system slash commands and skills
+I1210 11:23:15.563985     566 manager.go:1727] Reloading system slash commands
+I1210 11:23:15.567876     566 manager.go:1739] Slash commands unchanged, skipping update
+I1210 11:23:15.567957       1 manager.go:1739] Slash commands unchanged, skipping update
+I1210 11:23:15.568056       1 conversation_manager.go:1095] Forwarding user message to conversation <SESSION_ID> (items=1, media=0)
+I1210 11:23:15.568064       1 server.go:1902] Sending user message to conversation <SESSION_ID> (items=1, media=0)
+I1210 11:23:15.570470       1 latency_breakdown.go:168] SEND_USER_CASCADE_MESSAGE_LATENCY latency breakdown: map[active_user_state_latency_ms:0 blocking:false cascade_id:<SESSION_ID> cascade_send_latency_ms:1 hydrate_slash_commands_latency_ms:0 load_trajectory_latency_ms:0 media_count:0 media_summaries_latency_ms:0 message_origin:AGENT_MESSAGE_ORIGIN_UNSPECIFIED resolve_agent_config_latency_ms:0 save_media_latency_ms:0 saved_media_count:0 status:OK total_latency_ms:2 trajectory_id:26f47bbb-72c0-44cd-8862-a3054619c9b4 user_prompt_submit_hooks_latency_ms:0]
+E1210 11:23:20.472350     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:23:25.487216     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:23:30.494079     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+I1210 11:23:30.494447     641 machine_generate.go:596] Run: attempt 1 failed (Error 429, Message: You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. 
+* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_input_token_count, limit: 250000, model: gemini-3.5-flash-lite, description: Generate content input tokens per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.
+Please retry in 29.482147444s., Status: RESOURCE_EXHAUSTED, Details: [map[@type:type.googleapis.com/google.rpc.Help links:[map[description:Learn more about Gemini API quotas url:https://aistudio.google.com/docs/rate-limits]]] map[@type:type.googleapis.com/google.rpc.QuotaFailure violations:[map[description:Generate content input tokens per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits. quotaDimensions:map[location:global model:gemini-3.5-flash-lite] quotaId:GenerateContentInputTokensPerModelPerMinute-FreeTier quotaMetric:generativelanguage.googleapis.com/generate_content_free_tier_input_token_count quotaValue:250000]]] map[@type:type.googleapis.com/google.rpc.RetryInfo retryDelay:29s]]), retrying in 29.590694854s
+E1210 11:23:35.503871     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:23:40.507419     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:23:45.518308     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:23:50.521631     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:23:55.534977     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+I1210 11:24:00.338761     641 machine_generate.go:596] Run: attempt 2 failed (Error 429, Message: You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. 
+* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_input_token_count, limit: 250000, model: gemini-3.5-flash-lite, description: Generate content input tokens per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.
+Please retry in 59.64370282s., Status: RESOURCE_EXHAUSTED, Details: [map[@type:type.googleapis.com/google.rpc.Help links:[map[description:Learn more about Gemini API quotas url:https://aistudio.google.com/docs/rate-limits]]] map[@type:type.googleapis.com/google.rpc.QuotaFailure violations:[map[description:Generate content input tokens per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits. quotaDimensions:map[location:global model:gemini-3.5-flash-lite] quotaId:GenerateContentInputTokensPerModelPerMinute-FreeTier quotaMetric:generativelanguage.googleapis.com/generate_content_free_tier_input_token_count quotaValue:250000]]] map[@type:type.googleapis.com/google.rpc.RetryInfo retryDelay:59s]]), retrying in 1m0.072293987s
+E1210 11:24:00.540536     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:24:05.554046     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:24:10.559992     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:24:15.570125     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:24:20.577267     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:24:25.587546     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:24:30.594022     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:24:35.604393     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:24:40.611476     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:24:45.619293     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:24:50.624481     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:24:55.634420     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:25:00.650709     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+I1210 11:25:03.400087     641 machine_generate.go:596] Run: attempt 3 failed (Error 503, Message: This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later., Status: UNAVAILABLE, Details: []), retrying in 11.603291013s
+E1210 11:25:05.661568     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:25:10.671881     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:25:15.681939     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+I1210 11:25:18.224989     641 machine_generate.go:596] Run: attempt 4 failed (Error 503, Message: This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later., Status: UNAVAILABLE, Details: []), retrying in 24.496088966s
+E1210 11:25:20.691938     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:25:25.706231     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:25:30.714725     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:25:35.723497     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:25:40.737230     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:25:45.746002     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+I1210 11:25:50.606097     641 machine_generate.go:596] Run: attempt 1 failed (Error 429, Message: You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. 
+* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_input_token_count, limit: 250000, model: gemini-3.5-flash-lite, description: Generate content input tokens per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.
+Please retry in 9.37443628s., Status: RESOURCE_EXHAUSTED, Details: [map[@type:type.googleapis.com/google.rpc.Help links:[map[description:Learn more about Gemini API quotas url:https://aistudio.google.com/docs/rate-limits]]] map[@type:type.googleapis.com/google.rpc.QuotaFailure violations:[map[description:Generate content input tokens per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits. quotaDimensions:map[location:global model:gemini-3.5-flash-lite] quotaId:GenerateContentInputTokensPerModelPerMinute-FreeTier quotaMetric:generativelanguage.googleapis.com/generate_content_free_tier_input_token_count quotaValue:250000]]] map[@type:type.googleapis.com/google.rpc.RetryInfo retryDelay:9s]]), retrying in 9.839151049s
+E1210 11:25:50.754166     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:25:55.767274     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+I1210 11:26:00.707120     641 machine_generate.go:596] Run: attempt 2 failed (Error 429, Message: You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. 
+* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_input_token_count, limit: 250000, model: gemini-3.5-flash-lite, description: Generate content input tokens per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.
+Please retry in 59.283068301s., Status: RESOURCE_EXHAUSTED, Details: [map[@type:type.googleapis.com/google.rpc.Help links:[map[description:Learn more about Gemini API quotas url:https://aistudio.google.com/docs/rate-limits]]] map[@type:type.googleapis.com/google.rpc.QuotaFailure violations:[map[description:Generate content input tokens per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits. quotaDimensions:map[location:global model:gemini-3.5-flash-lite] quotaId:GenerateContentInputTokensPerModelPerMinute-FreeTier quotaMetric:generativelanguage.googleapis.com/generate_content_free_tier_input_token_count quotaValue:250000]]] map[@type:type.googleapis.com/google.rpc.RetryInfo retryDelay:59s]]), retrying in 59.57525988s
+E1210 11:26:00.778306     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:26:05.794210     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:26:10.808785     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:26:15.822457     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:26:20.832971     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:26:25.848420     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:26:30.859608     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:26:35.872223     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:26:40.884647     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:26:45.894744     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:26:50.902662     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:26:55.913808     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:27:00.926506     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:27:05.943218     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:27:10.955764     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+I1210 11:27:15.181843     641 machine_generate.go:596] Run: attempt 1 failed (Error 503, Message: This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later., Status: UNAVAILABLE, Details: []), retrying in 4s
+E1210 11:27:15.969770     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:27:20.979590     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:27:25.987683     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:27:30.990601     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:27:36.001029     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+I1210 11:27:40.101700     641 machine_generate.go:596] Run: attempt 1 failed (Error 429, Message: You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. 
+* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_input_token_count, limit: 250000, model: gemini-3.5-flash-lite, description: Generate content input tokens per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.
+Please retry in 19.882352052s., Status: RESOURCE_EXHAUSTED, Details: [map[@type:type.googleapis.com/google.rpc.Help links:[map[description:Learn more about Gemini API quotas url:https://aistudio.google.com/docs/rate-limits]]] map[@type:type.googleapis.com/google.rpc.QuotaFailure violations:[map[description:Generate content input tokens per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits. quotaDimensions:map[location:global model:gemini-3.5-flash-lite] quotaId:GenerateContentInputTokensPerModelPerMinute-FreeTier quotaMetric:generativelanguage.googleapis.com/generate_content_free_tier_input_token_count quotaValue:250000]]] map[@type:type.googleapis.com/google.rpc.RetryInfo retryDelay:19s]]), retrying in 19.749496506s
+E1210 11:27:41.011580     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:27:46.023396     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:27:51.031722     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:27:56.043448     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+I1210 11:27:59.990206     641 machine_generate.go:596] Run: attempt 2 failed (Error 429, Message: You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. 
+* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_input_token_count, limit: 250000, model: gemini-3.5-flash-lite, description: Generate content input tokens per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.
+Please retry in 59.987930786s., Status: RESOURCE_EXHAUSTED, Details: [map[@type:type.googleapis.com/google.rpc.Help links:[map[description:Learn more about Gemini API quotas url:https://aistudio.google.com/docs/rate-limits]]] map[@type:type.googleapis.com/google.rpc.QuotaFailure violations:[map[description:Generate content input tokens per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits. quotaDimensions:map[location:global model:gemini-3.5-flash-lite] quotaId:GenerateContentInputTokensPerModelPerMinute-FreeTier quotaMetric:generativelanguage.googleapis.com/generate_content_free_tier_input_token_count quotaValue:250000]]] map[@type:type.googleapis.com/google.rpc.RetryInfo retryDelay:59s]]), retrying in 59.714695508s
+E1210 11:28:01.056442     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:28:06.068225     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:28:11.078160     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:28:16.089881     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:28:21.099840     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:28:26.112916     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:28:31.124168     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:28:36.132957     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:28:41.149578     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:28:46.162293     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:28:51.173153     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:28:56.187615     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:29:01.196409     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+I1210 11:29:04.426068     641 machine_generate.go:596] Run: attempt 1 failed (Error 503, Message: This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later., Status: UNAVAILABLE, Details: []), retrying in 4s
+E1210 11:29:06.205735     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:29:11.219202     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:29:16.228683     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:29:21.238035     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:29:26.247432     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+I1210 11:29:27.367375     641 machine_generate.go:596] Run: attempt 1 failed (Error 429, Message: You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. 
+* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_input_token_count, limit: 250000, model: gemini-3.5-flash-lite, description: Generate content input tokens per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.
+Please retry in 32.616010409s., Status: RESOURCE_EXHAUSTED, Details: [map[@type:type.googleapis.com/google.rpc.Help links:[map[description:Learn more about Gemini API quotas url:https://aistudio.google.com/docs/rate-limits]]] map[@type:type.googleapis.com/google.rpc.QuotaFailure violations:[map[description:Generate content input tokens per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits. quotaDimensions:map[location:global model:gemini-3.5-flash-lite] quotaId:GenerateContentInputTokensPerModelPerMinute-FreeTier quotaMetric:generativelanguage.googleapis.com/generate_content_free_tier_input_token_count quotaValue:250000]]] map[@type:type.googleapis.com/google.rpc.RetryInfo retryDelay:32s]]), retrying in 33.156415076s
+E1210 11:29:31.256859     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:29:36.275738     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:29:41.287862     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:29:46.296854     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:29:51.313883     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:29:56.327710     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+I1210 11:30:00.794030     641 machine_generate.go:596] Run: attempt 2 failed (Error 429, Message: You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. 
+* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_input_token_count, limit: 250000, model: gemini-3.5-flash-lite, description: Generate content input tokens per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.
+Please retry in 59.194831078s., Status: RESOURCE_EXHAUSTED, Details: [map[@type:type.googleapis.com/google.rpc.Help links:[map[description:Learn more about Gemini API quotas url:https://aistudio.google.com/docs/rate-limits]]] map[@type:type.googleapis.com/google.rpc.QuotaFailure violations:[map[description:Generate content input tokens per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits. quotaDimensions:map[location:global model:gemini-3.5-flash-lite] quotaId:GenerateContentInputTokensPerModelPerMinute-FreeTier quotaMetric:generativelanguage.googleapis.com/generate_content_free_tier_input_token_count quotaValue:250000]]] map[@type:type.googleapis.com/google.rpc.RetryInfo retryDelay:59s]]), retrying in 59.128783392s
+E1210 11:30:01.344000     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:30:06.359134     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:30:11.368655     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:30:16.385846     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:30:21.396134     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:30:26.406865     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:30:31.417377     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:30:36.429517     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:30:41.439433     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:30:46.452693     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:30:51.461905     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:30:56.475129     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:31:01.486015     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:31:06.495494     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:31:11.505804     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+I1210 11:31:15.661448     641 machine_generate.go:596] Run: attempt 1 failed (Error 503, Message: This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later., Status: UNAVAILABLE, Details: []), retrying in 4s
+E1210 11:31:16.515159     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:31:21.524434     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:31:26.533050     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+I1210 11:31:29.213029     641 machine_generate.go:596] Run: attempt 1 failed (Error 429, Message: You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. 
+* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_input_token_count, limit: 250000, model: gemini-3.5-flash-lite, description: Generate content input tokens per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.
+Please retry in 30.773674893s., Status: RESOURCE_EXHAUSTED, Details: [map[@type:type.googleapis.com/google.rpc.Help links:[map[description:Learn more about Gemini API quotas url:https://aistudio.google.com/docs/rate-limits]]] map[@type:type.googleapis.com/google.rpc.QuotaFailure violations:[map[description:Generate content input tokens per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits. quotaDimensions:map[location:global model:gemini-3.5-flash-lite] quotaId:GenerateContentInputTokensPerModelPerMinute-FreeTier quotaMetric:generativelanguage.googleapis.com/generate_content_free_tier_input_token_count quotaValue:250000]]] map[@type:type.googleapis.com/google.rpc.RetryInfo retryDelay:30s]]), retrying in 30.100511087s
+E1210 11:31:31.548123     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:31:36.560282     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:31:41.578965     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:31:46.589677     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:31:51.606821     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:31:56.622158     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+I1210 11:31:59.501843     641 machine_generate.go:596] Run: attempt 2 failed (Error 429, Message: You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. 
+* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_input_token_count, limit: 250000, model: gemini-3.5-flash-lite, description: Generate content input tokens per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.
+Please retry in 490.676081ms., Status: RESOURCE_EXHAUSTED, Details: [map[@type:type.googleapis.com/google.rpc.Help links:[map[description:Learn more about Gemini API quotas url:https://aistudio.google.com/docs/rate-limits]]] map[@type:type.googleapis.com/google.rpc.QuotaFailure violations:[map[description:Generate content input tokens per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits. quotaDimensions:map[location:global model:gemini-3.5-flash-lite] quotaId:GenerateContentInputTokensPerModelPerMinute-FreeTier quotaMetric:generativelanguage.googleapis.com/generate_content_free_tier_input_token_count quotaValue:250000]]] map[@type:type.googleapis.com/google.rpc.RetryInfo retryDelay:0s]]), retrying in 5.794860805s
+E1210 11:32:01.638558     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+I1210 11:32:05.492588     641 machine_generate.go:596] Run: attempt 3 failed (Error 429, Message: You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. 
+* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_input_token_count, limit: 250000, model: gemini-3.5-flash-lite, description: Generate content input tokens per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.
+Please retry in 54.494992605s., Status: RESOURCE_EXHAUSTED, Details: [map[@type:type.googleapis.com/google.rpc.Help links:[map[description:Learn more about Gemini API quotas url:https://aistudio.google.com/docs/rate-limits]]] map[@type:type.googleapis.com/google.rpc.QuotaFailure violations:[map[description:Generate content input tokens per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits. quotaDimensions:map[location:global model:gemini-3.5-flash-lite] quotaId:GenerateContentInputTokensPerModelPerMinute-FreeTier quotaMetric:generativelanguage.googleapis.com/generate_content_free_tier_input_token_count quotaValue:250000]]] map[@type:type.googleapis.com/google.rpc.RetryInfo retryDelay:54s]]), retrying in 57.678146848s
+E1210 11:32:06.653565     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:32:11.668126     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:32:16.680504     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:32:21.688982     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:32:26.701079     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:32:31.714354     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:32:36.720468     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:32:41.732255     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:32:46.748490     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:32:51.767197     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:32:56.778124     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:33:01.787502     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:33:06.791683     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1210 11:33:11.797753     102 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+I1210 11:33:12.466058       1 manager.go:1030] CLI store manager shutting down
+I1210 11:33:12.466695       1 conversation_manager.go:1234] Stopping conversation stream
+I1210 11:33:12.466791     569 server.go:1352] Stream goroutine exited for <SESSION_ID>, sending completion signal
+I1210 11:33:12.477700    4356 server.go:5102] Language server shutting down
+I1210 11:33:12.477762    4356 server.go:5155] Waiting for migrations to complete to prevent partial migration state...
+E1210 11:33:12.479936      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.479989      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.479992      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.479994      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.479995      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.479996      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.479997      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.479999      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480000      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480001      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480002      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480006      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480007      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480008      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480009      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480011      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480012      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480013      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480014      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480016      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480017      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480018      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480020      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480021      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480023      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480030      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480031      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480033      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480034      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480035      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480037      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480038      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480039      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480041      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480042      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480044      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480045      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480046      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480048      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480049      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480051      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480052      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480053      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480055      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480056      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480058      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480059      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480061      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480062      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480063      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480065      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480066      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480068      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480069      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480071      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480074      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480081      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480082      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480083      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480084      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480086      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480087      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480088      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480089      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480091      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480093      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480094      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480096      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480099      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480106      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480107      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480109      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480110      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480111      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480112      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480114      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480115      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480117      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480118      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480119      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480121      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480123      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480124      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480126      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480127      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480129      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480130      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480131      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480134      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480135      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480137      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480138      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480139      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480141      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480148      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480149      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480150      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480152      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480153      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480155      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480156      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480157      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480159      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480160      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480162      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480163      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480165      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480166      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480168      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480169      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480171      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480172      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480179      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480180      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480181      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480183      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480195      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480200      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480202      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480203      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480204      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480205      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480206      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480208      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480209      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480211      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480212      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480214      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480216      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480217      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480219      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480220      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480221      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480223      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480224      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480225      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480227      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480228      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480229      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480231      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480233      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480235      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480236      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480238      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480239      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480241      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480242      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480244      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480245      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480247      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480248      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480250      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480251      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480252      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480254      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480255      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480257      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480259      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480265      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480266      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480267      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480268      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480269      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480270      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480272      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480273      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480275      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480276      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480278      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480279      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480286      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480288      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480289      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480290      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480291      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480293      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480294      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480296      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480297      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480299      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480300      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480302      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480303      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480305      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480306      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480381      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480383      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480385      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480386      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480387      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480388      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480390      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480391      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480392      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480393      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480394      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480395      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480397      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480398      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480399      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480400      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480402      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480404      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480405      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480407      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480408      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480409      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480411      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480412      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480414      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480415      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480417      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480418      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480419      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480421      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480422      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480424      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480425      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480427      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480428      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480429      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480431      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480432      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480434      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480435      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480436      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480438      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480439      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480472      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480480      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480482      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480484      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480485      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480486      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480487      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480488      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480490      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480491      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480492      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480493      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480495      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480496      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480498      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480499      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480501      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480502      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480503      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480505      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480506      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480508      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480509      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480510      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480512      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480513      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480523      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480529      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480530      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480532      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480533      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480534      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480535      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480537      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480538      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480539      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480541      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480542      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480544      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480566      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480568      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480569      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480570      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480571      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480584      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480586      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480587      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480588      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480589      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480590      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480591      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480593      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480595      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480596      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480598      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480599      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480601      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480602      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480603      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480604      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480605      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480606      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480608      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480609      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480665      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480666      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480669      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480670      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480671      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480672      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480673      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480674      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480675      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480678      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480679      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480680      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480681      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480682      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480683      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480685      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480686      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480688      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480689      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480690      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480692      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480693      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480694      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480696      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480698      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480699      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480701      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480702      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480703      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480705      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480710      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480711      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480713      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480714      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480715      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480717      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480718      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480719      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480721      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480722      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480724      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480725      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480727      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480728      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480730      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480731      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480732      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480734      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480735      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480737      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480738      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480739      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480741      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480742      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480744      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480745      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480746      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480748      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480762      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480763      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480764      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480766      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480767      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480768      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480769      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480771      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480773      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480774      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480775      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480777      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480778      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480780      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480781      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480782      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480784      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480785      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480787      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480789      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480793      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480794      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480796      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480797      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480798      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480799      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480801      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480802      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480804      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480805      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480806      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480808      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480821      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480822      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480824      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480825      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480826      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480828      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480829      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480831      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480832      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480932      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480976      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480979      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480980      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480981      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480983      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480984      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480986      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480987      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480988      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480989      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480991      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480992      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480993      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480995      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480996      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480998      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.480999      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.481000      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.481002      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.481008      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.481009      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.481011      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.481012      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.481013      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.481014      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.481015      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.481016      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.481017      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.481018      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.481020      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.481021      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.481022      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.481024      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.481025      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.481027      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.481028      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.481030      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.481032      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.481033      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.481035      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.481036      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.481037      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.481039      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.481040      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.481041      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.481043      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.481044      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.481046      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.481047      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.481050      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.481051      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.481053      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.481054      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.481055      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.481057      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.481059      38 file_watcher.go:194] skipping empty or temp file: 
+E1210 11:33:12.484917    4356 server.go:5299] Failed to shutdown telemetry client: Post "https://play.googleapis.com/log": Forbidden
