@@ -239,6 +239,11 @@ exécution.
   `environment.ciRun`, que `counted-provenance.ts` refuse ensuite. Les trois
   sont refusés. Le contrôle de `ciRun` est celui de `counted-provenance.ts`,
   importé, et ce fichier entre dans le périmètre du job des mesures.
+- Relecture de Gemini sur 3bd0b69, à corriger 5 : `measure-durations.ts`
+  ne relisait pas un job sans conclusion, et un `completed_at` absent (pas
+  `null`) passait le contrôle et donnait une durée `NaN`. Les deux champs
+  sont lus comme manquants dès qu'ils ne sont pas des chaînes ; une
+  conclusion manquante se relit comme une heure de fin manquante.
 
 ## Leçons
 
@@ -277,6 +282,8 @@ exécution.
   résultat doit tenir : ce qu'une catégorie implique, et ce que le contrôle
   suivant de la chaîne exigera. Sinon l'échec arrive plus tard, loin de sa
   cause.
+- Un champ lu sur une réponse JSON se teste absent autant que `null` : un
+  `=== null` laisse passer `undefined`, qui devient `NaN` plus loin.
 
 ## Vérifier soi-même
 
