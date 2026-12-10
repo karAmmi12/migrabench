@@ -191,6 +191,13 @@ page publique. Le ticket ferme ces trous, corrige deux sources de
   `inline()` et le contrôle partagent la même lecture (`inlinePieces`), et
   le contrôle ne regarde que les liens qu'elle trouve (`inlineLinks`). Les
   deux phrases sont en test de non-refus.
+- **Dossiers temporaires laissés par les tests** (relecture ciblée de Gemini
+  sur #295, point 6). Les tests des fichiers du guide créaient quatre
+  dossiers `guide-*` par exécution, jamais retirés. Mesuré dans la session :
+  80 dossiers dans `$TMPDIR` avant une exécution, 84 après. Correction :
+  `afterAll` les retire ; un test du `describe` suivant vérifie qu'aucun
+  ne reste (rouge sur l'ancien code). Après la correction : 84 avant, 84
+  après ; les 84 laissés par les exécutions de la session ont été retirés.
 
 ## Leçons
 
@@ -222,6 +229,9 @@ page publique. Le ticket ferme ces trous, corrige deux sources de
 - Reproduire l'exemple d'une revue avant de le corriger : celui du point 5
   passait déjà, et c'est une variante voisine qui montrait le défaut.
   Contrôle et rendu partagent une seule lecture, sinon ils divergent.
+- Un test qui écrit hors du dépôt nettoie ce qu'il écrit, et ce nettoyage
+  se teste : sinon la fuite s'accumule à chaque exécution sans que rien
+  n'échoue (relecture de #295, point 6).
 
 ## Vérifier soi-même
 

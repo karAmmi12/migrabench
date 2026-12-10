@@ -10,10 +10,10 @@
 // (results/campaigns/20261203-25755f0-reference.json), déclaré non
 // démonstration en mémoire, avec deux sections de configuration bâties sur la
 // section du candidat d'essai, et un run interrompu ajouté à la seconde.
-import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
 import { ROOT } from "../../shared/root.ts";
 import { guideContext, type GuideContext, guideNames, type GuidePart, guideProblems, readGuideParts, readRetiredIds, renderGuidePages } from "../../report/guide.ts";
 import { inline } from "../../report/html.ts";
@@ -551,6 +551,10 @@ describe("the files of the guide", () => {
     temporaryRoots.push(directory);
     return directory;
   };
+
+  afterAll(() => {
+    for (const directory of temporaryRoots) rmSync(directory, { recursive: true, force: true });
+  });
 
   it("refuses a missing docs/guide/, never an empty guide", () => {
     expect(() => readGuideParts(root())).toThrow(/docs\/guide/);
