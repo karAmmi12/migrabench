@@ -166,6 +166,13 @@ page publique. Le ticket ferme ces trous, corrige deux sources de
   accents décomposés du français seraient retirés au lieu d'être composés.
   Les deux parties versionnées n'en contiennent aucun (vérifié sur
   `docs/guide/*.md`, 0 chacune).
+- **Run substitué accepté par un « mesuré »** (relecture ciblée de Gemini
+  sur #295, point 3). Le contrôle vérifiait que le run était dans le dossier
+  d'une configuration de la campagne, pas qu'il était compté : un run
+  substitué, hors de N, passait. Correction : seul un run de
+  `section.profile.runs` appuie un « mesuré ». La fixture du test donne
+  désormais à chaque section des runs dans son propre dossier de
+  `candidates/`.
 
 ## Leçons
 
@@ -187,6 +194,10 @@ page publique. Le ticket ferme ces trous, corrige deux sources de
   après normalisation, jamais par exemples : la première correction ne
   visait que `\p{Cf}`, celle des exemples de la revue de #284 (relecture
   de #295, point 2).
+- Vérifier qu'une source « appartient » à un ensemble ne suffit pas : il
+  faut l'ensemble exact que le fait mesuré compte (ici les runs dans N), pas
+  un ensemble voisin (le dossier de la configuration) (relecture de #295,
+  point 3).
 
 ## Vérifier soi-même
 

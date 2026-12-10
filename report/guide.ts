@@ -297,7 +297,9 @@ function checkRecommendation(recommendation: Recommendation, context: GuideConte
       for (const source of more) {
         checkFile(source, context, where, problems);
         const run = RUN.exec(split(source).path)?.[1];
-        if (run !== undefined && !model.sections.some(({ profile }) => run.startsWith(`${profile.configuration.directory}/`))) problems.push(`${where}: ${run} is not a run of a configuration of the campaign`);
+        // Seuls les runs mesurés d'une section comptent : un run substitué,
+        // hors de N, n'appuie pas un « mesuré » (relecture de #295, point 3).
+        if (run !== undefined && !model.sections.some(({ profile }) => profile.runs.some(({ candidate }) => RUN.exec(candidate)?.[1] === run))) problems.push(`${where}: ${run} is not a counted run of a configuration of the campaign`);
       }
     }
     const said = word(renderedText(recommendation.text), MEASURED_WORDS);
