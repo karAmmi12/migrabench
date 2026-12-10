@@ -19,11 +19,11 @@
 // `gh` est appelé sans shell. Aucune valeur n'est interpolée dans une commande.
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { checkKitCampaign, KIT_CAMPAIGN_PATH } from "../score/kit-campaign.ts";
 import { ROOT } from "../shared/root.ts";
 import { checkCandidateInput } from "./candidate-input.ts";
-import { attemptStart, createdRunProblems, type CreatedRun, dispatchArgs, type Journal, type Json, launchPlan, launchStarts, MEASURES_WORKFLOW, JOURNAL_FORMAT, runAttempts, SPACING_MS } from "./phase-d-launches.ts";
+import { attemptStart, createdRunProblems, type CreatedRun, dispatchArgs, type Journal, type Json, type Launch, launchPlan, launchStarts, MEASURES_WORKFLOW, JOURNAL_FORMAT, runAttempts, SPACING_MS } from "./phase-d-launches.ts";
 
 // Attentes, réglables par l'environnement pour les tests seulement
 // (tests/launch-phase-d.test.ts) : l'espacement appliqué s'écrit dans le
@@ -53,9 +53,14 @@ function writeJournal(path: string, journal: Journal): void {
   renameSync(`${path}.partial`, path);
 }
 
+// Dernière exécution de « Mesures » lancée à la main sur main : une exécution
+// lancée sur une branche, ou d'un autre événement, n'en est jamais une.
 function latestDispatch(): CreatedRun | undefined {
-  const runs = JSON.parse(gh(["run", "list", "--workflow", MEASURES_WORKFLOW, "--event", "workflow_dispatch", "--limit", "1", "--json", "databaseId,headSha,createdAt"])) as CreatedRun[];
-  return runs[0];
+  const runs = JSON.parse(gh(["run", "list", "--workflow", MEASURES_WORKFLOW, "--event", "workflow_dispatch", "--branch", "main", "--limit", "20", "--json", "databaseId,headSha,createdAt,headBranch,event"])) as (CreatedRun & { headBranch: string; event: string })[];
+  return runs
+    .filter(({ headBranch, event }) => headBranch === "main" && event === "workflow_dispatch")
+    .map(({ databaseId, headSha, createdAt }) => ({ databaseId, headSha, createdAt }))
+    .toSorted((a, b) => b.databaseId - a.databaseId)[0];
 }
 
 function runsByConfiguration(): Map<string, string[]> {
@@ -70,13 +75,18 @@ function runsByConfiguration(): Map<string, string[]> {
   );
 }
 
-async function launch(benchCommit: string, journalPath: string): Promise<void> {
+// Prérequis d'un départ (launch, et plus tard resume et plan), tous vérifiés
+// avant tout lancement : l'arbre propre au commit du banc, publié sur main ;
+// les quinze candidats acceptés par la validation du workflow ; aucune
+// exécution de « Mesures » en cours ou en file, de quelque événement que ce soit.
+function prerequisites(benchCommit: string): Launch[] {
   if (!/^[0-9a-f]{40}$/.test(benchCommit)) fail(`The bench commit must be a full SHA: ${benchCommit}`);
-  if (existsSync(journalPath)) fail(`${journalPath} exists: a journal is never overwritten`);
   git(["fetch", "--quiet", "origin"]);
   const head = git(["rev-parse", "HEAD"]);
   const originMain = git(["rev-parse", "origin/main"]);
   if (head !== benchCommit || originMain !== benchCommit) fail(`HEAD is ${head} and origin/main ${originMain}, where the bench commit is ${benchCommit}`);
+  const porcelain = git(["status", "--porcelain"]);
+  if (porcelain !== "") fail(`Refused: the worktree is not clean:\n${porcelain}`);
 
   const kit = checkKitCampaign(JSON.parse(readFileSync(join(ROOT, KIT_CAMPAIGN_PATH), "utf8")), KIT_CAMPAIGN_PATH);
   const plan = launchPlan(kit, runsByConfiguration());
@@ -84,10 +94,26 @@ async function launch(benchCommit: string, journalPath: string): Promise<void> {
     const result = checkCandidateInput(candidate, ROOT);
     if (!result.ok) fail(result.reason);
   }
-  for (const status of ["queued", "in_progress"]) {
-    const running = JSON.parse(gh(["run", "list", "--workflow", MEASURES_WORKFLOW, "--status", status, "--json", "databaseId"])) as unknown[];
-    if (running.length > 0) fail(`A run of ${MEASURES_WORKFLOW} is ${status}: wait for it to end`);
-  }
+  const runs = JSON.parse(gh(["run", "list", "--workflow", MEASURES_WORKFLOW, "--limit", "100", "--json", "databaseId,status"])) as { databaseId: number; status: string }[];
+  const active = runs.find(({ status }) => status !== "completed");
+  if (active !== undefined) fail(`Refused: run ${active.databaseId} of ${MEASURES_WORKFLOW} is ${active.status}: nothing else may run, wait for it to end`);
+  return plan;
+}
+
+// Le journal s'écrit hors du dépôt, dans un dossier qui existe : dans le
+// dépôt, il salirait l'arbre qu'une reprise vérifie.
+function checkJournalPath(journalPath: string): string {
+  const path = resolve(journalPath);
+  if (!existsSync(dirname(path))) fail(`${journalPath}: no directory ${dirname(path)}`);
+  const fromRoot = relative(ROOT, path);
+  if (!fromRoot.startsWith("..") && !isAbsolute(fromRoot)) fail(`${journalPath}: write the journal outside the repository (${ROOT})`);
+  return path;
+}
+
+async function launch(benchCommit: string, journalArg: string): Promise<void> {
+  const journalPath = checkJournalPath(journalArg);
+  if (existsSync(journalPath)) fail(`${journalPath} exists: a journal is never overwritten`);
+  const plan = prerequisites(benchCommit);
 
   const journal: Journal = { format: JOURNAL_FORMAT, benchCommit, spacingMs: SPACING, launches: [] };
   let previousId = latestDispatch()?.databaseId;
