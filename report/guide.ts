@@ -80,11 +80,14 @@ const NUMBER_WORDS = [
   "zéros", "premièrement", "premier", "premiers", "première", "premières", "second", "seconds", "seconde", "secondes", "pourcent", "pourcentage", "pourcentages",
   "one", "two", "three", "four", "five", "seven", "eight", "nine", "ten", "eleven", "twelve", "twenty", "hundred", "thousand", "million", "first", "third", "half", "once", "twice", "percent",
 ];
-// Verbes de préférence et mots du cadrage, par radicaux, lus sur le texte sans
-// accents : « préfère » et « préférez » s'y écrivent « prefer- ».
+// Verbes de préférence et mots du cadrage, par radicaux. Les verbes se lisent
+// sur le texte sans accents : « préfère » et « préférez » s'y écrivent
+// « prefer- ».
 // « recommandation » et « option » restent permis.
 const PREFERENCE_VERBS = /(?<!\p{L})(?:prefer\p{L}*|privilegi\p{L}*|choisi\p{L}*|recommand(?!ation)\p{L}*|conseill\p{L}*|opt(?:e|es|ent|ez|ons|er|ee|ees|ant)|adopt\p{L}*|favoris\p{L}*|retenez|selectionnez|mieux\s+vau\p{L}*|vau\p{L}*\s+mieux)(?!\p{L})/giu;
-const FRAMING_WORDS = /(?<!\p{L})(?:cadr\p{L}*|encadr\p{L}*|harnais|harness\p{L}*|framing\p{L}*|skills?)(?!\p{L})|\p{L}*prompt\p{L}*/giu;
+// Le cadrage se lit sur le texte accentué : « cadré » est le verbe, « cadre »
+// le nom, permis (« dans le cadre de » ; relecture de #295, point 8).
+const FRAMING_WORDS = /(?<!\p{L})(?:cadrag\p{L}*|cadr(?:er|ez|ent|ons|ant|ai|ais|ait|aient|é|ée|és|ées)|encadr\p{L}*|harnais|harness\p{L}*|framing\p{L}*|skills?)(?!\p{L})|\p{L}*prompt\p{L}*/giu;
 // Un « mesuré » ne dit que le fait lu : ni comparaison (point D3), ni
 // quantité écrite à la main.
 const MEASURED_WORDS = [
@@ -340,7 +343,7 @@ function checkText(markdown: string, where: string, context: GuideContext, frami
   if (names.length > 0) problems.push(`${where}: the text names a tool, a model or a configuration (${names.join(", ")})`);
   const verbs = folded.match(PREFERENCE_VERBS) ?? [];
   if (verbs.length > 0) problems.push(`${where}: the verb « ${verbs.join(" », « ")} » recommends a choice`);
-  const framing = folded.match(FRAMING_WORDS) ?? [];
+  const framing = text.match(FRAMING_WORDS) ?? [];
   if (!framingAllowed && framing.length > 0) problems.push(`${where}: framing words outside a framing lead (${framing.join(", ")})`);
 }
 

@@ -204,6 +204,16 @@ page publique. Le ticket ferme ces trous, corrige deux sources de
   « premiere », « moitie », « superieur », « majorite » passaient.
   Correction : `numbersIn` et le contrôle d'un « mesuré » lisent aussi le
   texte sans accents, avec des listes sans accents.
+- **« cadre » refusé comme un mot du cadrage** (relecture ciblée de Gemini
+  sur #295, point 8). `cadr\p{L}*` refusait « dans le cadre de » et
+  « dans un cadre précis ». Correction : `cadrag…` et les formes du verbe
+  (`cadrer`, `cadrez`, `cadré`…) seulement, lues sur le texte accentué ;
+  « cadre » et « cadres » passent, en tests de non-refus. L'expression
+  proposée par la revue, `cadr(?:ag|er|e(?:r|s|z|nt)?|ant)`, aurait encore
+  refusé « cadre » (`e` seul) et laissé passer « cadrage » (`ag` suivi
+  d'une lettre) : elle n'a pas été reprise telle quelle. Sur le texte sans
+  accents, « cadré » et « cadre » s'écrivent pareil : le cadrage se lit
+  donc sur le texte accentué, et « cadre » écrit pour « cadré » passe.
 
 ## Leçons
 
@@ -241,6 +251,9 @@ page publique. Le ticket ferme ces trous, corrige deux sources de
 - Une normalisation décidée pour un contrôle s'applique à tous les contrôles
   du même texte : la première correction avait plié les accents pour trois
   contrôles sur cinq (relecture de #295, point 7).
+- Plier les accents n'est pas neutre : un nom et un participe peuvent se
+  confondre (« cadre », « cadré »). Chaque liste de mots choisit la forme
+  du texte qu'elle lit (relecture de #295, point 8).
 
 ## Vérifier soi-même
 
