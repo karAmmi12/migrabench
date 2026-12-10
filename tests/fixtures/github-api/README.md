@@ -83,3 +83,19 @@ Réponses d'erreur de `gh api`, relevées le même jour : une exécution
 inexistante (`…/runs/1/attempts/1`) sort avec le code 1 et
 `gh: Not Found (HTTP 404)` ; un jeton invalide (`GH_TOKEN=invalid`) sort avec
 `gh: Bad credentials (HTTP 401)`.
+
+Workflow « Mesures », enregistré le 2026-12-10 à 14:38 UTC pour
+`scripts/phase-d-launches.ts` (#293) : l'exécution 47002499541,
+`workflow_dispatch` sur `main` (commit `25755f0`), la dernière de cinq
+lancées à environ 65 s d'intervalle le 2026-12-03. Ses 8 jobs sont terminés ;
+`measures / reference` est créé à 00:21:06 et démarre à 00:21:09. Les e-mails
+de `head_commit` sont remplacés comme ci-dessus.
+
+```sh
+redact='walk(if type == "object" and has("email") then .email = "author@example.invalid" else . end)'
+
+gh api "repos/karAmmi12/migrabench/actions/runs/47002499541/attempts/1/jobs?per_page=100" \
+  | jq "$redact" > measures-dispatch-jobs-run47002499541.json
+gh api "repos/karAmmi12/migrabench/actions/runs/47002499541" \
+  | jq "$redact" > measures-dispatch-run-47002499541.json
+```

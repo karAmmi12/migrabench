@@ -184,6 +184,47 @@ Si `agent-run` a été tué sans relevé (machine éteinte, `kill -9`) :
 npm run migrabench -- agent-run --recover
 ```
 
+### Phase D : mesurer les runs en CI
+
+Chaque run se mesure en compté dans le workflow « Mesures », sur `main`, par
+l'entrée `candidate` (#293). Sans entrée, c'est le candidat de référence :
+
+```sh
+gh workflow run measures.yml --ref main
+gh workflow run measures.yml --ref main -f candidate=candidates/<configuration>/run-NN/candidate
+```
+
+La valeur est refusée, avant tout groupe de mesures, si ce n'est pas
+exactement `candidates/<configuration>/run-NN/candidate`, avec une
+configuration versionnée sous `results/configurations/`, ce run dans ses
+`runs`, et des dossiers présents dans l'arbre, sans lien symbolique. Le run
+est mesuré à la place du candidat de référence dans le groupe `reference`,
+sans verdict attendu : le job vérifie seulement que la mesure est comptée,
+bien formée et pas invalide (une mesure invalide est une panne du banc). Les
+six groupes tournent à chaque lancement. La mesure est dans l'artefact
+`measures-reference`.
+
+Les quinze lancements de la campagne AS-IS, dans l'ordre du kit
+(`phaseD` de `prompts/as-is/campaign.json`), espacés de 65 s, depuis un arbre
+propre au commit du banc :
+
+```sh
+node scripts/launch-phase-d.ts launch <commit du banc> <journal.json>
+```
+
+Le journal donne pour chaque lancement son rang, le run ou la référence,
+l'exécution (`databaseId`) et sa création (`createdAt`). Le lanceur s'arrête
+net si l'exécution créée n'est pas sur le commit du banc, ou si aucune
+nouvelle exécution n'apparaît. Des jobs peuvent attendre en file la limite de
+jobs simultanés : une fois les exécutions terminées (relances comprises),
+
+```sh
+node scripts/launch-phase-d.ts starts <journal.json>
+```
+
+ajoute pour chaque tentative la création et le démarrage réel du job
+`measures / reference`, lus sur l'API (`attempts`).
+
 ## 4. Coût et durée
 
 Aucun chiffre ci-dessous n'est une estimation calculée par le banc : ce sont
