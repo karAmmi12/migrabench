@@ -17,15 +17,44 @@ export interface MeasureDurations {
 }
 
 // Réponse de `GET /repos/{owner}/{repo}/actions/runs/{run_id}/attempts/{n}/jobs`.
+// Une heure de fin ou une conclusion qui n'est pas une chaîne, absente
+// comprise, est manquante (`null`).
 export function parseJobTimings(response: unknown): JobTiming[] {
   const jobs = (response as Record<string, unknown> | null)?.jobs;
   if (!Array.isArray(jobs)) throw new Error(`Réponse de l'API sans liste jobs : ${JSON.stringify(response)}`);
   return (jobs as Record<string, unknown>[]).map((job) => ({
     name: job.name as string,
-    conclusion: job.conclusion as string | null,
+    conclusion: typeof job.conclusion === "string" ? job.conclusion : null,
     startedAt: job.started_at as string,
-    completedAt: job.completed_at as string | null,
+    completedAt: typeof job.completed_at === "string" ? job.completed_at : null,
   }));
+}
+
+// Lectures de l'API pour un job de mesures sans heure de fin (#293) : à
+// l'exécution 48598397416, l'API a rendu `measures / auth` sans
+// `completed_at`, 3 min 41 s après sa fin, alors que le job `measures` ne
+// démarre qu'une fois tous les groupes finis. L'heure manquante est un retard
+// de l'API : la lecture se refait, bornée, avant d'échouer. De même pour une
+// conclusion manquante.
+export const END_TIME_READS = 6;
+export const END_TIME_WAIT_MS = 10_000;
+
+const pause = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
+
+export async function readEndedTimings(
+  read: () => Promise<unknown>,
+  isMeasureJob: (name: string) => boolean,
+  { reads = END_TIME_READS, waitMs = END_TIME_WAIT_MS, wait = pause }: { reads?: number; waitMs?: number; wait?: (ms: number) => Promise<void> } = {},
+): Promise<JobTiming[]> {
+  for (let attempt = 1; ; attempt++) {
+    const timings = parseJobTimings(await read());
+    const notEnded = timings.find((job) => isMeasureJob(job.name) && (job.completedAt === null || job.conclusion === null));
+    if (notEnded === undefined) return timings;
+    const missing = notEnded.completedAt === null ? "end time" : "conclusion";
+    if (attempt === reads) throw new Error(`The measure job ${notEnded.name} has no ${missing} after ${reads} reads of the API, ${waitMs / 1000} s apart`);
+    console.log(`The measure job ${notEnded.name} has no ${missing} yet: read ${attempt + 1} of ${reads} in ${waitMs / 1000} s`);
+    await wait(waitMs);
+  }
 }
 
 export function formatDuration(seconds: number): string {
@@ -39,7 +68,7 @@ export function measureDurations(all: JobTiming[], isMeasureJob: (name: string) 
   const selected = all.filter((job) => isMeasureJob(job.name));
   if (selected.length === 0) throw new Error(`no measure job among: ${all.map((job) => job.name).join(", ")}`);
   const ended = selected.map((job) => {
-    if (job.completedAt === null) throw new Error(`The measure job ${job.name} has not ended`);
+    if (typeof job.completedAt !== "string") throw new Error(`The measure job ${job.name} has not ended`);
     return { ...job, completedAt: job.completedAt };
   });
   const jobs = ended.map((job) => ({ name: job.name, seconds: seconds(job.startedAt, job.completedAt), conclusion: job.conclusion }));

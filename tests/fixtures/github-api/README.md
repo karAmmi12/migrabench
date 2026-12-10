@@ -83,3 +83,53 @@ Réponses d'erreur de `gh api`, relevées le même jour : une exécution
 inexistante (`…/runs/1/attempts/1`) sort avec le code 1 et
 `gh: Not Found (HTTP 404)` ; un jeton invalide (`GH_TOKEN=invalid`) sort avec
 `gh: Bad credentials (HTTP 401)`.
+
+Workflow « Mesures », enregistré le 2026-12-10 à 14:38 UTC pour
+`scripts/phase-d-launches.ts` (#293) : l'exécution 47002499541,
+`workflow_dispatch` sur `main` (commit `25755f0`), la dernière de cinq
+lancées à environ 65 s d'intervalle le 2026-12-03. Ses 8 jobs sont terminés ;
+`measures / reference` est créé à 00:21:06 et démarre à 00:21:09. Les e-mails
+de `head_commit` sont remplacés comme ci-dessus.
+
+```sh
+redact='walk(if type == "object" and has("email") then .email = "author@example.invalid" else . end)'
+
+gh api "repos/karAmmi12/migrabench/actions/runs/47002499541/attempts/1/jobs?per_page=100" \
+  | jq "$redact" > measures-dispatch-jobs-run47002499541.json
+gh api "repos/karAmmi12/migrabench/actions/runs/47002499541" \
+  | jq "$redact" > measures-dispatch-run-47002499541.json
+```
+
+Enregistrés le 2026-12-10 à 16:32 UTC pour `starts` (#293, revue de Gemini, point 4) :
+
+- `measures-refused-jobs-run48571252443.json` : l'exécution 48571252443, lancée
+  sur la branche de #293 avec une entrée refusée. `changes` échoue, et les
+  groupes et `measures` sont `skipped` : pas de job `measures / reference`.
+  Un job `skipped` a un `started_at` (égal à sa création) mais un
+  `runner_id` nul ;
+- `measures-cancelled-jobs-run46682101192.json` : l'exécution 46682101192
+  (PR), annulée pendant `changes`. Les jobs annulés avant de démarrer ont
+  `conclusion: cancelled`, un `started_at`, et un `runner_id` nul ; un job
+  annulé après son démarrage garde son `runner_id` (exécution 46798826937).
+
+```sh
+gh api "repos/karAmmi12/migrabench/actions/runs/48571252443/attempts/1/jobs?per_page=100" \
+  | jq "$redact" > measures-refused-jobs-run48571252443.json
+gh api "repos/karAmmi12/migrabench/actions/runs/46682101192/attempts/1/jobs?per_page=100" \
+  | jq "$redact" > measures-cancelled-jobs-run46682101192.json
+```
+
+Enregistré le 2026-12-10 à 21:00 UTC pour `scripts/measure-durations.ts`
+(#293) : `measures-groups-jobs-run48598397416.json`, les jobs de la tentative
+1 de l'exécution 48598397416 (PR #296, commit `bb244a2`). À 17:16:25, le job
+`measures` de cette tentative a lu cette route et a trouvé `measures / auth`
+sans heure de fin (`The measure job measures / auth has not ended`), alors
+que ce job était terminé depuis 17:12:44. Relue ensuite, la route donne
+`completed_at` : `2026-12-10T17:12:44Z`. La réponse incohérente n'a pas été
+enregistrée. Les tests la reconstruisent à partir de celle-ci, avec
+`completed_at` de `measures / auth` remis à `null`.
+
+```sh
+gh api "repos/karAmmi12/migrabench/actions/runs/48598397416/attempts/1/jobs?per_page=100" \
+  | jq "$redact" > measures-groups-jobs-run48598397416.json
+```

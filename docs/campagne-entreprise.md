@@ -184,6 +184,127 @@ Si `agent-run` a été tué sans relevé (machine éteinte, `kill -9`) :
 npm run migrabench -- agent-run --recover
 ```
 
+### Phase D : mesurer les runs en CI
+
+Chaque run se mesure en compté dans le workflow « Mesures », sur `main`, par
+l'entrée `candidate` (#293). Sans entrée, c'est le candidat de référence :
+
+```sh
+gh workflow run measures.yml --ref main
+gh workflow run measures.yml --ref main -f candidate=candidates/<configuration>/run-NN/candidate
+```
+
+La valeur est refusée, avant tout groupe de mesures, si ce n'est pas
+exactement `candidates/<configuration>/run-NN/candidate`, avec une
+configuration versionnée sous `results/configurations/`, ce run dans ses
+`runs`, et des dossiers présents dans l'arbre, sans lien symbolique. Le run
+est mesuré à la place du candidat de référence dans le groupe `reference`,
+sans verdict attendu : le job vérifie seulement que la mesure est comptée,
+bien formée et pas invalide (une mesure invalide est une panne du banc). Les
+six groupes tournent à chaque lancement. La mesure est dans l'artefact
+`measures-reference`.
+
+Les quinze lancements de la campagne AS-IS suivent l'ordre du kit (`phaseD`
+de `prompts/as-is/campaign.json`). Ils partent d'un arbre propre au commit du
+banc, publié sur `main`. Le journal s'écrit **hors du dépôt**, dans un dossier
+qui existe (par exemple `~/phase-d/`), puis il se copie dans le dépôt avec le
+fichier de campagne.
+
+1. **À blanc, d'abord.** Le lanceur vérifie tous les prérequis : HEAD et
+   `origin/main` au commit du banc, arbre propre, quinze candidats acceptés,
+   aucune exécution de « Mesures » en cours ou en file. Il affiche ensuite
+   chaque rang avec son candidat et la commande `gh` exacte, sans rien lancer
+   ni écrire :
+
+   ```sh
+   node scripts/launch-phase-d.ts plan <commit du banc>
+   ```
+
+2. **Les lancements** :
+
+   ```sh
+   node scripts/launch-phase-d.ts launch <commit du banc> ~/phase-d/journal.json
+   ```
+
+   Avant tout lancement, le lanceur écrit le journal avec `beforeRunId` :
+   la dernière exécution de « Mesures » lancée à la main sur `main`, ou
+   `null` s'il n'y en a aucune. Aucune exécution d'identifiant inférieur ou
+   égal n'est jamais prise pour un lancement du journal.
+
+   Pour chaque lancement, le lanceur écrit d'abord une entrée « en cours »
+   (rang, candidat, heure du lancement), lance la mesure, relit l'exécution
+   créée, puis complète l'entrée avec `databaseId`, `headSha` et `createdAt`.
+   Il s'arrête net si l'exécution n'est pas sur le commit du banc, ou si aucune
+   nouvelle exécution n'apparaît. Une lecture de l'API se réessaie trois fois ;
+   un lancement, jamais, pour ne pas créer de doublon.
+
+   **L'espacement réel est d'au moins 65 s.** Le lanceur attend 65 s après
+   avoir relu une exécution, et le lancement suivant, puis la relecture de
+   l'exécution créée, ajoutent chacun quelques secondes. L'écart dérive donc
+   de quelques secondes à chaque pas. Les heures réelles sont dans le journal
+   (`dispatchedAt`, l'heure du lancement sur la machine ; `createdAt`, la
+   création de l'exécution par GitHub). Le journal donne aussi l'espacement
+   appliqué (`spacingMs`).
+
+3. **Les heures de démarrage.** Des jobs peuvent attendre en file la limite
+   de jobs simultanés. Une fois les exécutions terminées, relances comprises :
+
+   ```sh
+   node scripts/launch-phase-d.ts starts ~/phase-d/journal.json
+   ```
+
+   Cette commande ajoute, pour chaque tentative, la création et le démarrage
+   réel du job `measures / reference`, lus sur l'API (`attempts`). Une
+   tentative dont ce job n'a jamais tourné reste visible, avec `startedAt: null`
+   et sa raison. La commande n'écrit rien tant qu'un job est encore en file,
+   ou si la dernière tentative d'un lancement n'a pas démarré.
+
+4. **Le fichier de campagne** (#239, étape 4). Le journal du lanceur reste
+   hors du dépôt pendant les lancements, puis il est copié à côté du fichier
+   de campagne, sous `results/campaigns/`, une fois `starts` passé. Il est
+   versionné dans la même PR que ce fichier, celle de l'étape 4, et cette PR
+   le cite. C'est la seule trace de l'ordre des lancements : le score ne le
+   contrôle pas.
+
+#### Reprise après une coupure
+
+Il faut reprendre si le lanceur s'est arrêté avant la fin : machine éteinte,
+terminal fermé, réseau coupé, erreur de `gh`. S'il s'est arrêté seul, il
+affiche la commande de reprise.
+
+1. Ne relancer ni `launch` (il refuse un journal existant) ni une commande
+   `gh workflow run` à la main.
+2. Revenir dans le dépôt, au commit du banc, arbre propre. Rien n'a dû être
+   fusionné sur `main` entre-temps.
+3. Lancer :
+
+   ```sh
+   node scripts/launch-phase-d.ts resume ~/phase-d/journal.json
+   ```
+
+   `resume` vérifie les mêmes prérequis que `launch`, au commit du banc du
+   journal. Les exécutions du journal peuvent tourner encore ; aucune autre ne
+   le doit. `resume` ne regarde que les exécutions lancées à la main sur
+   `main` plus récentes que `beforeRunId` et que les exécutions du journal.
+   Si la dernière entrée est « en cours », il la complète avec la seule de
+   ces exécutions créée après son heure, à 60 s près. Il vérifie qu'aucune
+   autre n'échappe au journal, attend 65 s, puis reprend au rang suivant.
+4. `resume` s'arrête sans rien lancer s'il a un doute : exécution inconnue
+   après le journal, plusieurs exécutions possibles pour l'entrée en cours,
+   `main` qui a bougé, arbre modifié. Il faut alors regarder les exécutions de
+   « Mesures » dans Actions avant toute autre action.
+5. Cas particulier : l'entrée en cours n'a aucune exécution, ni pour `resume`
+   ni dans Actions. Son lancement a alors échoué. Retirer cette dernière
+   entrée du tableau `launches` du journal (`resume` donne son rang), sans
+   toucher à `beforeRunId`, puis relancer `resume`. Il lance ce rang.
+6. Le même cas au rang 1 : le journal ne garde que `beforeRunId` et un
+   tableau `launches` vide, `"launches": []`. `resume` part alors du rang 1.
+   Les exécutions plus anciennes que `beforeRunId`, celle d'une campagne
+   précédente comme celle lancée juste avant `launch`, ne sont jamais prises
+   pour le rang 1. Ne pas supprimer le journal pour relancer `launch` : un
+   nouveau `beforeRunId` serait relu sans garantie qu'aucune exécution de la
+   campagne n'existe déjà.
+
 ## 4. Coût et durée
 
 Aucun chiffre ci-dessous n'est une estimation calculée par le banc : ce sont
