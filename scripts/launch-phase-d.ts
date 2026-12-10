@@ -1,14 +1,23 @@
 // Lanceur des 15 mesures de la phase D (#239, étape 3 ; #293), lancé par
-// Karim depuis un arbre propre au commit du banc (décision 3 du 10/12).
+// Karim depuis un arbre propre au commit du banc (décision 3 du 10/12). Le
+// journal s'écrit hors du dépôt.
 //
 //   node scripts/launch-phase-d.ts launch <benchCommit> <journal.json>
-//     Dans l'ordre du kit, lance chaque mesure (`gh workflow run measures.yml
-//     --ref main`, avec `-f candidate=…` pour un run), relit l'exécution créée,
+//     Dans l'ordre du kit, pour chaque mesure : écrit l'entrée « en cours »
+//     (rang, candidat, heure), lance (`gh workflow run measures.yml --ref
+//     main`, avec `-f candidate=…` pour un run), relit l'exécution créée,
 //     s'arrête net si elle n'est pas sur le commit du banc ou si aucune
-//     nouvelle exécution n'apparaît, écrit la ligne au journal, puis attend
-//     65 s. Refuse avant le premier lancement : journal déjà présent, HEAD ou
-//     origin/main autre que le commit du banc, candidat refusé par la
-//     validation du workflow, exécution de « Mesures » en cours.
+//     nouvelle exécution n'apparaît, complète l'entrée, puis attend 65 s.
+//     Refuse avant le premier lancement : journal déjà présent ou dans le
+//     dépôt, HEAD ou origin/main autre que le commit du banc, arbre modifié,
+//     candidat refusé par la validation du workflow, exécution de
+//     « Mesures » en cours ou en file.
+//
+//   node scripts/launch-phase-d.ts resume <journal.json>
+//     Après une coupure : mêmes prérequis, au commit du banc du journal ;
+//     résout l'entrée « en cours » par l'exécution créée après son heure,
+//     vérifie qu'aucun lancement de main n'échappe au journal, puis reprend au
+//     rang suivant. Au moindre doute, s'arrête sans rien lancer.
 //
 //   node scripts/launch-phase-d.ts starts <journal.json>
 //     Après les exécutions (relances comprises), remplit `attempts` : pour
@@ -16,14 +25,36 @@
 //     `measures / reference`, lus sur l'API. Refuse sans rien écrire tant
 //     qu'un de ces jobs n'a pas démarré.
 //
-// `gh` est appelé sans shell. Aucune valeur n'est interpolée dans une commande.
+// `gh` et `git` sont appelés sans shell. Aucune valeur n'est interpolée dans
+// une commande.
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { checkKitCampaign, KIT_CAMPAIGN_PATH } from "../score/kit-campaign.ts";
 import { ROOT } from "../shared/root.ts";
 import { checkCandidateInput } from "./candidate-input.ts";
-import { attemptStart, createdRunProblems, type CreatedRun, dispatchArgs, type Journal, type Json, type Launch, launchPlan, launchStarts, MEASURES_WORKFLOW, JOURNAL_FORMAT, runAttempts, SPACING_MS } from "./phase-d-launches.ts";
+import {
+  attemptStart,
+  createdRunProblems,
+  type CreatedRun,
+  dispatchArgs,
+  type Journal,
+  type JournalEntry,
+  JOURNAL_FORMAT,
+  type Json,
+  type Launch,
+  launchPlan,
+  launchStarts,
+  MEASURES_WORKFLOW,
+  resumePoint,
+  runAttempts,
+  SPACING_MS,
+} from "./phase-d-launches.ts";
+
+function fail(message: string): never {
+  console.error(message);
+  process.exit(1);
+}
 
 // Attentes, réglables par l'environnement pour les tests seulement
 // (tests/launch-phase-d.test.ts) : l'espacement appliqué s'écrit dans le
@@ -41,27 +72,25 @@ const POLLS = 12;
 
 const gh = (args: string[]): string => execFileSync("gh", args, { cwd: ROOT, encoding: "utf8" });
 const git = (args: string[]): string => execFileSync("git", args, { cwd: ROOT, encoding: "utf8" }).trim();
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-
-function fail(message: string): never {
-  console.error(message);
-  process.exit(1);
-}
+const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 function writeJournal(path: string, journal: Journal): void {
   writeFileSync(`${path}.partial`, `${JSON.stringify(journal, null, 2)}\n`);
   renameSync(`${path}.partial`, path);
 }
 
-// Dernière exécution de « Mesures » lancée à la main sur main : une exécution
-// lancée sur une branche, ou d'un autre événement, n'en est jamais une.
-function latestDispatch(): CreatedRun | undefined {
-  const runs = JSON.parse(gh(["run", "list", "--workflow", MEASURES_WORKFLOW, "--event", "workflow_dispatch", "--branch", "main", "--limit", "20", "--json", "databaseId,headSha,createdAt,headBranch,event"])) as (CreatedRun & { headBranch: string; event: string })[];
+// Exécutions de « Mesures » lancées à la main sur main, la plus récente en
+// tête : une exécution lancée sur une branche, ou d'un autre événement, n'en
+// est jamais une.
+function dispatchRuns(limit: number): CreatedRun[] {
+  const runs = JSON.parse(gh(["run", "list", "--workflow", MEASURES_WORKFLOW, "--event", "workflow_dispatch", "--branch", "main", "--limit", String(limit), "--json", "databaseId,headSha,createdAt,headBranch,event"])) as (CreatedRun & { headBranch: string; event: string })[];
   return runs
     .filter(({ headBranch, event }) => headBranch === "main" && event === "workflow_dispatch")
     .map(({ databaseId, headSha, createdAt }) => ({ databaseId, headSha, createdAt }))
-    .toSorted((a, b) => b.databaseId - a.databaseId)[0];
+    .toSorted((a, b) => b.databaseId - a.databaseId);
 }
+
+const latestDispatch = (): CreatedRun | undefined => dispatchRuns(20)[0];
 
 function runsByConfiguration(): Map<string, string[]> {
   const dir = join(ROOT, "results/configurations");
@@ -75,16 +104,16 @@ function runsByConfiguration(): Map<string, string[]> {
   );
 }
 
-// Prérequis d'un départ (launch, et plus tard resume et plan), tous vérifiés
-// avant tout lancement : l'arbre propre au commit du banc, publié sur main ;
-// les quinze candidats acceptés par la validation du workflow ; aucune
-// exécution de « Mesures » en cours ou en file, de quelque événement que ce soit.
-function prerequisites(benchCommit: string): Launch[] {
+// Prérequis d'un départ, tous vérifiés avant tout lancement : l'arbre propre
+// au commit du banc, publié sur main ; les quinze candidats acceptés par la
+// validation du workflow ; aucune exécution de « Mesures » en cours ou en
+// file, de quelque événement que ce soit, sauf celles du journal (`ours`).
+function prerequisites(benchCommit: string, ours: ReadonlySet<number> = new Set()): Launch[] {
   if (!/^[0-9a-f]{40}$/.test(benchCommit)) fail(`The bench commit must be a full SHA: ${benchCommit}`);
   git(["fetch", "--quiet", "origin"]);
   const head = git(["rev-parse", "HEAD"]);
   const originMain = git(["rev-parse", "origin/main"]);
-  if (head !== benchCommit || originMain !== benchCommit) fail(`HEAD is ${head} and origin/main ${originMain}, where the bench commit is ${benchCommit}`);
+  if (head !== benchCommit || originMain !== benchCommit) fail(`Refused: HEAD is ${head} and origin/main ${originMain}, where the bench commit is ${benchCommit}`);
   const porcelain = git(["status", "--porcelain"]);
   if (porcelain !== "") fail(`Refused: the worktree is not clean:\n${porcelain}`);
 
@@ -95,7 +124,7 @@ function prerequisites(benchCommit: string): Launch[] {
     if (!result.ok) fail(result.reason);
   }
   const runs = JSON.parse(gh(["run", "list", "--workflow", MEASURES_WORKFLOW, "--limit", "100", "--json", "databaseId,status"])) as { databaseId: number; status: string }[];
-  const active = runs.find(({ status }) => status !== "completed");
+  const active = runs.find(({ databaseId, status }) => status !== "completed" && !ours.has(databaseId));
   if (active !== undefined) fail(`Refused: run ${active.databaseId} of ${MEASURES_WORKFLOW} is ${active.status}: nothing else may run, wait for it to end`);
   return plan;
 }
@@ -110,38 +139,86 @@ function checkJournalPath(journalPath: string): string {
   return path;
 }
 
-async function launch(benchCommit: string, journalArg: string): Promise<void> {
-  const journalPath = checkJournalPath(journalArg);
-  if (existsSync(journalPath)) fail(`${journalPath} exists: a journal is never overwritten`);
-  const plan = prerequisites(benchCommit);
+const resumeHint = (journalPath: string) => `To go on: node scripts/launch-phase-d.ts resume ${journalPath}`;
 
-  const journal: Journal = { format: JOURNAL_FORMAT, benchCommit, spacingMs: SPACING, launches: [] };
-  let previousId = latestDispatch()?.databaseId;
-  for (const [index, entry] of plan.entries()) {
-    gh(dispatchArgs(entry.candidate));
+// Les lancements à partir de l'index `from` du plan. L'entrée « en cours »
+// s'écrit avant chaque lancement ; elle se complète avec l'exécution relue.
+async function launchFrom(journalPath: string, journal: Journal, plan: readonly Launch[], from: number, previous: number | undefined): Promise<void> {
+  let previousId = previous;
+  for (let index = from; index < plan.length; index++) {
+    const launch = plan[index]!;
+    const entry: JournalEntry = { ...launch, dispatchedAt: new Date().toISOString(), databaseId: null, headSha: null, createdAt: null, attempts: [] };
+    journal.launches.push(entry);
+    writeJournal(journalPath, journal);
+    gh(dispatchArgs(launch.candidate));
     let run = latestDispatch();
     for (let poll = 0; poll < POLLS && (run === undefined || run.databaseId === previousId); poll++) {
       await sleep(POLL_MS);
       run = latestDispatch();
     }
-    if (run === undefined) fail(`Launch ${entry.rank} (${entry.launch}): no run of ${MEASURES_WORKFLOW} found`);
-    const problems = createdRunProblems(run, benchCommit, previousId);
-    if (problems.length > 0) {
-      writeJournal(journalPath, journal);
-      fail(`Launch ${entry.rank} (${entry.launch}) stopped: ${problems.join("; ")}`);
-    }
-    journal.launches.push({ ...entry, databaseId: run.databaseId, headSha: run.headSha, createdAt: run.createdAt, attempts: [] });
+    if (run === undefined || run.databaseId === previousId) fail(`Launch ${launch.rank} (${launch.launch}) stopped: no new run of ${MEASURES_WORKFLOW} on main. ${resumeHint(journalPath)}`);
+    const problems = createdRunProblems(run, journal.benchCommit, previousId);
+    Object.assign(entry, { databaseId: run.databaseId, headSha: run.headSha, createdAt: run.createdAt });
     writeJournal(journalPath, journal);
-    console.log(`${entry.rank} ; ${entry.launch} ; ${run.databaseId} ; ${run.createdAt}`);
+    if (problems.length > 0) fail(`Launch ${launch.rank} (${launch.launch}) stopped: ${problems.join("; ")}`);
+    console.log(`${launch.rank} ; ${launch.launch} ; ${run.databaseId} ; ${run.createdAt}`);
     previousId = run.databaseId;
     if (index < plan.length - 1) await sleep(SPACING);
   }
 }
 
-function starts(journalPath: string): void {
+async function launch(benchCommit: string, journalArg: string): Promise<void> {
+  const journalPath = checkJournalPath(journalArg);
+  if (existsSync(journalPath)) fail(`${journalPath} exists: a journal is never overwritten. ${resumeHint(journalPath)}`);
+  const plan = prerequisites(benchCommit);
+  const journal: Journal = { format: JOURNAL_FORMAT, benchCommit, spacingMs: SPACING, launches: [] };
+  await launchFrom(journalPath, journal, plan, 0, latestDispatch()?.databaseId);
+}
+
+function readJournal(journalPath: string): Journal {
   const journal = JSON.parse(readFileSync(journalPath, "utf8")) as Journal;
+  if (journal.format !== JOURNAL_FORMAT) fail(`Nothing launched: ${journalPath} is in format ${String(journal.format)}, where ${JOURNAL_FORMAT} is expected`);
+  return journal;
+}
+
+async function resume(journalArg: string): Promise<void> {
+  const journalPath = checkJournalPath(journalArg);
+  const journal = readJournal(journalPath);
+  // Les 100 dernières exécutions lancées à la main sur main : plus que la campagne.
+  const point = resumePoint(journal, dispatchRuns(100));
+  if (!point.ok) fail(`Nothing launched: ${point.reason}. Check the runs of ${MEASURES_WORKFLOW} in Actions before going on.`);
+  const ours = new Set(journal.launches.flatMap(({ databaseId }) => (databaseId === null ? [] : [databaseId])));
+  if (point.resolved !== undefined) ours.add(point.resolved.run.databaseId);
+  const plan = prerequisites(journal.benchCommit, ours);
+  for (const [index, entry] of journal.launches.entries()) {
+    if (plan[index]?.rank !== entry.rank || plan[index]?.candidate !== entry.candidate) fail(`Nothing launched: launch ${entry.rank} of the journal is not launch ${index + 1} of the kit`);
+  }
+  if (point.resolved !== undefined) {
+    const { index, run } = point.resolved;
+    const entry = journal.launches[index]!;
+    Object.assign(entry, { databaseId: run.databaseId, headSha: run.headSha, createdAt: run.createdAt });
+    writeJournal(journalPath, journal);
+    const problems = createdRunProblems(run, journal.benchCommit, undefined);
+    if (problems.length > 0) fail(`Launch ${entry.rank} (${entry.launch}) stopped: ${problems.join("; ")}`);
+    console.log(`${entry.rank} ; ${entry.launch} ; ${run.databaseId} ; ${run.createdAt} (found again)`);
+  }
+  if (point.next >= plan.length) {
+    console.log(`The ${plan.length} launches are in the journal: nothing to resume.`);
+    return;
+  }
+  if (journal.launches.length > 0) await sleep(SPACING);
+  await launchFrom(journalPath, journal, plan, point.next, journal.launches.at(-1)?.databaseId ?? latestDispatch()?.databaseId);
+}
+
+function starts(journalArg: string): void {
+  const journalPath = resolve(journalArg);
+  const journal = readJournal(journalPath);
   const problems: string[] = [];
   for (const entry of journal.launches) {
+    if (entry.databaseId === null) {
+      problems.push(`${entry.rank} (${entry.launch}) is in progress in the journal. ${resumeHint(journalPath)}`);
+      continue;
+    }
     const attempts = runAttempts(JSON.parse(gh(["api", `repos/{owner}/{repo}/actions/runs/${entry.databaseId}`])) as Json);
     const read = Array.from({ length: attempts }, (_, index) =>
       attemptStart(index + 1, JSON.parse(gh(["api", `repos/{owner}/{repo}/actions/runs/${entry.databaseId}/attempts/${index + 1}/jobs?per_page=100`])) as Json),
@@ -157,5 +234,6 @@ function starts(journalPath: string): void {
 
 const [command, ...args] = process.argv.slice(2);
 if (command === "launch" && args.length === 2) await launch(args[0]!, args[1]!);
+else if (command === "resume" && args.length === 1) await resume(args[0]!);
 else if (command === "starts" && args.length === 1) starts(args[0]!);
-else fail("Usage: node scripts/launch-phase-d.ts launch <benchCommit> <journal.json> | starts <journal.json>");
+else fail("Usage: node scripts/launch-phase-d.ts launch <benchCommit> <journal.json> | resume <journal.json> | starts <journal.json>");

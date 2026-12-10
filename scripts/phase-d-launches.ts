@@ -112,9 +112,15 @@ export function runAttempts(run: Json): number {
 }
 
 // Une ligne du journal de lancement, versionné à côté du fichier de campagne
-// (décision 7). `attempts` : rempli après coup, une entrée par tentative,
-// relances par `gh run rerun` comprises.
-export interface JournalEntry extends Launch, CreatedRun {
+// (décision 7). Elle s'écrit « en cours » (`databaseId` nul) avant le
+// lancement, l'heure du lancement relevée, puis se complète avec l'exécution
+// créée : une coupure entre les deux ne perd jamais un lancement. `attempts` :
+// rempli après coup, une entrée par tentative, relances comprises.
+export interface JournalEntry extends Launch {
+  dispatchedAt: string;
+  databaseId: number | null;
+  headSha: string | null;
+  createdAt: string | null;
   attempts: AttemptStart[];
 }
 
@@ -126,4 +132,45 @@ export interface Journal {
   // Espacement appliqué entre deux lancements : 65 s hors des tests.
   spacingMs: number;
   launches: JournalEntry[];
+}
+
+// Écart d'horloge toléré entre la machine qui lance et GitHub.
+export const CLOCK_SKEW_MS = 60_000;
+
+export type ResumePoint =
+  | { ok: true; resolved?: { index: number; run: CreatedRun }; next: number }
+  | { ok: false; reason: string };
+
+// Où reprendre (`resume`), d'après le journal et les exécutions de « Mesures »
+// lancées à la main sur main. Seule la dernière entrée peut être en cours :
+// elle se résout par la seule exécution créée après son lancement (à l'écart
+// d'horloge près) et absente du journal. Aucune autre exécution ne doit
+// exister après le journal. Au moindre doute, rien ne se lance.
+export function resumePoint(journal: Journal, dispatchRuns: readonly CreatedRun[]): ResumePoint {
+  const launches = journal.launches;
+  const inProgress = launches.flatMap((entry, index) => (entry.databaseId === null ? [index] : []));
+  if (inProgress.some((index) => index !== launches.length - 1)) return { ok: false, reason: `launch ${launches[inProgress[0]!]!.rank} is in progress but not the last of the journal` };
+  for (const entry of launches) {
+    if (entry.databaseId !== null && entry.headSha !== journal.benchCommit) return { ok: false, reason: `launch ${entry.rank} ran on ${entry.headSha}, not on the bench commit ${journal.benchCommit}` };
+  }
+  const consigned = new Set(launches.flatMap(({ databaseId }) => (databaseId === null ? [] : [databaseId])));
+  const lastId = Math.max(-1, ...consigned);
+  const first = launches[0] === undefined ? undefined : Date.parse(launches[0].dispatchedAt) - CLOCK_SKEW_MS;
+  const after = dispatchRuns
+    .filter(({ databaseId, createdAt }) => !consigned.has(databaseId) && databaseId > lastId && (first === undefined || Date.parse(createdAt) >= first))
+    .toSorted((a, b) => a.databaseId - b.databaseId);
+
+  const pending = inProgress.length === 0 ? undefined : launches.at(-1)!;
+  let resolved: { index: number; run: CreatedRun } | undefined;
+  let unknown = after;
+  if (pending !== undefined) {
+    const since = Date.parse(pending.dispatchedAt) - CLOCK_SKEW_MS;
+    const matches = after.filter(({ createdAt }) => Date.parse(createdAt) >= since);
+    if (matches.length === 0) return { ok: false, reason: `launch ${pending.rank} is in progress in the journal, and no run of ${MEASURES_WORKFLOW} was dispatched on main after it` };
+    if (matches.length > 1) return { ok: false, reason: `launch ${pending.rank} is in progress in the journal, and runs ${matches.map(({ databaseId }) => databaseId).join(", ")} could be its run` };
+    resolved = { index: launches.length - 1, run: matches[0]! };
+    unknown = after.filter(({ databaseId }) => databaseId !== matches[0]!.databaseId);
+  }
+  if (unknown.length > 0) return { ok: false, reason: `run ${unknown[0]!.databaseId} of ${MEASURES_WORKFLOW}, dispatched on main, is not in the journal` };
+  return { ok: true, ...(resolved === undefined ? {} : { resolved }), next: launches.length };
 }
