@@ -204,26 +204,85 @@ bien formée et pas invalide (une mesure invalide est une panne du banc). Les
 six groupes tournent à chaque lancement. La mesure est dans l'artefact
 `measures-reference`.
 
-Les quinze lancements de la campagne AS-IS, dans l'ordre du kit
-(`phaseD` de `prompts/as-is/campaign.json`), espacés de 65 s, depuis un arbre
-propre au commit du banc :
+Les quinze lancements de la campagne AS-IS suivent l'ordre du kit (`phaseD`
+de `prompts/as-is/campaign.json`). Ils partent d'un arbre propre au commit du
+banc, publié sur `main`. Le journal s'écrit **hors du dépôt**, dans un dossier
+qui existe (par exemple `~/phase-d/`), puis il se copie dans le dépôt avec le
+fichier de campagne.
 
-```sh
-node scripts/launch-phase-d.ts launch <commit du banc> <journal.json>
-```
+1. **À blanc, d'abord.** Le lanceur vérifie tous les prérequis : HEAD et
+   `origin/main` au commit du banc, arbre propre, quinze candidats acceptés,
+   aucune exécution de « Mesures » en cours ou en file. Il affiche ensuite
+   chaque rang avec son candidat et la commande `gh` exacte, sans rien lancer
+   ni écrire :
 
-Le journal donne pour chaque lancement son rang, le run ou la référence,
-l'exécution (`databaseId`) et sa création (`createdAt`). Le lanceur s'arrête
-net si l'exécution créée n'est pas sur le commit du banc, ou si aucune
-nouvelle exécution n'apparaît. Des jobs peuvent attendre en file la limite de
-jobs simultanés : une fois les exécutions terminées (relances comprises),
+   ```sh
+   node scripts/launch-phase-d.ts plan <commit du banc>
+   ```
 
-```sh
-node scripts/launch-phase-d.ts starts <journal.json>
-```
+2. **Les lancements** :
 
-ajoute pour chaque tentative la création et le démarrage réel du job
-`measures / reference`, lus sur l'API (`attempts`).
+   ```sh
+   node scripts/launch-phase-d.ts launch <commit du banc> ~/phase-d/journal.json
+   ```
+
+   Pour chaque lancement, le lanceur écrit d'abord une entrée « en cours »
+   (rang, candidat, heure du lancement), lance la mesure, relit l'exécution
+   créée, puis complète l'entrée avec `databaseId`, `headSha` et `createdAt`.
+   Il s'arrête net si l'exécution n'est pas sur le commit du banc, ou si aucune
+   nouvelle exécution n'apparaît. Une lecture de l'API se réessaie trois fois ;
+   un lancement, jamais, pour ne pas créer de doublon.
+
+   **L'espacement réel est d'au moins 65 s.** Le lanceur attend 65 s après
+   avoir relu une exécution, et le lancement suivant, puis la relecture de
+   l'exécution créée, ajoutent chacun quelques secondes. L'écart dérive donc
+   de quelques secondes à chaque pas. Les heures réelles sont dans le journal
+   (`dispatchedAt`, l'heure du lancement sur la machine ; `createdAt`, la
+   création de l'exécution par GitHub). Le journal donne aussi l'espacement
+   appliqué (`spacingMs`).
+
+3. **Les heures de démarrage.** Des jobs peuvent attendre en file la limite
+   de jobs simultanés. Une fois les exécutions terminées, relances comprises :
+
+   ```sh
+   node scripts/launch-phase-d.ts starts ~/phase-d/journal.json
+   ```
+
+   Cette commande ajoute, pour chaque tentative, la création et le démarrage
+   réel du job `measures / reference`, lus sur l'API (`attempts`). Une
+   tentative dont ce job n'a jamais tourné reste visible, avec `startedAt: null`
+   et sa raison. La commande n'écrit rien tant qu'un job est encore en file,
+   ou si la dernière tentative d'un lancement n'a pas démarré.
+
+#### Reprise après une coupure
+
+Il faut reprendre si le lanceur s'est arrêté avant la fin : machine éteinte,
+terminal fermé, réseau coupé, erreur de `gh`. S'il s'est arrêté seul, il
+affiche la commande de reprise.
+
+1. Ne relancer ni `launch` (il refuse un journal existant) ni une commande
+   `gh workflow run` à la main.
+2. Revenir dans le dépôt, au commit du banc, arbre propre. Rien n'a dû être
+   fusionné sur `main` entre-temps.
+3. Lancer :
+
+   ```sh
+   node scripts/launch-phase-d.ts resume ~/phase-d/journal.json
+   ```
+
+   `resume` vérifie les mêmes prérequis que `launch`, au commit du banc du
+   journal. Les exécutions du journal peuvent tourner encore ; aucune autre ne
+   le doit. Si la dernière entrée est « en cours », `resume` la complète avec
+   la seule exécution lancée à la main sur `main` après son heure, à 60 s
+   près. Il vérifie qu'aucune autre exécution de ce genre n'échappe au
+   journal, attend 65 s, puis reprend au rang suivant.
+4. `resume` s'arrête sans rien lancer s'il a un doute : exécution inconnue
+   après le journal, plusieurs exécutions possibles pour l'entrée en cours,
+   `main` qui a bougé, arbre modifié. Il faut alors regarder les exécutions de
+   « Mesures » dans Actions avant toute autre action.
+5. Cas particulier : l'entrée en cours n'a aucune exécution, ni pour `resume`
+   ni dans Actions. Son lancement a alors échoué. Retirer cette dernière
+   entrée du journal (son rang est donné), puis relancer `resume`.
 
 ## 4. Coût et durée
 

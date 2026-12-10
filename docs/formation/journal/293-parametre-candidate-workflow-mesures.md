@@ -67,6 +67,18 @@ exécution.
   de 65 s, et s'arrête net si une exécution n'est pas sur le commit du banc.
   `starts` remplit après coup, pour chaque tentative, la création et le
   démarrage réel du job `measures / reference`.
+- Après la revue de Gemini, le lanceur a quatre commandes : `plan` (à
+  blanc), `launch`, `resume` (reprise après une coupure) et `starts`.
+  `resumePoint`, `attemptStart` et `launchStarts` sont des fonctions pures.
+  Chaque appel à `gh` et à `git` a un délai, et seules les lectures se
+  réessaient.
+- `tests/launch-phase-d.test.ts` exécute le vrai lanceur avec un faux `gh` et
+  un faux `git` placés en tête du PATH (`tests/support/fake-cli.mjs`). Ils
+  rejouent un état scénarisé : pannes, appels sans réponse, coupure du
+  lanceur juste après un lancement.
+- `.github/workflows/measures.yml` : le groupe `reference` a un délai de
+  100 min, pour que les délais internes d'une mesure tombent toujours avant.
+  La borne d'attente de la CI dans `CLAUDE.md` passe à 120 min.
 - `scripts/ci-scope.ts` : les deux nouveaux scripts du job sont ajoutés aux
   chemins des mesures.
 - `docs/campagne-entreprise.md` : les commandes de lancement de la phase D.
@@ -107,6 +119,25 @@ exécution.
   relevé fait au moment du lancement. 65 s après sa création, un job peut
   encore être en file. `starts` refuse sans rien écrire tant qu'un job n'est
   pas parti.
+- **Délai de 100 min pour le groupe `reference`**, plutôt que 15. Le test
+  calcule la borne des délais internes qui donnent un verdict au candidat.
+  La construction et la disponibilité prennent le plafond de sécurité, ou un
+  étalonnage s'il est plus long. Les 38 scénarios comptent chacun 30 s de
+  test et 30 s de démontage, en série. S'y ajoutent la phase des portes
+  (30 min), les journaux de fermeture, et la partie du job hors mesure
+  (403 s relevées). Total : 95,7 min. Les délais du démon Docker n'y entrent
+  pas : leur expiration donne déjà `invalid`.
+- **Un job a démarré s'il a un `runner_id`**, et non s'il a un `started_at`.
+  Les réponses réelles montrent un `started_at` sur des jobs `skipped` ou
+  annulés avant de démarrer.
+- **Le journal s'écrit hors du dépôt.** Dans le dépôt, il salirait l'arbre
+  que `resume` exige propre.
+- **L'entrée « en cours » s'écrit avant le lancement**, et `resume` la résout
+  par la seule exécution créée après son heure, à 60 s près. Une coupure ne
+  perd ainsi aucun lancement, et ne peut pas en doubler un.
+- **Attentes réglables par l'environnement, pour les tests seulement.**
+  L'espacement appliqué s'écrit dans le journal (`spacingMs`), où un réglage
+  autre que 65 s se voit.
 - **Le lanceur est versionné dans `scripts/`** plutôt qu'écrit dans le
   dossier temporaire d'une session. C'est Karim qui le lance (décision 3 de
   #239), et son journal est versionné avec le fichier de campagne
@@ -135,6 +166,50 @@ exécution.
   la consigne du ticket exclut les sous-agents. La page a été lue
   directement, par la version Markdown de docs.github.com.
 
+- **Revue de Gemini (3a339d8), délai du groupe `reference`** : 15 min, alors
+  qu'un candidat qui échoue ses scénarios passe environ 15 min dans l'oracle
+  et les portes (étalonnage `20261202T032221Z-5e25353-ci46801879667.1-1` :
+  557 823 ms et 356 602 ms). Le job aurait coupé la mesure par SIGINT, et un
+  échec légitime serait devenu `invalid`. Corrigé à 100 min, avec un test
+  qui garantit l'ordre des délais.
+- **Revue de Gemini, reprise** : une coupure entre le lancement et
+  l'écriture du journal perdait l'exécution, et `launch` refusait un journal
+  existant. Corrigé par l'entrée « en cours » et la commande `resume`.
+- **Revue de Gemini, erreurs réseau** : une lecture en échec arrêtait tout
+  avec une pile d'appels, et aucun appel à `gh` n'avait de délai. Corrigé :
+  lectures réessayées, lancement jamais réessayé, délai sur chaque appel,
+  arrêt propre avec la commande de reprise.
+- **Revue de Gemini, prérequis** : l'arbre propre n'était pas vérifié, ni le
+  dossier du journal. Une exécution lancée sur une branche passait pour un
+  lancement de `main`, et seuls les états `queued` et `in_progress`
+  bloquaient le départ. Corrigé : `waiting`, `pending` et `requested`
+  bloquent aussi.
+- **Revue de Gemini, `starts`** : un job `skipped`, ou annulé avant de
+  démarrer, comptait comme démarré. Une tentative arrêtée dans `changes`
+  bloquait tout, et une page incomplète de jobs passait. Corrigé par la
+  règle du `runner_id`, et par `total_count`.
+- **Revue de Gemini, mode à blanc** : rien ne permettait de vérifier les
+  prérequis sans lancer. Corrigé par `plan`.
+- **Revue de Gemini, `runProblems`** : une catégorie inconnue, un
+  `oracle.json` absent alors que l'oracle avait tourné, ou la mesure d'un
+  autre candidat passaient. Corrigé : liste fermée des catégories,
+  `oracle.json` exigé, et `candidate.path` vérifié sur une vraie mesure de
+  run copiée (exécution 48571306916).
+- **Revue de Gemini, tests du lanceur** : seules ses fonctions pures étaient
+  testées. Corrigé par la suite au faux `gh`.
+- Le premier test rouge de cette suite a bloqué : l'ancien lanceur attendait
+  65 s réelles entre deux lancements, et `spawnSync` n'avait pas de délai.
+  L'exécution a été arrêtée, puis chaque appel du lanceur a été borné à 20 s
+  dans la suite. Aucun lancement réel n'est parti : le faux `gh` était en
+  tête du PATH, ce que `gh run list` a confirmé.
+- Le faux `gh` tronquait ses longues réponses. `process.exit` sort avant que
+  `stdout.write` ait vidé un tube, et le lanceur recevait un JSON coupé.
+  Corrigé par `writeSync`.
+- Le test rouge « journal dans le dépôt » a fait écrire un `journal.json` à la
+  racine du dépôt par l'ancien code. Ce fichier factice a été supprimé, et le
+  test passe maintenant par `.probes/`, ignoré par Git, avec un nettoyage
+  systématique.
+
 ## Leçons
 
 - Un test qui interdit un mot dans tout un bloc YAML est trop large dès que
@@ -146,6 +221,20 @@ exécution.
 - La documentation de l'API donne le schéma d'un champ, pas toujours son
   sens. `started_at` est « obligatoire » même pour un job en file : le banc
   ne le lit qu'une fois le job parti.
+
+- Un délai de job se vérifie contre la somme des délais internes, pas
+  contre la durée observée. Toutes les durées relevées (658 s au plus)
+  venaient de candidats qui réussissent vite, alors qu'un candidat lent
+  aurait été coupé.
+- Un script qui sera lancé pour la première fois le jour de la mesure se
+  teste de bout en bout, avec de faux outils dans le PATH. Les fonctions
+  pures n'auraient montré ni la coupure entre lancement et journal, ni la
+  réponse tronquée.
+- Un faux exécutable doit écrire sa sortie de façon synchrone avant de
+  sortir. Sinon le test échoue pour une raison qui n'est pas celle qu'il
+  vise.
+- Un test rouge qui fait tourner l'ancien code peut écrire dans le dépôt. Il
+  faut le diriger vers un endroit ignoré, et nettoyer.
 
 ## Vérifier soi-même
 
@@ -180,6 +269,19 @@ Observé au même commit : deux lignes seulement, toutes deux
 `MB_CANDIDATE: ${{ inputs.candidate }}` (lignes 91 et 258 de
 `measures.yml`).
 
+```sh
+npx vitest run tests/launch-phase-d.test.ts tests/phase-d-launches.test.ts tests/run-measure.test.ts tests/measures-workflow.test.ts
+node scripts/launch-phase-d.ts
+```
+
+Observé au commit `3c23f96`, arbre propre : `Test Files  4 passed (4)`,
+`Tests  77 passed (77)` ; puis, sans argument, le lanceur rappelle ses
+commandes (code 1) :
+
+```
+Usage: node scripts/launch-phase-d.ts plan <benchCommit> | launch <benchCommit> <journal.json> | resume <journal.json> | starts <journal.json>
+```
+
 ## Pour aller plus loin
 
 - #239, phase D, étapes 3 et 4 : les quinze lancements avec
@@ -189,6 +291,6 @@ Observé au même commit : deux lignes seulement, toutes deux
   (`score/kit-campaign.ts` ne vérifie que la forme de `phaseD`). Le journal
   en est la seule trace.
 - Limite : le sens de `started_at` pour un job resté en file n'a pas encore
-  été observé. Aucune exécution du dépôt n'a attendu : sur les cinq du 03/12,
+  été observé ; `starts` ne le lit que si le job a un runner. Aucune exécution du dépôt n'a attendu : sur les cinq du 03/12,
   chaque groupe a démarré 1 à 3 s après sa création. La phase D le
   montrera.
