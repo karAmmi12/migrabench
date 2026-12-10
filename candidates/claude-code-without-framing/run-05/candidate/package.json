@@ -1,0 +1,38 @@
+{
+  "name": "dossiers",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Recherche, fiche et remise des dossiers : front React et couche serveur Node",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "clean": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\"",
+    "build:server": "tsc -p tsconfig.server.json",
+    "build:client": "vite build",
+    "build": "npm run clean && npm run typecheck && npm run build:server && npm run build:client",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "start": "node dist/server/index.js",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "express": "^5.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.15",
+    "@types/express": "^5.0.6",
+    "@types/node": "^22.20.7",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^4.7.0",
+    "jsdom": "^26.1.0",
+    "typescript": "5.9",
+    "vite": "^6.4.6",
+    "vitest": "^5.1.2"
+  }
+}

@@ -20,7 +20,8 @@
     "candidates/claude-code-without-framing/run-01",
     "candidates/claude-code-without-framing/run-02",
     "candidates/claude-code-without-framing/run-03",
-    "candidates/claude-code-without-framing/run-04"
+    "candidates/claude-code-without-framing/run-04",
+    "candidates/claude-code-without-framing/run-05"
   ],
   "substituted": [],
   "interruptions": []
