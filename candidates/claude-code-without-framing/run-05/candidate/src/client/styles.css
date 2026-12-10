@@ -1,0 +1,38 @@
+/* Reprend l'aspect des écrans actuels : bandeau bleu, texte du navigateur,
+   formulaires en tableau, résultats en tableau à bordures. */
+body {
+  margin: 8px;
+}
+
+.banner {
+  background: #336699;
+  padding: 4px;
+}
+
+.banner h1 {
+  color: #ffffff;
+}
+
+.content {
+  padding: 4px;
+}
+
+.content table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.content td {
+  padding: 2px;
+}
+
+.content table.results {
+  border: 1px solid #000;
+  border-collapse: collapse;
+}
+
+.content table.results th,
+.content table.results td {
+  border: 1px solid #000;
+  padding: 3px;
+}
