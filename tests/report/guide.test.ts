@@ -10,7 +10,7 @@
 // (results/campaigns/20261203-25755f0-reference.json), déclaré non
 // démonstration en mémoire, avec deux sections de configuration bâties sur la
 // section du candidat d'essai, et un run interrompu ajouté à la seconde.
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -542,8 +542,15 @@ describe("the rendered text", () => {
   });
 });
 
+// Dossiers temporaires des tests de fichiers du guide.
+const temporaryRoots: string[] = [];
+
 describe("the files of the guide", () => {
-  const root = () => mkdtempSync(join(tmpdir(), "guide-"));
+  const root = () => {
+    const directory = mkdtempSync(join(tmpdir(), "guide-"));
+    temporaryRoots.push(directory);
+    return directory;
+  };
 
   it("refuses a missing docs/guide/, never an empty guide", () => {
     expect(() => readGuideParts(root())).toThrow(/docs\/guide/);
@@ -562,6 +569,14 @@ describe("the files of the guide", () => {
 
   it("reads the versioned retired-ids.json (witness)", () => {
     expect(Array.isArray(readRetiredIds(ROOT))).toBe(true);
+  });
+});
+
+// Relecture ciblée de #295, point 6 : rien ne reste dans le dossier temporaire.
+describe("the temporary roots of the tests above", () => {
+  it("are removed once their tests have run", () => {
+    expect(temporaryRoots.length).toBeGreaterThan(0);
+    expect(temporaryRoots.filter((directory) => existsSync(directory))).toEqual([]);
   });
 });
 
