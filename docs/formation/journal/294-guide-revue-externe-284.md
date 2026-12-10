@@ -173,6 +173,15 @@ page publique. Le ticket ferme ces trous, corrige deux sources de
   `section.profile.runs` appuie un « mesuré ». La fixture du test donne
   désormais à chaque section des runs dans son propre dossier de
   `candidates/`.
+- **Clôtures de code mal lues** (relecture ciblée de Gemini sur #295, point
+  4). La première correction basculait « dans un bloc / hors d'un bloc » à
+  chaque ligne en ```` ``` ```` ou `~~~` : une clôture plus longue autour d'une
+  plus courte, `~~~` autour de ```` ``` ````, et ```` ```code``` ```` sur une ligne la
+  trompaient. Correction : les règles de CommonMark (même caractère, longueur
+  au moins égale, rien après la fermeture ; une ouverture en accents graves
+  n'en contient pas d'autre), écrites sans dépendance nouvelle. Pendant le
+  test rouge, un premier cas imbriqué passait par hasard (les bascules
+  retombaient juste) : il a été réécrit pour échouer sur l'ancien code.
 
 ## Leçons
 
@@ -198,6 +207,9 @@ page publique. Le ticket ferme ces trous, corrige deux sources de
   faut l'ensemble exact que le fait mesuré compte (ici les runs dans N), pas
   un ensemble voisin (le dossier de la configuration) (relecture de #295,
   point 3).
+- Un test rouge se vérifie rouge cas par cas : un cas peut passer par
+  coïncidence sur le code fautif et ne rien prouver (relecture de #295,
+  point 4, premier cas imbriqué).
 
 ## Vérifier soi-même
 

@@ -195,13 +195,23 @@ function parse(part: GuidePart, problems: string[]): Block[] {
 
 // Ancre d'un titre Markdown, comme GitHub : minuscules, ponctuation retirée,
 // espaces en tirets.
-// Un « # » dans un bloc de code clôturé n'est pas un titre.
+// Un « # » dans un bloc de code clôturé n'est pas un titre. Les clôtures se
+// lisent comme CommonMark : une ouverture est au moins trois « ` » ou « ~ »
+// (une ouverture en « ` » n'a pas d'autre « ` » sur sa ligne, sinon c'est du
+// code en ligne) ; la fermeture est du même caractère, au moins aussi
+// longue, sans rien après (relecture de #295, point 4).
 function headingAnchors(markdown: string): string[] {
-  let fenced = false;
+  let fence: string | undefined;
   const headings: string[] = [];
   for (const line of markdown.replaceAll("\r\n", "\n").split("\n")) {
-    if (/^\s{0,3}(```|~~~)/.test(line)) fenced = !fenced;
-    else if (!fenced) {
+    if (fence !== undefined) {
+      const closing = /^ {0,3}(`{3,}|~{3,})[ \t]*$/.exec(line)?.[1];
+      if (closing !== undefined && closing[0] === fence[0] && closing.length >= fence.length) fence = undefined;
+      continue;
+    }
+    const opening = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
+    if (opening !== null && !((opening[1] as string)[0] === "`" && (opening[2] as string).includes("`"))) fence = opening[1] as string;
+    else {
       const heading = /^#{1,6}\s+(.+)$/.exec(line);
       if (heading !== null) headings.push(heading[1] as string);
     }
