@@ -5,7 +5,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { checkKitCampaign, KIT_CAMPAIGN_PATH } from "../score/kit-campaign.ts";
-import { createdRunProblems, dispatchArgs, launchPlan, referenceJobStart, type Json } from "../scripts/phase-d-launches.ts";
+import { createdRunProblems, dispatchArgs, launchPlan, referenceJobStart, runAttempts, type Json } from "../scripts/phase-d-launches.ts";
 import { ROOT } from "../shared/root.ts";
 import { readJsonFixture, variant } from "./real-fixtures.ts";
 
@@ -16,6 +16,7 @@ const configurations = new Map(["claude-code-without-framing", "antigravity-cli-
 // Exécution 47002499541 de « Mesures », workflow_dispatch sur main
 // (tests/fixtures/github-api/README.md).
 const jobs = readJsonFixture<Json>("github-api/measures-dispatch-jobs-run47002499541.json");
+const run = readJsonFixture<Json>("github-api/measures-dispatch-run-47002499541.json");
 
 describe("launchPlan", () => {
   it("follows the order of the kit, the candidate of rank k being runs[k-1]", () => {
@@ -80,5 +81,17 @@ describe("referenceJobStart", () => {
     });
     expect(referenceJobStart(queued)).toBeUndefined();
     expect(referenceJobStart({ total_count: 0, jobs: [] })).toBeUndefined();
+  });
+});
+
+describe("runAttempts", () => {
+  // Une relance par `gh run rerun` ajoute une tentative à la même exécution.
+  it("reads the number of attempts of a run", () => {
+    expect(runAttempts(run)).toBe(1);
+    expect(runAttempts(variant(run, (copy) => Object.assign(copy, { run_attempt: 2 })))).toBe(2);
+  });
+
+  it("refuses a run with no attempt number", () => {
+    expect(() => runAttempts(variant(run, (copy) => Object.assign(copy, { run_attempt: undefined })))).toThrow(/run_attempt/);
   });
 });
