@@ -141,4 +141,34 @@ describe("readEndedTimings", () => {
     expect(api.reads).toHaveLength(6);
     expect(api.waits).toEqual([10_000, 10_000, 10_000, 10_000, 10_000]);
   });
+
+  // Relecture de Gemini de 3bd0b69, à corriger 5.
+  it("reads again a job that has its end time but no conclusion yet", async () => {
+    const noConclusion = structuredClone(real);
+    for (const job of noConclusion.jobs) if (job.name === "measures / auth") job.conclusion = null;
+    const api = reader(noConclusion, real);
+    const timings = await readEndedTimings(api.read, isMeasureJob, { wait: api.wait });
+    expect(api.reads).toHaveLength(2);
+    expect(measureDurations(timings, isMeasureJob).unsuccessful).toEqual([]);
+    await expect(readEndedTimings(reader(noConclusion).read, isMeasureJob, { wait: async () => {} })).rejects.toThrow("The measure job measures / auth has no conclusion after 6 reads of the API, 10 s apart");
+  });
+
+  it("takes an absent completed_at for a missing end time: read again, then fail", async () => {
+    const absent = structuredClone(real);
+    for (const job of absent.jobs) if (job.name === "measures / auth") delete job.completed_at;
+    const api = reader(absent, real);
+    expect((await readEndedTimings(api.read, isMeasureJob, { wait: api.wait })).find(({ name }) => name === "measures / auth")?.completedAt).toBe("2026-12-10T17:12:44Z");
+    expect(api.reads).toHaveLength(2);
+    const stuck = reader(absent);
+    await expect(readEndedTimings(stuck.read, isMeasureJob, { wait: stuck.wait })).rejects.toThrow("The measure job measures / auth has no end time after 6 reads of the API, 10 s apart");
+    expect(stuck.reads).toHaveLength(6);
+  });
+
+  it("never measures NaN from an absent completed_at", () => {
+    const absent = structuredClone(real);
+    for (const job of absent.jobs) if (job.name === "measures / auth") delete job.completed_at;
+    expect(() => measureDurations(parseJobTimings(absent), isMeasureJob)).toThrow("The measure job measures / auth has not ended");
+    const notString = { name: "measures / auth", conclusion: "success", startedAt: "2026-12-10T16:53:59Z", completedAt: undefined } as unknown as JobTiming;
+    expect(() => measureDurations([notString], isMeasureJob)).toThrow("The measure job measures / auth has not ended");
+  });
 });
