@@ -214,3 +214,109 @@ describe("launch-phase-d launch, prerequisites", () => {
     expect(box.readJournal().launches).toHaveLength(15);
   });
 });
+
+// Revue de Gemini de #296, point 1 : une entrée « en cours » s'écrit avant
+// chaque lancement ; `resume` reprend sans doublon, ou s'arrête au moindre doute.
+describe("launch-phase-d resume", () => {
+  const complete = (rank: number, databaseId: number) => ({
+    rank,
+    launch: rank === 1 ? "reference 1" : `launch ${rank}`,
+    candidate: KIT_ORDER[rank - 1],
+    dispatchedAt: "2026-12-11T10:00:00.000Z",
+    databaseId,
+    headSha: BENCH,
+    createdAt: `2026-12-11T10:0${rank}:00Z`,
+    attempts: [],
+  });
+  const pending = (rank: number, dispatchedAt: string) => ({ rank, launch: `launch ${rank}`, candidate: KIT_ORDER[rank - 1], dispatchedAt, databaseId: null, headSha: null, createdAt: null, attempts: [] });
+  const run = (databaseId: number, createdAt: string, headBranch = "main") => ({ databaseId, headSha: BENCH, headBranch, event: "workflow_dispatch", status: "completed", createdAt, attempts: 1 });
+  const journal = (...launches: unknown[]) => ({ format: "phase-d-launches/2", benchCommit: BENCH, spacingMs: 0, launches });
+
+  it("writes the launch as in progress before dispatching it, then resumes after a cut without launching it twice", () => {
+    const box = sandbox({ dispatch: { killParentAt: 4 } });
+    const cut = box.run("launch", BENCH, box.journal);
+    expect(cut.signal).toBe("SIGKILL");
+    const afterCut = box.readJournal().launches;
+    expect(afterCut).toHaveLength(4);
+    expect(afterCut[3]).toMatchObject({ rank: 4, candidate: KIT_ORDER[3], databaseId: null });
+    expect(typeof afterCut[3]!.dispatchedAt).toBe("string");
+
+    const resumed = box.run("resume", box.journal);
+    expect(resumed.stderr).toBe("");
+    expect(resumed.status).toBe(0);
+    expect(dispatches(box.state()).map(candidateOf)).toEqual(KIT_ORDER);
+    const launches = box.readJournal().launches;
+    expect(launches.map(({ rank, databaseId }) => ({ rank, databaseId }))).toEqual(KIT_ORDER.map((_, index) => ({ rank: index + 1, databaseId: 49_000_000_000 + index })));
+  });
+
+  it("resumes at the next rank when the journal ends on a complete launch", () => {
+    const box = sandbox({ runs: [run(10, "2026-12-11T10:01:00Z"), run(11, "2026-12-11T10:02:00Z")], nextId: 20 });
+    box.writeJournal(journal(complete(1, 10), complete(2, 11)));
+    expect(box.run("resume", box.journal).status).toBe(0);
+    expect(dispatches(box.state()).map(candidateOf)).toEqual(KIT_ORDER.slice(2));
+    expect(box.readJournal().launches).toHaveLength(15);
+  });
+
+  const stops = (box: ReturnType<typeof sandbox>, message: string) => {
+    const before = readFileSync(box.journal, "utf8");
+    const result = box.run("resume", box.journal);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(message);
+    expect(dispatches(box.state())).toEqual([]);
+    expect(readFileSync(box.journal, "utf8")).toBe(before);
+  };
+
+  it("stops when a dispatch of main is missing from the journal", () => {
+    const box = sandbox({ runs: [run(10, "2026-12-11T10:01:00Z"), run(11, "2026-12-11T10:02:00Z"), run(12, "2026-12-11T10:03:00Z")] });
+    box.writeJournal(journal(complete(1, 10), complete(2, 11)));
+    stops(box, "run 12 of measures.yml, dispatched on main, is not in the journal");
+  });
+
+  it("ignores a dispatch on a branch", () => {
+    const box = sandbox({ runs: [run(10, "2026-12-11T10:01:00Z"), run(11, "2026-12-11T10:02:00Z"), run(12, "2026-12-11T10:03:00Z", "feat/x")], nextId: 20 });
+    box.writeJournal(journal(complete(1, 10), complete(2, 11)));
+    expect(box.run("resume", box.journal).status).toBe(0);
+  });
+
+  it("stops when no run matches the launch in progress", () => {
+    const box = sandbox({ runs: [run(10, "2026-12-11T10:01:00Z")] });
+    box.writeJournal(journal(complete(1, 10), pending(2, "2026-12-11T10:05:00.000Z")));
+    stops(box, "launch 2 is in progress in the journal, and no run of measures.yml was dispatched on main after it");
+  });
+
+  it("stops when several runs match the launch in progress", () => {
+    const box = sandbox({ runs: [run(10, "2026-12-11T10:01:00Z"), run(11, "2026-12-11T10:06:00Z"), run(12, "2026-12-11T10:06:30Z")] });
+    box.writeJournal(journal(complete(1, 10), pending(2, "2026-12-11T10:05:00.000Z")));
+    stops(box, "launch 2 is in progress in the journal, and runs 11, 12 could be its run");
+  });
+
+  it("stops when main moved or HEAD is not the bench commit of the journal", () => {
+    const moved = sandbox({ git: { head: BENCH, originMain: OTHER, porcelain: "" }, runs: [run(10, "2026-12-11T10:01:00Z")] });
+    moved.writeJournal(journal(complete(1, 10)));
+    stops(moved, `origin/main ${OTHER}, where the bench commit is ${BENCH}`);
+    const head = sandbox({ git: { head: OTHER, originMain: BENCH, porcelain: "" }, runs: [run(10, "2026-12-11T10:01:00Z")] });
+    head.writeJournal(journal(complete(1, 10)));
+    stops(head, `HEAD is ${OTHER}`);
+  });
+
+  it("stops on a modified worktree", () => {
+    const box = sandbox({ git: { head: BENCH, originMain: BENCH, porcelain: " M x\n" }, runs: [run(10, "2026-12-11T10:01:00Z")] });
+    box.writeJournal(journal(complete(1, 10)));
+    stops(box, "the worktree is not clean");
+  });
+
+  it("stops on a journal of another format", () => {
+    const box = sandbox({ runs: [run(10, "2026-12-11T10:01:00Z")] });
+    box.writeJournal({ ...journal(complete(1, 10)), format: "phase-d-launches/1" });
+    stops(box, "is in format phase-d-launches/1");
+  });
+
+  it("has nothing to do on a complete journal", () => {
+    const box = sandbox({ runs: KIT_ORDER.map((_, index) => run(10 + index, `2026-12-11T10:${String(index).padStart(2, "0")}:00Z`)) });
+    box.writeJournal(journal(...KIT_ORDER.map((_, index) => complete(index + 1, 10 + index))));
+    const result = box.run("resume", box.journal);
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain("The 15 launches are in the journal: nothing to resume.");
+    expect(dispatches(box.state())).toEqual([]);
+  });
+});
