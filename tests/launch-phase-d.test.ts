@@ -120,7 +120,7 @@ const referenceJob = (change: (job: Json) => void) =>
 
 describe("launch-phase-d starts, against a fake gh", () => {
   const entry = (databaseId: number) => ({ rank: 1, launch: "reference 1", candidate: "", databaseId, headSha: BENCH, createdAt: "2026-12-03T00:20:46Z", attempts: [] });
-  const journalWith = (...ids: number[]) => ({ format: "phase-d-launches/2", benchCommit: BENCH, spacingMs: 65_000, launches: ids.map(entry) });
+  const journalWith = (...ids: number[]) => ({ format: "phase-d-launches/3", benchCommit: BENCH, spacingMs: 65_000, beforeRunId: null, launches: ids.map(entry) });
   const run = (databaseId: number, attempts: number) => ({ databaseId, headSha: BENCH, headBranch: "main", event: "workflow_dispatch", status: "completed", createdAt: "2026-12-03T00:20:46Z", attempts });
 
   it("writes the real start of the measuring job", () => {
@@ -230,7 +230,7 @@ describe("launch-phase-d resume", () => {
   });
   const pending = (rank: number, dispatchedAt: string) => ({ rank, launch: `launch ${rank}`, candidate: KIT_ORDER[rank - 1], dispatchedAt, databaseId: null, headSha: null, createdAt: null, attempts: [] });
   const run = (databaseId: number, createdAt: string, headBranch = "main") => ({ databaseId, headSha: BENCH, headBranch, event: "workflow_dispatch", status: "completed", createdAt, attempts: 1 });
-  const journal = (...launches: unknown[]) => ({ format: "phase-d-launches/2", benchCommit: BENCH, spacingMs: 0, launches });
+  const journal = (...launches: unknown[]) => ({ format: "phase-d-launches/3", benchCommit: BENCH, spacingMs: 0, beforeRunId: null, launches });
 
   it("writes the launch as in progress before dispatching it, then resumes after a cut without launching it twice", () => {
     const box = sandbox({ dispatch: { killParentAt: 4 } });
@@ -427,7 +427,7 @@ describe("launch-phase-d, network errors", () => {
   it("retries the reads of starts", () => {
     const run = { databaseId: 1, headSha: BENCH, headBranch: "main", event: "workflow_dispatch", status: "completed", createdAt: "2026-12-03T00:20:46Z", attempts: 1 };
     const box = sandbox({ runs: [run], jobs: { "1/1": startedJobs }, fail: { api: [1, 3] } });
-    box.writeJournal({ format: "phase-d-launches/2", benchCommit: BENCH, spacingMs: 0, launches: [{ rank: 1, launch: "reference 1", candidate: "", dispatchedAt: "2026-12-03T00:20:40.000Z", databaseId: 1, headSha: BENCH, createdAt: "2026-12-03T00:20:46Z", attempts: [] }] });
+    box.writeJournal({ format: "phase-d-launches/3", benchCommit: BENCH, spacingMs: 0, beforeRunId: null, launches: [{ rank: 1, launch: "reference 1", candidate: "", dispatchedAt: "2026-12-03T00:20:40.000Z", databaseId: 1, headSha: BENCH, createdAt: "2026-12-03T00:20:46Z", attempts: [] }] });
     expect(box.run("starts", box.journal).status).toBe(0);
     expect(lists(box.state())).toEqual([]);
   });

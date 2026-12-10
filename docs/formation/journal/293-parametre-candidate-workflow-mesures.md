@@ -223,6 +223,16 @@ exécution.
   maintenant l'API, au plus 6 fois à 10 s d'intervalle, avant d'échouer en
   nommant le job. Le test part de la vraie réponse relue, avec l'heure de fin
   retirée : la réponse incohérente elle-même n'avait pas été enregistrée.
+- Relecture de Gemini sur 3bd0b69, bloquant 1 : `resume` était cassé au
+  rang 1. `launch` lisait la dernière exécution de `main` sans l'écrire.
+  Si le lancement du rang 1 échouait, la reprise refusait toutes les
+  anciennes exécutions de `main` une fois l'entrée retirée (47002499541 :
+  « not in the journal »). Ou bien elle prenait pour le rang 1 une
+  exécution créée dans les 60 s avant `launch`, et sautait la référence 1.
+  Les deux cas sont reproduits avec le faux gh. Correction : le journal
+  (format 3) garde `beforeRunId`, écrit avant tout lancement ; `resume` ne
+  regarde que les exécutions plus récentes que `beforeRunId` et que celles
+  du journal. La procédure de reprise décrit le cas du rang 1.
 
 ## Leçons
 
@@ -254,6 +264,9 @@ exécution.
   décrit, même minutes après coup. Une lecture qui en déduit un échec se
   refait, bornée, avant de conclure. Et une réponse surprenante s'enregistre
   au moment où elle est vue : relue plus tard, elle a changé.
+- Une reprise se raisonne aussi sur l'état d'avant le premier pas. Tout
+  ce que le premier lancement suppose (ici, la dernière exécution connue)
+  s'écrit dans le journal avant lui, sinon une coupure au rang 1 le perd.
 
 ## Vérifier soi-même
 

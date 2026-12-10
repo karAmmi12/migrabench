@@ -7,7 +7,10 @@
 //     leur candidat et la commande `gh` exacte. Ne lance rien, n'écrit rien.
 //
 //   node scripts/launch-phase-d.ts launch <benchCommit> <journal.json>
-//     Dans l'ordre du kit, pour chaque mesure : écrit l'entrée « en cours »
+//     Relève d'abord, dans le journal, la dernière exécution lancée à la main
+//     sur main (`beforeRunId`) : aucune exécution antérieure n'est jamais
+//     celle d'un lancement. Puis, dans l'ordre du kit, pour chaque mesure :
+//     écrit l'entrée « en cours »
 //     (rang, candidat, heure), lance (`gh workflow run measures.yml --ref
 //     main`, avec `-f candidate=…` pour un run), relit l'exécution créée,
 //     s'arrête net si elle n'est pas sur le commit du banc ou si aucune
@@ -183,8 +186,10 @@ const resumeHint = (journalPath: string) => `To go on: node scripts/launch-phase
 
 // Les lancements à partir de l'index `from` du plan. L'entrée « en cours »
 // s'écrit avant chaque lancement ; elle se complète avec l'exécution relue.
-async function launchFrom(journalPath: string, journal: Journal, plan: readonly Launch[], from: number, previous: number | undefined): Promise<void> {
-  let previousId = previous;
+// `lastId` : la dernière exécution connue ; celle d'un lancement est plus récente.
+async function launchFrom(journalPath: string, journal: Journal, plan: readonly Launch[], from: number, lastId: number | null): Promise<void> {
+  let previousId = lastId;
+  const isNew = (run: CreatedRun | undefined): run is CreatedRun => run !== undefined && (previousId === null || run.databaseId > previousId);
   for (let index = from; index < plan.length; index++) {
     const launch = plan[index]!;
     const entry: JournalEntry = { ...launch, dispatchedAt: new Date().toISOString(), databaseId: null, headSha: null, createdAt: null, attempts: [] };
@@ -192,11 +197,11 @@ async function launchFrom(journalPath: string, journal: Journal, plan: readonly 
     writeJournal(journalPath, journal);
     ghDispatch(dispatchArgs(launch.candidate));
     let run = latestDispatch();
-    for (let poll = 0; poll < POLLS && (run === undefined || run.databaseId === previousId); poll++) {
+    for (let poll = 0; poll < POLLS && !isNew(run); poll++) {
       await sleep(POLL_MS);
       run = latestDispatch();
     }
-    if (run === undefined || run.databaseId === previousId) fail(`Launch ${launch.rank} (${launch.launch}) stopped: no new run of ${MEASURES_WORKFLOW} on main. ${resumeHint(journalPath)}`);
+    if (!isNew(run)) fail(`Launch ${launch.rank} (${launch.launch}) stopped: no new run of ${MEASURES_WORKFLOW} on main. ${resumeHint(journalPath)}`);
     const problems = createdRunProblems(run, journal.benchCommit, previousId);
     Object.assign(entry, { databaseId: run.databaseId, headSha: run.headSha, createdAt: run.createdAt });
     writeJournal(journalPath, journal);
@@ -211,8 +216,11 @@ async function launch(benchCommit: string, journalArg: string): Promise<void> {
   const journalPath = checkJournalPath(journalArg);
   if (existsSync(journalPath)) fail(`${journalPath} exists: a journal is never overwritten. ${resumeHint(journalPath)}`);
   const plan = prerequisites(benchCommit);
-  const journal: Journal = { format: JOURNAL_FORMAT, benchCommit, spacingMs: SPACING, launches: [] };
-  await launchFrom(journalPath, journal, plan, 0, latestDispatch()?.databaseId);
+  // Écrit avant tout lancement : si celui du rang 1 échoue, `resume` sait
+  // quelles exécutions précèdent la campagne.
+  const journal: Journal = { format: JOURNAL_FORMAT, benchCommit, spacingMs: SPACING, beforeRunId: latestDispatch()?.databaseId ?? null, launches: [] };
+  writeJournal(journalPath, journal);
+  await launchFrom(journalPath, journal, plan, 0, journal.beforeRunId);
 }
 
 // Mode à blanc : les prérequis de `launch`, puis les quinze lancements et la
@@ -226,6 +234,7 @@ function plan(benchCommit: string): void {
 function readJournal(journalPath: string): Journal {
   const journal = JSON.parse(readFileSync(journalPath, "utf8")) as Journal;
   if (journal.format !== JOURNAL_FORMAT) fail(`Nothing launched: ${journalPath} is in format ${String(journal.format)}, where ${JOURNAL_FORMAT} is expected`);
+  if (journal.beforeRunId !== null && !Number.isInteger(journal.beforeRunId)) fail(`Nothing launched: ${journalPath} gives beforeRunId ${JSON.stringify(journal.beforeRunId)}, not a run identifier or null`);
   return journal;
 }
 
@@ -246,7 +255,7 @@ async function resume(journalArg: string): Promise<void> {
     const entry = journal.launches[index]!;
     Object.assign(entry, { databaseId: run.databaseId, headSha: run.headSha, createdAt: run.createdAt });
     writeJournal(journalPath, journal);
-    const problems = createdRunProblems(run, journal.benchCommit, undefined);
+    const problems = createdRunProblems(run, journal.benchCommit, null);
     if (problems.length > 0) fail(`Launch ${entry.rank} (${entry.launch}) stopped: ${problems.join("; ")}`);
     console.log(`${entry.rank} ; ${entry.launch} ; ${run.databaseId} ; ${run.createdAt} (found again)`);
   }
@@ -255,7 +264,7 @@ async function resume(journalArg: string): Promise<void> {
     return;
   }
   if (journal.launches.length > 0) await sleep(SPACING);
-  await launchFrom(journalPath, journal, plan, point.next, journal.launches.at(-1)?.databaseId ?? latestDispatch()?.databaseId);
+  await launchFrom(journalPath, journal, plan, point.next, point.lastId);
 }
 
 function starts(journalArg: string): void {

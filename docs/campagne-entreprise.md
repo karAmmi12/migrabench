@@ -226,6 +226,11 @@ fichier de campagne.
    node scripts/launch-phase-d.ts launch <commit du banc> ~/phase-d/journal.json
    ```
 
+   Avant tout lancement, le lanceur écrit le journal avec `beforeRunId` :
+   la dernière exécution de « Mesures » lancée à la main sur `main`, ou
+   `null` s'il n'y en a aucune. Aucune exécution d'identifiant inférieur ou
+   égal n'est jamais prise pour un lancement du journal.
+
    Pour chaque lancement, le lanceur écrit d'abord une entrée « en cours »
    (rang, candidat, heure du lancement), lance la mesure, relit l'exécution
    créée, puis complète l'entrée avec `databaseId`, `headSha` et `createdAt`.
@@ -279,17 +284,26 @@ affiche la commande de reprise.
 
    `resume` vérifie les mêmes prérequis que `launch`, au commit du banc du
    journal. Les exécutions du journal peuvent tourner encore ; aucune autre ne
-   le doit. Si la dernière entrée est « en cours », `resume` la complète avec
-   la seule exécution lancée à la main sur `main` après son heure, à 60 s
-   près. Il vérifie qu'aucune autre exécution de ce genre n'échappe au
-   journal, attend 65 s, puis reprend au rang suivant.
+   le doit. `resume` ne regarde que les exécutions lancées à la main sur
+   `main` plus récentes que `beforeRunId` et que les exécutions du journal.
+   Si la dernière entrée est « en cours », il la complète avec la seule de
+   ces exécutions créée après son heure, à 60 s près. Il vérifie qu'aucune
+   autre n'échappe au journal, attend 65 s, puis reprend au rang suivant.
 4. `resume` s'arrête sans rien lancer s'il a un doute : exécution inconnue
    après le journal, plusieurs exécutions possibles pour l'entrée en cours,
    `main` qui a bougé, arbre modifié. Il faut alors regarder les exécutions de
    « Mesures » dans Actions avant toute autre action.
 5. Cas particulier : l'entrée en cours n'a aucune exécution, ni pour `resume`
    ni dans Actions. Son lancement a alors échoué. Retirer cette dernière
-   entrée du journal (son rang est donné), puis relancer `resume`.
+   entrée du tableau `launches` du journal (`resume` donne son rang), sans
+   toucher à `beforeRunId`, puis relancer `resume`. Il lance ce rang.
+6. Le même cas au rang 1 : le journal ne garde que `beforeRunId` et un
+   tableau `launches` vide, `"launches": []`. `resume` part alors du rang 1.
+   Les exécutions plus anciennes que `beforeRunId`, celle d'une campagne
+   précédente comme celle lancée juste avant `launch`, ne sont jamais prises
+   pour le rang 1. Ne pas supprimer le journal pour relancer `launch` : un
+   nouveau `beforeRunId` serait relu sans garantie qu'aucune exécution de la
+   campagne n'existe déjà.
 
 ## 4. Coût et durée
 
