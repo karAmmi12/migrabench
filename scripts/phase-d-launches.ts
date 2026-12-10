@@ -166,7 +166,12 @@ export function resumePoint(journal: Journal, dispatchRuns: readonly CreatedRun[
   if (pending !== undefined) {
     const since = Date.parse(pending.dispatchedAt) - CLOCK_SKEW_MS;
     const matches = after.filter(({ createdAt }) => Date.parse(createdAt) >= since);
-    if (matches.length === 0) return { ok: false, reason: `launch ${pending.rank} is in progress in the journal, and no run of ${MEASURES_WORKFLOW} was dispatched on main after it` };
+    if (matches.length === 0) {
+      return {
+        ok: false,
+        reason: `launch ${pending.rank} is in progress in the journal, and no run of ${MEASURES_WORKFLOW} was dispatched on main after it. If Actions shows no run for it either, its dispatch failed: remove its entry (rank ${pending.rank}) from the journal, then resume`,
+      };
+    }
     if (matches.length > 1) return { ok: false, reason: `launch ${pending.rank} is in progress in the journal, and runs ${matches.map(({ databaseId }) => databaseId).join(", ")} could be its run` };
     resolved = { index: launches.length - 1, run: matches[0]! };
     unknown = after.filter(({ databaseId }) => databaseId !== matches[0]!.databaseId);

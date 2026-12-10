@@ -71,9 +71,11 @@ function option(name) {
   return index === -1 ? undefined : args[index + 1];
 }
 
-// Heure de création d'une exécution : l'horloge du scénario, avancée à chaque lancement.
+// Heure de création d'une exécution : l'horloge du scénario, partie de
+// l'heure réelle et avancée à chaque lancement, toujours après l'heure du
+// lancement que le lanceur écrit au journal.
 function tick() {
-  state.clock = new Date(Date.parse(state.clock ?? "2026-12-11T10:00:00Z") + (state.dispatchStepMs ?? 66_000)).toISOString().replace(".000Z", "Z");
+  state.clock = new Date(Math.floor((Date.parse(state.clock ?? new Date().toISOString()) + (state.dispatchStepMs ?? 66_000)) / 1000) * 1000).toISOString().replace(".000Z", "Z");
   return state.clock;
 }
 

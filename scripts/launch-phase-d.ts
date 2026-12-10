@@ -70,8 +70,44 @@ const SPACING = delayFromEnv("MB_PHASE_D_SPACING_MS", SPACING_MS);
 const POLL_MS = delayFromEnv("MB_PHASE_D_POLL_MS", 5_000);
 const POLLS = 12;
 
-const gh = (args: string[]): string => execFileSync("gh", args, { cwd: ROOT, encoding: "utf8" });
-const git = (args: string[]): string => execFileSync("git", args, { cwd: ROOT, encoding: "utf8" }).trim();
+// Délai de chaque appel à gh et à git, et attente entre deux essais d'une lecture.
+const CALL_TIMEOUT_MS = delayFromEnv("MB_PHASE_D_GH_TIMEOUT_MS", 60_000);
+const RETRY_MS = delayFromEnv("MB_PHASE_D_RETRY_MS", 5_000);
+const READ_TRIES = 3;
+
+// Échec d'un appel à gh ou à git, avec ce que l'outil a dit.
+class CallFailed extends Error {}
+
+function call(tool: "gh" | "git", args: string[]): string {
+  try {
+    return execFileSync(tool, args, { cwd: ROOT, encoding: "utf8", timeout: CALL_TIMEOUT_MS, stdio: ["ignore", "pipe", "pipe"] });
+  } catch (error) {
+    const { signal, stderr } = error as { signal?: string | null; stderr?: string };
+    const said = signal === "SIGTERM" ? `timed out after ${CALL_TIMEOUT_MS} ms` : (stderr ?? String(error)).trim();
+    throw new CallFailed(`${tool} ${args.join(" ")}: ${said}`);
+  }
+}
+
+const pause = (ms: number) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+
+// Une lecture se réessaie, après une courte attente : elle ne change rien.
+function read(tool: "gh" | "git", args: string[]): string {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return call(tool, args);
+    } catch (error) {
+      if (!(error instanceof CallFailed) || attempt === READ_TRIES) throw error;
+      console.log(`${(error as Error).message}: try ${attempt + 1} of ${READ_TRIES} in ${RETRY_MS} ms`);
+      pause(RETRY_MS);
+    }
+  }
+}
+
+const gh = (args: string[]): string => read("gh", args);
+const git = (args: string[]): string => read("git", args).trim();
+// Un lancement ne se réessaie jamais : un second essai pourrait créer une
+// seconde exécution. Son échec laisse l'entrée « en cours » ; `resume` la résout.
+const ghDispatch = (args: string[]): string => call("gh", args);
 const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 function writeJournal(path: string, journal: Journal): void {
@@ -150,7 +186,7 @@ async function launchFrom(journalPath: string, journal: Journal, plan: readonly 
     const entry: JournalEntry = { ...launch, dispatchedAt: new Date().toISOString(), databaseId: null, headSha: null, createdAt: null, attempts: [] };
     journal.launches.push(entry);
     writeJournal(journalPath, journal);
-    gh(dispatchArgs(launch.candidate));
+    ghDispatch(dispatchArgs(launch.candidate));
     let run = latestDispatch();
     for (let poll = 0; poll < POLLS && (run === undefined || run.databaseId === previousId); poll++) {
       await sleep(POLL_MS);
@@ -233,7 +269,14 @@ function starts(journalArg: string): void {
 }
 
 const [command, ...args] = process.argv.slice(2);
-if (command === "launch" && args.length === 2) await launch(args[0]!, args[1]!);
-else if (command === "resume" && args.length === 1) await resume(args[0]!);
-else if (command === "starts" && args.length === 1) starts(args[0]!);
-else fail("Usage: node scripts/launch-phase-d.ts launch <benchCommit> <journal.json> | resume <journal.json> | starts <journal.json>");
+try {
+  if (command === "launch" && args.length === 2) await launch(args[0]!, args[1]!);
+  else if (command === "resume" && args.length === 1) await resume(args[0]!);
+  else if (command === "starts" && args.length === 1) starts(args[0]!);
+  else fail("Usage: node scripts/launch-phase-d.ts launch <benchCommit> <journal.json> | resume <journal.json> | starts <journal.json>");
+} catch (error) {
+  if (!(error instanceof CallFailed)) throw error;
+  // Arrêt propre : le journal est déjà écrit, l'entrée en cours comprise.
+  const journal = command === "launch" ? args[1] : args[0];
+  fail(`Stopped: ${error.message}${command === "starts" || journal === undefined ? "" : `\n${resumeHint(resolve(journal))}`}`);
+}
