@@ -387,6 +387,43 @@ describe("launch-phase-d, network errors", () => {
     expect(dispatches(box.state()).map(candidateOf)).toEqual(KIT_ORDER);
   });
 
+  // Relecture de Gemini de 3bd0b69, bloquant 1 : le lancement du rang 1
+  // échoue. La reprise s'arrête et dit de retirer l'entrée ; après le retrait,
+  // elle lance le rang 1, sans prendre pour lui une exécution antérieure au
+  // départ de `launch`, ni refuser les anciennes exécutions de main.
+  const firstDispatchFails = (previous: Json) => {
+    const box = sandbox({ runs: [previous], fail: { dispatch: [1] } });
+    const result = box.run("launch", BENCH, box.journal);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("HTTP 502");
+    const journal = box.readJournal() as { beforeRunId?: unknown; launches: Json[] };
+    expect(journal.beforeRunId).toBe(previous.databaseId);
+    expect(journal.launches).toMatchObject([{ rank: 1, databaseId: null }]);
+
+    const stopped = box.run("resume", box.journal);
+    expect(stopped.status).toBe(1);
+    expect(stopped.stderr).toContain("remove its entry (rank 1) from the journal");
+    expect(box.readJournal().launches).toMatchObject([{ rank: 1, databaseId: null }]);
+
+    // La procédure de docs/campagne-entreprise.md : retirer l'entrée, puis reprendre.
+    box.writeJournal({ ...box.readJournal(), launches: [] });
+    const resumed = box.run("resume", box.journal);
+    expect(resumed.stderr).toBe("");
+    expect(resumed.status).toBe(0);
+    // Le lancement qui a échoué, puis les quinze : ni doublon, ni rang sauté.
+    expect(dispatches(box.state()).map(candidateOf)).toEqual(["", ...KIT_ORDER]);
+    expect(box.readJournal().launches.map(({ rank, databaseId }) => ({ rank, databaseId }))).toEqual(KIT_ORDER.map((_, index) => ({ rank: index + 1, databaseId: 49_000_000_000 + index })));
+  };
+
+  it("resumes at rank 1 after its dispatch failed, past an old run of main", () => {
+    firstDispatchFails({ databaseId: 47_002_499_541, headSha: OTHER, headBranch: "main", event: "workflow_dispatch", status: "completed", createdAt: "2026-12-03T00:20:46Z", attempts: 1 });
+  });
+
+  it("resumes at rank 1 after its dispatch failed, never taking a run created just before launch for it", () => {
+    const justBefore = new Date(Date.now() - 20_000).toISOString().replace(/\.\d{3}Z$/, "Z");
+    firstDispatchFails({ databaseId: 48_999_999_999, headSha: BENCH, headBranch: "main", event: "workflow_dispatch", status: "completed", createdAt: justBefore, attempts: 1 });
+  });
+
   it("retries the reads of starts", () => {
     const run = { databaseId: 1, headSha: BENCH, headBranch: "main", event: "workflow_dispatch", status: "completed", createdAt: "2026-12-03T00:20:46Z", attempts: 1 };
     const box = sandbox({ runs: [run], jobs: { "1/1": startedJobs }, fail: { api: [1, 3] } });

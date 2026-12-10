@@ -5,7 +5,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { checkKitCampaign, KIT_CAMPAIGN_PATH } from "../score/kit-campaign.ts";
-import { attemptStart, createdRunProblems, dispatchArgs, launchPlan, launchStarts, runAttempts, type Json } from "../scripts/phase-d-launches.ts";
+import { attemptStart, createdRunProblems, dispatchArgs, type Journal, type JournalEntry, JOURNAL_FORMAT, launchPlan, launchStarts, resumePoint, runAttempts, type Json } from "../scripts/phase-d-launches.ts";
 import { ROOT } from "../shared/root.ts";
 import { readJsonFixture, variant } from "./real-fixtures.ts";
 
@@ -65,7 +65,40 @@ describe("createdRunProblems", () => {
 
   it("stops on another commit or on the run of the previous launch", () => {
     expect(createdRunProblems(run, "b".repeat(40), 48500000000)).toEqual([`run 48600000000 is on ${"a".repeat(40)}, not on the bench commit ${"b".repeat(40)}`]);
-    expect(createdRunProblems(run, "a".repeat(40), 48600000000)).toEqual(["run 48600000000 is the run of the previous launch: the dispatch created no new run"]);
+    expect(createdRunProblems(run, "a".repeat(40), 48600000000)).toEqual(["run 48600000000 is not newer than run 48600000000, the last one known: the dispatch created no new run"]);
+  });
+
+  // Relecture de Gemini de 3bd0b69, bloquant 1 : une exécution antérieure au
+  // départ de `launch` n'est jamais celle d'un lancement.
+  it("stops on a run older than the last one known, and accepts any run when none was known", () => {
+    expect(createdRunProblems(run, "a".repeat(40), 48700000000)).toEqual(["run 48600000000 is not newer than run 48700000000, the last one known: the dispatch created no new run"]);
+    expect(createdRunProblems(run, "a".repeat(40), null)).toEqual([]);
+  });
+});
+
+// Relecture de Gemini de 3bd0b69, bloquant 1 : `beforeRunId`, la dernière
+// exécution lancée à la main sur main avant le départ de `launch`.
+describe("resumePoint", () => {
+  const bench = "a".repeat(40);
+  const created = (databaseId: number, createdAt: string) => ({ databaseId, headSha: bench, createdAt });
+  const pending = { rank: 1, launch: "reference 1", candidate: "", dispatchedAt: "2026-12-11T10:00:00.000Z", databaseId: null, headSha: null, createdAt: null, attempts: [] };
+  const journal = (beforeRunId: number | null, launches: JournalEntry[]): Journal => ({ format: JOURNAL_FORMAT, benchCommit: bench, spacingMs: 65_000, beforeRunId, launches });
+
+  it("never takes a run up to beforeRunId for the launch in progress", () => {
+    const point = resumePoint(journal(100, [pending]), [created(100, "2026-12-11T09:59:40Z"), created(99, "2026-12-03T00:20:46Z")]);
+    expect(point).toMatchObject({ ok: false, reason: expect.stringContaining("remove its entry (rank 1) from the journal") });
+  });
+
+  it("starts at rank 1 on an empty journal, past the runs up to beforeRunId", () => {
+    expect(resumePoint(journal(100, []), [created(100, "2026-12-11T09:59:40Z"), created(99, "2026-12-03T00:20:46Z")])).toEqual({ ok: true, next: 0, lastId: 100 });
+  });
+
+  it("refuses a run after beforeRunId that is not in the journal", () => {
+    expect(resumePoint(journal(100, []), [created(101, "2026-12-11T10:00:05Z"), created(100, "2026-12-11T09:59:40Z")])).toEqual({ ok: false, reason: "run 101 of measures.yml, dispatched on main, is not in the journal" });
+  });
+
+  it("resolves the launch in progress by the one run after beforeRunId", () => {
+    expect(resumePoint(journal(100, [pending]), [created(101, "2026-12-11T10:00:05Z"), created(100, "2026-12-11T09:59:40Z")])).toEqual({ ok: true, resolved: { index: 0, run: created(101, "2026-12-11T10:00:05Z") }, next: 1, lastId: 101 });
   });
 });
 
