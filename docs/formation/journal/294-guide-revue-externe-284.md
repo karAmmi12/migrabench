@@ -145,6 +145,15 @@ page publique. Le ticket ferme ces trous, corrige deux sources de
   le test injecte une seconde campagne dans l'ensemble des fichiers versionnés
   du contexte, et vérifie que le refus vient de « not the campaign » et non
   de « not versioned ».
+- **Mise en forme dans l'adresse d'un lien** (relecture ciblée de Gemini sur
+  #295, point 1, bloquant). `inline()` appliquait le gras avant de lire les
+  liens : `[u](https://example.invalid/**x**)` mettait un `<strong>` dans
+  l'attribut `href`, et `renderedText` coupait la balise au premier `>`.
+  « de[u](…)x » ou « Cl[a](…)ude » passaient, et
+  `[ici](**javascript:void**)` passait `safeHref`. Correction : les liens
+  sont lus avant le gras, leur adresse n'est jamais mise en forme, et
+  `safeHref` refuse une adresse qui contient `*`, `<`, `>`, un guillemet
+  ou un accent grave.
 
 ## Leçons
 
@@ -158,6 +167,10 @@ page publique. Le ticket ferme ces trous, corrige deux sources de
   la lecture des configurations.
 - Avant de réécrire une recommandation, la relire contre sa source : la
   première réécriture de cette session reprenait déjà un mot trop large.
+- Un texte « rendu » n'est fiable que si le rendu l'est : quand le contrôle
+  lit la sortie d'un moteur de rendu, il hérite de ses défauts. L'ordre des
+  transformations (gras avant liens) suffisait à vider le contrôle (relecture
+  de #295, point 1).
 
 ## Vérifier soi-même
 

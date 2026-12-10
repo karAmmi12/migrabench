@@ -151,23 +151,36 @@ export function renderGuide(markdown: string, fallbackTitle: string): { title: s
   return { title, html };
 }
 
+const LINK = /\[([^\]]+)\]\(([^)\s]+)\)/;
+const bold = (text: string) => escapeHtml(text).replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+
 export function inline(text: string): string {
-  // Le code d'abord, échappé tel quel ; puis le gras et les liens du reste.
+  // Le code d'abord, échappé tel quel ; puis les liens, dont l'adresse n'est
+  // jamais mise en forme (relecture de #295, point 1) ; puis le gras du
+  // reste et des libellés.
   return text
     .split(/(`[^`]+`)/)
     .map((part) => {
       if (part.startsWith("`") && part.endsWith("`") && part.length > 1) return `<code>${escapeHtml(part.slice(1, -1))}</code>`;
-      return escapeHtml(part)
-        .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
-        .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, label: string, href: string) => (safeHref(href) ? `<a href="${guideHref(href)}">${label}</a>` : label));
+      return part
+        .split(new RegExp(`(${LINK.source})`))
+        .filter((_, index) => index % 4 === 0 || index % 4 === 1)
+        .map((piece, index) => {
+          if (index % 2 === 0) return bold(piece);
+          const [, label = "", href = ""] = LINK.exec(piece) ?? [];
+          return safeHref(href) ? `<a href="${escapeHtml(guideHref(href))}">${bold(label)}</a>` : bold(label);
+        })
+        .join("");
     })
     .join("");
 }
 
 // Un lien ne mène qu'à une adresse http(s) ou à un chemin relatif : ni
-// `javascript:`, ni `data:`, ni une adresse sans schéma (`//hôte`). Sinon son
-// libellé reste du texte (revue externe de #284, #294).
+// `javascript:`, ni `data:`, ni une adresse sans schéma (`//hôte`), ni une
+// adresse qui porte une mise en forme ou un chevron (`*`, `<`, `>`). Sinon son
+// libellé reste du texte (revue externe de #284 et relecture de #295).
 export function safeHref(href: string): boolean {
+  if (/[*<>"'`]/.test(href)) return false;
   if (/^https?:\/\//i.test(href)) return true;
   return !/^[a-z][a-z0-9+.-]*:/i.test(href) && !/^[/\\]{2}/.test(href);
 }
