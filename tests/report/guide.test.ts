@@ -540,6 +540,16 @@ describe("the rendered text", () => {
     fails([migrer(), verifier(observed("verifier-x", text))], /invisible/i);
   });
 
+  // Dernière relecture de #295, remarque 1 : U+3164 (lettre, mais ignorable
+  // par défaut) n'est ni \p{Cf} ni \p{Mn}.
+  it.each([
+    ["a Hangul filler in a number", "Relisez les de\u3164ux fichiers.", /number/i],
+    ["a Hangul filler in a verb", "Pré\u3164férez un agent.", /verb/i],
+  ])("fails with %s", (_name, text, pattern) => {
+    fails([migrer(), verifier(observed("verifier-x", text))], /invisible/i);
+    fails([migrer(), verifier(observed("verifier-x", text))], pattern);
+  });
+
   it.each([
     ["a number", "Relisez les de\u0001ux fichiers.", /number/i],
     ["a verb", "Pré\u0001férez un agent.", /verb/i],
