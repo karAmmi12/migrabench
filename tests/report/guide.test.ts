@@ -201,6 +201,13 @@ describe("a measured recommendation", () => {
     fails([migrer(measured(`${base.campaign.path}#${trap}`, text)), verifier()], /measured|framing/i);
   });
 
+  it.each([
+    ["superieur", "Le piège est superieur ici."],
+    ["majorite", "La majorite des runs laisse ce piège."],
+  ])("fails with « %s », written without its accent, in its sentence", (_name, text) => {
+    fails([migrer(measured(`${base.campaign.path}#${trap}`, text)), verifier()], /measured sentence/i);
+  });
+
   it("refuses the framing category", () => {
     fails([migrer(`{#migrer-cadrage · mesuré · cadrage · ${base.campaign.path}#${trap}}\nLe tableau se lit.`), verifier()], /framing/i);
   });
@@ -336,6 +343,16 @@ describe("numbers", () => {
     ["digits in a heading", "## Partie 2"],
   ])("fails with %s", (_name, block) => {
     fails([migrer(), verifier(block)], /number/i);
+  });
+
+  // Relecture ciblée de #295, point 7 : sans accents, un nombre reste un nombre.
+  it.each([
+    ["troisieme", "Relisez la troisieme porte."],
+    ["premiere", "Relisez la premiere porte."],
+    ["zero", "Relisez zero fichier."],
+    ["moitie", "Relisez la moitie des pages."],
+  ])("fails with « %s », written without its accent", (_name, text) => {
+    fails([migrer(), verifier(observed("verifier-x", text))], /number/i);
   });
 
   it("lets « un » and « une » be articles", () => {
