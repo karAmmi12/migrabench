@@ -455,6 +455,40 @@ describe("the rendered text", () => {
     fails([migrer(), verifier(observed("verifier-x", text))], pattern);
   });
 
+  // Relecture ciblée de #295, point 2 : caractères de contrôle et marques
+  // invisibles (\p{Cc}, \p{Mn} restant après NFC).
+  it.each([
+    ["a control character before javascript:", "Voir [ici](\u0001javascript:void)."],
+    ["a control character before //", "Voir [ici](\u0001//evil.example/x)."],
+    ["a control character in a number", "Relisez les de\u0001ux fichiers."],
+    ["a control character in a verb", "Pré\u0001férez un agent."],
+    ["a control character in a framing word", "Relisez le ca\u0001drage."],
+    ["a grapheme joiner in a number", "Relisez les de\u034Fux fichiers."],
+    ["a grapheme joiner in a Roman numeral", "Relisez le chapitre I\u034FV."],
+    ["a variation selector in a number", "Relisez les de\uFE00ux fichiers."],
+    ["a grapheme joiner in a comparison", "Relisez le meil\u034Fleur run."],
+  ])("fails with %s", (_name, text) => {
+    fails([migrer(), verifier(observed("verifier-x", text))], /invisible/i);
+  });
+
+  it.each([
+    ["a number", "Relisez les de\u0001ux fichiers.", /number/i],
+    ["a verb", "Pré\u0001férez un agent.", /verb/i],
+    ["a framing word", "Relisez le ca\u0001drage.", /framing/i],
+    ["a Roman numeral", "Relisez le chapitre I\u034FV.", /number/i],
+    ["a link", "Voir [ici](\u0001javascript:void).", /link/i],
+  ])("still reads %s behind an invisible character", (_name, text, pattern) => {
+    fails([migrer(), verifier(observed("verifier-x", text))], pattern);
+  });
+
+  it("refuses a measured sentence with a hidden comparison", () => {
+    fails([migrer(`{#migrer-mesure · mesuré · migration · ${base.campaign.path}#${trap}}\nLe piège est meil\u034Fleur ici.`), verifier()], /measured sentence/i);
+  });
+
+  it("renders no link behind a control character", () => {
+    expect(inline("[ici](\u0001javascript:void)")).not.toContain("<a ");
+  });
+
   it("applies no formatting inside the address of a link", () => {
     expect(inline("[ici](https://example.invalid/**x**)")).not.toContain("<strong>");
     expect(inline("[**ici**](https://example.invalid/x)")).toBe('<a href="https://example.invalid/x"><strong>ici</strong></a>');
