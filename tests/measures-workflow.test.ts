@@ -112,7 +112,7 @@ describe("measures workflow, timeout of the reference group", () => {
 
   it("falls after every internal timeout of the measure, with a margin", () => {
     const measure = buildMs + readyMs + SCENARIOS * 2 * PLAYWRIGHT_TEST_TIMEOUT_MS + GATES_PHASE_TIMEOUT_MS + DOCKER_TIMEOUTS.logs;
-    const timeout = /\n {10}- group: reference\n {12}timeout: (\d+)\n/.exec(workflow)?.[1];
+    const timeout = /\n {10}- group: reference\n(?: {12}#.*\n)* {12}timeout: (\d+)\n/.exec(workflow)?.[1];
     expect(timeout).toBeDefined();
     expect(Number(timeout) * MINUTE).toBeGreaterThanOrEqual(OUTSIDE_THE_MEASURE_MS + measure + MARGIN_MS);
   });

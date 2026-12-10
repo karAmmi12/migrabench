@@ -103,8 +103,9 @@ jobs:
   # durait 39 min 47 s pour 45 min (exécution 46015618324), et chaque porte
   # l'allongeait. Délai de chaque groupe : un peu plus du double de sa durée
   # relevée sur cette exécution (construction de la pile comprise, 1 min 20 s).
-  # - reference : candidat de référence, verrou du banc et mesure
-  #   interrompue, porte du relais (6 min 30 s) ;
+  # - reference : candidat de référence (ou candidat d'un run, #293), verrou
+  #   du banc et mesure interrompue, porte du relais (6 min 30 s ; délai
+  #   relevé pour le candidat d'un run, voir sa ligne) ;
   # - defective : candidats défectueux 1 à 8 de l'étape 3 et panne de #68
   #   (9 min 30 s) ;
   # - xss : porte XSS (13 min) ;
@@ -126,7 +127,14 @@ jobs:
       matrix:
         include:
           - group: reference
-            timeout: 15
+            # 100 : le candidat d'un run (#293) se mesure dans ce groupe. Le
+            # délai tombe après tous les délais internes d'une mesure qui
+            # donnent un verdict au candidat (construction, disponibilité,
+            # 38 scénarios avec leur démontage, phase des portes, journaux),
+            # plus le reste du job : 95,7 min (tests/measures-workflow.test.ts).
+            # Sinon, un candidat lent serait coupé, et son échec deviendrait
+            # `invalid` (`interrupted`).
+            timeout: 100
           - group: defective
             # 30 : le candidat qui dépasse sa mémoire passe l'oracle et les
             # portes entiers (#100).
