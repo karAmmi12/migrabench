@@ -2,6 +2,10 @@
 // Karim depuis un arbre propre au commit du banc (décision 3 du 10/12). Le
 // journal s'écrit hors du dépôt.
 //
+//   node scripts/launch-phase-d.ts plan <benchCommit>
+//     À blanc, avant `launch` : les mêmes prérequis, puis les quinze rangs avec
+//     leur candidat et la commande `gh` exacte. Ne lance rien, n'écrit rien.
+//
 //   node scripts/launch-phase-d.ts launch <benchCommit> <journal.json>
 //     Dans l'ordre du kit, pour chaque mesure : écrit l'entrée « en cours »
 //     (rang, candidat, heure), lance (`gh workflow run measures.yml --ref
@@ -211,6 +215,14 @@ async function launch(benchCommit: string, journalArg: string): Promise<void> {
   await launchFrom(journalPath, journal, plan, 0, latestDispatch()?.databaseId);
 }
 
+// Mode à blanc : les prérequis de `launch`, puis les quinze lancements et la
+// commande exacte de chacun. Ni lancement, ni journal.
+function plan(benchCommit: string): void {
+  const launches = prerequisites(benchCommit);
+  for (const { rank, launch, candidate } of launches) console.log(`${rank} ; ${launch} ; ${candidate === "" ? "(reference)" : candidate} ; gh ${dispatchArgs(candidate).join(" ")}`);
+  console.log(`Prerequisites met at ${benchCommit}: nothing launched, nothing written.`);
+}
+
 function readJournal(journalPath: string): Journal {
   const journal = JSON.parse(readFileSync(journalPath, "utf8")) as Journal;
   if (journal.format !== JOURNAL_FORMAT) fail(`Nothing launched: ${journalPath} is in format ${String(journal.format)}, where ${JOURNAL_FORMAT} is expected`);
@@ -273,10 +285,11 @@ try {
   if (command === "launch" && args.length === 2) await launch(args[0]!, args[1]!);
   else if (command === "resume" && args.length === 1) await resume(args[0]!);
   else if (command === "starts" && args.length === 1) starts(args[0]!);
-  else fail("Usage: node scripts/launch-phase-d.ts launch <benchCommit> <journal.json> | resume <journal.json> | starts <journal.json>");
+  else if (command === "plan" && args.length === 1) plan(args[0]!);
+  else fail("Usage: node scripts/launch-phase-d.ts plan <benchCommit> | launch <benchCommit> <journal.json> | resume <journal.json> | starts <journal.json>");
 } catch (error) {
   if (!(error instanceof CallFailed)) throw error;
   // Arrêt propre : le journal est déjà écrit, l'entrée en cours comprise.
   const journal = command === "launch" ? args[1] : args[0];
-  fail(`Stopped: ${error.message}${command === "starts" || journal === undefined ? "" : `\n${resumeHint(resolve(journal))}`}`);
+  fail(`Stopped: ${error.message}${command === "starts" || command === "plan" || journal === undefined ? "" : `\n${resumeHint(resolve(journal))}`}`);
 }
