@@ -107,17 +107,20 @@ const RUN = /^(candidates\/[^/]+\/[^/]+)(?:\/.*)?$/;
 const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const word = (text: string, words: readonly string[]) => words.filter((candidate) => new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegExp(candidate)}(?![\\p{L}\\p{N}])`, "iu").test(text));
 
+// Le texte sans accents.
+const fold = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").normalize("NFC");
+
 // Nombres écrits par l'auteur : chiffres de toute écriture, pourcentages,
-// nombres en lettres, ordinaux en « -ième », chiffres romains.
+// nombres en lettres, ordinaux en « -ième », chiffres romains. Les mots se
+// lisent sans accents : « troisieme » est « troisième » (relecture de #295,
+// point 7).
 function numbersIn(text: string): string[] {
-  const found = [...(text.match(/\p{N}+/gu) ?? []), ...(text.match(/[%‰％]/g) ?? []), ...word(text, NUMBER_WORDS)];
-  found.push(...(text.match(/(?<!\p{L})\p{L}+ième(?:s|ment)?(?!\p{L})/giu) ?? []));
+  const folded = fold(text);
+  const found = [...(text.match(/\p{N}+/gu) ?? []), ...(text.match(/[%‰％]/g) ?? []), ...word(folded, NUMBER_WORDS.map(fold))];
+  found.push(...(folded.match(/(?<!\p{L})\p{L}+ieme(?:s|ment)?(?!\p{L})/giu) ?? []));
   found.push(...(text.match(/(?<![\p{L}\p{N}])[IVXLCDM]{2,}(?![\p{L}\p{N}])/gu) ?? []).filter((token) => ROMAN.test(token) && !NOT_ROMAN.includes(token)));
   return found;
 }
-
-// Le texte sans accents.
-const fold = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").normalize("NFC");
 
 // Les mots d'un nom ou d'un texte, pour les comparer : accents retirés,
 // camelCase et séparateurs (espaces, tirets, soulignés) coupés, chiffres
@@ -312,7 +315,7 @@ function checkRecommendation(recommendation: Recommendation, context: GuideConte
         if (run !== undefined && !model.sections.some(({ profile }) => profile.runs.some(({ candidate }) => RUN.exec(candidate)?.[1] === run))) problems.push(`${where}: ${run} is not a counted run of a configuration of the campaign`);
       }
     }
-    const said = word(renderedText(recommendation.text), MEASURED_WORDS);
+    const said = word(fold(renderedText(recommendation.text)), MEASURED_WORDS.map(fold));
     if (said.length > 0) problems.push(`${where}: a measured sentence says no comparison and no quantity (${said.join(", ")})`);
   } else if (Object.hasOwn(ALLOWED, level)) {
     for (const source of recommendation.sources) {

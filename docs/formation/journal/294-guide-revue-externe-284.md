@@ -198,6 +198,12 @@ page publique. Le ticket ferme ces trous, corrige deux sources de
   `afterAll` les retire ; un test du `describe` suivant vérifie qu'aucun
   ne reste (rouge sur l'ancien code). Après la correction : 84 avant, 84
   après ; les 84 laissés par les exécutions de la session ont été retirés.
+- **Nombres et comparaisons sans accents** (relecture ciblée de Gemini sur
+  #295, point 7). Noms, verbes et cadrage se lisaient sans accents, mais pas
+  les nombres ni les mots interdits d'un « mesuré » : « troisieme »,
+  « premiere », « moitie », « superieur », « majorite » passaient.
+  Correction : `numbersIn` et le contrôle d'un « mesuré » lisent aussi le
+  texte sans accents, avec des listes sans accents.
 
 ## Leçons
 
@@ -232,6 +238,9 @@ page publique. Le ticket ferme ces trous, corrige deux sources de
 - Un test qui écrit hors du dépôt nettoie ce qu'il écrit, et ce nettoyage
   se teste : sinon la fuite s'accumule à chaque exécution sans que rien
   n'échoue (relecture de #295, point 6).
+- Une normalisation décidée pour un contrôle s'applique à tous les contrôles
+  du même texte : la première correction avait plié les accents pour trois
+  contrôles sur cinq (relecture de #295, point 7).
 
 ## Vérifier soi-même
 
