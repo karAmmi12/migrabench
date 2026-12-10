@@ -416,6 +416,15 @@ describe("tool choice and framing", () => {
     fails([migrer(), verifier(observed("verifier-x", text))], /framing/i);
   });
 
+  // Relecture ciblée de #295, point 8 : le nom « cadre » n'est pas le cadrage.
+  it.each([
+    ["dans le cadre de", "Relisez la page dans le cadre de la migration."],
+    ["dans un cadre précis", "Relisez la page dans un cadre précis."],
+    ["des cadres", "Relisez les cadres de la page."],
+  ])("lets « %s » through", (_name, text) => {
+    expect(problems([migrer(), verifier(observed("verifier-x", text))])).toEqual([]);
+  });
+
   it.each([
     ["mieux vaut", "Mieux vaut lancer un agent local."],
     ["il vaut mieux", "Il vaut mieux utiliser cet agent."],
