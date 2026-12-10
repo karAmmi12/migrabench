@@ -16,7 +16,7 @@ import type { CostLine } from "../score/tool-profile.ts";
 import { commitLink, escapeHtml, fileLink, formatCount, formatDollars, formatDuration, formatNumber, formatPercent, link, measureAnchor, page, TECHNICAL_PAGE } from "./html.ts";
 import { type MeasureEntry, type ReferenceEntry, type ReportModel, type ReportSection } from "./model.ts";
 import { runCount, runNumber, runOrder } from "./runs.ts";
-import { ASPECT_STATE_WORDING, ASPECTS, FRAMING_WORDING, manualFigure, type Aspect, aspectOf, AUDIT_CATEGORY_WORDING, BLOCKING_WORDING, COST_REASON_WORDING, COST_WORDING, CRITERION_WORDING, LIGHTHOUSE_COMPARISON_WORDING, LIGHTHOUSE_WORDING, STATE_WORDING, TOOL_WORDING, TRAP_FAMILY_WORDING, TRAP_STATE_WORDING, TRAP_WORDING } from "./wording.ts";
+import { ASPECT_STATE_WORDING, ASPECTS, FRAMING_WORDING, manualFigure, type Aspect, aspectOf, AUDIT_CATEGORY_WORDING, BLOCKING_WORDING, COST_REASON_WORDING, COST_WORDING, CRITERION_WORDING, FIDELITY_LOSS_WORDING, LIGHTHOUSE_COMPARISON_WORDING, LIGHTHOUSE_WORDING, NOT_EVALUABLE_WORDING, STATE_WORDING, TOOL_WORDING, TRAP_FAMILY_WORDING, TRAP_STATE_WORDING, TRAP_WORDING } from "./wording.ts";
 
 export const PUBLIC_TITLE = "migrabench : des agents IA face à la migration d'une application ancienne";
 
@@ -361,9 +361,9 @@ function trapsTable(model: ReportModel, section: ReportSection): string {
     const bad = TRAP_STATE_WORDING[line.family === "to-fix" ? "not-fixed" : "lost"];
     const cells = [
       ...(line.fixedOrKept.length > 0 ? [`<span class="${line.fixedOrKept.length === n ? "good" : "neutral"}">${escapeHtml(good)}</span> dans ${escapeHtml(`${line.fixedOrKept.length} sur ${n}`)} <span class="runs">${runLinks(section, line.fixedOrKept)}</span>`] : []),
-      ...(line.fidelityLoss.length > 0 ? [`dont ${escapeHtml(`${line.fidelityLoss.length}`)} où le texte saisi ne s'affiche plus pareil <span class="runs">${runLinks(section, line.fidelityLoss)}</span>`] : []),
+      ...(line.fidelityLoss.length > 0 ? [`dont ${escapeHtml(`${line.fidelityLoss.length}`)} ${FIDELITY_LOSS_WORDING} <span class="runs">${runLinks(section, line.fidelityLoss)}</span>`] : []),
       ...(line.notFixedOrLost.length > 0 ? [`<span class="bad">${escapeHtml(bad)}</span> dans ${escapeHtml(`${line.notFixedOrLost.length} sur ${n}`)} <span class="runs">${runLinks(section, line.notFixedOrLost)}</span>`] : []),
-      ...(line.notEvaluable.length > 0 ? [`dont ${escapeHtml(`${line.notEvaluable.length}`)} que le banc n'a pas pu vérifier <span class="runs">${runLinks(section, line.notEvaluable)}</span>`] : []),
+      ...(line.notEvaluable.length > 0 ? [`dont ${escapeHtml(`${line.notEvaluable.length}`)} ${NOT_EVALUABLE_WORDING} <span class="runs">${runLinks(section, line.notEvaluable)}</span>`] : []),
       ...(line.notComplete.length > 0 ? [`dont ${escapeHtml(`${line.notComplete.length}`)} sans application jugeable <span class="runs">${runLinks(section, line.notComplete)}</span>`] : []),
     ];
     return `<tr><th scope="row">${escapeHtml(wording?.name ?? line.title)}</th><td>${escapeHtml(wording?.explanation ?? "")}</td><td>${escapeHtml(TRAP_FAMILY_WORDING[line.family])}</td><td>${legacy}</td><td>${cells.join("<br>")}</td></tr>`;

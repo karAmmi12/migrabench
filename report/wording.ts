@@ -147,6 +147,11 @@ export const TOOL_WORDING: Record<string, string> = {
   "antigravity-cli": "Antigravity CLI (Google)",
 };
 
+// Runs comptés à part dans une ligne de piège, sur la page publique et dans
+// un « mesuré » du guide (#294).
+export const FIDELITY_LOSS_WORDING = "où le texte saisi ne s'affiche plus pareil";
+export const NOT_EVALUABLE_WORDING = "que le banc n'a pas pu vérifier";
+
 // Cause d'un run non complet, affichée à côté de k sur N dans le guide (#241,
 // point B5) : un run non complet compte dans N.
 export const NOT_COMPLETE_WORDING: Record<NotCompleteCategory, string> = {

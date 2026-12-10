@@ -47,12 +47,13 @@ const configurationSection = (tool: string, model: string, stopped: boolean): Re
 };
 const antigravity = configurationSection("antigravity-cli", "gemini-3.5-flash-lite", false);
 const claude = configurationSection("claude-code", "claude-sonnet-5-5", true);
+// Une configuration sans run : ni mesure, ni arrêt compté, ni en-tête.
+const { header: _header, ...withoutHeader } = antigravity.profile;
 const emptySection: ReportSection = {
   ...antigravity,
   measures: [],
   profile: {
-    ...antigravity.profile,
-    header: undefined,
+    ...withoutHeader,
     runs: [],
     complete: [],
     notComplete: Object.fromEntries(Object.keys(antigravity.profile.notComplete).map((key) => [key, []])) as unknown as ReportSection["profile"]["notComplete"],

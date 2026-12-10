@@ -27,12 +27,11 @@ export function generatePages(root: string): Map<string, string> {
   return pages;
 }
 
-// Une page par partie de docs/guide/, s'il existe (#241) : un guide qui
-// enfreint ses règles fait échouer la génération.
+// Une page par partie de docs/guide/ (#241) : un guide absent ou qui enfreint
+// ses règles fait échouer la génération (#294).
 function guidePages(root: string, model: ReportModel): Map<string, string> {
   const parts = readGuideParts(root);
   const pages = new Map<string, string>();
-  if (parts === undefined) return pages;
   for (const [file, { title, html }] of renderGuidePages(parts, guideContext(root, model))) pages.set(`${SITE}/${GUIDE_DIRECTORY}/${file.replace(/\.md$/, ".html")}`, page(title, html));
   return pages;
 }

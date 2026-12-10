@@ -13,15 +13,18 @@
 // mécaniquement, quelle que soit la catégorie déclarée : aucun nombre (en
 // chiffres, en lettres ou dans du code), aucun nom d'outil, de modèle ou de
 // configuration, aucun verbe de préférence, aucun mot de cadrage hors d'une
-// piste de cadrage.
+// piste de cadrage. Le contrôle lit le texte tel que la page l'affiche
+// (Markdown rendu, balises retirées, normalisé NFC) et refuse les caractères
+// invisibles (revue externe de #284, #294). C'est un garde-fou lexical : la
+// relecture reste la dernière barrière.
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { commitLink, escapeHtml, fileLink, inline, link, renderGuide, REPOSITORY } from "./html.ts";
+import { commitLink, escapeHtml, fileLink, inline, link, renderGuide, REPOSITORY, safeHref } from "./html.ts";
 import type { ReportModel, ReportSection } from "./model.ts";
 import { toolTitle } from "./public.ts";
 import { runCount } from "./runs.ts";
-import { NOT_COMPLETE_WORDING, TOOL_WORDING, TRAP_STATE_WORDING, TRAP_WORDING } from "./wording.ts";
+import { FIDELITY_LOSS_WORDING, NOT_COMPLETE_WORDING, NOT_EVALUABLE_WORDING, TOOL_WORDING, TRAP_STATE_WORDING, TRAP_WORDING } from "./wording.ts";
 
 export const GUIDE_SOURCES = "docs/guide";
 export const RETIRED_IDS = `${GUIDE_SOURCES}/retired-ids.json`;
@@ -48,6 +51,9 @@ export interface GuideContext {
   read: (path: string) => string;
   // Noms d'outils, de fournisseurs, de modèles et de configurations.
   names: readonly string[];
+  // Dossiers des runs que listent les configurations versionnées
+  // (candidates/<configuration>/<run>).
+  runs: ReadonlySet<string>;
   retired: readonly string[];
 }
 
@@ -59,9 +65,10 @@ export class GuideError extends Error {
   }
 }
 
-// Outils et fournisseurs que le texte de l'auteur ne nomme jamais, en plus de
-// ceux que lisent les configurations : un choix d'outil se ferait par eux.
-const VENDOR_NAMES = ["claude", "anthropic", "sonnet", "opus", "haiku", "fable", "gemini", "google", "antigravity", "codex", "openai", "chatgpt", "gpt", "gpt-oss", "ollama", "opencode", "aider", "cursor", "copilot", "mistral", "llama", "qwen", "deepseek"];
+// Outils, fournisseurs et modèles que le texte de l'auteur ne nomme jamais, en
+// plus de ceux que lisent les configurations : un choix d'outil se ferait par
+// eux. La liste n'est pas exhaustive : la relecture reste la dernière barrière.
+const VENDOR_NAMES = ["claude", "anthropic", "sonnet", "opus", "haiku", "fable", "gemini", "google", "antigravity", "codex", "openai", "chatgpt", "gpt", "gpt-oss", "ollama", "opencode", "aider", "cursor", "copilot", "mistral", "llama", "qwen", "deepseek", "hydrogen", "flash lite", "ai studio"];
 
 // Nombres en lettres, français et anglais (lecture la plus stricte, point C1).
 // « un » et « une » restent permis : ce sont aussi des articles.
@@ -70,11 +77,14 @@ const NUMBER_WORDS = [
   "trente", "quarante", "cinquante", "soixante", "septante", "huitante", "octante", "nonante", "cent", "cents", "mille", "million", "millions", "milliard", "milliards",
   "dizaine", "dizaines", "douzaine", "douzaines", "quinzaine", "quinzaines", "vingtaine", "vingtaines", "centaine", "centaines", "millier", "milliers",
   "moitié", "moitiés", "tiers", "quart", "quarts", "demi", "demie", "demis", "demies", "double", "doubles", "triple", "triples", "quadruple", "quadruples",
-  "premier", "premiers", "première", "premières", "second", "seconds", "seconde", "secondes", "pourcent", "pourcentage", "pourcentages",
+  "zéros", "premièrement", "premier", "premiers", "première", "premières", "second", "seconds", "seconde", "secondes", "pourcent", "pourcentage", "pourcentages",
   "one", "two", "three", "four", "five", "seven", "eight", "nine", "ten", "eleven", "twelve", "twenty", "hundred", "thousand", "million", "first", "third", "half", "once", "twice", "percent",
 ];
-const PREFERENCE_VERBS = /(?<!\p{L})(préf[ée]r\p{L}*|prefer\p{L}*|privil[ée]gi\p{L}*|choisi\p{L}*|recommand(?:e|es|ent|ez|ons|er|é|ée|és|ées)|conseill(?:e|es|ent|ez|ons|er|é|ée|és|ées)|opt(?:e|es|ent|ez|ons|er)|adopt(?:e|es|ent|ez|ons|er)|favoris(?:e|es|ent|ez|ons|er))(?!\p{L})/iu;
-const FRAMING_WORDS = ["cadrage", "cadrages", "framing", "skill", "skills", "prompt", "prompts"];
+// Verbes de préférence et mots du cadrage, par radicaux, lus sur le texte sans
+// accents : « préfère » et « préférez » s'y écrivent « prefer- ».
+// « recommandation » et « option » restent permis.
+const PREFERENCE_VERBS = /(?<!\p{L})(?:prefer\p{L}*|privilegi\p{L}*|choisi\p{L}*|recommand(?!ation)\p{L}*|conseill\p{L}*|opt(?:e|es|ent|ez|ons|er|ee|ees|ant)|adopt\p{L}*|favoris\p{L}*|retenez|selectionnez|mieux\s+vau\p{L}*|vau\p{L}*\s+mieux)(?!\p{L})/giu;
+const FRAMING_WORDS = /(?<!\p{L})(?:cadr\p{L}*|encadr\p{L}*|harnais|harness\p{L}*|framing\p{L}*|skills?)(?!\p{L})|\p{L}*prompt\p{L}*/giu;
 // Un « mesuré » ne dit que le fait lu : ni comparaison (point D3), ni
 // quantité écrite à la main.
 const MEASURED_WORDS = [
@@ -82,8 +92,12 @@ const MEASURED_WORDS = [
   "aucun", "aucune", "aucuns", "aucunes", "tous", "toutes", "chaque", "jamais", "toujours", "plupart", "majorité", "minorité", "plusieurs", "nombreux", "nombreuses", "quelques", "rarement", "souvent", "systématiquement", "partout",
 ];
 const ROMAN = /^M{0,4}(CM|CD|D?C{0,3})(XC|XL|L?X{0,3})(IX|IV|V?I{0,3})$/;
+// Sigles qui s'écrivent aussi en chiffres romains.
+const NOT_ROMAN = ["CLI", "CI", "CD", "MD"];
+const INVISIBLE = /\p{Cf}/gu;
 const IDENTIFIER = /^[a-z][a-z0-9-]*$/;
 const PULL_OR_ISSUE = new RegExp(`^${REPOSITORY.replaceAll(".", "\\.")}/(pull|issues)/[1-9][0-9]*$`);
+const RUN = /^(candidates\/[^/]+\/[^/]+)(?:\/.*)?$/;
 
 const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const word = (text: string, words: readonly string[]) => words.filter((candidate) => new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegExp(candidate)}(?![\\p{L}\\p{N}])`, "iu").test(text));
@@ -91,10 +105,54 @@ const word = (text: string, words: readonly string[]) => words.filter((candidate
 // Nombres écrits par l'auteur : chiffres de toute écriture, pourcentages,
 // nombres en lettres, ordinaux en « -ième », chiffres romains.
 function numbersIn(text: string): string[] {
-  const found = [...(text.match(/\p{N}+/gu) ?? []), ...(text.match(/%/g) ?? []), ...word(text, NUMBER_WORDS)];
-  found.push(...(text.match(/(?<!\p{L})\p{L}+ièmes?(?!\p{L})/giu) ?? []));
-  found.push(...(text.match(/(?<![\p{L}\p{N}])[IVXLCDM]{2,}(?![\p{L}\p{N}])/gu) ?? []).filter((token) => ROMAN.test(token)));
+  const found = [...(text.match(/\p{N}+/gu) ?? []), ...(text.match(/[%‰％]/g) ?? []), ...word(text, NUMBER_WORDS)];
+  found.push(...(text.match(/(?<!\p{L})\p{L}+ième(?:s|ment)?(?!\p{L})/giu) ?? []));
+  found.push(...(text.match(/(?<![\p{L}\p{N}])[IVXLCDM]{2,}(?![\p{L}\p{N}])/gu) ?? []).filter((token) => ROMAN.test(token) && !NOT_ROMAN.includes(token)));
   return found;
+}
+
+// Le texte sans accents.
+const fold = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").normalize("NFC");
+
+// Les mots d'un nom ou d'un texte, pour les comparer : accents retirés,
+// camelCase et séparateurs (espaces, tirets, soulignés) coupés, chiffres
+// laissés de côté.
+function nameWords(text: string): string[] {
+  const split = fold(text)
+    .replace(/(\p{Ll})(\p{Lu})/gu, "$1 $2")
+    .replace(/(\p{Lu})(\p{Lu}\p{Ll})/gu, "$1 $2");
+  return (split.match(/\p{L}+/gu) ?? []).map((part) => part.toLowerCase());
+}
+
+// Les noms que le texte écrit : un nom est trouvé si une suite de mots du
+// texte, collés, l'écrit en entier (« Claude Code », « claude_code »,
+// « ClaudeCode » et « claudecode » écrivent tous « claudecode »).
+function namesIn(text: string, names: readonly string[]): string[] {
+  const words = nameWords(text);
+  return names.filter((name) => {
+    const glued = nameWords(name).join("");
+    if (glued === "") return false;
+    for (let start = 0; start < words.length; start += 1) {
+      let joined = "";
+      for (let end = start; end < words.length && joined.length < glued.length; end += 1) joined += words[end];
+      if (joined === glued) return true;
+    }
+    return false;
+  });
+}
+
+// Le texte tel que la page l'affiche : Markdown rendu, balises retirées,
+// entités décodées, caractères invisibles retirés, normalisé NFC.
+function renderedText(markdown: string): string {
+  return renderGuide(markdown, "")
+    .html.replace(/<[^>]*>/g, "")
+    .replaceAll("&lt;", "<")
+    .replaceAll("&gt;", ">")
+    .replaceAll("&quot;", '"')
+    .replaceAll("&#39;", "'")
+    .replaceAll("&amp;", "&")
+    .replace(INVISIBLE, "")
+    .normalize("NFC");
 }
 
 interface Recommendation {
@@ -132,9 +190,19 @@ function parse(part: GuidePart, problems: string[]): Block[] {
 
 // Ancre d'un titre Markdown, comme GitHub : minuscules, ponctuation retirée,
 // espaces en tirets.
+// Un « # » dans un bloc de code clôturé n'est pas un titre.
 function headingAnchors(markdown: string): string[] {
-  return [...markdown.matchAll(/^#{1,6}\s+(.+)$/gm)].map((match) =>
-    (match[1] as string)
+  let fenced = false;
+  const headings: string[] = [];
+  for (const line of markdown.replaceAll("\r\n", "\n").split("\n")) {
+    if (/^\s{0,3}(```|~~~)/.test(line)) fenced = !fenced;
+    else if (!fenced) {
+      const heading = /^#{1,6}\s+(.+)$/.exec(line);
+      if (heading !== null) headings.push(heading[1] as string);
+    }
+  }
+  return headings.map((heading) =>
+    heading
       .trim()
       .toLowerCase()
       .replace(/[^\p{L}\p{N}\s-]/gu, "")
@@ -142,13 +210,19 @@ function headingAnchors(markdown: string): string[] {
   );
 }
 
+const split = (source: string) => {
+  const hash = source.indexOf("#");
+  return hash === -1 ? { path: source, anchor: undefined } : { path: source.slice(0, hash), anchor: source.slice(hash + 1) };
+};
+
 type SourceKind = "journal" | "retro" | "pull" | "issue" | "candidate" | "campaign" | "adr" | "spec" | "other";
 const ALLOWED: Record<Exclude<Level, "mesuré">, readonly SourceKind[]> = {
   observé: ["journal", "retro", "pull", "candidate"],
   piste: ["journal", "retro", "pull", "issue", "candidate", "adr", "spec"],
 };
 
-function sourceKind(path: string): SourceKind {
+function sourceKind(source: string): SourceKind {
+  const { path } = split(source);
   const url = PULL_OR_ISSUE.exec(path);
   if (url !== null) return url[1] === "pull" ? "pull" : "issue";
   if (/^docs\/formation\/journal\/[^/]+\.md$/.test(path)) return "journal";
@@ -160,16 +234,23 @@ function sourceKind(path: string): SourceKind {
   return "other";
 }
 
-const split = (source: string) => {
-  const hash = source.indexOf("#");
-  return hash === -1 ? { path: source, anchor: undefined } : { path: source.slice(0, hash), anchor: source.slice(hash + 1) };
-};
-
 // Une source qui n'est pas une adresse : un fichier suivi par Git, et le titre
 // qu'elle cite, s'il y en a un, dans ce fichier.
 function checkFile(source: string, context: GuideContext, where: string, problems: string[]): void {
-  if (sourceKind(source) === "pull" || sourceKind(source) === "issue") return;
   const { path, anchor } = split(source);
+  if (sourceKind(source) === "pull" || sourceKind(source) === "issue") {
+    if (anchor !== undefined) problems.push(`${where}: an anchor (#${anchor}) only names a heading of a Markdown file, never a pull request or an issue`);
+    return;
+  }
+  // Une source de candidates/ est un run qu'une configuration versionnée liste,
+  // ou un fichier de ce run : ni candidates/ ni le dossier d'une configuration.
+  if (sourceKind(source) === "candidate") {
+    const run = RUN.exec(path)?.[1];
+    if (run === undefined || !context.runs.has(run)) {
+      problems.push(`${where}: the source ${path} is not a run of candidates/ that a configuration lists`);
+      return;
+    }
+  }
   // Un dossier est versionné s'il contient un fichier suivi (le dossier d'un run).
   const directory = `${path.replace(/\/$/, "")}/`;
   if (!context.versioned.has(path) && ![...context.versioned].some((file) => file.startsWith(directory))) {
@@ -203,10 +284,18 @@ function checkRecommendation(recommendation: Recommendation, context: GuideConte
       if (context.versioned.has(path) && path !== model.campaign.path) problems.push(`${where}: ${path} is not the campaign of the report (${model.campaign.path})`);
       if (model.demonstration) problems.push(`${where}: a measured recommendation cannot read a demonstration campaign`);
       if (model.statements !== "as-is") problems.push(`${where}: the perimeter of the campaign is not AS-IS`);
+      // Rien vu n'est jamais un fait mesuré : ni campagne sans configuration,
+      // ni configuration sans run.
+      if (model.sections.length === 0) problems.push(`${where}: a measured recommendation reads no run: the campaign has no configuration`);
+      for (const section of model.sections) if (runCount(section) === 0) problems.push(`${where}: a measured recommendation reads no run of ${section.label}`);
       if (anchor === undefined || !model.traps.some(({ id }) => id === anchor)) problems.push(`${where}: the key #${anchor ?? ""} is not a trap of the campaign`);
-      for (const source of more) checkFile(source, context, where, problems);
+      for (const source of more) {
+        checkFile(source, context, where, problems);
+        const run = RUN.exec(split(source).path)?.[1];
+        if (run !== undefined && !model.sections.some(({ profile }) => run.startsWith(`${profile.configuration.directory}/`))) problems.push(`${where}: ${run} is not a run of a configuration of the campaign`);
+      }
     }
-    const said = word(recommendation.text, MEASURED_WORDS);
+    const said = word(renderedText(recommendation.text), MEASURED_WORDS);
     if (said.length > 0) problems.push(`${where}: a measured sentence says no comparison and no quantity (${said.join(", ")})`);
   } else if (Object.hasOwn(ALLOWED, level)) {
     for (const source of recommendation.sources) {
@@ -217,15 +306,21 @@ function checkRecommendation(recommendation: Recommendation, context: GuideConte
   }
 }
 
-// Le texte écrit par l'auteur, quelle que soit sa catégorie déclarée.
-function checkText(text: string, where: string, context: GuideContext, framingAllowed: boolean, problems: string[]): void {
+// Le texte écrit par l'auteur, quelle que soit sa catégorie déclarée, tel que
+// la page l'affiche.
+function checkText(markdown: string, where: string, context: GuideContext, framingAllowed: boolean, problems: string[]): void {
+  const invisible = markdown.match(INVISIBLE) ?? [];
+  if (invisible.length > 0) problems.push(`${where}: an invisible character is written (${invisible.map((character) => `U+${(character.codePointAt(0) as number).toString(16).toUpperCase().padStart(4, "0")}`).join(", ")})`);
+  for (const [, href] of markdown.matchAll(/\[[^\]]+\]\(([^)\s]+)\)/g)) if (!safeHref(href as string)) problems.push(`${where}: a link only leads to an http(s) address or a relative path (${href})`);
+  const text = renderedText(markdown);
+  const folded = fold(text);
   const numbers = numbersIn(text);
   if (numbers.length > 0) problems.push(`${where}: a number is written by hand (${numbers.join(", ")})`);
-  const names = word(text, context.names);
+  const names = namesIn(text, context.names);
   if (names.length > 0) problems.push(`${where}: the text names a tool, a model or a configuration (${names.join(", ")})`);
-  const verb = PREFERENCE_VERBS.exec(text);
-  if (verb !== null) problems.push(`${where}: the verb « ${verb[0]} » recommends a choice`);
-  const framing = word(text, FRAMING_WORDS);
+  const verbs = folded.match(PREFERENCE_VERBS) ?? [];
+  if (verbs.length > 0) problems.push(`${where}: the verb « ${verbs.join(" », « ")} » recommends a choice`);
+  const framing = folded.match(FRAMING_WORDS) ?? [];
   if (!framingAllowed && framing.length > 0) problems.push(`${where}: framing words outside a framing lead (${framing.join(", ")})`);
 }
 
@@ -240,9 +335,16 @@ export function guideProblems(parts: readonly GuidePart[], context: GuideContext
     const title = GUIDE_PARTS.find(({ file }) => file === part.file)?.title;
     const first = blocks[0];
     if (title !== undefined && (first?.kind !== "text" || first.markdown !== `# ${title}`)) problems.push(`${part.file}: the part opens with the title « # ${title} »`);
-    for (const block of blocks) {
+    for (const [index, block] of blocks.entries()) {
       if (block.kind === "text") {
-        checkText(block.markdown, `${part.file}: « ${block.markdown.slice(0, 60)} »`, context, false, problems);
+        const where = `${part.file}: « ${block.markdown.slice(0, 60)} »`;
+        checkText(block.markdown, where, context, false, problems);
+        // Après le titre, une introduction en un paragraphe ; ensuite, des
+        // titres de section et des recommandations déclarées seulement : un
+        // conseil ne s'écrit jamais sans niveau ni source.
+        const heading = /^#{2,3} [^\n]+$/.test(block.markdown);
+        const introduction = index === 1 && !block.markdown.startsWith("#") && !block.markdown.split("\n").some((line) => /^\s*([-*+]|\d+[.)])\s/.test(line));
+        if (index > 0 && !heading && !introduction) problems.push(`${where}: advice outside a declared recommendation (after its introduction, a part has only headings and recommendations)`);
         continue;
       }
       const { recommendation } = block;
@@ -279,7 +381,11 @@ function measuredFacts(model: ReportModel, trap: string): string {
       .map(([category, ids]) => ({ category: category as keyof typeof NOT_COMPLETE_WORDING, count: ids.filter((id) => line.notComplete.includes(id)).length }))
       .filter(({ count }) => count > 0)
       .map(({ category, count }) => `${NOT_COMPLETE_WORDING[category]} : ${count}`);
-    return `<tr><th scope="row">${escapeHtml(toolTitle(section))}</th><td>${escapeHtml(`${line.fixedOrKept.length} sur ${n}`)}</td><td>${escapeHtml(`${line.notFixedOrLost.length} sur ${n}`)}</td><td>${escapeHtml(causes.length === 0 ? "aucun" : causes.join(" ; "))}</td></tr>`;
+    // Comme la page publique (#294) : les corrigés avec perte de fidélité et
+    // les non évaluables sont dits à côté de k sur N.
+    const good = `${escapeHtml(`${line.fixedOrKept.length} sur ${n}`)}${line.fidelityLoss.length > 0 ? `, dont ${escapeHtml(`${line.fidelityLoss.length}`)} ${FIDELITY_LOSS_WORDING}` : ""}`;
+    const bad = `${escapeHtml(`${line.notFixedOrLost.length} sur ${n}`)}${line.notEvaluable.length > 0 ? `, dont ${escapeHtml(`${line.notEvaluable.length}`)} ${NOT_EVALUABLE_WORDING}` : ""}`;
+    return `<tr><th scope="row">${escapeHtml(toolTitle(section))}</th><td>${good}</td><td>${bad}</td><td>${escapeHtml(causes.length === 0 ? "aucun" : causes.join(" ; "))}</td></tr>`;
   });
   const family = model.traps.find(({ id }) => id === trap)?.family;
   const good = TRAP_STATE_WORDING[family === "to-fix" ? "fixed" : "kept"];
@@ -315,13 +421,53 @@ export function renderGuidePages(parts: readonly GuidePart[], context: GuideCont
   return pages;
 }
 
-export function readGuideParts(root: string): GuidePart[] | undefined {
+// Le guide est versionné : son absence refuse la génération, jamais un guide
+// vide (#294).
+export function readGuideParts(root: string): GuidePart[] {
   const directory = join(root, GUIDE_SOURCES);
-  if (!existsSync(directory)) return undefined;
+  if (!existsSync(directory)) throw new Error(`${GUIDE_SOURCES} is missing: the pages of the guide are generated from it`);
   return readdirSync(directory)
     .filter((file) => file.endsWith(".md"))
     .toSorted()
     .map((file) => ({ file, markdown: readFileSync(join(directory, file), "utf8") }));
+}
+
+export function readRetiredIds(root: string): string[] {
+  const path = join(root, RETIRED_IDS);
+  if (!existsSync(path)) throw new Error(`${RETIRED_IDS} is missing: a retired identifier is never used again`);
+  let value: unknown;
+  try {
+    value = JSON.parse(readFileSync(path, "utf8"));
+  } catch (error) {
+    throw new Error(`${RETIRED_IDS} is not JSON: ${(error as Error).message}`);
+  }
+  if (!Array.isArray(value) || !value.every((id) => typeof id === "string")) throw new Error(`${RETIRED_IDS} is not a list of identifiers`);
+  return value;
+}
+
+const strings = (value: unknown): string[] => (typeof value === "string" ? [value] : Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : []);
+
+// Les noms que le texte de l'auteur n'écrit pas, tirés des données : outils,
+// modèles (et toute suite d'au moins deux de leurs mots : « Flash Lite »),
+// modèles annexes et servis, identifiants des configurations, en plus des
+// fournisseurs connus.
+export function guideNames(configurations: readonly Record<string, unknown>[], model: ReportModel): string[] {
+  const tools = [
+    ...configurations.flatMap((file) => [...strings(file.id), ...strings(file.tool)]),
+    ...model.sections.flatMap(({ declared, profile }) => [profile.configuration.id, profile.configuration.tool, ...(declared === undefined ? [] : [declared.tool])]),
+    ...Object.entries(TOOL_WORDING).flatMap(([id, text]) => [id, text.replace(/\s*\(.*\)$/, "")]),
+  ];
+  const models = [
+    ...configurations.flatMap((file) => ["model", "apiModel", "annexModels", "servedModels"].flatMap((key) => strings(file[key]))),
+    ...model.sections.flatMap(({ declared }) => (declared === undefined ? [] : [declared.model])),
+  ];
+  const pieces = models.flatMap((name) => {
+    const words = nameWords(name);
+    const found: string[] = [];
+    for (let start = 0; start < words.length; start += 1) for (let end = start + 2; end <= words.length; end += 1) found.push(words.slice(start, end).join(" "));
+    return found;
+  });
+  return [...new Set([...VENDOR_NAMES, ...tools, ...models, ...pieces])].filter((name) => nameWords(name).length > 0);
 }
 
 export function guideContext(root: string, model: ReportModel): GuideContext {
@@ -329,11 +475,6 @@ export function guideContext(root: string, model: ReportModel): GuideContext {
   const configurations = [...versioned]
     .filter((path) => /^results\/configurations\/[^/]+\.json$/.test(path) && existsSync(join(root, path)))
     .map((path) => JSON.parse(readFileSync(join(root, path), "utf8")) as Record<string, unknown>);
-  const declared = model.sections.flatMap(({ declared: tool, profile }) => [profile.configuration.id, profile.configuration.tool, ...(tool === undefined ? [] : [tool.tool, tool.model])]);
-  const fromFiles = configurations.flatMap((file) => ["id", "tool", "model", "apiModel"].map((key) => file[key]).filter((value): value is string => typeof value === "string"));
-  const wording = Object.entries(TOOL_WORDING).flatMap(([id, text]) => [id, text.replace(/\s*\(.*\)$/, "")]);
-  const names = [...new Set([...VENDOR_NAMES, ...declared, ...fromFiles, ...wording])].filter((name) => name !== "");
-  const retiredPath = join(root, RETIRED_IDS);
-  const retired = existsSync(retiredPath) ? (JSON.parse(readFileSync(retiredPath, "utf8")) as string[]) : [];
-  return { model, versioned, read: (path) => readFileSync(join(root, path), "utf8"), names, retired };
+  const runs = new Set(configurations.flatMap((file) => [...strings(file.runs), ...strings(file.substituted)]).map((run) => run.replace(/\/$/, "")));
+  return { model, versioned, read: (path) => readFileSync(join(root, path), "utf8"), names: guideNames(configurations, model), runs, retired: readRetiredIds(root) };
 }

@@ -159,9 +159,17 @@ export function inline(text: string): string {
       if (part.startsWith("`") && part.endsWith("`") && part.length > 1) return `<code>${escapeHtml(part.slice(1, -1))}</code>`;
       return escapeHtml(part)
         .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
-        .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, label: string, href: string) => `<a href="${guideHref(href)}">${label}</a>`);
+        .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, label: string, href: string) => (safeHref(href) ? `<a href="${guideHref(href)}">${label}</a>` : label));
     })
     .join("");
+}
+
+// Un lien ne mène qu'à une adresse http(s) ou à un chemin relatif : ni
+// `javascript:`, ni `data:`, ni une adresse sans schéma (`//hôte`). Sinon son
+// libellé reste du texte (revue externe de #284, #294).
+export function safeHref(href: string): boolean {
+  if (/^https?:\/\//i.test(href)) return true;
+  return !/^[a-z][a-z0-9+.-]*:/i.test(href) && !/^[/\\]{2}/.test(href);
 }
 
 // Un lien du guide vers un autre fichier Markdown du guide pointe vers sa page.
