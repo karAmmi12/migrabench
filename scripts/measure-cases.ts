@@ -11,6 +11,7 @@ import { ESLINT_RULES } from "../gates/eslint.ts";
 import type { GateOutcome } from "../gates/result.ts";
 import { type Category, PHASES } from "../runner/verdict.ts";
 import type { CandidateInput } from "./candidate-input.ts";
+import { ciRunProblems } from "./counted-provenance.ts";
 
 export interface MeasureCase {
   // Dossier passé à `--candidate`.
@@ -574,8 +575,10 @@ const VALID_CATEGORIES = ["completed", "contract-failure", "candidate-failure", 
 
 // Contrôle de la mesure d'un run : aucun verdict attendu, toute catégorie est
 // un résultat, sauf `invalid`, une panne du banc (code 3) qui ne donne aucun
-// résultat. La mesure est bien formée (un verdict, ses sept phases), son sel
-// tiré, et elle compte quand elle doit compter.
+// résultat. La mesure est bien formée (un verdict et sa raison, ses sept
+// phases ; terminée, l'oracle exécuté et son oracle.json gardé), son sel
+// tiré, et elle compte quand elle doit compter, en citant son exécution de CI
+// comme le contrôle de provenance l'exige (scripts/counted-provenance.ts).
 export function runProblems({ counted, candidate }: { counted: boolean; candidate: string }, { exitCode, record, oracle }: Observed): string[] {
   const measure = record as MeasureView;
   const problems: string[] = [];
@@ -585,10 +588,16 @@ export function runProblems({ counted, candidate }: { counted: boolean; candidat
   if (typeof category !== "string" || typeof reason !== "string") problems.push("verdict is missing");
   else if (category === "invalid") problems.push(`verdict is invalid (${reason}): the bench failed, the measure is not a result`);
   else if (!(VALID_CATEGORIES as readonly string[]).includes(category)) problems.push(`verdict is ${category} (${reason}): not a category of a valid measure`);
+  else if (reason === "") problems.push("verdict.reason is empty");
   const names = (measure.phases ?? []).map(({ name }) => name);
   for (const phase of PHASES) if (!names.includes(phase)) problems.push(`phase ${phase} is missing`);
-  if (measure.oracle?.executed === true && oracle === undefined) problems.push("oracle.json is missing, where oracle.executed is true");
+  const executed = measure.oracle?.executed;
+  if (category === "completed" && executed !== true) problems.push(`verdict is completed, where oracle.executed is ${String(executed)}`);
+  if (oracle === undefined) {
+    if (executed === true) problems.push("oracle.json is missing, where oracle.executed is true");
+    else if (category === "completed") problems.push("oracle.json is missing, where the verdict is completed");
+  }
   problems.push(...saltProblems(measure, oracle));
-  if (counted) problems.push(...countedProblems(measure));
+  if (counted) problems.push(...countedProblems(measure), ...ciRunProblems(measure));
   return problems;
 }

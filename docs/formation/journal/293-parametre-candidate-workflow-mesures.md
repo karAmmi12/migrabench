@@ -233,6 +233,12 @@ exécution.
   (format 3) garde `beforeRunId`, écrit avant tout lancement ; `resume` ne
   regarde que les exécutions plus récentes que `beforeRunId` et que celles
   du journal. La procédure de reprise décrit le cas du rang 1.
+- Relecture de Gemini sur 3bd0b69, à corriger 4 : `runProblems` acceptait
+  une mesure `completed` dont l'oracle n'avait pas tourné, ou sans
+  oracle.json ; une raison vide ; une mesure comptée sans
+  `environment.ciRun`, que `counted-provenance.ts` refuse ensuite. Les trois
+  sont refusés. Le contrôle de `ciRun` est celui de `counted-provenance.ts`,
+  importé, et ce fichier entre dans le périmètre du job des mesures.
 
 ## Leçons
 
@@ -267,6 +273,10 @@ exécution.
 - Une reprise se raisonne aussi sur l'état d'avant le premier pas. Tout
   ce que le premier lancement suppose (ici, la dernière exécution connue)
   s'écrit dans le journal avant lui, sinon une coupure au rang 1 le perd.
+- Un contrôle « sans verdict attendu » garde les invariants que tout
+  résultat doit tenir : ce qu'une catégorie implique, et ce que le contrôle
+  suivant de la chaîne exigera. Sinon l'échec arrive plus tard, loin de sa
+  cause.
 
 ## Vérifier soi-même
 
