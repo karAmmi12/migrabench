@@ -98,6 +98,28 @@ describe("runProblems", () => {
     expect(runProblems({ counted: true, candidate: REFERENCE }, { exitCode: 0, record, oracle: countedOracle })).toEqual(["counted is false, expected true", "environment.worktree is dirty, expected clean", "originMain is missing"]);
   });
 
+  // Relecture de Gemini de 3bd0b69, à corriger 4.
+  it("refuses a completed measure whose oracle did not run or left no oracle.json", () => {
+    const notExecuted = variant(runRecord, (copy) => Object.assign(copy, { oracle: { ...(copy.oracle as object), executed: false } }));
+    expect(runProblems({ counted: false, candidate: RUN.candidate }, { exitCode: 0, record: notExecuted, oracle: runOracle })).toEqual(["verdict is completed, where oracle.executed is false"]);
+    expect(runProblems({ counted: false, candidate: RUN.candidate }, { exitCode: 0, record: notExecuted, oracle: undefined })).toEqual([
+      "verdict is completed, where oracle.executed is false",
+      "oracle.json is missing, where the verdict is completed",
+    ]);
+    const noOracle = variant(runRecord, (copy) => Object.assign(copy, { oracle: undefined }));
+    expect(runProblems({ counted: false, candidate: RUN.candidate }, { exitCode: 0, record: noOracle, oracle: runOracle })).toEqual(["verdict is completed, where oracle.executed is undefined"]);
+  });
+
+  it("refuses an empty reason", () => {
+    const record = variant(runRecord, (copy) => Object.assign(copy, { verdict: { ...(copy.verdict as object), reason: "" } }));
+    expect(runProblems({ counted: false, candidate: RUN.candidate }, { exitCode: 0, record, oracle: runOracle })).toEqual(["verdict.reason is empty"]);
+  });
+
+  it("refuses a counted measure that cites no CI run", () => {
+    const record = variant(counted, (copy) => Object.assign(copy, { environment: { ...(copy.environment as object), ciRun: undefined } }));
+    expect(runProblems({ counted: true, candidate: REFERENCE }, { exitCode: 0, record, oracle: countedOracle })).toEqual(["environment.ciRun is missing: a counted measure comes from a CI run"]);
+  });
+
   it("reports an imposed salt", () => {
     const record = variant(counted, (copy) => Object.assign(copy, { saltImposed: true }));
     expect(runProblems({ counted: true, candidate: REFERENCE }, { exitCode: 0, record, oracle: countedOracle })).toEqual(["measure.json: saltImposed is true, expected false"]);
