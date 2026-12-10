@@ -673,6 +673,17 @@ le contrôle en ligne.
     camelCase, et lit les verbes de préférence et les mots du cadrage par
     radicaux. **Ce contrôle est un garde-fou lexical** : il ne prétend pas
     à l'exhaustivité, et la relecture du guide reste la dernière barrière.
+  - **limites assumées** (relecture ciblée de #295, décision de Karim du
+    10/12/2026), sans changement du code :
+    - un modèle local absent des configurations et de la liste des
+      fournisseurs n'est pas reconnu comme un nom : `gemma3:12b` n'est
+      refusé que par ses chiffres, et « Gemma » seul passe ;
+    - les radicaux `choisi-`, `adopt-` et `favoris-` refusent aussi leurs
+      emplois sans préférence (« le fichier choisi », « les règles
+      adoptées », « les cas favorisés ») ;
+    - « aider » est refusé partout, parce que c'est aussi le nom d'un outil
+      de la liste des fournisseurs ;
+    - la relecture humaine du guide reste la dernière barrière.
 
 ### Lecture non technique
 

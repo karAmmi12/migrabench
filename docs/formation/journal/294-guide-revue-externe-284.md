@@ -286,8 +286,6 @@ Observé : `true true false`.
 
 ## Pour aller plus loin
 
-- La relecture du guide reste la dernière barrière : le contrôle lexical ne
-  vise pas l'exhaustivité (spec 06, complément du 10/12/2026).
 - Limites connues laissées en remarque : chiffres romains en minuscules ou
   d'une lettre, ordinaux anglais au-delà de « third », « billion »,
   « dozen » passent toujours.
@@ -295,3 +293,10 @@ Observé : `true true false`.
   écrite dans #284).
 - Le premier « mesuré » réel s'écrira après la phase D, sur la campagne
   comptée.
+- Limites assumées après la relecture de #295 (spec 06, complément du
+  10/12/2026), observées par une sonde de la session : `gemma3:12b` n'est
+  refusé que par ses chiffres et « Gemma » seul passe ; « le fichier
+  choisi », « les règles adoptées », « les cas favorisés » sont refusés
+  sans exprimer de préférence ; « aider » est refusé parce que c'est un nom
+  d'outil. Le contrôle lexical ne vise pas l'exhaustivité : la relecture
+  humaine reste la dernière barrière.
