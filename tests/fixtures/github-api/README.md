@@ -118,3 +118,18 @@ gh api "repos/karAmmi12/migrabench/actions/runs/48571252443/attempts/1/jobs?per_
 gh api "repos/karAmmi12/migrabench/actions/runs/46682101192/attempts/1/jobs?per_page=100" \
   | jq "$redact" > measures-cancelled-jobs-run46682101192.json
 ```
+
+Enregistré le 2026-12-10 à 21:00 UTC pour `scripts/measure-durations.ts`
+(#293) : `measures-groups-jobs-run48598397416.json`, les jobs de la tentative
+1 de l'exécution 48598397416 (PR #296, commit `bb244a2`). À 17:16:25, le job
+`measures` de cette tentative a lu cette route et a trouvé `measures / auth`
+sans heure de fin (`The measure job measures / auth has not ended`), alors
+que ce job était terminé depuis 17:12:44. Relue ensuite, la route donne
+`completed_at` : `2026-12-10T17:12:44Z`. La réponse incohérente n'a pas été
+enregistrée. Les tests la reconstruisent à partir de celle-ci, avec
+`completed_at` de `measures / auth` remis à `null`.
+
+```sh
+gh api "repos/karAmmi12/migrabench/actions/runs/48598397416/attempts/1/jobs?per_page=100" \
+  | jq "$redact" > measures-groups-jobs-run48598397416.json
+```

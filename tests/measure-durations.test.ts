@@ -2,7 +2,7 @@
 // de l'API (tests/fixtures/github-api/README.md), puis additionnées.
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { durationsSummary, formatDuration, measureDurations, parseJobTimings, type JobTiming } from "../scripts/measure-durations.ts";
+import { durationsSummary, formatDuration, measureDurations, parseJobTimings, readEndedTimings, type JobTiming } from "../scripts/measure-durations.ts";
 
 const recorded = JSON.parse(readFileSync(new URL("./fixtures/github-api/measures-jobs-run46015618324.json", import.meta.url), "utf8"));
 
@@ -90,5 +90,55 @@ describe("durationsSummary", () => {
     expect(summary).toContain("Durée totale (somme des jobs) : 19 min 30 s");
     expect(summary).toContain("Plus long job : measures / role, 14 min 30 s");
     expect(summary).toContain("Du premier départ à la dernière fin : 14 min 30 s");
+  });
+});
+
+// #293 : l'API a rendu, à l'exécution 48598397416, un job de mesures terminé
+// sans heure de fin. La lecture se refait, bornée, avant d'échouer.
+describe("readEndedTimings", () => {
+  const real = JSON.parse(readFileSync(new URL("./fixtures/github-api/measures-groups-jobs-run48598397416.json", import.meta.url), "utf8"));
+  // La réponse vue par le job `measures` : la même, `measures / auth` sans heure de fin.
+  const authNotEnded = structuredClone(real);
+  for (const job of authNotEnded.jobs) if (job.name === "measures / auth") job.completed_at = null;
+  const isMeasureJob = (name: string) => name.startsWith("measures / ");
+
+  function reader(...responses: unknown[]) {
+    const reads: number[] = [];
+    const waits: number[] = [];
+    let index = 0;
+    return {
+      reads,
+      waits,
+      read: async () => {
+        reads.push(index);
+        return responses[Math.min(index++, responses.length - 1)];
+      },
+      wait: async (ms: number) => {
+        waits.push(ms);
+      },
+    };
+  }
+
+  it("reads again a job that ended without an end time yet, then measures it", async () => {
+    const api = reader(authNotEnded, real);
+    const timings = await readEndedTimings(api.read, isMeasureJob, { wait: api.wait });
+    expect(timings.find(({ name }) => name === "measures / auth")?.completedAt).toBe("2026-12-10T17:12:44Z");
+    expect(api.reads).toHaveLength(2);
+    expect(api.waits).toEqual([10_000]);
+    expect(measureDurations(timings, isMeasureJob).unsuccessful).toEqual([]);
+  });
+
+  it("reads once when every measure job has its end time", async () => {
+    const api = reader(real);
+    await readEndedTimings(api.read, isMeasureJob, { wait: api.wait });
+    expect(api.reads).toHaveLength(1);
+    expect(api.waits).toEqual([]);
+  });
+
+  it("fails after six reads, ten seconds apart, naming the job", async () => {
+    const api = reader(authNotEnded);
+    await expect(readEndedTimings(api.read, isMeasureJob, { wait: api.wait })).rejects.toThrow("The measure job measures / auth has no end time after 6 reads of the API, 10 s apart");
+    expect(api.reads).toHaveLength(6);
+    expect(api.waits).toEqual([10_000, 10_000, 10_000, 10_000, 10_000]);
   });
 });
