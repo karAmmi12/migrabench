@@ -27,7 +27,8 @@ const base = reportModel(loadReportInputs(ROOT));
 const demonstration = base.sections[0] as ReportSection;
 const STOP = "20261209T000000Z-interrupted-run";
 const configurationSection = (tool: string, model: string, stopped: boolean): ReportSection => {
-  const { profile } = demonstration;
+  // Les runs mesurés de la configuration, dans son dossier de candidates/.
+  const profile = { ...demonstration.profile, runs: demonstration.profile.runs.map((run, index) => ({ ...run, candidate: `candidates/${tool}-without-framing/run-${String(index + 1).padStart(2, "0")}/candidate` })) };
   return {
     ...demonstration,
     kind: "configuration",
@@ -175,6 +176,17 @@ describe("a measured recommendation", () => {
     ["a run of a configuration out of the campaign", "candidates/claude-code-without-framing/run-01"],
   ])("fails with %s as a further source", (_name, source) => {
     fails([migrer(measured(`${base.campaign.path}#${trap} ; ${source}`)), verifier()], /run/i, { ...counted, sections: [antigravity] });
+  });
+
+  // Relecture ciblée de #295, point 3 : un run substitué est hors de N.
+  it("fails with a substituted run as a further source, and passes with a measured run (witness)", () => {
+    const substituted = "candidates/antigravity-cli-without-framing/run-06";
+    const own = context();
+    const withSubstituted: GuideContext = { ...own, runs: new Set([...own.runs, substituted]), versioned: new Set([...own.versioned, `${substituted}/candidate/candidate.json`]) };
+    const found = guideProblems([migrer(measured(`${base.campaign.path}#${trap} ; ${substituted}`)), verifier()], withSubstituted);
+
+    expect(found.some((problem) => /counted run/i.test(problem)), found.join("\n")).toBe(true);
+    expect(guideProblems([migrer(measured(`${base.campaign.path}#${trap} ; candidates/antigravity-cli-without-framing/run-01`)), verifier()], withSubstituted)).toEqual([]);
   });
 
   it("fails on a demonstration campaign", () => {
