@@ -295,6 +295,15 @@ describe("the form of a recommendation", () => {
     expect(inline(text)).not.toContain("<a ");
   });
 
+  // Relecture ciblée de #295, point 5 : le lien se lit sur le texte rendu ;
+  // dans du code en ligne, ce n'est pas un lien.
+  it.each([
+    ["a code span that names javascript:", "N'utilisez pas `lien javascript:void` dans la page."],
+    ["a code span that writes a link to javascript:", "N'utilisez pas `[lien](javascript:void)` dans la page."],
+  ])("accepts %s, rendered without a link", (_name, text) => {
+    expect(problems([migrer(), verifier(observed("verifier-x", text))])).toEqual([]);
+  });
+
   it("accepts a link to https or to a relative page (witness)", () => {
     expect(problems([migrer(), verifier(observed("verifier-x", "Relisez [la page](https://example.invalid/page) et [la partie](migrer.md)."))])).toEqual([]);
   });
