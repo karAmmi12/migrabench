@@ -118,8 +118,12 @@ export interface JournalEntry extends Launch, CreatedRun {
   attempts: AttemptStart[];
 }
 
+export const JOURNAL_FORMAT = "phase-d-launches/2";
+
 export interface Journal {
-  format: "phase-d-launches/1";
+  format: typeof JOURNAL_FORMAT;
   benchCommit: string;
+  // Espacement appliqué entre deux lancements : 65 s hors des tests.
+  spacingMs: number;
   launches: JournalEntry[];
 }

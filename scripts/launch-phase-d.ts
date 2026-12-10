@@ -23,10 +23,20 @@ import { join } from "node:path";
 import { checkKitCampaign, KIT_CAMPAIGN_PATH } from "../score/kit-campaign.ts";
 import { ROOT } from "../shared/root.ts";
 import { checkCandidateInput } from "./candidate-input.ts";
-import { attemptStart, createdRunProblems, type CreatedRun, dispatchArgs, type Journal, type Json, launchPlan, launchStarts, MEASURES_WORKFLOW, runAttempts, SPACING_MS } from "./phase-d-launches.ts";
+import { attemptStart, createdRunProblems, type CreatedRun, dispatchArgs, type Journal, type Json, launchPlan, launchStarts, MEASURES_WORKFLOW, JOURNAL_FORMAT, runAttempts, SPACING_MS } from "./phase-d-launches.ts";
 
+// Attentes, réglables par l'environnement pour les tests seulement
+// (tests/launch-phase-d.test.ts) : l'espacement appliqué s'écrit dans le
+// journal, où un réglage autre que 65 s se voit.
+function delayFromEnv(name: string, fallback: number): number {
+  const value = process.env[name];
+  if (value === undefined) return fallback;
+  if (!/^\d+$/.test(value)) fail(`${name} must be a number of milliseconds: ${value}`);
+  return Number(value);
+}
+const SPACING = delayFromEnv("MB_PHASE_D_SPACING_MS", SPACING_MS);
 // Attente de l'apparition de l'exécution créée par un lancement.
-const POLL_MS = 5_000;
+const POLL_MS = delayFromEnv("MB_PHASE_D_POLL_MS", 5_000);
 const POLLS = 12;
 
 const gh = (args: string[]): string => execFileSync("gh", args, { cwd: ROOT, encoding: "utf8" });
@@ -79,7 +89,7 @@ async function launch(benchCommit: string, journalPath: string): Promise<void> {
     if (running.length > 0) fail(`A run of ${MEASURES_WORKFLOW} is ${status}: wait for it to end`);
   }
 
-  const journal: Journal = { format: "phase-d-launches/1", benchCommit, launches: [] };
+  const journal: Journal = { format: JOURNAL_FORMAT, benchCommit, spacingMs: SPACING, launches: [] };
   let previousId = latestDispatch()?.databaseId;
   for (const [index, entry] of plan.entries()) {
     gh(dispatchArgs(entry.candidate));
@@ -98,7 +108,7 @@ async function launch(benchCommit: string, journalPath: string): Promise<void> {
     writeJournal(journalPath, journal);
     console.log(`${entry.rank} ; ${entry.launch} ; ${run.databaseId} ; ${run.createdAt}`);
     previousId = run.databaseId;
-    if (index < plan.length - 1) await sleep(SPACING_MS);
+    if (index < plan.length - 1) await sleep(SPACING);
   }
 }
 

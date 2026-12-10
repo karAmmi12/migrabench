@@ -154,7 +154,7 @@ describe("launch-phase-d starts, against a fake gh", () => {
     const box = sandbox({ runs: [run(1, 3)], jobs: { "1/1": refusedJobs, "1/2": referenceJob((job) => Object.assign(job, { started_at: null })), "1/3": startedJobs } });
     box.writeJournal(journalWith(1));
     expect(box.run("starts", box.journal).status).toBe(0);
-    expect(box.readJournal().launches[0]!.attempts.map((attempt) => (attempt as { startedAt: unknown }).startedAt)).toEqual([null, null, "2026-12-03T00:21:09Z"]);
+    expect((box.readJournal().launches[0]!.attempts as { startedAt: unknown }[]).map(({ startedAt }) => startedAt)).toEqual([null, null, "2026-12-03T00:21:09Z"]);
   });
 
   it("refuses when the last attempt never started", () => {
