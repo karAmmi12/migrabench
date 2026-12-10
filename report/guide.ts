@@ -94,7 +94,12 @@ const MEASURED_WORDS = [
 const ROMAN = /^M{0,4}(CM|CD|D?C{0,3})(XC|XL|L?X{0,3})(IX|IV|V?I{0,3})$/;
 // Sigles qui s'écrivent aussi en chiffres romains.
 const NOT_ROMAN = ["CLI", "CI", "CD", "MD"];
-const INVISIBLE = /\p{Cf}/gu;
+// Caractères invisibles ou de contrôle, lus après la normalisation NFC : format
+// (\p{Cf}), contrôle (\p{Cc}) hors fin de ligne et tabulation, et marques
+// sans chasse (\p{Mn}) qui restent après NFC, comme U+034F ou les sélecteurs
+// de variante (relecture de #295, point 2). Un accent du français, composé
+// par NFC, n'en est pas un.
+const INVISIBLE = /(?![\n\t\r])[\p{Cc}\p{Cf}\p{Mn}]/gu;
 const IDENTIFIER = /^[a-z][a-z0-9-]*$/;
 const PULL_OR_ISSUE = new RegExp(`^${REPOSITORY.replaceAll(".", "\\.")}/(pull|issues)/[1-9][0-9]*$`);
 const RUN = /^(candidates\/[^/]+\/[^/]+)(?:\/.*)?$/;
@@ -142,7 +147,7 @@ function namesIn(text: string, names: readonly string[]): string[] {
 }
 
 // Le texte tel que la page l'affiche : Markdown rendu, balises retirées,
-// entités décodées, caractères invisibles retirés, normalisé NFC.
+// entités décodées, normalisé NFC, caractères invisibles retirés.
 function renderedText(markdown: string): string {
   return renderGuide(markdown, "")
     .html.replace(/<[^>]*>/g, "")
@@ -151,8 +156,8 @@ function renderedText(markdown: string): string {
     .replaceAll("&quot;", '"')
     .replaceAll("&#39;", "'")
     .replaceAll("&amp;", "&")
-    .replace(INVISIBLE, "")
-    .normalize("NFC");
+    .normalize("NFC")
+    .replace(INVISIBLE, "");
 }
 
 interface Recommendation {
@@ -309,7 +314,7 @@ function checkRecommendation(recommendation: Recommendation, context: GuideConte
 // Le texte écrit par l'auteur, quelle que soit sa catégorie déclarée, tel que
 // la page l'affiche.
 function checkText(markdown: string, where: string, context: GuideContext, framingAllowed: boolean, problems: string[]): void {
-  const invisible = markdown.match(INVISIBLE) ?? [];
+  const invisible = markdown.normalize("NFC").match(INVISIBLE) ?? [];
   if (invisible.length > 0) problems.push(`${where}: an invisible character is written (${invisible.map((character) => `U+${(character.codePointAt(0) as number).toString(16).toUpperCase().padStart(4, "0")}`).join(", ")})`);
   for (const [, href] of markdown.matchAll(/\[[^\]]+\]\(([^)\s]+)\)/g)) if (!safeHref(href as string)) problems.push(`${where}: a link only leads to an http(s) address or a relative path (${href})`);
   const text = renderedText(markdown);

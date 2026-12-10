@@ -180,7 +180,7 @@ export function inline(text: string): string {
 // adresse qui porte une mise en forme ou un chevron (`*`, `<`, `>`). Sinon son
 // libellé reste du texte (revue externe de #284 et relecture de #295).
 export function safeHref(href: string): boolean {
-  if (/[*<>"'`]/.test(href)) return false;
+  if (/[*<>"'`\s\p{Cc}\p{Cf}\p{Mn}]/u.test(href)) return false;
   if (/^https?:\/\//i.test(href)) return true;
   return !/^[a-z][a-z0-9+.-]*:/i.test(href) && !/^[/\\]{2}/.test(href);
 }

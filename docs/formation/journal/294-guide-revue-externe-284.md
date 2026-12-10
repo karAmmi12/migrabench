@@ -154,6 +154,18 @@ page publique. Le ticket ferme ces trous, corrige deux sources de
   sont lus avant le gras, leur adresse n'est jamais mise en forme, et
   `safeHref` refuse une adresse qui contient `*`, `<`, `>`, un guillemet
   ou un accent grave.
+- **Caractères de contrôle et marques invisibles** (relecture ciblée de
+  Gemini sur #295, point 2, bloquant). Le contrôle ne refusait que
+  `\p{Cf}` : un `\p{Cc}` (U+0001) ou une marque sans chasse `\p{Mn}`
+  (U+034F, sélecteurs de variante U+FE00…) coupait « deux », « Préférez »,
+  « cadrage », « IV » ou « meilleur », et U+0001 devant `javascript:`
+  passait `safeHref`. Correction : le texte est normalisé NFC puis
+  `\p{Cc}` (hors fin de ligne et tabulation), `\p{Cf}` et `\p{Mn}`
+  restants sont refusés et retirés pour la lecture ; `safeHref` refuse
+  une adresse qui en contient. L'ordre compte : NFC d'abord, sinon les
+  accents décomposés du français seraient retirés au lieu d'être composés.
+  Les deux parties versionnées n'en contiennent aucun (vérifié sur
+  `docs/guide/*.md`, 0 chacune).
 
 ## Leçons
 
@@ -171,6 +183,10 @@ page publique. Le ticket ferme ces trous, corrige deux sources de
   lit la sortie d'un moteur de rendu, il hérite de ses défauts. L'ordre des
   transformations (gras avant liens) suffisait à vider le contrôle (relecture
   de #295, point 1).
+- Une liste de caractères « invisibles » se pense en catégories Unicode et
+  après normalisation, jamais par exemples : la première correction ne
+  visait que `\p{Cf}`, celle des exemples de la revue de #284 (relecture
+  de #295, point 2).
 
 ## Vérifier soi-même
 
