@@ -395,3 +395,32 @@ describe("launch-phase-d, network errors", () => {
     expect(lists(box.state())).toEqual([]);
   });
 });
+
+// Revue de Gemini de #296, point 5 : le mode à blanc joue les prérequis, et
+// ne lance ni n'écrit rien.
+describe("launch-phase-d plan", () => {
+  it("prints the 15 launches with their exact gh command, and launches nothing", () => {
+    const box = sandbox({});
+    const result = box.run("plan", BENCH);
+    expect(result.stderr).toBe("");
+    expect(result.status).toBe(0);
+    const lines = result.stdout.trim().split("\n");
+    const launches = lines.filter((line) => /^\d+ ; /.test(line));
+    expect(launches).toHaveLength(15);
+    expect(launches[0]).toBe("1 ; reference 1 ; (reference) ; gh workflow run measures.yml --ref main");
+    expect(launches[1]).toBe("2 ; claude-code-without-framing run-01 ; candidates/claude-code-without-framing/run-01/candidate ; gh workflow run measures.yml --ref main -f candidate=candidates/claude-code-without-framing/run-01/candidate");
+    expect(launches.map((line) => line.split(" ; ")[2])).toEqual(KIT_ORDER.map((candidate) => (candidate === "" ? "(reference)" : candidate)));
+    expect(result.stdout).toContain(`Prerequisites met at ${BENCH}: nothing launched, nothing written.`);
+    expect(dispatches(box.state())).toEqual([]);
+    expect(existsSync(box.journal)).toBe(false);
+  });
+
+  it("refuses as launch would", () => {
+    const box = sandbox({ runs: [{ databaseId: 1, headSha: OTHER, headBranch: "feat/x", event: "pull_request", status: "in_progress", createdAt: "2026-12-11T09:00:00Z", attempts: 1 }] });
+    const result = box.run("plan", BENCH);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("run 1 of measures.yml is in_progress");
+    const dirty = sandbox({ git: { head: BENCH, originMain: BENCH, porcelain: "?? x\n" } });
+    expect(dirty.run("plan", BENCH).stderr).toContain("the worktree is not clean");
+  });
+});
