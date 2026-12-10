@@ -5,7 +5,7 @@
 //
 // Ne connaît que les commandes du lanceur :
 //   gh workflow run measures.yml --ref main [-f candidate=<chemin>]
-//   gh run list --workflow measures.yml [--event e] [--branch b] [--limit n] --json <champs>
+//   gh run list --workflow measures.yml [--event e] [--branch b] [--status s] [--limit n] --json <champs>
 //   gh api repos/{owner}/{repo}/actions/runs/<id>
 //   gh api repos/{owner}/{repo}/actions/runs/<id>/attempts/<n>/jobs?per_page=100
 //   git fetch --quiet origin | rev-parse HEAD | rev-parse origin/main | status --porcelain
@@ -111,6 +111,7 @@ if (args[0] === "run" && args[1] === "list") {
   const fields = (option("--json") ?? "").split(",");
   const event = option("--event");
   const branch = option("--branch");
+  const status = option("--status");
   const limit = Number(option("--limit") ?? 20);
   const runs = state.runs
     .filter((run) => {
@@ -120,7 +121,7 @@ if (args[0] === "run" && args[1] === "list") {
       }
       return true;
     })
-    .filter((run) => (event === undefined || run.event === event) && (branch === undefined || run.headBranch === branch))
+    .filter((run) => (event === undefined || run.event === event) && (branch === undefined || run.headBranch === branch) && (status === undefined || run.status === status))
     .toSorted((a, b) => b.databaseId - a.databaseId)
     .slice(0, limit)
     .map((run) => Object.fromEntries(fields.map((field) => [field, run[field]])));

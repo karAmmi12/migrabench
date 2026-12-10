@@ -3,9 +3,9 @@
 // (tests/support/fake-cli.mjs), qui rejouent un état scénarisé. L'espacement
 // des lancements et les attentes sont injectés à 0 ms par l'environnement.
 import { spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { readJsonFixture, variant } from "./real-fixtures.ts";
@@ -164,5 +164,53 @@ describe("launch-phase-d starts, against a fake gh", () => {
     expect(result.status).toBe(1);
     expect(result.stderr).toContain("attempt 1, the last one: no measures / reference job");
     expect(existsSync(`${box.journal}.partial`)).toBe(false);
+  });
+});
+
+// Revue de Gemini de #296, point 3 : rien ne part tant qu'un prérequis manque.
+describe("launch-phase-d launch, prerequisites", () => {
+  const refuses = (box: ReturnType<typeof sandbox>, message: string, journal = box.journal) => {
+    const result = box.run("launch", BENCH, journal);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(message);
+    expect(dispatches(box.state())).toEqual([]);
+    expect(existsSync(journal)).toBe(false);
+  };
+
+  it("refuses a modified worktree", () => {
+    refuses(sandbox({ git: { head: BENCH, originMain: BENCH, porcelain: " M scripts/launch-phase-d.ts\n" } }), "the worktree is not clean");
+  });
+
+  it("refuses a journal whose directory does not exist", () => {
+    const box = sandbox({});
+    refuses(box, "no directory", join(box.dir, "missing", "journal.json"));
+  });
+
+  // Sous .probes/, ignoré par Git : un ancien lanceur qui l'écrirait ne salit pas l'arbre.
+  it("refuses a journal inside the repository, which would make the worktree dirty", () => {
+    const box = sandbox({});
+    const inside = fileURLToPath(new URL(`../.probes/journal-${process.pid}.json`, import.meta.url));
+    mkdirSync(dirname(inside), { recursive: true });
+    try {
+      refuses(box, "outside the repository", inside);
+    } finally {
+      rmSync(inside, { force: true });
+      rmSync(`${inside}.partial`, { force: true });
+    }
+  });
+
+  it("refuses while any run of Mesures is not completed", () => {
+    for (const status of ["queued", "in_progress", "waiting", "pending", "requested"]) {
+      refuses(sandbox({ runs: [{ databaseId: 1, headSha: OTHER, headBranch: "feat/x", event: "pull_request", status, createdAt: "2026-12-11T09:00:00Z", attempts: 1 }] }), `run 1 of measures.yml is ${status}`);
+    }
+  });
+
+  // Une exécution lancée à la main sur une branche ne passe jamais pour un lancement de main.
+  it("reads only the workflow_dispatch runs of main", () => {
+    const box = sandbox({ runs: [{ databaseId: 50_000_000_000, headSha: OTHER, headBranch: "feat/x", event: "workflow_dispatch", status: "completed", createdAt: "2026-12-11T09:00:00Z", attempts: 1 }] });
+    const result = box.run("launch", BENCH, box.journal);
+    expect(result.stderr).toBe("");
+    expect(result.status).toBe(0);
+    expect(box.readJournal().launches).toHaveLength(15);
   });
 });
