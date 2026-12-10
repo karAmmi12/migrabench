@@ -1,0 +1,201 @@
+# #294 · Guide v1 : corrections de la revue externe de #284
+
+## Objectif
+
+Le guide v1 (#241, PR #284) contrôle mécaniquement le texte de l'auteur :
+pas de nombre écrit à la main, pas de nom d'outil, pas de verbe de
+préférence, pas de cadrage hors « piste ». Une revue externe faite sur
+`79fb6be` a montré que ce contrôle lisait le Markdown brut et se contournait
+par du gras, du code, un lien, un accent décomposé ou un caractère
+invisible. Elle a aussi trouvé un conseil possible sans déclaration, un
+« mesuré » accepté sans aucun run et un tableau « mesuré » plus pauvre que la
+page publique. Le ticket ferme ces trous, corrige deux sources de
+`docs/guide/migrer.md` et complète l'amendement de la spec 06.
+
+## Notions à connaître
+
+- **Normalisation Unicode NFC** : un même caractère accentué peut s'écrire
+  en un point de code (`é`) ou en deux (`e` puis l'accent combinant). Une
+  expression régulière qui cherche « zéro » ne voit pas la seconde forme ;
+  la normalisation NFC ramène les deux à la première.
+  [UAX #15, Unicode Normalization Forms](https://unicode.org/reports/tr15/) ;
+  en JavaScript, [`String.prototype.normalize()`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/normalize).
+- **Catégorie Unicode `Cf` (format)** : des caractères invisibles à
+  l'écran, comme l'espace sans chasse (U+200B) ou le trait d'union
+  conditionnel (U+00AD), qui coupent un mot pour une expression régulière
+  sans le couper pour la lectrice. L'espace insécable (U+00A0) n'en est pas.
+  [Échappement `\p{…}`, MDN](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Regular_expressions/Unicode_character_class_escape).
+- **Adresses `javascript:`** : un lien dont l'adresse commence par
+  `javascript:` exécute du code au clic. Un générateur de pages ne laisse
+  passer que `http(s)` et les chemins relatifs.
+  [javascript: URLs, MDN](https://developer.mozilla.org/en-US/docs/Web/URI/Reference/Schemes/javascript).
+- **Niveaux d'une recommandation du guide** (mesuré, observé, piste) et
+  catégories : définis dans la section « Guide v1 » de
+  `docs/specs/06-campagne-as-is.md` (source de référence du dépôt).
+
+## Ce qui a été construit
+
+- `report/guide.ts` :
+  - le texte de l'auteur est contrôlé **tel que la page l'affiche** : Markdown
+    rendu par `renderGuide`/`inline`, balises retirées, entités décodées,
+    caractères `\p{Cf}` retirés, normalisé NFC. Un caractère invisible est
+    refusé à part ;
+  - les noms (outils, modèles, modèles annexes et servis, identifiants de
+    configuration, `TOOL_WORDING`, fournisseurs connus) sont comparés sur des
+    mots sans accents, coupés aux séparateurs et au camelCase, puis collés :
+    « Claude Code », « claude_code », « ClaudeCode » et « claudecode »
+    s'écrivent tous `claudecode`. Toute suite d'au moins deux mots d'un
+    modèle compte aussi (« Flash Lite ») ; `guideNames` est exporté pour le
+    test ;
+  - verbes de préférence et mots du cadrage lus par radicaux, sur le texte
+    sans accents ; « recommandation » et « option » restent permis ;
+  - après le titre et une introduction en un paragraphe, une partie n'a que
+    des titres `##`/`###` et des recommandations déclarées ;
+  - un « mesuré » est refusé sur une campagne sans configuration ou avec une
+    configuration sans run, et son tableau dit les corrigés avec perte de
+    fidélité et les non évaluables ;
+  - une source de `candidates/` est un run listé par une configuration
+    versionnée (et, pour un « mesuré », un run d'une configuration de la
+    campagne) ;
+  - les ancres ignorent les `#` des blocs de code clôturés ; une ancre sur
+    une PR ou une issue a son propre message ; « CLI », « CI », « CD »,
+    « MD » ne sont plus des chiffres romains ;
+  - `readGuideParts` et `readRetiredIds` refusent un `docs/guide/` ou un
+    `retired-ids.json` absent ou mal formé.
+- `report/html.ts` : `safeHref` ; `inline` ne fait un lien que vers
+  `http(s)` ou un chemin relatif.
+- `report/wording.ts` et `report/public.ts` : les deux libellés de perte de
+  fidélité et de non évaluable sont partagés entre la page publique et le
+  guide.
+- `report/generate.ts` : plus de guide silencieusement vide.
+- `docs/guide/migrer.md` : `#migrer-copie-expurgee` décrit ce que fait
+  vraiment `scripts/legacy-copy.ts` ; la piste
+  `#migrer-inventaire-des-regles` est retirée et son identifiant est inscrit
+  dans `docs/guide/retired-ids.json`. `site/guide/migrer.html` est régénéré.
+- `docs/specs/06-campagne-as-is.md` : « Complément du 10/12/2026 » à
+  l'amendement du guide.
+- `tests/report/guide.test.ts` : un cas par contournement de la revue, des
+  témoins pour chaque refus nouveau.
+
+## Les choix faits et pourquoi
+
+- **Contrôler le texte rendu plutôt que d'enrichir les motifs sur le
+  Markdown** (décision de Karim) : écarté, lister chaque balisage possible.
+  Le texte rendu est ce que lit la lectrice ; une seule transformation ferme
+  d'un coup le gras, le code, les liens et l'Unicode.
+- **Invisibles : retirés pour la lecture et refusés à part** : écarté, les
+  retirer seulement. Les retirer permet aux autres contrôles de voir le mot
+  (« deux », « Claude ») ; les refuser nomme le caractère dans le message.
+- **Noms comparés « collés »** : écarté, une liste de variantes par nom. En
+  collant les mots du texte, une seule comparaison couvre espaces, tirets
+  insécables, soulignés et camelCase. Les accents sont retirés des deux côtés.
+- **Sous-suites d'au moins deux mots pour les modèles seulement** : écarté,
+  chaque mot isolé (« code », « lite », « high » feraient des faux refus) ;
+  écarté aussi, les sous-suites des identifiants de configuration, qui
+  contiennent « without framing ». « hydrogen », « flash lite » et
+  « ai studio » sont ajoutés à la liste des fournisseurs : ils viennent des
+  ADR et de l'offre, pas des champs de configuration lus.
+- **Radicaux, pas listes de conjugaisons** (décision de Karim), avec deux
+  bornes décidées seul : `recommand-` sauf `recommandation`, utilisé par
+  l'introduction de « Vérifier » ; `opt-` réduit aux formes du verbe
+  (`opte`, `optez`, `opté`…), sinon « option » et « optimiser » seraient
+  refusés. `cadr-` refuse aussi « cadre » : accepté, c'est un garde-fou et
+  « cadre » s'évite.
+- **Un seul paragraphe d'introduction, jamais une liste** : écarté, tout
+  texte avant le premier `##`. Les deux parties versionnées n'ont qu'un
+  paragraphe d'introduction ; plus large, le contournement restait ouvert.
+- **Zéro run refusé pour toute la recommandation** : écarté, n'afficher que
+  les configurations qui ont des runs. Une ligne « 0 sur 0 » ou absente
+  laisserait croire à un fait mesuré (règle « rien vu, jamais réussi »).
+- **Libellés partagés laissés hors d'`escapeHtml`** : écarté, les échapper.
+  L'apostrophe deviendrait `&#39;` et changerait `site/public.html` ; ce
+  sont des constantes du code, pas un texte d'auteur.
+- **Piste « inventaire des règles » retirée** (décision de Karim) : aucune
+  source autorisée pour une piste (fiche, rétro, PR, issue, candidat, ADR,
+  spec) ne la porte ; elle n'est que dans `docs/PLAN.md`, et `sourceKind`
+  n'est pas élargi pour la sauver. Son identifiant est retiré pour ne
+  jamais resservir.
+- **`readRetiredIds` exporté** pour tester les trois refus sur un dossier
+  temporaire, sans dépôt Git.
+
+## Difficultés rencontrées
+
+- **Test du « mesuré » sur zéro run refusé par le typage.** Symptôme :
+  `tsc` refuse `header: undefined` dans la fixture (`exactOptionalPropertyTypes`).
+  Cause : `header` est optionnel, pas « undefined permis ». Résolution :
+  retirer la clé par décomposition (`const { header: _header, ...withoutHeader }`).
+- **Partager les libellés aurait changé la page publique.** En les passant
+  dans `escapeHtml`, l'apostrophe de « n'a pas pu vérifier » devenait une
+  entité et `site/public.html` différait. Repéré à la relecture du diff avant
+  de lancer les tests ; résolution : libellés hors de l'échappement, comme
+  avant.
+- **Première réécriture de `#migrer-copie-expurgee` inexacte.** Elle disait
+  « les données qui révèlent un piège » ; l'ADR 0010 et `scripts/legacy-copy.ts`
+  disent que `dossiers.json` est réduit aux dossiers qu'aucune réservation ne
+  cite. Résolution : « les données que le banc se réserve », et la recette du
+  conteneur (`Dockerfile`) ajoutée à la liste.
+- **Régénération obligatoire de `site/guide/migrer.html`.** Après la
+  correction de `migrer.md`, `tests/report/report.test.ts` échouait (« are
+  exactly the pages the generator produces »). `site/` est hors de la liste
+  `report/`, `docs/`, `tests/report/` du ticket ; c'est la sortie générée de
+  `docs/guide/`, régénérée par `node runner/cli.ts report`, seul ce fichier
+  change.
+- **Test « autre campagne » impossible avec les fichiers versionnés.** Une
+  seule campagne est versionnée (`results/campaigns/20261203-25755f0-reference.json`) :
+  le test injecte une seconde campagne dans l'ensemble des fichiers versionnés
+  du contexte, et vérifie que le refus vient de « not the campaign » et non
+  de « not versioned ».
+
+## Leçons
+
+- Un contrôle de texte lit ce que voit la lectrice, pas la source : chaque
+  contournement de la revue passait entre le Markdown et la page.
+- Un test dont le motif accepte deux messages (`not versioned|not the
+  campaign`) ne prouve rien du second : la revue l'a montré, le nouveau test
+  exige l'un et exclut l'autre.
+- Un nom à tester doit être absent des listes déjà présentes : les anciens
+  cas (`claude-sonnet-5-5`) étaient pris par « claude » et ne testaient pas
+  la lecture des configurations.
+- Avant de réécrire une recommandation, la relire contre sa source : la
+  première réécriture de cette session reprenait déjà un mot trop large.
+
+## Vérifier soi-même
+
+```sh
+npx vitest run --project pure tests/report/
+```
+
+Observé sur `f3d0069`, arbre propre : `Test Files  5 passed (5)`,
+`Tests  259 passed (259)`.
+
+```sh
+npx tsc --noEmit
+```
+
+Observé sur `f3d0069`, arbre propre : aucune sortie, code 0.
+
+```sh
+git switch --detach bc689dd && npx vitest run --project pure tests/report/guide.test.ts; git switch -
+```
+
+Le test rouge seul, sur le code de `main` (commit `bc689dd`, qui n'ajoute
+que le test) : observé dans la session, juste avant ce commit, sur un arbre
+où seul ce fichier différait de `main` : `Tests  78 failed | 66 passed (144)`.
+
+```sh
+node -e 'console.log("Zéro".normalize("NFC")==="Zéro", /\p{Cf}/u.test("​"), /\p{Cf}/u.test(" "))'
+```
+
+Observé : `true true false`.
+
+## Pour aller plus loin
+
+- La relecture du guide reste la dernière barrière : le contrôle lexical ne
+  vise pas l'exhaustivité (spec 06, complément du 10/12/2026).
+- Limites connues laissées en remarque : chiffres romains en minuscules ou
+  d'une lettre, ordinaux anglais au-delà de « third », « billion »,
+  « dozen » passent toujours.
+- Une PR ou une issue au numéro inventé passe sans réseau (limite déjà
+  écrite dans #284).
+- Le premier « mesuré » réel s'écrira après la phase D, sur la campagne
+  comptée.
