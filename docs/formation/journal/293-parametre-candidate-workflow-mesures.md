@@ -81,6 +81,10 @@ exécution.
   La borne d'attente de la CI dans `CLAUDE.md` passe à 120 min.
 - `scripts/ci-scope.ts` : les deux nouveaux scripts du job sont ajoutés aux
   chemins des mesures.
+- `scripts/measure-durations.ts` : `readEndedTimings` relit les jobs, au plus
+  6 fois à 10 s d'intervalle, tant qu'un job de mesures n'a pas d'heure de
+  fin. `scripts/write-measure-durations.ts`, le job d'agrégat `measures`,
+  l'utilise.
 - `docs/campagne-entreprise.md` : les commandes de lancement de la phase D.
 - Tests : `tests/candidate-input.test.ts`, `tests/run-measure.test.ts`,
   `tests/measures-workflow.test.ts` et `tests/phase-d-launches.test.ts`.
@@ -210,6 +214,16 @@ exécution.
   test passe maintenant par `.probes/`, ignoré par Git, avec un nettoyage
   systématique.
 
+- Après la revue, la CI de la PR (exécution 48598397416, tentative 1) a fait
+  échouer le job d'agrégat `measures`, alors que ses six groupes étaient
+  verts : `The measure job measures / auth has not ended`. L'API avait rendu
+  ce job sans `completed_at` à 17:16:25, alors qu'il était fini depuis
+  17:12:44 ; relue ensuite, elle donnait l'heure. Seul ce job a été relancé,
+  et il est passé à la tentative 2. À la demande de Karim, le script relit
+  maintenant l'API, au plus 6 fois à 10 s d'intervalle, avant d'échouer en
+  nommant le job. Le test part de la vraie réponse relue, avec l'heure de fin
+  retirée : la réponse incohérente elle-même n'avait pas été enregistrée.
+
 ## Leçons
 
 - Un test qui interdit un mot dans tout un bloc YAML est trop large dès que
@@ -235,6 +249,11 @@ exécution.
   vise.
 - Un test rouge qui fait tourner l'ancien code peut écrire dans le dépôt. Il
   faut le diriger vers un endroit ignoré, et nettoyer.
+
+- Une réponse de l'API n'est pas toujours cohérente avec l'état qu'elle
+  décrit, même minutes après coup. Une lecture qui en déduit un échec se
+  refait, bornée, avant de conclure. Et une réponse surprenante s'enregistre
+  au moment où elle est vue : relue plus tard, elle a changé.
 
 ## Vérifier soi-même
 

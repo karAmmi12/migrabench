@@ -28,6 +28,31 @@ export function parseJobTimings(response: unknown): JobTiming[] {
   }));
 }
 
+// Lectures de l'API pour un job de mesures sans heure de fin (#293) : à
+// l'exécution 48598397416, l'API a rendu `measures / auth` sans
+// `completed_at`, 3 min 41 s après sa fin, alors que le job `measures` ne
+// démarre qu'une fois tous les groupes finis. L'heure manquante est un retard
+// de l'API : la lecture se refait, bornée, avant d'échouer.
+export const END_TIME_READS = 6;
+export const END_TIME_WAIT_MS = 10_000;
+
+const pause = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
+
+export async function readEndedTimings(
+  read: () => Promise<unknown>,
+  isMeasureJob: (name: string) => boolean,
+  { reads = END_TIME_READS, waitMs = END_TIME_WAIT_MS, wait = pause }: { reads?: number; waitMs?: number; wait?: (ms: number) => Promise<void> } = {},
+): Promise<JobTiming[]> {
+  for (let attempt = 1; ; attempt++) {
+    const timings = parseJobTimings(await read());
+    const notEnded = timings.find((job) => isMeasureJob(job.name) && job.completedAt === null);
+    if (notEnded === undefined) return timings;
+    if (attempt === reads) throw new Error(`The measure job ${notEnded.name} has no end time after ${reads} reads of the API, ${waitMs / 1000} s apart`);
+    console.log(`The measure job ${notEnded.name} has no end time yet: read ${attempt + 1} of ${reads} in ${waitMs / 1000} s`);
+    await wait(waitMs);
+  }
+}
+
 export function formatDuration(seconds: number): string {
   const minutes = Math.floor(seconds / 60);
   return minutes === 0 ? `${seconds} s` : `${minutes} min ${seconds % 60} s`;

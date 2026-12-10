@@ -254,6 +254,13 @@ fichier de campagne.
    et sa raison. La commande n'écrit rien tant qu'un job est encore en file,
    ou si la dernière tentative d'un lancement n'a pas démarré.
 
+4. **Le fichier de campagne** (#239, étape 4). Le journal du lanceur reste
+   hors du dépôt pendant les lancements, puis il est copié à côté du fichier
+   de campagne, sous `results/campaigns/`, une fois `starts` passé. Il est
+   versionné dans la même PR que ce fichier, celle de l'étape 4, et cette PR
+   le cite. C'est la seule trace de l'ordre des lancements : le score ne le
+   contrôle pas.
+
 #### Reprise après une coupure
 
 Il faut reprendre si le lanceur s'est arrêté avant la fin : machine éteinte,
