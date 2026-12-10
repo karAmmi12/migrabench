@@ -18,8 +18,11 @@ const contractFailure = readMeasure(MEASURES.contractInvalid);
 describe("measuredCase", () => {
   it("keeps exactly the current case when the input is empty", () => {
     expect(measuredCase("reference-counted", { kind: "reference" })).toEqual({ name: "reference-counted", expected: MEASURE_CASES["reference-counted"] });
-    expect(measuredCase("reference-counted", { kind: "reference" }).expected).toBe(MEASURE_CASES["reference-counted"]);
-    expect(measuredCase("reference", { kind: "reference" }).expected).toBe(MEASURE_CASES.reference);
+    // Le même objet, pas une copie : le cas actuel, sans rien de changé.
+    const counted = measuredCase("reference-counted", { kind: "reference" });
+    const diagnostic = measuredCase("reference", { kind: "reference" });
+    expect("expected" in counted && counted.expected).toBe(MEASURE_CASES["reference-counted"]);
+    expect("expected" in diagnostic && diagnostic.expected).toBe(MEASURE_CASES.reference);
   });
 
   it("measures the run in counted mode in place of the counted reference", () => {

@@ -57,7 +57,9 @@ describe("measures workflow, candidate input", () => {
 
   // Mêmes jobs à chaque lancement : la matrice ne dépend pas de l'entrée.
   it("runs the same six groups whatever the input", () => {
-    expect(job("measure-group")).not.toContain("inputs");
+    const header = job("measure-group").split("\n    steps:\n")[0]!;
+    expect(header).not.toContain("inputs");
+    expect(job("measures")).not.toContain("inputs");
     expect([...job("measure-group").matchAll(/^ {10}- group: (\S+)$/gm)].map((match) => match[1])).toEqual(["reference", "defective", "xss", "role", "auth", "har"]);
   });
 

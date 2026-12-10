@@ -14,6 +14,14 @@
 #   avec un seul worker Playwright, ses 38 scénarios attendent chacun leur délai
 #   de 30 s, que `--timeout-cap-ms` ne plafonne pas (exécution 45603633524,
 #   coupée à 10 min).
+# Entrée `candidate` (#293), en workflow_dispatch seulement : vide, le
+# candidat de référence, comme avant ; sinon le candidat d'un run de la phase
+# D, `candidates/<configuration>/run-NN/candidate`, mesuré à sa place dans le
+# groupe `reference` (compté sur main), sans verdict attendu. Les six groupes
+# tournent toujours. L'entrée n'est jamais interpolée dans un shell : elle
+# passe par MB_CANDIDATE, et scripts/candidate-input.ts la valide dans le job
+# changes, avant tout groupe, puis à nouveau avant la mesure.
+#
 # Chaque mesure est contrôlée par scripts/run-measure-case.ts contre son issue
 # attendue (scripts/measure-cases.ts) ; le résumé de chaque groupe en donne le
 # tableau. Mesures et bruts gardés 7 jours en artefacts (ADR 0005), un par
@@ -38,6 +46,12 @@ on:
   pull_request:
     types: [opened, reopened, synchronize]
   workflow_dispatch:
+    inputs:
+      candidate:
+        description: "Vide : la référence. Sinon candidates/<configuration>/run-NN/candidate d'un run versionné."
+        required: false
+        default: ""
+        type: string
 
 permissions:
   contents: read
@@ -70,6 +84,12 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
+
+      # Entrée refusée : le job échoue, aucun groupe ne démarre.
+      - name: Candidat demandé
+        env:
+          MB_CANDIDATE: ${{ inputs.candidate }}
+        run: node scripts/check-candidate-input.ts
 
       - name: Jobs lourds à lancer
         id: scope
@@ -230,9 +250,12 @@ jobs:
 
       # En premier : l'arbre de travail est encore propre, une condition de
       # `--counted`. Le premigrabench n'est pas lancé : le script appelle
-      # runner/cli.ts, et setup-node a pris la version de .nvmrc.
-      - name: Candidat de référence
+      # runner/cli.ts, et setup-node a pris la version de .nvmrc. Avec
+      # l'entrée `candidate`, le candidat du run remplace celui de référence.
+      - name: Candidat de référence, ou candidat demandé
         if: matrix.group == 'reference'
+        env:
+          MB_CANDIDATE: ${{ inputs.candidate }}
         run: exec node scripts/run-measure-case.ts "$REFERENCE_CASE"
 
       - name: Verrou du banc et mesure interrompue

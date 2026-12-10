@@ -63,6 +63,9 @@ const JOB_PATHS: Partial<Record<HeavyJob, string[]>> = {
     "scripts/measure-cases.ts",
     "scripts/measure-process.ts",
     "scripts/run-measure-case.ts",
+    // L'entrée `candidate` (#293), validée dans le job changes et avant la mesure.
+    "scripts/candidate-input.ts",
+    "scripts/check-candidate-input.ts",
     "scripts/interrupt-measure.ts",
     "scripts/start-report.ts",
     "scripts/measure-durations.ts",

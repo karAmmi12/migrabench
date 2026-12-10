@@ -9,6 +9,8 @@
 import { IMPACTS, SCREENS } from "../gates/accessibility.ts";
 import { ESLINT_RULES } from "../gates/eslint.ts";
 import type { GateOutcome } from "../gates/result.ts";
+import { PHASES } from "../runner/verdict.ts";
+import type { CandidateInput } from "./candidate-input.ts";
 
 export interface MeasureCase {
   // Dossier passé à `--candidate`.
@@ -520,23 +522,65 @@ export function caseProblems(expected: MeasureCase, { exitCode, record, oracle }
     }
   }
 
-  // Ni ORACLE_SALT ni ARCHIVE_SALT dans le job : le sel est toujours tiré, et
-  // les deux fichiers le disent (#73, 71d8c18).
-  if (measure.saltImposed !== false) problems.push(`measure.json: saltImposed is ${String(measure.saltImposed)}, expected false`);
+  problems.push(...saltProblems(measure, expected.oracleJson === "kept" ? oracle : undefined));
   if (expected.oracleJson === "kept") {
     if (oracle === undefined) problems.push("oracle.json is missing");
-    else {
-      const oracleSalt = (oracle as { config?: { metadata?: { saltImposed?: unknown } } }).config?.metadata?.saltImposed;
-      if (oracleSalt !== false) problems.push(`oracle.json: config.metadata.saltImposed is ${String(oracleSalt)}, expected false`);
-    }
   } else if (oracle !== undefined) {
     problems.push("oracle.json is present, expected absent");
   }
 
-  if (expected.counted === true) {
-    if (measure.counted !== true) problems.push(`counted is ${String(measure.counted)}, expected true`);
-    if (measure.environment?.worktree !== "clean") problems.push(`environment.worktree is ${String(measure.environment?.worktree)}, expected clean`);
-    if (typeof measure.originMain !== "string" || measure.originMain === "") problems.push("originMain is missing");
+  if (expected.counted === true) problems.push(...countedProblems(measure));
+  return problems;
+}
+
+// Ni ORACLE_SALT ni ARCHIVE_SALT dans le job : le sel est toujours tiré, et
+// les deux fichiers le disent (#73, 71d8c18).
+function saltProblems(measure: MeasureView, oracle: object | undefined): string[] {
+  const problems: string[] = [];
+  if (measure.saltImposed !== false) problems.push(`measure.json: saltImposed is ${String(measure.saltImposed)}, expected false`);
+  if (oracle !== undefined) {
+    const oracleSalt = (oracle as { config?: { metadata?: { saltImposed?: unknown } } }).config?.metadata?.saltImposed;
+    if (oracleSalt !== false) problems.push(`oracle.json: config.metadata.saltImposed is ${String(oracleSalt)}, expected false`);
   }
+  return problems;
+}
+
+// Mesure prévue pour compter : `counted`, arbre propre, origin/main connu.
+function countedProblems(measure: MeasureView): string[] {
+  const problems: string[] = [];
+  if (measure.counted !== true) problems.push(`counted is ${String(measure.counted)}, expected true`);
+  if (measure.environment?.worktree !== "clean") problems.push(`environment.worktree is ${String(measure.environment?.worktree)}, expected clean`);
+  if (typeof measure.originMain !== "string" || measure.originMain === "") problems.push("originMain is missing");
+  return problems;
+}
+
+// Mesure du candidat d'un run, demandée par l'entrée `candidate` du workflow
+// (#293) : elle prend la place du cas du candidat de référence, comptée sur
+// main (`reference-counted`), de diagnostic ailleurs (`reference`). Entrée
+// vide : le cas inchangé.
+export type MeasuredCase = { name: MeasureCaseName; expected: MeasureCase } | { name: "run" | "run-counted"; candidate: string; counted: boolean };
+
+export function measuredCase(name: MeasureCaseName, input: CandidateInput): MeasuredCase {
+  if (input.kind === "reference") return { name, expected: MEASURE_CASES[name] };
+  if (name === "reference-counted") return { name: "run-counted", candidate: input.candidate, counted: true };
+  if (name === "reference") return { name: "run", candidate: input.candidate, counted: false };
+  throw new Error(`A candidate replaces only the reference or reference-counted case, not ${name}`);
+}
+
+// Contrôle de la mesure d'un run : aucun verdict attendu, toute catégorie est
+// un résultat, sauf `invalid`, une panne du banc (code 3) qui ne donne aucun
+// résultat. La mesure est bien formée (un verdict, ses sept phases), son sel
+// tiré, et elle compte quand elle doit compter.
+export function runProblems({ counted }: { counted: boolean }, { exitCode, record, oracle }: Observed): string[] {
+  const measure = record as MeasureView;
+  const problems: string[] = [];
+  if (exitCode !== 0) problems.push(`exit code is ${exitCode}, expected 0`);
+  const { category, reason } = measure.verdict ?? {};
+  if (typeof category !== "string" || typeof reason !== "string") problems.push("verdict is missing");
+  else if (category === "invalid") problems.push(`verdict is invalid (${reason}): the bench failed, the measure is not a result`);
+  const names = (measure.phases ?? []).map(({ name }) => name);
+  for (const phase of PHASES) if (!names.includes(phase)) problems.push(`phase ${phase} is missing`);
+  problems.push(...saltProblems(measure, oracle));
+  if (counted) problems.push(...countedProblems(measure));
   return problems;
 }

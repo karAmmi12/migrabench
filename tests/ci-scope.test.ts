@@ -91,6 +91,8 @@ describe("shouldRun", () => {
     "scripts/measure-cases.ts",
     "scripts/measure-process.ts",
     "scripts/run-measure-case.ts",
+    "scripts/candidate-input.ts",
+    "scripts/check-candidate-input.ts",
     "scripts/interrupt-measure.ts",
     "scripts/start-report.ts",
     "fixtures/defective-candidates/never-ready/server.js",

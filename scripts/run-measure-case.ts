@@ -7,13 +7,18 @@
 // sonde, et pour la sonde sur le constat de sa page (#169). Pour `legacy-stopped-during-oracle`, le legacy est arrêté dès que
 // Playwright tourne (panne de #68) ; pour `browser-stopped-during-oracle`,
 // le service `browser` (#168).
+// Pour `reference` et `reference-counted`, l'entrée `candidate` du workflow,
+// reçue dans MB_CANDIDATE et validée (scripts/candidate-input.ts), remplace
+// le candidat de référence par celui d'un run (#293) : la mesure n'a alors
+// aucun verdict attendu (`runProblems`).
 // Lancé par `exec` : SIGINT et SIGTERM sont relayés à la mesure.
 // Code de sortie : 0 si la mesure est celle attendue, 1 sinon.
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { ARTIFACTS_DIR_FROM_ROOT, ROOT } from "../shared/root.ts";
-import { caseProblems, isMeasureCaseName, MEASURE_CASES, type MeasureCase } from "./measure-cases.ts";
+import { candidateInputFromEnv } from "./candidate-input.ts";
+import { caseProblems, isMeasureCaseName, MEASURE_CASES, measuredCase, runProblems } from "./measure-cases.ts";
 import { artifactDirs, readMeasure, relaySignals, startMeasure, stepSummary, waitForOracleRunning } from "./measure-process.ts";
 import { pageReportProblems, probeReportProblems, referenceReportProblems } from "./start-report.ts";
 
@@ -22,10 +27,19 @@ if (name === undefined || process.argv.length !== 3 || !isMeasureCaseName(name))
   console.error(`Usage: node scripts/run-measure-case.ts <${Object.keys(MEASURE_CASES).join("|")}>`);
   process.exit(2);
 }
-const expected: MeasureCase = MEASURE_CASES[name];
+const input = candidateInputFromEnv(ROOT);
+if (!input.ok) {
+  console.error(`${name}: ${input.reason}`);
+  await stepSummary(`| ${name} | — | — | — | ✗ candidate refused |`);
+  process.exit(1);
+}
+const measured = measuredCase(name, input.input);
+const label = "expected" in measured ? measured.name : `${measured.name} (${measured.candidate})`;
 
 const before = artifactDirs();
-const measure = startMeasure(expected.candidate, expected.args, expected.env);
+const measure = "expected" in measured
+  ? startMeasure(measured.expected.candidate, measured.expected.args, measured.expected.env)
+  : startMeasure(measured.candidate, measured.counted ? ["--counted"] : []);
 relaySignals(measure.child);
 
 // Service arrêté dès que Playwright tourne : le legacy (#68) ou le
@@ -44,21 +58,21 @@ if (stopped !== undefined) {
 
 const { exitCode, measureDir } = await measure.done;
 if (measureDir === undefined) {
-  console.error(`${name}: no measure written (exit code ${exitCode})`);
-  await stepSummary(`| ${name} | — | — | ${exitCode} | ✗ no measure written |`);
+  console.error(`${label}: no measure written (exit code ${exitCode})`);
+  await stepSummary(`| ${label} | — | — | ${exitCode} | ✗ no measure written |`);
   process.exit(1);
 }
 
 const { record, oracle } = readMeasure(measureDir);
-const problems = caseProblems(expected, { exitCode, record, oracle });
+const problems = "expected" in measured ? caseProblems(measured.expected, { exitCode, record, oracle }) : runProblems(measured, { exitCode, record, oracle });
 const startLog = join(ROOT, ARTIFACTS_DIR_FROM_ROOT, basename(measureDir), "start.log");
 if (name === "isolation-probe") problems.push(...probeReportProblems(String(record.marker), readFileSync(startLog, "utf8")), ...pageReportProblems(readFileSync(startLog, "utf8")));
-if (name === "reference" || name === "reference-counted") problems.push(...referenceReportProblems(readFileSync(startLog, "utf8")));
+if (measured.name === "reference" || measured.name === "reference-counted") problems.push(...referenceReportProblems(readFileSync(startLog, "utf8")));
 
 const verdict = record.verdict as { category?: string; reason?: string } | undefined;
 console.log();
-for (const problem of problems) console.error(`${name}: ${problem}`);
+for (const problem of problems) console.error(`${label}: ${problem}`);
 const outcome = problems.length === 0 ? "✓" : `✗ ${problems.join("; ")}`;
-await stepSummary(`| ${name} | \`${basename(measureDir)}\` | ${verdict?.category} (${verdict?.reason}) | ${exitCode} | ${outcome} |`);
+await stepSummary(`| ${label} | \`${basename(measureDir)}\` | ${verdict?.category} (${verdict?.reason}) | ${exitCode} | ${outcome} |`);
 if (problems.length > 0) process.exit(1);
-console.log(`${name}: ${measureDir} is the expected measure (${verdict?.category}, ${verdict?.reason}, exit code ${exitCode}).`);
+console.log(`${label}: ${measureDir} is the expected measure (${verdict?.category}, ${verdict?.reason}, exit code ${exitCode}).`);
