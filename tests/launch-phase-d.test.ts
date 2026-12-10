@@ -57,7 +57,7 @@ function sandbox(state: FakeState) {
       encoding: "utf8",
       // Un lanceur qui attendrait ses 65 s réelles est coupé.
       timeout: 20_000,
-      env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, MB_FAKE_STATE: stateFile, MB_PHASE_D_SPACING_MS: "0", MB_PHASE_D_POLL_MS: "0", MB_PHASE_D_RETRY_MS: "0" },
+      env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, MB_FAKE_STATE: stateFile, MB_PHASE_D_SPACING_MS: "0", MB_PHASE_D_POLL_MS: "0", MB_PHASE_D_RETRY_MS: "0", MB_PHASE_D_GH_TIMEOUT_MS: "2000" },
     });
     return { status: result.status, signal: result.signal, stdout: result.stdout, stderr: result.stderr };
   };
@@ -318,5 +318,80 @@ describe("launch-phase-d resume", () => {
     expect(result.status).toBe(0);
     expect(result.stdout).toContain("The 15 launches are in the journal: nothing to resume.");
     expect(dispatches(box.state())).toEqual([]);
+  });
+});
+
+// Revue de Gemini de #296, point 2 : les lectures de l'API se réessaient,
+// jamais un lancement ; chaque appel à gh a un délai.
+describe("launch-phase-d, network errors", () => {
+  const lists = (state: FakeState) => (state.calls ?? []).filter((call) => call[0] === "gh" && call[1] === "run" && call[2] === "list");
+
+  it("retries a read that fails while polling, without launching twice", () => {
+    // Liste 1 : prérequis ; 2 : dernière exécution avant le premier lancement ; 3 et 4 : relectures du lancement 1.
+    const box = sandbox({ fail: { list: [3, 4] } });
+    const result = box.run("launch", BENCH, box.journal);
+    expect(result.stderr).toBe("");
+    expect(result.status).toBe(0);
+    expect(dispatches(box.state()).map(candidateOf)).toEqual(KIT_ORDER);
+  });
+
+  it("retries a read that does not answer", () => {
+    const box = sandbox({ hang: { list: [3] } });
+    expect(box.run("launch", BENCH, box.journal).status).toBe(0);
+    expect(dispatches(box.state())).toHaveLength(15);
+  });
+
+  it("stops cleanly when the reads keep failing, the launch left in progress", () => {
+    const box = sandbox({ fail: { list: [3, 4, 5] } });
+    const result = box.run("launch", BENCH, box.journal);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("error connecting to api.github.com");
+    expect(result.stderr).toContain(`node scripts/launch-phase-d.ts resume ${box.journal}`);
+    expect(result.stderr).not.toMatch(/\n\s+at /);
+    expect(dispatches(box.state())).toHaveLength(1);
+    expect(box.readJournal().launches).toMatchObject([{ rank: 1, databaseId: null }]);
+
+    // La reprise retrouve l'exécution du lancement 1 et poursuit.
+    const resumed = box.run("resume", box.journal);
+    expect(resumed.status).toBe(0);
+    expect(dispatches(box.state()).map(candidateOf)).toEqual(KIT_ORDER);
+  });
+
+  it("never retries a failed dispatch: it stops, the launch left in progress", () => {
+    const box = sandbox({ fail: { dispatch: [5] } });
+    const result = box.run("launch", BENCH, box.journal);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("HTTP 502");
+    expect(result.stderr).toContain(`node scripts/launch-phase-d.ts resume ${box.journal}`);
+    expect(dispatches(box.state())).toHaveLength(5);
+    expect(box.readJournal().launches.at(-1)).toMatchObject({ rank: 5, databaseId: null });
+
+    // Aucune exécution n'a été créée : la reprise s'arrête, et dit quoi faire.
+    const stopped = box.run("resume", box.journal);
+    expect(stopped.status).toBe(1);
+    expect(stopped.stderr).toContain("launch 5 is in progress in the journal, and no run of measures.yml was dispatched on main after it");
+    expect(stopped.stderr).toContain("remove its entry (rank 5) from the journal");
+    expect(dispatches(box.state())).toHaveLength(5);
+  });
+
+  it("never retries a dispatch that does not answer, and finds its run on resume", () => {
+    const box = sandbox({ hang: { dispatch: [2] } });
+    const result = box.run("launch", BENCH, box.journal);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("timed out");
+    expect(dispatches(box.state())).toHaveLength(2);
+
+    const resumed = box.run("resume", box.journal);
+    expect(resumed.stderr).toBe("");
+    expect(resumed.status).toBe(0);
+    expect(dispatches(box.state()).map(candidateOf)).toEqual(KIT_ORDER);
+  });
+
+  it("retries the reads of starts", () => {
+    const run = { databaseId: 1, headSha: BENCH, headBranch: "main", event: "workflow_dispatch", status: "completed", createdAt: "2026-12-03T00:20:46Z", attempts: 1 };
+    const box = sandbox({ runs: [run], jobs: { "1/1": startedJobs }, fail: { api: [1, 3] } });
+    box.writeJournal({ format: "phase-d-launches/2", benchCommit: BENCH, spacingMs: 0, launches: [{ rank: 1, launch: "reference 1", candidate: "", dispatchedAt: "2026-12-03T00:20:40.000Z", databaseId: 1, headSha: BENCH, createdAt: "2026-12-03T00:20:46Z", attempts: [] }] });
+    expect(box.run("starts", box.journal).status).toBe(0);
+    expect(lists(box.state())).toEqual([]);
   });
 });

@@ -14,7 +14,9 @@
 // `api`, `fetch`), les rangs d'appel (à partir de 1) qui sortent en erreur,
 // comme un réseau coupé. `dispatch.killParentAt` : au n-ième lancement, le
 // faux gh crée l'exécution puis tue le lanceur (SIGKILL), comme une coupure
-// entre le lancement et l'écriture du journal.
+// entre le lancement et l'écriture du journal. `hang` : pour un genre
+// d'appel, les rangs qui ne répondent pas ; un lancement crée son exécution
+// avant de bloquer.
 import { readFileSync, writeFileSync, writeSync } from "node:fs";
 import { basename } from "node:path";
 
@@ -41,6 +43,14 @@ function count(kind) {
 
 function failing(kind, rank) {
   return (state.fail?.[kind] ?? []).includes(rank);
+}
+
+// Appel qui ne répond pas (`hang`) : le faux gh dort 10 s, au-delà du délai
+// d'appel que les tests donnent au lanceur.
+function hangs(kind, rank) {
+  if (!(state.hang?.[kind] ?? []).includes(rank)) return;
+  save();
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10_000);
 }
 
 function out(value) {
@@ -98,6 +108,7 @@ if (args[0] === "workflow" && args[1] === "run") {
   };
   state.nextId = run.databaseId + 1;
   state.runs.push(run);
+  hangs("dispatch", rank);
   if (dispatch.killParentAt === rank) {
     save();
     process.kill(process.ppid, "SIGKILL");
@@ -107,7 +118,9 @@ if (args[0] === "workflow" && args[1] === "run") {
 }
 
 if (args[0] === "run" && args[1] === "list") {
-  if (failing("list", count("list"))) error("error connecting to api.github.com");
+  const listRank = count("list");
+  hangs("list", listRank);
+  if (failing("list", listRank)) error("error connecting to api.github.com");
   const fields = (option("--json") ?? "").split(",");
   const event = option("--event");
   const branch = option("--branch");
@@ -129,7 +142,9 @@ if (args[0] === "run" && args[1] === "list") {
 }
 
 if (args[0] === "api") {
-  if (failing("api", count("api"))) error("error connecting to api.github.com");
+  const apiRank = count("api");
+  hangs("api", apiRank);
+  if (failing("api", apiRank)) error("error connecting to api.github.com");
   const path = args[1] ?? "";
   const jobs = /actions\/runs\/(\d+)\/attempts\/(\d+)\/jobs/.exec(path);
   if (jobs !== null) {
