@@ -100,9 +100,11 @@ const NOT_ROMAN = ["CLI", "CI", "CD", "MD"];
 // Caractères invisibles ou de contrôle, lus après la normalisation NFC : format
 // (\p{Cf}), contrôle (\p{Cc}) hors fin de ligne et tabulation, et marques
 // sans chasse (\p{Mn}) qui restent après NFC, comme U+034F ou les sélecteurs
-// de variante (relecture de #295, point 2). Un accent du français, composé
-// par NFC, n'en est pas un.
-const INVISIBLE = /(?![\n\t\r])[\p{Cc}\p{Cf}\p{Mn}]/gu;
+// de variante (relecture de #295, point 2), et tout point de code ignorable
+// par défaut (\p{Default_Ignorable_Code_Point}), comme U+3164, qui est une
+// lettre (dernière relecture de #295). Un accent du français, composé par
+// NFC, n'en est pas un.
+const INVISIBLE = /(?![\n\t\r])[\p{Cc}\p{Cf}\p{Mn}\p{Default_Ignorable_Code_Point}]/gu;
 const IDENTIFIER = /^[a-z][a-z0-9-]*$/;
 const PULL_OR_ISSUE = new RegExp(`^${REPOSITORY.replaceAll(".", "\\.")}/(pull|issues)/[1-9][0-9]*$`);
 const RUN = /^(candidates\/[^/]+\/[^/]+)(?:\/.*)?$/;

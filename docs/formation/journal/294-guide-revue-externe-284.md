@@ -214,6 +214,12 @@ page publique. Le ticket ferme ces trous, corrige deux sources de
   d'une lettre) : elle n'a pas été reprise telle quelle. Sur le texte sans
   accents, « cadré » et « cadre » s'écrivent pareil : le cadrage se lit
   donc sur le texte accentué, et « cadre » écrit pour « cadré » passe.
+- **Point de code ignorable qui n'est ni `Cf` ni `Mn`** (dernière
+  relecture de Gemini sur #295, remarque 1). U+3164 (remplissage hangul) est
+  une lettre (`Lo`) que l'écran n'affiche pas : « de\u3164ux » et
+  « Pré\u3164férez » passaient. Correction : `INVISIBLE` ajoute
+  `\p{Default_Ignorable_Code_Point}`, propriété que Node reconnaît (vérifié
+  dans la session : U+3164 y répond vrai, « é » faux).
 
 ## Leçons
 
@@ -254,6 +260,9 @@ page publique. Le ticket ferme ces trous, corrige deux sources de
 - Plier les accents n'est pas neutre : un nom et un participe peuvent se
   confondre (« cadre », « cadré »). Chaque liste de mots choisit la forme
   du texte qu'elle lit (relecture de #295, point 8).
+- Pour « ce qui ne s'affiche pas », la propriété Unicode faite pour cela
+  (`Default_Ignorable_Code_Point`) vaut mieux qu'une liste de catégories
+  générales : une lettre peut être invisible (dernière relecture de #295).
 
 ## Vérifier soi-même
 
