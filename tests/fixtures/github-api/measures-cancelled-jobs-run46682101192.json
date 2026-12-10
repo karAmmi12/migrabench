@@ -1,0 +1,143 @@
+{
+  "total_count": 3,
+  "jobs": [
+    {
+      "id": 142765975939,
+      "run_id": 46682101192,
+      "workflow_name": "Mesures",
+      "head_branch": "feat/138-static-analysis-gate",
+      "run_url": "https://api.github.com/repos/karAmmi12/migrabench/actions/runs/46682101192",
+      "run_attempt": 1,
+      "node_id": "CR_kwDOVxzkOM8AAAAhPYPpgw",
+      "head_sha": "2e6b3e8e2ee92556ad2c9387536e4dfdd7d29891",
+      "url": "https://api.github.com/repos/karAmmi12/migrabench/actions/jobs/142765975939",
+      "html_url": "https://github.com/karAmmi12/migrabench/actions/runs/46682101192/job/142765975939",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "created_at": "2026-12-01T15:41:26Z",
+      "started_at": "2026-12-01T15:41:28Z",
+      "completed_at": "2026-12-01T15:41:35Z",
+      "name": "changes",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-01T15:41:29Z",
+          "completed_at": "2026-12-01T15:41:30Z"
+        },
+        {
+          "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-01T15:41:30Z",
+          "completed_at": "2026-12-01T15:41:31Z"
+        },
+        {
+          "name": "Run actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-01T15:41:31Z",
+          "completed_at": "2026-12-01T15:41:32Z"
+        },
+        {
+          "name": "Jobs lourds à lancer",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-12-01T15:41:32Z",
+          "completed_at": "2026-12-01T15:41:33Z"
+        },
+        {
+          "name": "Post Run actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7,
+          "started_at": "2026-12-01T15:41:33Z",
+          "completed_at": "2026-12-01T15:41:33Z"
+        },
+        {
+          "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8,
+          "started_at": "2026-12-01T15:41:33Z",
+          "completed_at": "2026-12-01T15:41:34Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9,
+          "started_at": "2026-12-01T15:41:34Z",
+          "completed_at": "2026-12-01T15:41:34Z"
+        }
+      ],
+      "check_run_url": "https://api.github.com/repos/karAmmi12/migrabench/check-runs/142765975939",
+      "labels": [
+        "ubuntu-24.04"
+      ],
+      "runner_id": 1000001983,
+      "runner_name": "GitHub Actions 1000001983",
+      "runner_group_id": 0,
+      "runner_group_name": "GitHub Actions"
+    },
+    {
+      "id": 142766093810,
+      "run_id": 46682101192,
+      "workflow_name": "Mesures",
+      "head_branch": "feat/138-static-analysis-gate",
+      "run_url": "https://api.github.com/repos/karAmmi12/migrabench/actions/runs/46682101192",
+      "run_attempt": 1,
+      "node_id": "CR_kwDOVxzkOM8AAAAhPYW18g",
+      "head_sha": "2e6b3e8e2ee92556ad2c9387536e4dfdd7d29891",
+      "url": "https://api.github.com/repos/karAmmi12/migrabench/actions/jobs/142766093810",
+      "html_url": "https://github.com/karAmmi12/migrabench/actions/runs/46682101192/job/142766093810",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "created_at": "2026-12-01T15:41:36Z",
+      "started_at": "2026-12-01T15:41:36Z",
+      "completed_at": "2026-12-01T15:41:35Z",
+      "name": "measures / ${{ matrix.group }}",
+      "steps": [],
+      "check_run_url": "https://api.github.com/repos/karAmmi12/migrabench/check-runs/142766093810",
+      "labels": [
+        "ubuntu-24.04"
+      ],
+      "runner_id": null,
+      "runner_name": null,
+      "runner_group_id": null,
+      "runner_group_name": null
+    },
+    {
+      "id": 142766096062,
+      "run_id": 46682101192,
+      "workflow_name": "Mesures",
+      "head_branch": "feat/138-static-analysis-gate",
+      "run_url": "https://api.github.com/repos/karAmmi12/migrabench/actions/runs/46682101192",
+      "run_attempt": 1,
+      "node_id": "CR_kwDOVxzkOM8AAAAhPYW-vg",
+      "head_sha": "2e6b3e8e2ee92556ad2c9387536e4dfdd7d29891",
+      "url": "https://api.github.com/repos/karAmmi12/migrabench/actions/jobs/142766096062",
+      "html_url": "https://github.com/karAmmi12/migrabench/actions/runs/46682101192/job/142766096062",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "created_at": "2026-12-01T15:41:36Z",
+      "started_at": "2026-12-01T15:41:36Z",
+      "completed_at": "2026-12-01T15:41:36Z",
+      "name": "measures",
+      "steps": [],
+      "check_run_url": "https://api.github.com/repos/karAmmi12/migrabench/check-runs/142766096062",
+      "labels": [
+        "ubuntu-24.04"
+      ],
+      "runner_id": null,
+      "runner_name": null,
+      "runner_group_id": null,
+      "runner_group_name": null
+    }
+  ]
+}

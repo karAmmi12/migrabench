@@ -1,0 +1,151 @@
+{
+  "total_count": 3,
+  "jobs": [
+    {
+      "id": 149239585259,
+      "run_id": 48571252443,
+      "workflow_name": "Mesures",
+      "head_branch": "feat/293-measures-candidate-input",
+      "run_url": "https://api.github.com/repos/karAmmi12/migrabench/actions/runs/48571252443",
+      "run_attempt": 1,
+      "node_id": "CR_kwDOVxzkOM8AAAAiv19Z6w",
+      "head_sha": "463029f5043e5ac87701e6ff6394f700bea55fef",
+      "url": "https://api.github.com/repos/karAmmi12/migrabench/actions/jobs/149239585259",
+      "html_url": "https://github.com/karAmmi12/migrabench/actions/runs/48571252443/job/149239585259",
+      "status": "completed",
+      "conclusion": "failure",
+      "created_at": "2026-12-10T14:43:21Z",
+      "started_at": "2026-12-10T14:43:23Z",
+      "completed_at": "2026-12-10T14:43:43Z",
+      "name": "changes",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-10T14:43:24Z",
+          "completed_at": "2026-12-10T14:43:26Z"
+        },
+        {
+          "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-10T14:43:26Z",
+          "completed_at": "2026-12-10T14:43:32Z"
+        },
+        {
+          "name": "Run actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-10T14:43:32Z",
+          "completed_at": "2026-12-10T14:43:37Z"
+        },
+        {
+          "name": "Candidat demandé",
+          "status": "completed",
+          "conclusion": "failure",
+          "number": 4,
+          "started_at": "2026-12-10T14:43:37Z",
+          "completed_at": "2026-12-10T14:43:38Z"
+        },
+        {
+          "name": "Jobs lourds à lancer",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 5,
+          "started_at": "2026-12-10T14:43:38Z",
+          "completed_at": "2026-12-10T14:43:38Z"
+        },
+        {
+          "name": "Post Run actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 9,
+          "started_at": "2026-12-10T14:43:38Z",
+          "completed_at": "2026-12-10T14:43:38Z"
+        },
+        {
+          "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10,
+          "started_at": "2026-12-10T14:43:38Z",
+          "completed_at": "2026-12-10T14:43:38Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11,
+          "started_at": "2026-12-10T14:43:38Z",
+          "completed_at": "2026-12-10T14:43:38Z"
+        }
+      ],
+      "check_run_url": "https://api.github.com/repos/karAmmi12/migrabench/check-runs/149239585259",
+      "labels": [
+        "ubuntu-24.04"
+      ],
+      "runner_id": 1000003689,
+      "runner_name": "GitHub Actions 1000003689",
+      "runner_group_id": 0,
+      "runner_group_name": "GitHub Actions"
+    },
+    {
+      "id": 149239869637,
+      "run_id": 48571252443,
+      "workflow_name": "Mesures",
+      "head_branch": "feat/293-measures-candidate-input",
+      "run_url": "https://api.github.com/repos/karAmmi12/migrabench/actions/runs/48571252443",
+      "run_attempt": 1,
+      "node_id": "CR_kwDOVxzkOM8AAAAiv2OwxQ",
+      "head_sha": "463029f5043e5ac87701e6ff6394f700bea55fef",
+      "url": "https://api.github.com/repos/karAmmi12/migrabench/actions/jobs/149239869637",
+      "html_url": "https://github.com/karAmmi12/migrabench/actions/runs/48571252443/job/149239869637",
+      "status": "completed",
+      "conclusion": "skipped",
+      "created_at": "2026-12-10T14:43:44Z",
+      "started_at": "2026-12-10T14:43:44Z",
+      "completed_at": "2026-12-10T14:43:44Z",
+      "name": "measures / ${{ matrix.group }}",
+      "steps": [],
+      "check_run_url": "https://api.github.com/repos/karAmmi12/migrabench/check-runs/149239869637",
+      "labels": [
+        "ubuntu-24.04"
+      ],
+      "runner_id": null,
+      "runner_name": null,
+      "runner_group_id": null,
+      "runner_group_name": null
+    },
+    {
+      "id": 149239883601,
+      "run_id": 48571252443,
+      "workflow_name": "Mesures",
+      "head_branch": "feat/293-measures-candidate-input",
+      "run_url": "https://api.github.com/repos/karAmmi12/migrabench/actions/runs/48571252443",
+      "run_attempt": 1,
+      "node_id": "CR_kwDOVxzkOM8AAAAiv2PnUQ",
+      "head_sha": "463029f5043e5ac87701e6ff6394f700bea55fef",
+      "url": "https://api.github.com/repos/karAmmi12/migrabench/actions/jobs/149239883601",
+      "html_url": "https://github.com/karAmmi12/migrabench/actions/runs/48571252443/job/149239883601",
+      "status": "completed",
+      "conclusion": "skipped",
+      "created_at": "2026-12-10T14:43:46Z",
+      "started_at": "2026-12-10T14:43:46Z",
+      "completed_at": "2026-12-10T14:43:45Z",
+      "name": "measures",
+      "steps": [],
+      "check_run_url": "https://api.github.com/repos/karAmmi12/migrabench/check-runs/149239883601",
+      "labels": [
+        "ubuntu-24.04"
+      ],
+      "runner_id": null,
+      "runner_name": null,
+      "runner_group_id": null,
+      "runner_group_name": null
+    }
+  ]
+}

@@ -99,3 +99,22 @@ gh api "repos/karAmmi12/migrabench/actions/runs/47002499541/attempts/1/jobs?per_
 gh api "repos/karAmmi12/migrabench/actions/runs/47002499541" \
   | jq "$redact" > measures-dispatch-run-47002499541.json
 ```
+
+Enregistrés le 2026-12-10 à 16:32 UTC pour `starts` (#293, revue de Gemini, point 4) :
+
+- `measures-refused-jobs-run48571252443.json` : l'exécution 48571252443, lancée
+  sur la branche de #293 avec une entrée refusée. `changes` échoue, et les
+  groupes et `measures` sont `skipped` : pas de job `measures / reference`.
+  Un job `skipped` a un `started_at` (égal à sa création) mais un
+  `runner_id` nul ;
+- `measures-cancelled-jobs-run46682101192.json` : l'exécution 46682101192
+  (PR), annulée pendant `changes`. Les jobs annulés avant de démarrer ont
+  `conclusion: cancelled`, un `started_at`, et un `runner_id` nul ; un job
+  annulé après son démarrage garde son `runner_id` (exécution 46798826937).
+
+```sh
+gh api "repos/karAmmi12/migrabench/actions/runs/48571252443/attempts/1/jobs?per_page=100" \
+  | jq "$redact" > measures-refused-jobs-run48571252443.json
+gh api "repos/karAmmi12/migrabench/actions/runs/46682101192/attempts/1/jobs?per_page=100" \
+  | jq "$redact" > measures-cancelled-jobs-run46682101192.json
+```

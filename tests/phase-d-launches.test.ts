@@ -5,7 +5,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { checkKitCampaign, KIT_CAMPAIGN_PATH } from "../score/kit-campaign.ts";
-import { createdRunProblems, dispatchArgs, launchPlan, referenceJobStart, runAttempts, type Json } from "../scripts/phase-d-launches.ts";
+import { attemptStart, createdRunProblems, dispatchArgs, launchPlan, launchStarts, runAttempts, type Json } from "../scripts/phase-d-launches.ts";
 import { ROOT } from "../shared/root.ts";
 import { readJsonFixture, variant } from "./real-fixtures.ts";
 
@@ -69,18 +69,73 @@ describe("createdRunProblems", () => {
   });
 });
 
-describe("referenceJobStart", () => {
-  it("reads when the job that measures the candidate was created and when it really started", () => {
-    expect(referenceJobStart(jobs)).toEqual({ jobCreatedAt: "2026-12-03T00:21:06Z", startedAt: "2026-12-03T00:21:09Z" });
+// Revue de Gemini de #296, point 4 : un job a tourné s'il a un runner
+// (`runner_id`). Un job `skipped`, ou annulé avant de démarrer, a pourtant un
+// `started_at` (réponses réelles, tests/fixtures/github-api/README.md).
+const refused = readJsonFixture<Json>("github-api/measures-refused-jobs-run48571252443.json");
+const cancelledEarly = readJsonFixture<Json>("github-api/measures-cancelled-jobs-run46682101192.json");
+const withReferenceJob = (change: (job: Json) => void) =>
+  variant(jobs, (copy) => {
+    for (const job of copy.jobs as Json[]) if (job.name === "measures / reference") change(job);
   });
 
-  // Un job en file n'a pas encore démarré : son started_at ne se lit pas.
-  it("gives nothing while the job is queued or missing", () => {
-    const queued = variant(jobs, (copy) => {
-      for (const job of copy.jobs as Json[]) if (job.name === "measures / reference") job.status = "queued";
+describe("attemptStart", () => {
+  it("reads when the job that measures the candidate was created and when it really started", () => {
+    expect(attemptStart(1, jobs)).toEqual({ attempt: 1, jobCreatedAt: "2026-12-03T00:21:06Z", startedAt: "2026-12-03T00:21:09Z" });
+  });
+
+  // Un job en file n'a pas encore démarré : rien ne s'écrit.
+  it("is pending while the measuring job waits", () => {
+    for (const status of ["queued", "waiting", "pending", "requested"]) {
+      expect(attemptStart(1, withReferenceJob((job) => Object.assign(job, { status, conclusion: null, runner_id: null, runner_name: null })))).toBe("pending");
+    }
+  });
+
+  it("is pending while changes still runs and the measuring job does not exist yet", () => {
+    const running = variant(refused, (copy) => {
+      copy.jobs = (copy.jobs as Json[]).filter(({ name }) => name === "changes").map((job) => ({ ...job, status: "in_progress", conclusion: null, completed_at: null }));
+      copy.total_count = 1;
     });
-    expect(referenceJobStart(queued)).toBeUndefined();
-    expect(referenceJobStart({ total_count: 0, jobs: [] })).toBeUndefined();
+    expect(attemptStart(1, running)).toBe("pending");
+  });
+
+  it("records an attempt that stopped in changes as an attempt without start", () => {
+    expect(attemptStart(1, refused)).toEqual({ attempt: 1, jobCreatedAt: null, startedAt: null, note: "no measures / reference job: the attempt ended before the measure groups" });
+  });
+
+  it("does not count a skipped job, or one cancelled before it started, as started", () => {
+    expect(attemptStart(2, withReferenceJob((job) => Object.assign(job, { conclusion: "skipped", runner_id: null, runner_name: null })))).toEqual({
+      attempt: 2,
+      jobCreatedAt: "2026-12-03T00:21:06Z",
+      startedAt: null,
+      note: "measures / reference never ran (skipped)",
+    });
+    const cancelled = variant(cancelledEarly, (copy) => {
+      for (const job of copy.jobs as Json[]) if (job.name === "measures / ${{ matrix.group }}") job.name = "measures / reference";
+    });
+    expect(attemptStart(1, cancelled)).toEqual({ attempt: 1, jobCreatedAt: "2026-12-01T15:41:36Z", startedAt: null, note: "measures / reference never ran (cancelled)" });
+  });
+
+  it("does not take a null started_at for a start", () => {
+    expect(attemptStart(1, withReferenceJob((job) => Object.assign(job, { started_at: null })))).toEqual({ attempt: 1, jobCreatedAt: "2026-12-03T00:21:06Z", startedAt: null, note: "measures / reference never ran (success)" });
+  });
+
+  it("refuses a page that does not hold every job", () => {
+    expect(() => attemptStart(1, variant(jobs, (copy) => Object.assign(copy, { total_count: 101 })))).toThrow(/101 jobs, 8 read/);
+  });
+});
+
+describe("launchStarts", () => {
+  const started = { attempt: 2, jobCreatedAt: "2026-12-11T10:01:00Z", startedAt: "2026-12-11T10:05:00Z" };
+  const stopped = { attempt: 1, jobCreatedAt: null, startedAt: null, note: "no measures / reference job: the attempt ended before the measure groups" };
+
+  it("writes a first attempt that stopped in changes when the last one started", () => {
+    expect(launchStarts([stopped, started])).toEqual({ ok: true, attempts: [stopped, started] });
+  });
+
+  it("refuses while an attempt is pending, or when the last attempt never started", () => {
+    expect(launchStarts([stopped, "pending"])).toEqual({ ok: false, reason: "attempt 2: the measuring job has not started yet" });
+    expect(launchStarts([started, { ...stopped, attempt: 3 }])).toEqual({ ok: false, reason: "attempt 3, the last one: no measures / reference job: the attempt ended before the measure groups" });
   });
 });
 
