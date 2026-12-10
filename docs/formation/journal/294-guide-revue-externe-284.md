@@ -307,5 +307,8 @@ Observé : `true true false`.
   refusé que par ses chiffres et « Gemma » seul passe ; « le fichier
   choisi », « les règles adoptées », « les cas favorisés » sont refusés
   sans exprimer de préférence ; « aider » est refusé parce que c'est un nom
-  d'outil. Le contrôle lexical ne vise pas l'exhaustivité : la relecture
+  d'outil. Après la dernière relecture : le futur et le conditionnel de
+  « cadrer » et d'« opter » passent (« On cadrera la livraison. »,
+  « Vous opterez pour cet agent. »), et « Un encadré résume la règle. » est
+  refusé. Le contrôle lexical ne vise pas l'exhaustivité : la relecture
   humaine reste la dernière barrière.

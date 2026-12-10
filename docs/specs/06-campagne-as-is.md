@@ -683,6 +683,10 @@ le contrôle en ligne.
       adoptées », « les cas favorisés ») ;
     - « aider » est refusé partout, parce que c'est aussi le nom d'un outil
       de la liste des fournisseurs ;
+    - le futur et le conditionnel de « cadrer » et d'« opter » passent
+      (« On cadrera la livraison. », « Vous opterez pour cet agent. ») ;
+    - le nom « encadré » est refusé comme un mot du cadrage (« Un encadré
+      résume la règle. ») ;
     - la relecture humaine du guide reste la dernière barrière.
 
 ### Lecture non technique
