@@ -4,6 +4,10 @@
 // job `changes` dont dépendent tous les groupes.
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { GATES_PHASE_TIMEOUT_MS } from "../gates/registry.ts";
+import { SCENARIOS } from "../oracle/proof.ts";
+import { SAFETY_CAP } from "../runner/limits.ts";
+import { DOCKER_TIMEOUTS } from "../shared/docker-timeouts.ts";
 
 const dir = new URL("../.github/workflows/", import.meta.url);
 const workflow = readFileSync(new URL("measures.yml", dir), "utf8");
@@ -67,5 +71,49 @@ describe("measures workflow, candidate input", () => {
     expect(workflow).toMatch(/\npermissions:\n {2}contents: read\n\n/);
     expect(job("changes")).toContain("permissions:\n      contents: read\n      actions: read\n");
     expect(job("measure-group")).not.toContain("permissions:");
+  });
+});
+
+// Le délai du job du groupe `reference`, qui mesure le candidat d'un run
+// (#293, revue de Gemini, point 0) : il doit tomber après tous les délais
+// internes d'une mesure dont l'expiration donne un verdict au candidat. Sinon,
+// un candidat lent est coupé par SIGINT, et son échec devient `invalid`
+// (`interrupted`). Les délais du démon Docker n'y entrent pas : leur
+// expiration rend déjà la mesure invalide (`docker-unresponsive`).
+describe("measures workflow, timeout of the reference group", () => {
+  const MINUTE = 60_000;
+  // Partie du job hors de la mesure du candidat : installation, pile, verrou
+  // du banc, mesure interrompue et porte du relais. Plus long écart relevé
+  // entre la durée du job `measures / reference` et celle de son étape de
+  // mesure, sur 266 jobs de « Mesures » lus le 10/12 : 403 s (exécution
+  // 46997382438, job 658 s, étape 255 s).
+  const OUTSIDE_THE_MEASURE_MS = 403_000;
+  // Délai de Playwright par scénario, l'oracle n'en fixant aucun : 30 s pour
+  // le test, et autant pour le démontage de ses fixtures et ses afterEach
+  // (documentation de Playwright, « Timeouts », lue le 10/12). Scénarios en
+  // série, au pire.
+  const PLAYWRIGHT_TEST_TIMEOUT_MS = 30_000;
+  const MARGIN_MS = 5 * MINUTE;
+
+  // Les délais de la construction et du démarrage : le plafond de sécurité,
+  // ou un étalonnage versionné s'il en donne de plus longs.
+  const calibrations = readdirSync(new URL("../results/calibration/", import.meta.url))
+    .filter((file) => file.endsWith(".json"))
+    .map((file) => JSON.parse(readFileSync(new URL(`../results/calibration/${file}`, import.meta.url), "utf8")) as { limits: { buildTimeoutMs: number; readyTimeoutMs: number } });
+  const buildMs = Math.max(SAFETY_CAP.buildTimeoutMs, ...calibrations.map(({ limits }) => limits.buildTimeoutMs));
+  const readyMs = Math.max(SAFETY_CAP.readyTimeoutMs, ...calibrations.map(({ limits }) => limits.readyTimeoutMs));
+
+  it("lets the oracle keep the default timeout of Playwright", () => {
+    expect(readFileSync(new URL("../oracle/playwright.config.ts", import.meta.url), "utf8")).not.toMatch(/\btimeout:|globalTimeout/);
+    const oracle = new URL("../oracle/", import.meta.url);
+    const files = [...readdirSync(oracle).filter((file) => file.endsWith(".ts")), ...readdirSync(new URL("scenarios/", oracle)).map((file) => `scenarios/${file}`)];
+    for (const file of files) expect(readFileSync(new URL(file, oracle), "utf8"), file).not.toMatch(/\.setTimeout\(|\.slow\(/);
+  });
+
+  it("falls after every internal timeout of the measure, with a margin", () => {
+    const measure = buildMs + readyMs + SCENARIOS * 2 * PLAYWRIGHT_TEST_TIMEOUT_MS + GATES_PHASE_TIMEOUT_MS + DOCKER_TIMEOUTS.logs;
+    const timeout = /\n {10}- group: reference\n {12}timeout: (\d+)\n/.exec(workflow)?.[1];
+    expect(timeout).toBeDefined();
+    expect(Number(timeout) * MINUTE).toBeGreaterThanOrEqual(OUTSIDE_THE_MEASURE_MS + measure + MARGIN_MS);
   });
 });
