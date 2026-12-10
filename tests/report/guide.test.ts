@@ -445,6 +445,21 @@ describe("the rendered text", () => {
     fails([migrer(), verifier(observed("verifier-x", text))], pattern);
   });
 
+  // Relecture ciblée de #295, point 1 : une mise en forme dans l'adresse d'un
+  // lien ne doit ni casser la lecture du texte rendu, ni passer safeHref.
+  it.each([
+    ["a number split by a link whose address has bold", "Relisez les de[u](https://example.invalid/**x**)x fichiers.", /number/i],
+    ["a name split by a link whose address has bold", "Relisez ce que Cl[a](https://example.invalid/**x**)ude a produit.", /names/i],
+    ["javascript: in bold as an address", "Voir [ici](**javascript:void**).", /link/i],
+  ])("fails with %s", (_name, text, pattern) => {
+    fails([migrer(), verifier(observed("verifier-x", text))], pattern);
+  });
+
+  it("applies no formatting inside the address of a link", () => {
+    expect(inline("[ici](https://example.invalid/**x**)")).not.toContain("<strong>");
+    expect(inline("[**ici**](https://example.invalid/x)")).toBe('<a href="https://example.invalid/x"><strong>ici</strong></a>');
+  });
+
   it("refuses an invisible character in a heading too", () => {
     fails([migrer("## Re\u200Blire"), verifier()], /invisible/i);
   });
