@@ -20,7 +20,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { commitLink, escapeHtml, fileLink, inline, link, renderGuide, REPOSITORY, safeHref } from "./html.ts";
+import { commitLink, escapeHtml, fileLink, inline, inlineLinks, link, renderGuide, REPOSITORY, safeHref } from "./html.ts";
 import type { ReportModel, ReportSection } from "./model.ts";
 import { toolTitle } from "./public.ts";
 import { runCount } from "./runs.ts";
@@ -328,7 +328,7 @@ function checkRecommendation(recommendation: Recommendation, context: GuideConte
 function checkText(markdown: string, where: string, context: GuideContext, framingAllowed: boolean, problems: string[]): void {
   const invisible = markdown.normalize("NFC").match(INVISIBLE) ?? [];
   if (invisible.length > 0) problems.push(`${where}: an invisible character is written (${invisible.map((character) => `U+${(character.codePointAt(0) as number).toString(16).toUpperCase().padStart(4, "0")}`).join(", ")})`);
-  for (const [, href] of markdown.matchAll(/\[[^\]]+\]\(([^)\s]+)\)/g)) if (!safeHref(href as string)) problems.push(`${where}: a link only leads to an http(s) address or a relative path (${href})`);
+  for (const href of inlineLinks(markdown)) if (!safeHref(href)) problems.push(`${where}: a link only leads to an http(s) address or a relative path (${href})`);
   const text = renderedText(markdown);
   const folded = fold(text);
   const numbers = numbersIn(text);

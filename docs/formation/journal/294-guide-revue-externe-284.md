@@ -182,6 +182,15 @@ page publique. Le ticket ferme ces trous, corrige deux sources de
   n'en contient pas d'autre), écrites sans dépendance nouvelle. Pendant le
   test rouge, un premier cas imbriqué passait par hasard (les bascules
   retombaient juste) : il a été réécrit pour échouer sur l'ancien code.
+- **Faux refus d'un lien écrit dans du code** (relecture ciblée de Gemini
+  sur #295, point 5). Le contrôle des liens lisait le Markdown brut, alors
+  qu'`inline()` ne fait pas de lien dans du code en ligne. L'exemple de la
+  revue (« N'utilisez pas `lien javascript:void` dans la page. ») passait
+  déjà, vérifié par une sonde dans `.probes/` ; le faux refus réel était
+  ``[lien](javascript:void)`` écrit dans du code. Correction :
+  `inline()` et le contrôle partagent la même lecture (`inlinePieces`), et
+  le contrôle ne regarde que les liens qu'elle trouve (`inlineLinks`). Les
+  deux phrases sont en test de non-refus.
 
 ## Leçons
 
@@ -210,6 +219,9 @@ page publique. Le ticket ferme ces trous, corrige deux sources de
 - Un test rouge se vérifie rouge cas par cas : un cas peut passer par
   coïncidence sur le code fautif et ne rien prouver (relecture de #295,
   point 4, premier cas imbriqué).
+- Reproduire l'exemple d'une revue avant de le corriger : celui du point 5
+  passait déjà, et c'est une variante voisine qui montrait le défaut.
+  Contrôle et rendu partagent une seule lecture, sinon ils divergent.
 
 ## Vérifier soi-même
 
