@@ -56,22 +56,51 @@ export function createdRunProblems(run: CreatedRun, benchCommit: string, previou
   return problems;
 }
 
-export interface JobStart {
-  // Création du job : la fin de l'attente de `changes`, le début de la file.
-  jobCreatedAt: string;
-  // Démarrage réel du job sur un runner.
-  startedAt: string;
+// Démarrage d'une tentative : la création du job `measures / reference` et
+// son démarrage réel sur un runner, ou `null` avec la raison quand il n'a
+// jamais tourné.
+export interface AttemptStart {
+  attempt: number;
+  jobCreatedAt: string | null;
+  startedAt: string | null;
+  note?: string;
 }
 
-// `started_at` n'a de sens qu'une fois le job parti : un job en file (ou
-// absent) ne donne rien. Réponse de `actions/runs/<id>/attempts/<n>/jobs`.
-export function referenceJobStart(response: Json): JobStart | undefined {
+const WAITING = new Set(["queued", "waiting", "pending", "requested"]);
+
+// Une tentative, d'après la réponse de `actions/runs/<id>/attempts/<n>/jobs`.
+// Un job a tourné s'il a un runner (`runner_id`) : un job `skipped`, ou
+// annulé avant de démarrer, a pourtant un `started_at` (réponses réelles des
+// exécutions 48571252443 et 46682101192). « pending » : rien ne se sait
+// encore, job en file ou groupes pas encore créés.
+export function attemptStart(attempt: number, response: Json): AttemptStart | "pending" {
   const jobs = Array.isArray(response.jobs) ? (response.jobs as Json[]) : [];
+  if (typeof response.total_count !== "number" || response.total_count > jobs.length) {
+    throw new Error(`attempt ${attempt}: the API counts ${String(response.total_count)} jobs, ${jobs.length} read`);
+  }
   const job = jobs.find(({ name }) => name === MEASURING_JOB);
-  if (job === undefined || (job.status !== "in_progress" && job.status !== "completed")) return undefined;
-  const { created_at: jobCreatedAt, started_at: startedAt } = job;
-  if (typeof jobCreatedAt !== "string" || typeof startedAt !== "string") return undefined;
-  return { jobCreatedAt, startedAt };
+  if (job === undefined) {
+    if (jobs.some(({ status }) => status !== "completed")) return "pending";
+    return { attempt, jobCreatedAt: null, startedAt: null, note: `no ${MEASURING_JOB} job: the attempt ended before the measure groups` };
+  }
+  if (WAITING.has(String(job.status))) return "pending";
+  const jobCreatedAt = typeof job.created_at === "string" ? job.created_at : null;
+  if (typeof job.runner_id !== "number" || typeof job.started_at !== "string") {
+    return { attempt, jobCreatedAt, startedAt: null, note: `${MEASURING_JOB} never ran (${String(job.conclusion)})` };
+  }
+  return { attempt, jobCreatedAt, startedAt: job.started_at };
+}
+
+// Les tentatives d'un lancement, à écrire seulement quand tout est connu, et
+// que la dernière a démarré : une tentative sans démarrage reste visible.
+export function launchStarts(attempts: readonly (AttemptStart | "pending")[]): { ok: true; attempts: AttemptStart[] } | { ok: false; reason: string } {
+  const pending = attempts.findIndex((attempt) => attempt === "pending");
+  if (pending !== -1) return { ok: false, reason: `attempt ${pending + 1}: the measuring job has not started yet` };
+  const known = attempts as AttemptStart[];
+  const last = known.at(-1);
+  if (last === undefined) return { ok: false, reason: "no attempt" };
+  if (last.startedAt === null) return { ok: false, reason: `attempt ${last.attempt}, the last one: ${last.note}` };
+  return { ok: true, attempts: known };
 }
 
 // Nombre de tentatives d'une exécution (`actions/runs/<id>`) : une relance
@@ -86,7 +115,7 @@ export function runAttempts(run: Json): number {
 // (décision 7). `attempts` : rempli après coup, une entrée par tentative,
 // relances par `gh run rerun` comprises.
 export interface JournalEntry extends Launch, CreatedRun {
-  attempts: ({ attempt: number } & JobStart)[];
+  attempts: AttemptStart[];
 }
 
 export interface Journal {

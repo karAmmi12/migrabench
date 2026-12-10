@@ -23,7 +23,7 @@ import { join } from "node:path";
 import { checkKitCampaign, KIT_CAMPAIGN_PATH } from "../score/kit-campaign.ts";
 import { ROOT } from "../shared/root.ts";
 import { checkCandidateInput } from "./candidate-input.ts";
-import { createdRunProblems, type CreatedRun, dispatchArgs, type Journal, type Json, launchPlan, MEASURES_WORKFLOW, referenceJobStart, runAttempts, SPACING_MS } from "./phase-d-launches.ts";
+import { attemptStart, createdRunProblems, type CreatedRun, dispatchArgs, type Journal, type Json, launchPlan, launchStarts, MEASURES_WORKFLOW, runAttempts, SPACING_MS } from "./phase-d-launches.ts";
 
 // Attente de l'apparition de l'exécution créée par un lancement.
 const POLL_MS = 5_000;
@@ -104,19 +104,19 @@ async function launch(benchCommit: string, journalPath: string): Promise<void> {
 
 function starts(journalPath: string): void {
   const journal = JSON.parse(readFileSync(journalPath, "utf8")) as Journal;
-  const missing: string[] = [];
+  const problems: string[] = [];
   for (const entry of journal.launches) {
     const attempts = runAttempts(JSON.parse(gh(["api", `repos/{owner}/{repo}/actions/runs/${entry.databaseId}`])) as Json);
-    entry.attempts = [];
-    for (let attempt = 1; attempt <= attempts; attempt++) {
-      const start = referenceJobStart(JSON.parse(gh(["api", `repos/{owner}/{repo}/actions/runs/${entry.databaseId}/attempts/${attempt}/jobs?per_page=100`])) as Json);
-      if (start === undefined) missing.push(`${entry.rank} (${entry.launch}), run ${entry.databaseId}, attempt ${attempt}`);
-      else entry.attempts.push({ attempt, ...start });
-    }
+    const read = Array.from({ length: attempts }, (_, index) =>
+      attemptStart(index + 1, JSON.parse(gh(["api", `repos/{owner}/{repo}/actions/runs/${entry.databaseId}/attempts/${index + 1}/jobs?per_page=100`])) as Json),
+    );
+    const result = launchStarts(read);
+    if (result.ok) entry.attempts = result.attempts;
+    else problems.push(`${entry.rank} (${entry.launch}), run ${entry.databaseId}, ${result.reason}`);
   }
-  if (missing.length > 0) fail(`The measuring job has not started yet, nothing written: ${missing.join("; ")}`);
+  if (problems.length > 0) fail(`Nothing written:\n${problems.join("\n")}`);
   writeJournal(journalPath, journal);
-  for (const entry of journal.launches) for (const { attempt, jobCreatedAt, startedAt } of entry.attempts) console.log(`${entry.rank} ; ${entry.launch} ; ${entry.databaseId}.${attempt} ; created ${entry.createdAt} ; job created ${jobCreatedAt} ; started ${startedAt}`);
+  for (const entry of journal.launches) for (const { attempt, jobCreatedAt, startedAt, note } of entry.attempts) console.log(`${entry.rank} ; ${entry.launch} ; ${entry.databaseId}.${attempt} ; created ${entry.createdAt} ; job created ${jobCreatedAt} ; started ${startedAt}${note === undefined ? "" : ` ; ${note}`}`);
 }
 
 const [command, ...args] = process.argv.slice(2);
