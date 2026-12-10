@@ -257,6 +257,28 @@ describe("the form of a recommendation", () => {
     expect(guideProblems([migrer(), verifier(observed("verifier-x", "Relisez.", `${fake}#titre`))], withFake)).toEqual([]);
   });
 
+  // Relecture ciblée de #295, point 4 : clôtures imbriquées, mixtes, en ligne.
+  describe("fenced blocks, as CommonMark reads them", () => {
+    const fake = "docs/formation/journal/999-faux.md";
+    const withFile = (markdown: string): GuideContext => {
+      const own = context();
+      return { ...own, versioned: new Set([...own.versioned, fake]), read: (path) => (path === fake ? markdown : own.read(path)) };
+    };
+    const anchored = (markdown: string, anchor: string) => guideProblems([migrer(), verifier(observed("verifier-x", "Relisez.", `${fake}#${anchor}`))], withFile(markdown));
+
+    it.each([
+      ["a longer fence around a shorter one", "# Titre\n\n````markdown\n```sh\n# toujours faux\n````\n"],
+      ["a tilde fence around backticks", "# Titre\n\n~~~\n```\n# toujours faux\n~~~\n"],
+    ])("takes no heading inside %s", (_name, markdown) => {
+      const found = anchored(markdown, "toujours-faux");
+      expect(found.some((problem) => /heading/i.test(problem)), found.join("\n")).toBe(true);
+    });
+
+    it("takes a heading after a one-line code span written with three backticks", () => {
+      expect(anchored("# Titre\n\n```code```\n\n## Vrai titre\n", "vrai-titre")).toEqual([]);
+    });
+  });
+
   it("refuses an anchor on a pull request with a message about the anchor", () => {
     const found = problems([migrer(), verifier(observed("verifier-x", "Relisez.", "https://github.com/karAmmi12/migrabench/pull/126#issuecomment-1"))]);
 
