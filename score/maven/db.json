@@ -1,8 +1,8 @@
 {
-  "release": "osv-maven-2026-12-02",
-  "url": "https://github.com/karAmmi12/migrabench/releases/download/osv-maven-2026-12-02/all.zip",
+  "release": "osv-maven-2026-12-11",
+  "url": "https://github.com/karAmmi12/migrabench/releases/download/osv-maven-2026-12-11/all.zip",
   "source": "https://osv-vulnerabilities.storage.googleapis.com/Maven/all.zip",
-  "size": 10582037,
-  "sha256": "33b7dee6b64579c8d46884c8c57a95bb6498bd8e2a1725aad36e4d9c4d192afc",
-  "date": "2026-12-02T16:30:04.144723922Z"
+  "size": 10680385,
+  "sha256": "36912f789f1e384df5151b24fec9a65278a6ed1fb14804fe054369d871484d69",
+  "date": "2026-12-11T00:45:33.221834840Z"
 }

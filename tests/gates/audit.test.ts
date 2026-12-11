@@ -238,19 +238,19 @@ describe("dependencies declared without a lock", () => {
 describe("OSV_DB, the frozen OSV npm database", () => {
   it("names the Release of its date and pins its digest", () => {
     expect(OSV_DB).toEqual({
-      release: "osv-npm-2026-12-01",
-      url: "https://github.com/karAmmi12/migrabench/releases/download/osv-npm-2026-12-01/all.zip",
+      release: "osv-npm-2026-12-11",
+      url: "https://github.com/karAmmi12/migrabench/releases/download/osv-npm-2026-12-11/all.zip",
       source: "https://osv-vulnerabilities.storage.googleapis.com/npm/all.zip",
-      size: 222848790,
-      sha256: "efab081f39cb8edb905ba7a95a72f77b29537c4b257f0000b673e663595774c1",
-      date: "2026-12-01T14:30:11.404309689Z",
+      size: 224192143,
+      sha256: "2f82c1a14b49eb99f18d6019e43980de424a6595ca83f02b0cb94ead46b7ec54",
+      date: "2026-12-11T07:30:16.722261713Z",
     });
   });
 });
 
 describe("audit gate", () => {
   it("records osv-scanner and the date and digest of the database in the environment", () => {
-    expect(auditGate.tools?.()).toEqual({ "osv-scanner": "2.7.1", "osv-npm": `2026-12-01T14:30:11.404309689Z sha256:${OSV_DB.sha256}` });
+    expect(auditGate.tools?.()).toEqual({ "osv-scanner": "2.7.1", "osv-npm": `2026-12-11T07:30:16.722261713Z sha256:${OSV_DB.sha256}` });
   });
 
   it("resolves a relative MB_OSV_DB_DIR, which Docker would take for a named volume, and ignores an empty one", () => {
