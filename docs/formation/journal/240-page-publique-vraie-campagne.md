@@ -1,0 +1,113 @@
+# #240 · Étape 6 · S8. Page publique v1 (partie : la vraie campagne)
+
+## Objectif
+
+Depuis #239, la page publique montre la campagne AS-IS. Elle affichait un run
+dont aucun scénario n'avait réussi comme « 0 % », disait qu'il « a pu être
+jugé », et mêlait l'échec constaté à ce que le banc n'avait jamais atteint. Ce
+ticket fait dire à la page ce que chaque run montre, avec quel modèle, pourquoi
+quand la cause est versionnée, et ce qu'elle ne permet pas de conclure. Les deux
+autres parties ont leur fiche : `240-scan-de-site-secrets.md` et
+`240-page-publique-v1.md`.
+
+## Notions à connaître
+
+- **Scénario non atteint** : un scénario qui échoue avant ses vérifications,
+  parce que le chemin vers l'écran n'aboutit pas. Il compte comme un échec,
+  mais se distingue d'un comportement échoué. Source du dépôt : `GLOSSARY.md`.
+- **Non évaluable** : une porte qui n'a rien pu examiner. Jamais une réussite.
+  Source du dépôt : `docs/adr/0008-resultats-des-portes.md`.
+- **503 Service Unavailable** : le serveur ne peut pas répondre pour l'instant,
+  par surcharge ou maintenance. Ce n'est pas un refus pour quota (429). Normes :
+  https://www.rfc-editor.org/rfc/rfc9110.txt (section 15.6.4) et
+  https://www.rfc-editor.org/rfc/rfc6585.txt (section 4).
+- **Gamme d'un modèle** : jugée sur son prix public par million de jetons,
+  jamais sur son nom. Source du dépôt :
+  `docs/adr/0012-campagne-as-is-a-budget-nul.md`.
+
+## Ce qui a été construit
+
+- `report/public.ts` : tableau des scénarios run par run, modèle et gamme à côté
+  des chiffres, nombre de runs derrière chaque médiane, défauts en deux listes,
+  limite sur l'attente de quota, aucune recommandation d'outil.
+- `report/unchecked.ts` : ce que le banc n'a pas pu vérifier, run par run.
+- `report/defects.ts` : les défauts introduits, échec constaté d'un côté, non
+  atteint ou non vérifié de l'autre.
+- `report/load.ts`, `report/model.ts` : lecture des `evidence.json`.
+- `report/wording.ts` : texte simple de chaque `evidence.json`, et gammes.
+- `report/quota.ts` : compte des réponses 503, à part des refus.
+- `report/technical.ts` : comptes de l'oracle en mots, défauts en deux colonnes.
+- `report/guide.ts` : même décompte des pièges non vérifiés que la page.
+- `tests/report/as-is-page.test.ts` : tout ce qui précède, sur la campagne.
+- `site/public.html` et `site/technical.html` régénérés ; spec 06 complétée.
+
+## Les choix faits et pourquoi
+
+- **Tout se passe dans `report/`.** Le score est gelé : la distinction entre
+  échoué et non vérifié se relit dans le profil de chaque run. Aucun état ni
+  décompte du score ne change. Écarté : ajouter un champ au profil d'outil.
+- **Le texte simple d'une cause est lié au constat dont il vient.** Si
+  `evidence.json` change, le rapport refuse de se générer. Écarté : afficher le
+  constat brut, trop technique, ou un texte libre qui pourrait s'en éloigner.
+- **La gamme affichée est le prix public**, la règle de l'ADR 0012. Écarté :
+  « petit » ou « grand » modèle, qui serait un jugement sans source.
+- **Le modèle est dans le titre de chaque partie et l'en-tête de chaque
+  tableau**, pas répété dans chaque cellule, qui deviendrait illisible.
+- **Le run sans mesure de vitesse est nommé, avec sa règle** (il compte comme
+  la pire valeur). Écarté : une médiane sur quatre runs, qui changerait le score.
+- **Les 503 sont comptées et affichées hors des refus.** L'attente n'est pas
+  recalculée : sa définition a été validée avant la campagne.
+
+## Difficultés rencontrées
+
+- **Une phrase ajoutée par ce ticket était fausse.** Elle disait que le non
+  vérifié « compte comme moins bien ». Les revues normes et spec l'ont trouvée :
+  quand l'original échoue aussi, le score dit « comme l'original ». La phrase a
+  été remplacée, et chaque partie nomme ses runs non vérifiés.
+- **Un « mieux que l'original » sans rien derrière.** Pour le run 01
+  d'Antigravity, la porte du secret est réussie alors que ses 38 échanges sont
+  des 404. Trouvé par la revue spec. La page dit maintenant que rien ne
+  permettait de vérifier.
+- **Des pièges dits ratés ou perdus sans constat.** La page disait que les
+  droits « restent vérifiés seulement à l'écran » pour deux runs où la porte
+  n'avait pas conclu, et « perdu » pour des pièges dont aucun scénario n'avait
+  été atteint. Trouvé par la revue spec. Le score ne marque ce cas que pour les
+  pièges à corriger ; le rapport le déduit maintenant pour les autres.
+- **Un « 0 » nu restait sur la page technique.** Trouvé par la revue normes,
+  remplacé par la phrase de la page publique.
+- **Un modèle sans gamme connue perdait sa gamme en silence.** Trouvé par la
+  revue normes. La page AS-IS refuse désormais de se générer.
+
+## Leçons
+
+- **Une porte réussie ne prouve rien si elle n'a rien vu.** Le run 01 le montre :
+  il faut lire ce qu'elle a examiné avant de publier « mieux ».
+- **Séparer échoué et non vérifié partout, pas dans une seule liste.** La
+  décision portait sur les défauts introduits ; le même mélange était dans
+  quatre autres endroits de la page.
+- **Relire chaque phrase générale contre le cas le plus dégradé** : la phrase
+  fausse était juste pour la plupart des runs, pas pour le run 01.
+
+## Vérifier soi-même
+
+```sh
+npx vitest run tests/report
+```
+
+Observé au commit `2a954a4`, arbre propre : `Tests  336 passed (336)`.
+
+```sh
+npm test -- --project pure
+```
+
+Observé au commit `2a954a4`, arbre propre : `Tests  2971 passed (2971)`. Les
+tests qui demandent la pile n'ont pas été lancés ici.
+
+## Pour aller plus loin
+
+- #242 : la lecture non technique. Les noms de scénarios et de portes restent
+  bruts dans la liste des défauts.
+- Limite connue : la porte du secret réussit sans échange utile. La corriger
+  toucherait `gates/`, gelé jusqu'à la fin de la campagne.
+- Limite connue : `npm run site:scan` demande `MIGRABENCH_CAMPAIGN_ACCOUNT` ;
+  sans elle, il se dit non évaluable. À lancer avant #243.
