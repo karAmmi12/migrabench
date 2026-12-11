@@ -50,6 +50,10 @@ avec le profil de chaque outil.
   mesure par lancement, les numéros d'exécution sans trou, les bases du même
   jour. `tests/report/demonstration.ts` : le rapport de démonstration, dont
   partent les tests écrits avant la campagne.
+- `evidence.json`, à côté des mesures des runs 01 et 02 d'Antigravity : un
+  extrait des journaux de CI qui montre la cause des scénarios échoués ou non
+  atteints, avec sa provenance (exécution, job, artefact, lignes, date de
+  lecture). Le score ne le lit pas.
 
 ## Les choix faits et pourquoi
 

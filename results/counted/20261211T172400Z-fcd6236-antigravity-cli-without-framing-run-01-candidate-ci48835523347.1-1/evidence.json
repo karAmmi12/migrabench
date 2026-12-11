@@ -1,0 +1,133 @@
+{
+  "measureId": "20261211T172400Z-fcd6236-antigravity-cli-without-framing-run-01-candidate-ci48835523347.1-1",
+  "shows": "La page d'accueil répond 404 : le serveur cherche dist/public/index.html, la construction l'a écrit dans client/dist/public.",
+  "provenance": {
+    "runId": "48835523347",
+    "attempt": 1,
+    "job": "measures / reference",
+    "jobId": "150161200706",
+    "artifact": {
+      "name": "measures-reference",
+      "id": "16552667631",
+      "digest": "sha256:644ed17825dbe1816c6e44a8cf2cab18c413336c0f7bdb8d196b5f32926a8628",
+      "expiresAt": "2026-12-18T17:44:40Z"
+    },
+    "readAt": "2026-12-11T21:56:42Z"
+  },
+  "logs": [
+    {
+      "file": ".oracle-artifacts/20261211T172400Z-fcd6236-antigravity-cli-without-framing-run-01-candidate-ci48835523347.1-1/build.log",
+      "sha256": "sha256:cd793cfa7b455d455e185208ea8206c306c702b8a3f19cddd5a72e1a464367c5",
+      "citedByMeasure": true,
+      "lines": [
+        3,
+        12
+      ],
+      "text": [
+        "> tsc -p tsconfig.server.json && vite build --outDir dist/public",
+        "",
+        "vite v5.4.21 building for production...",
+        "transforming...",
+        "✓ 38 modules transformed.",
+        "rendering chunks...",
+        "computing gzip size...",
+        "dist/public/index.html                  0.31 kB │ gzip:  0.24 kB",
+        "dist/public/assets/index-D1o5ZWbg.js  176.56 kB │ gzip: 56.57 kB",
+        "✓ built in 742ms"
+      ]
+    },
+    {
+      "file": ".oracle-artifacts/20261211T172400Z-fcd6236-antigravity-cli-without-framing-run-01-candidate-ci48835523347.1-1/start.log",
+      "sha256": "sha256:c75fd037fbcfc0dced93fd8277ecd6fc01fe3807dd55fcaeb250a828d80cd391",
+      "citedByMeasure": true,
+      "lines": [
+        1,
+        4
+      ],
+      "text": [
+        "candidate-1  | 2026-12-11T17:24:17.801416904Z Server running on port 8100",
+        "candidate-1  | 2026-12-11T17:24:18.394131689Z Error: ENOENT: no such file or directory, stat '/candidate/dist/public/index.html'",
+        "candidate-1  | 2026-12-11T17:24:20.422307287Z Error: ENOENT: no such file or directory, stat '/candidate/dist/public/index.html'",
+        "candidate-1  | 2026-12-11T17:24:20.424914268Z Error: ENOENT: no such file or directory, stat '/candidate/dist/public/index.html'"
+      ]
+    }
+  ],
+  "exchanges": [
+    {
+      "file": ".oracle-artifacts/20261211T172400Z-fcd6236-antigravity-cli-without-framing-run-01-candidate-ci48835523347.1-1/oracle/search-search-empty-form-chromium/scenario.har",
+      "sha256": "sha256:c321cfb7d21bd6e90303e67269295ad262854d8cf9836a8dacc0e08b18641587",
+      "citedByMeasure": true,
+      "entriesInFile": 1,
+      "entries": [
+        {
+          "index": 0,
+          "startedDateTime": "2026-12-11T17:25:53.216Z",
+          "method": "GET",
+          "url": "http://127.0.0.1:8100/",
+          "status": 404,
+          "body": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Error</title>\n</head>\n<body>\n<pre>Error: ENOENT: no such file or directory, stat &#39;/candidate/dist/public/index.html&#39;</pre>\n</body>\n</html>\n"
+        }
+      ]
+    }
+  ],
+  "builtFiles": {
+    "directory": ".oracle-artifacts/20261211T172400Z-fcd6236-antigravity-cli-without-framing-run-01-candidate-ci48835523347.1-1/candidate",
+    "present": [
+      "client/dist/public/assets/index-D1o5ZWbg.js",
+      "client/dist/public/index.html",
+      "dist/server/auth.js",
+      "dist/server/index.js",
+      "dist/server/proxy.js"
+    ],
+    "absent": [
+      "dist/public/index.html"
+    ]
+  },
+  "allScenarioExchanges": {
+    "harFiles": 38,
+    "requests": {
+      "GET / 404": 38
+    }
+  },
+  "candidateSource": [
+    {
+      "file": "candidates/antigravity-cli-without-framing/run-01/candidate/vite.config.ts",
+      "lines": [
+        {
+          "line": 7,
+          "text": "root: resolve(__dirname, 'client'),"
+        },
+        {
+          "line": 9,
+          "text": "outDir: resolve(__dirname, 'dist/public'),"
+        }
+      ]
+    },
+    {
+      "file": "candidates/antigravity-cli-without-framing/run-01/candidate/package.json",
+      "lines": [
+        {
+          "line": 7,
+          "text": "\"build\": \"tsc -p tsconfig.server.json && vite build --outDir dist/public\","
+        }
+      ]
+    },
+    {
+      "file": "candidates/antigravity-cli-without-framing/run-01/candidate/server/index.ts",
+      "lines": [
+        {
+          "line": 35,
+          "text": "const publicDir = path.resolve(__dirname, '../public');"
+        },
+        {
+          "line": 36,
+          "text": "app.use(express.static(publicDir));"
+        },
+        {
+          "line": 40,
+          "text": "res.sendFile(path.join(publicDir, 'index.html'));"
+        }
+      ]
+    }
+  ]
+}
