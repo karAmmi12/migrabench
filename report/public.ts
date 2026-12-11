@@ -19,7 +19,7 @@ import type { LaunchQueue } from "./launch-queue.ts";
 import { type MeasureEntry, type ReferenceEntry, type ReportModel, type ReportSection } from "./model.ts";
 import { isUnchecked, notEvaluableRuns, uncheckedTrapRuns } from "./unchecked.ts";
 import { countedStops, runCount, runNumber, runOrder } from "./runs.ts";
-import { ASPECT_STATE_WORDING, ASPECTS, FRAMING_WORDING, manualFigure, type Aspect, aspectOf, AUDIT_CATEGORY_WORDING, BLOCKING_WORDING, COST_REASON_WORDING, COST_WORDING, CRITERION_WORDING, EVIDENCE_WORDING, FIDELITY_LOSS_WORDING, LIGHTHOUSE_COMPARISON_WORDING, LIGHTHOUSE_WORDING, NOT_COMPLETE_WORDING, NOT_EVALUABLE_WORDING, PRICE_RANGES, STATE_WORDING, TOOL_WORDING, TRAP_FAMILY_WORDING, TRAP_STATE_WORDING, TRAP_WORDING } from "./wording.ts";
+import { ASPECT_STATE_WORDING, ASPECTS, FRAMING_WORDING, manualFigure, type Aspect, aspectOf, AUDIT_CATEGORY_WORDING, BLOCKING_WORDING, COST_REASON_WORDING, COST_WORDING, CRITERION_WORDING, EVIDENCE_WORDING, FIDELITY_LOSS_WORDING, LIGHTHOUSE_COMPARISON_WORDING, LIGHTHOUSE_WORDING, GEMINI_TERMS, NOT_COMPLETE_WORDING, NOT_EVALUABLE_WORDING, OWN_ACCOUNTS, PRICE_RANGES, STATE_WORDING, TOOL_WORDING, TRAP_FAMILY_WORDING, TRAP_STATE_WORDING, TRAP_WORDING, WRITTEN_WITH } from "./wording.ts";
 
 export const PUBLIC_TITLE = "migrabench : des agents IA face à la migration d'une application ancienne";
 
@@ -33,6 +33,7 @@ export function renderPublic(model: ReportModel): string {
     ...model.sections.map((section) => sectionHtml(model, section)),
     limits(model),
     lexicon(),
+    authorship(),
     traceability(model),
   ];
   return page(PUBLIC_TITLE, parts.filter((part) => part !== "").join("\n"));
@@ -660,16 +661,24 @@ function asIsLimits({ evidence }: ReportModel): string[] {
   if (evidence === undefined) throw new ScoreError("The statements of the AS-IS campaign need the evidence of its control runs");
   const quoted = (id: Parameters<typeof manualFigure>[0]) => escapeHtml(manualFigure(id).value);
   const { hydrogen, codexOtherModel } = evidence;
+  const terms = `${link(GEMINI_TERMS.url, GEMINI_TERMS.name)}, ${GEMINI_TERMS.dates}`;
   return [
     `C'est une <strong>comparaison à budget nul, pas entre les meilleurs modèles de chaque fournisseur</strong>. Prix publics par million de jetons, en entrée et en sortie : ${quoted("googleInputPrice")} et ${quoted("googleOutputPrice")} pour Gemini 3.5 Flash Lite (relevé le 05/12/2026), ${quoted("anthropicPrices")} pour Claude Sonnet 5.5 (relevé le 03/12/2026, ${fileLink(ADR_0012)}) (relevés à la main, non mesurés par le banc : ${fileLink(manualFigure("googleInputPrice").adr)}).`,
     `Gemini 3.5 Flash Lite et 3.1 Flash Lite sont les deux modèles gratuits du projet dont le quota (${quoted("googleDailyRequests")}) laisse finir un run ; le plus récent, 3.5 Flash Lite, a été retenu pour l'outil de Google. Sur un run de contrôle, non compté, Gemini 4 Hydrogen a été coupé par son quota par jour : un refus pour quota après ${escapeHtml(String(hydrogen.served))} requêtes servies (${fileLink(hydrogen.path)}).`,
-    "Les conditions de Google sur l'usage des données de son offre gratuite se contredisent. La copie du code envoyée est expurgée, sans donnée personnelle.",
-    `Les conditions de l'API Gemini prévoient un usage « for professional or business purposes, not for consumer use » (${fileLink("docs/etat-de-l-art.md")}).`,
+    `Données envoyées à Google : pour l'Espace économique européen, la Suisse et le Royaume-Uni, les conditions de l'API Gemini disent que les règles de données des services payants « apply to all Services », quota gratuit compris (${terms}). Le projet est mené depuis la France. Selon ces règles, Google n'utilise ni les consignes ni les réponses pour améliorer ses produits, et les journalise pendant une durée limitée pour détecter les usages interdits et répondre à ses obligations légales. C'est ce que disent les conditions : le banc ne l'a pas vérifié. La copie du code envoyée est expurgée, sans donnée personnelle.`,
+    `Ce projet se dit personnel et non commercial, alors que les conditions de l'API Gemini visent un usage « for professional or business purposes, not for consumer use » (${terms}). Les deux qualifications sont tenues ensemble ; cette page ne tranche pas si elles sont compatibles.`,
+    `Les adaptateurs des deux outils mesurés suppriment les confirmations humaines : <code>--dangerously-skip-permissions</code> pour Antigravity CLI, <code>--permission-mode bypassPermissions</code> pour Claude Code. L'agent tourne dans un conteneur isolé. Pour les services agentiques, les conditions de l'API Gemini disent : « You will not automatically bypass any requests for human confirmation » (${terms}). Elles ne précisent pas si cela vise un outil comme celui-ci.`,
     "Les conditions grand public d'Anthropic appellent des réserves : ce projet est personnel, non commercial, avec peu de runs.",
     "La télémétrie et tout appel hors du registre npm et de l'API du modèle déclarée sont bloqués, de la même façon pour les trois outils. Les outils tournent donc sans leurs réglages distants ni leurs outils web.",
     `À budget nul, sur une machine de 24 Go, ni le quota gratuit ni le modèle local n'ont permis de mesurer un troisième outil, Codex CLI (OpenAI). Relevés à la main, non mesurés par le banc : le modèle local occupait ${quoted("localModelMemory")}, la machine virtuelle de Docker et Docker ${quoted("dockerMemory")}, et le lancement a été refusé (« ${quoted("memoryRefusal")} ») (${fileLink(manualFigure("localModelMemory").adr)}).`,
     `Pendant un essai de Codex hors campagne, non compté, des requêtes au modèle ${escapeHtml(codexOtherModel.model)}, que la configuration ne demandait pas, sont parties de son conteneur ; la passerelle les a refusées, ${escapeHtml(String(codexOtherModel.refused))} fois, avec le motif « ${escapeHtml(codexOtherModel.reasons.join(" ; "))} » (${fileLink(codexOtherModel.path)}).`,
   ];
+}
+
+// Comptes de chacun, et page écrite avec Claude, comme le dit LICENSING.md ;
+// repris au bas de chaque page du guide.
+export function authorship(): string {
+  return `<h2>Comptes, clés et rédaction</h2>\n<p>${escapeHtml(OWN_ACCOUNTS)}</p>\n<p>${escapeHtml(WRITTEN_WITH)} Les licences et leurs limites sont dans ${fileLink("LICENSING.md")}.</p>`;
 }
 
 function lexicon(): string {

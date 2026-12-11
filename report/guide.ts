@@ -22,7 +22,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { commitLink, escapeHtml, fileLink, inline, inlineLinks, link, renderGuide, REPOSITORY, safeHref } from "./html.ts";
 import type { ReportModel, ReportSection } from "./model.ts";
-import { toolTitle } from "./public.ts";
+import { authorship, toolTitle } from "./public.ts";
 import { runCount } from "./runs.ts";
 import { notEvaluableRuns } from "./unchecked.ts";
 import { FIDELITY_LOSS_WORDING, NOT_COMPLETE_WORDING, NOT_EVALUABLE_WORDING, TOOL_WORDING, TRAP_STATE_WORDING, TRAP_WORDING } from "./wording.ts";
@@ -443,7 +443,7 @@ export function renderGuidePages(parts: readonly GuidePart[], context: GuideCont
     const html = parse(part, [])
       .map((block) => (block.kind === "text" ? renderGuide(block.markdown, title).html : renderRecommendation(block.recommendation, context.model)))
       .join("\n");
-    pages.set(part.file, { title, html });
+    pages.set(part.file, { title, html: `${html}\n${authorship()}` });
   }
   return pages;
 }

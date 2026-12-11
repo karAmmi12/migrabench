@@ -274,3 +274,16 @@ export const EVIDENCE_WORDING: Record<string, { shows: string; text: string }> =
     text: "La fiche d'un dossier attend trois informations que le serveur ne lui envoie pas, dont celle qui affiche le lien vers la remise : le lien « Remise » ne s'affiche pas. Et une recherche sans critère n'envoie aucune demande au serveur.",
   },
 };
+
+// Conditions de l'API Gemini citées en limites (#240, demande de Karim du
+// 11/12), lues sur la page officielle : leur date d'effet et celle de lecture.
+export const GEMINI_TERMS = {
+  url: "https://aistudio.google.com/docs/terms",
+  name: "Gemini API Additional Terms",
+  dates: "en vigueur le 23/03/2026, lues le 11/12/2026",
+};
+
+// Écrit par le générateur sur la page publique et sur chaque page du guide,
+// dont le texte d'auteur ne nomme aucun outil (report/guide.ts).
+export const OWN_ACCOUNTS = "Pour refaire ces essais, chacun utilise ses propres comptes et ses propres clés, sous les conditions que chacun a acceptées auprès de chaque fournisseur.";
+export const WRITTEN_WITH = "La page publique et le guide ont été écrits avec Claude, un agent IA d'Anthropic.";

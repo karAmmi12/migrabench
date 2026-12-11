@@ -77,6 +77,11 @@ autres parties ont leur fiche : `240-scan-de-site-secrets.md` et
   remplacé par la phrase de la page publique.
 - **Un modèle sans gamme connue perdait sa gamme en silence.** Trouvé par la
   revue normes. La page AS-IS refuse désormais de se générer.
+- **Une limite publiée lisait mal les conditions de Google.** La page disait,
+  d'après l'ADR 0012, que les règles sur les données de l'offre gratuite « se
+  contredisent ». Trouvé par la revue de Karim de la PR : le texte donne une
+  règle générale et une exception pour l'EEE, la Suisse et le Royaume-Uni. La
+  page dit l'exception, sa source et sa date ; l'ADR porte une correction datée.
 
 ## Leçons
 
@@ -87,6 +92,9 @@ autres parties ont leur fiche : `240-scan-de-site-secrets.md` et
   quatre autres endroits de la page.
 - **Relire chaque phrase générale contre le cas le plus dégradé** : la phrase
   fausse était juste pour la plupart des runs, pas pour le run 01.
+- **Une phrase tirée de conditions d'utilisation cite leur texte, leur lien et
+  leur date de lecture** : la « contradiction » s'était transmise d'un ADR à la
+  page sans que personne ne relise la source.
 
 ## Vérifier soi-même
 

@@ -618,6 +618,11 @@ le contrôle en ligne.
   sont pas de la même gamme ; la cause versionnée (`evidence.json`) d'un
   résultat, dite simplement, sans jugement sur l'outil.
 - Aucune recommandation d'outil ; le cadrage n'y est qu'une piste non testée.
+- Conditions des fournisseurs (demande de Karim du 11/12, #240), en limites,
+  citées court avec lien et date de lecture : règles de données de Google pour
+  l'EEE, confirmations humaines supprimées par les deux adaptateurs,
+  qualification du projet. Sur la page et le guide : chacun utilise ses propres
+  comptes et clés ; page et guide écrits avec Claude.
 
 ### Guide v1
 
