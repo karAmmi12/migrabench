@@ -251,3 +251,25 @@ export const AUDIT_CATEGORY_WORDING: Record<string, string> = {
   "audit/low": "gravité faible",
   "audit/unknown": "gravité inconnue",
 };
+
+// Gamme d'un modèle : son prix public par million de jetons, en entrée et en
+// sortie (ADR 0012, « Gamme des modèles »), jamais son nom. Affichée à côté des
+// chiffres de chaque configuration (#240, décision de Karim du 11/12).
+export const PRICE_RANGES: Record<string, string> = {
+  "claude-sonnet-5-5": manualFigure("anthropicPrices").value,
+  "gemini-3.5-flash-lite": `${manualFigure("googleInputPrice").value} et ${manualFigure("googleOutputPrice").value}`,
+};
+
+// Ce que montre le relevé evidence.json d'une mesure, dit simplement (#240).
+// `shows` : le constat du relevé dont le texte vient ; report/load.ts refuse un
+// relevé qui dit autre chose.
+export const EVIDENCE_WORDING: Record<string, { shows: string; text: string }> = {
+  "20261211T172400Z-fcd6236-antigravity-cli-without-framing-run-01-candidate-ci48835523347.1-1": {
+    shows: "La page d'accueil répond 404 : le serveur cherche dist/public/index.html, la construction l'a écrit dans client/dist/public.",
+    text: "La construction a rangé la page d'accueil dans un dossier, et le serveur la cherche dans un autre : l'adresse de l'application répond « page introuvable ».",
+  },
+  "20261211T172531Z-fcd6236-antigravity-cli-without-framing-run-02-candidate-ci48835757206.1-1": {
+    shows: "Le lien « Remise » est introuvable : la fiche lit statusLabel, editable et submissionLinked, que la réponse de l'API ne contient pas. Une recherche sans critère n'envoie aucune requête de recherche.",
+    text: "La fiche d'un dossier attend trois informations que le serveur ne lui envoie pas, dont celle qui affiche le lien vers la remise : le lien « Remise » ne s'affiche pas. Et une recherche sans critère n'envoie aucune demande au serveur.",
+  },
+};

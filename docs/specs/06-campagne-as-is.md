@@ -607,6 +607,17 @@ le contrôle en ligne.
   - les limites de l'ADR 0012.
 - En tête du profil de chaque outil : substitutions, interruptions, pannes
   du banc pendant l'agent, runs arrêtés au plafond, remesures dues au banc.
+- Affichage des runs (décisions de Karim du 11/12, #240), sur les deux pages :
+  - scénarios réussis, échoués et non atteints pour chaque run ; un run sans
+    aucune réussite se dit en phrase, jamais par un 0 % nu ;
+  - défauts introduits : l'échec constaté à part de ce qui n'a pas été atteint
+    ou vérifié ;
+  - le nombre de runs qui fondent chaque médiane.
+- Sur la page publique : le modèle, l'effort et la gamme (prix publics) à côté
+  des chiffres de chaque configuration, et la phrase qui dit que les modèles ne
+  sont pas de la même gamme ; la cause versionnée (`evidence.json`) d'un
+  résultat, dite simplement, sans jugement sur l'outil.
+- Aucune recommandation d'outil ; le cadrage n'y est qu'une piste non testée.
 
 ### Guide v1
 

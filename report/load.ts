@@ -24,8 +24,9 @@ import { HYPOTHESIS_FILE, type HypothesisFile } from "../score/hypothesis.ts";
 import { ScoreError, type ScoreMeasure } from "../score/input.ts";
 import { checkKitCampaign, KIT_CAMPAIGN_PATH } from "../score/kit-campaign.ts";
 import { LEGACY_POM, type VersionedLegacyAudit } from "../score/legacy-audit.ts";
-import type { ControlEvidence, ReportConfiguration, ReportInputs, Statements } from "./model.ts";
+import type { ControlEvidence, MeasureEvidence, ReportConfiguration, ReportInputs, Statements } from "./model.ts";
 import { type QuotaWaits, quotaWaits } from "./quota.ts";
+import { EVIDENCE_WORDING } from "./wording.ts";
 
 export const REPORT_FILE = "report/report.json";
 export const REPORT_FORMAT = "report/1";
@@ -95,7 +96,13 @@ export function loadReportInputs(root: string, report: ReportFile = readJson<Rep
     // Les arrêts comptés : leur journal partiel, lu par score/ au commit qui
     // ajoute leur relevé.
     for (const { record } of configuration.agent?.counted ?? []) provenanceCommits[record] = history.addedIn(record);
-    return { kind: "configuration", label: `${file.tool}, ${file.framing}`, configuration, declared, quota, provenanceCommits };
+    const evidence = Object.fromEntries(
+      configuration.runs.flatMap(({ input: { measure: { measureId } }, measure }) => {
+        const found = measureEvidence(root, measure, measureId);
+        return found === undefined ? [] : [[measureId, found]];
+      }),
+    );
+    return { kind: "configuration", label: `${file.tool}, ${file.framing}`, configuration, declared, quota, evidence, provenanceCommits };
   });
   const facts = declarationFacts(root);
   // Contrôles de campagne, quel que soit le verdict de l'hypothèse (#250,
@@ -117,6 +124,19 @@ export function loadReportInputs(root: string, report: ReportFile = readJson<Rep
     ...(statements === "as-is" ? { evidence: controlEvidence(root) } : {}),
     ...(queue === undefined ? {} : { launchQueue: launchQueue(queue, readRegularFile(root, queue.journal.file), campaignFile.benchCommit) }),
   };
+}
+
+// Le relevé evidence.json d'une mesure, absent pour la plupart (#240). Son texte
+// en clair (report/wording.ts) a été écrit d'après son constat : un relevé
+// d'une autre mesure, sans texte, ou dont le constat a changé refuse le rapport.
+export function measureEvidence(root: string, directory: string, measureId: string): MeasureEvidence | undefined {
+  const path = join(directory, "evidence.json");
+  if (!existsSync(join(root, path))) return undefined;
+  const record = readJson<{ measureId?: unknown; shows?: unknown }>(root, path);
+  if (record.measureId !== measureId) throw new ScoreError(`${path} is of measure ${String(record.measureId)}, where ${measureId} is expected`);
+  const wording = EVIDENCE_WORDING[measureId];
+  if (wording === undefined || wording.shows !== record.shows) throw new ScoreError(`${path} shows something that has no plain text in report/wording.ts: ${String(record.shows)}`);
+  return { path, shows: wording.shows };
 }
 
 // Le relevé des exécutions d'étalonnage et le résultat cité d'une campagne

@@ -96,14 +96,14 @@ describe("the number of runs behind a median", () => {
   });
 
   it("links only the runs that were measured as the source of the median", () => {
-    const row = antigravityHtml.split("<tr>").find((part) => part.includes("Temps d&#39;affichage de la page</th>")) as string;
+    const row = antigravityHtml.split("<tr>").find((part) => part.includes("Temps d&#39;affichage de la page</th>"))?.split("</tr>")[0] as string;
     expect(row.split('<span class="runs">').at(-1)).not.toContain(run(1).measureId);
   });
 
   it("is said in the comparison table, for the cost and for the quota wait", () => {
     expect(block(antigravityHtml, "Tableau comparatif")).toContain("4 runs mesurés sur 5");
-    expect(block(antigravityHtml, "Tableau comparatif")).toMatch(/durée du travail de l'agent : médiane de 5 lancements 9 min 57 s/);
-    expect(text(quotaBlock(antigravity))).toMatch(/médiane de 5 runs 7 min 7 s/);
+    expect(block(antigravityHtml, "Tableau comparatif")).toMatch(/durée du travail de l'agent : médiane 9 min 57 s sur 5 lancements/);
+    expect(text(quotaBlock(antigravity))).toMatch(/médiane 7 min 7 s sur 5 runs/);
   });
 });
 
@@ -187,7 +187,7 @@ describe("the known limits", () => {
       return waits.read ? waits.unavailable : undefined;
     });
     expect(counts).toEqual([0, 4, 8, 1, 0]);
-    expect(text(quotaBlock(antigravity))).toContain("11 refus ; 8 réponses 503, non comptées");
+    expect(text(quotaBlock(antigravity))).toContain("11 refus ; 8 réponses 503, non comptées comme refus");
     expect(shown).toContain("13 réponses 503");
   });
 

@@ -12,6 +12,7 @@ import { ciRunLink, commitLink, escapeHtml, fileLink, formatDuration, formatNumb
 import type { LaunchQueue } from "./launch-queue.ts";
 import { LIGHTHOUSE_ORDER, type MeasureEntry, type ReferenceEntry, type ReportModel, type ReportSection } from "./model.ts";
 import { demonstrationBanner, frenchDate, launchIds } from "./public.ts";
+import { defectsByOutcome } from "./defects.ts";
 import { countedStops, runCount, runNumber } from "./runs.ts";
 import { NOT_COMPLETE_WORDING } from "./wording.ts";
 
@@ -165,8 +166,8 @@ function sectionHtml(section: ReportSection): string {
 }
 
 function measuresTable(section: ReportSection): string {
-  const rows = section.profile.runs.map((run, index) => `<tr><td>${measureLink(section, run.measureId)}</td><td>${measureCell(section.measures[index] as MeasureEntry)}</td><td><code>${escapeHtml(run.candidate)}</code></td><td>${escapeHtml(String(run.counted))}</td><td><code>${escapeHtml(run.category)}</code></td></tr>`);
-  return ['<table><caption>Mesures</caption><thead><tr><th scope="col"></th><th scope="col">Mesure</th><th scope="col">Candidat</th><th scope="col">Comptée</th><th scope="col">Catégorie</th></tr></thead><tbody>', ...rows, "</tbody></table>", stopsTable(section)].filter((part) => part !== "").join("\n");
+  const rows = section.profile.runs.map((run, index) => `<tr><td>${measureLink(section, run.measureId)}</td><td>${measureCell(section.measures[index] as MeasureEntry)}</td><td><code>${escapeHtml(run.candidate)}</code></td><td>${escapeHtml(String(run.counted))}</td><td><code>${escapeHtml(run.category)}</code></td><td>${escapeHtml(oracleText(section.profile.profiles[index] as RunProfile))}</td></tr>`);
+  return ['<table><caption>Mesures</caption><thead><tr><th scope="col"></th><th scope="col">Mesure</th><th scope="col">Candidat</th><th scope="col">Comptée</th><th scope="col">Catégorie</th><th scope="col">Scénarios</th></tr></thead><tbody>', ...rows, "</tbody></table>", stopsTable(section)].filter((part) => part !== "").join("\n");
 }
 
 // Les arrêts comptés, numérotés après les runs mesurés (#286) : chacun a son
@@ -250,10 +251,10 @@ function blockingTable(section: ReportSection): string {
 }
 
 function defectsTable(section: ReportSection): string {
-  const defects = section.profile.introducedDefects;
+  const defects = defectsByOutcome(section);
   if (defects.length === 0) return "<p>Défauts introduits : aucun.</p>";
-  const rows = defects.map(({ defect, runs }) => `<tr><td><code>${escapeHtml(JSON.stringify(defect))}</code></td><td>${idsLinks(section, runs)}</td></tr>`);
-  return ['<table><caption>Défauts introduits</caption><thead><tr><th scope="col">Défaut</th><th scope="col">Runs</th></tr></thead><tbody>', ...rows, "</tbody></table>"].join("\n");
+  const rows = defects.map(({ defect, failed, notChecked }) => `<tr><td><code>${escapeHtml(JSON.stringify(defect))}</code></td><td>${idsLinks(section, failed)}</td><td>${idsLinks(section, notChecked)}</td></tr>`);
+  return ['<table><caption>Défauts introduits</caption><thead><tr><th scope="col">Défaut</th><th scope="col">Échec constaté</th><th scope="col">Non atteint ou non vérifié</th></tr></thead><tbody>', ...rows, "</tbody></table>"].join("\n");
 }
 
 function numbersTable(section: ReportSection): string {
@@ -272,7 +273,8 @@ function runProfileHtml(section: ReportSection, run: RunProfile, entry: MeasureE
     `<dt>Candidat</dt><dd><code>${escapeHtml(run.run.candidate)}</code>, comptée : ${escapeHtml(String(run.run.counted))}, commit ${commitLink(run.run.benchCommit)}</dd>`,
     `<dt>Catégorie</dt><dd><code>${escapeHtml(run.category)}</code> (raison : <code>${escapeHtml(run.reason)}</code>)</dd>`,
     `<dt>Mémoire</dt><dd><code>${escapeHtml(JSON.stringify(run.memoryLimit))}</code></dd>`,
-    `<dt>Oracle</dt><dd>${run.oracleSummary === undefined ? "—" : `<code>${escapeHtml(JSON.stringify(run.oracleSummary))}</code>`}</dd>`,
+    `<dt>Oracle</dt><dd>${escapeHtml(oracleText(run))}</dd>`,
+    ...(entry.evidence === undefined ? [] : [`<dt>Constat des journaux</dt><dd>${escapeHtml(entry.evidence.shows)} (${fileLink(entry.evidence.path)})</dd>`]),
     `<dt>Format</dt><dd><code>${escapeHtml(run.format)}</code>, références : ${run.reference.measureIds.map((id) => `<code>${escapeHtml(id)}</code>`).join(", ")}</dd>`,
     `<dt>Coût</dt><dd>${runCostText(run.cost)}</dd>`,
     "</dl>",
@@ -293,6 +295,14 @@ function runProfileHtml(section: ReportSection, run: RunProfile, entry: MeasureE
     parts.push(run.introducedDefects.length === 0 ? "<p>Défauts introduits : aucun.</p>" : `<p>Défauts introduits :</p><ul>${run.introducedDefects.map((defect) => `<li><code>${escapeHtml(JSON.stringify(defect))}</code></li>`).join("")}</ul>`);
   }
   return parts.join("\n");
+}
+
+// Les comptes de l'oracle, en mots (#240).
+function oracleText({ oracleSummary: summary }: RunProfile): string {
+  if (summary === undefined) return "—";
+  const counted = (value: number, one: string) => `${value} ${value > 1 ? `${one}s` : one}`;
+  const rate = (value: number | null) => (value === null ? "non mesuré" : formatNumber(value, 4));
+  return `${counted(summary.passed, "réussi")}, ${counted(summary.failed, "échoué")}, ${summary.unreached} ${summary.unreached > 1 ? "non atteints" : "non atteint"}, sur ${summary.scenarios} ; part réussie ${rate(summary.passRate)}, parmi les atteints ${rate(summary.reachedPassRate)} ; clavier ${summary.keyboard.passed} sur ${summary.keyboard.total}`;
 }
 
 function criterionHtml(criterion: string, profile: CriterionProfile): string {

@@ -30,15 +30,15 @@ describe("the wait after a quota refusal", () => {
   // 7 réponses 429, dont deux de suite : 6 attentes, de la première à la
   // requête servie suivante (G8).
   it("runs from the first 429 of a series to the next request served", () => {
-    expect(quotaWaits(gateway(FLASH_LITE))).toEqual({ read: true, refusals: 7, waits: 6, waitedMs: 289_429, unresumed: 0 });
+    expect(quotaWaits(gateway(FLASH_LITE))).toEqual({ read: true, refusals: 7, waits: 6, waitedMs: 289_429, unresumed: 0, unavailable: 0 });
   });
 
   it("keeps a refusal without a request served after it out of the wait", () => {
-    expect(quotaWaits(gateway(HYDROGEN))).toEqual({ read: true, refusals: 1, waits: 0, waitedMs: 0, unresumed: 1 });
+    expect(quotaWaits(gateway(HYDROGEN))).toEqual({ read: true, refusals: 1, waits: 0, waitedMs: 0, unresumed: 1, unavailable: 0 });
   });
 
   it("is zero only for a log that shows requests and no refusal", () => {
-    expect(quotaWaits(gateway(CLAUDE))).toEqual({ read: true, refusals: 0, waits: 0, waitedMs: 0, unresumed: 0 });
+    expect(quotaWaits(gateway(CLAUDE))).toEqual({ read: true, refusals: 0, waits: 0, waitedMs: 0, unresumed: 0, unavailable: 0 });
   });
 
   // Lignes réelles du journal de FLASH_LITE : le premier 429 et la requête
@@ -51,7 +51,7 @@ describe("the wait after a quota refusal", () => {
     const counting = { ...lines[refused], path: "/v1beta/models/gemini-3.5-flash-lite:countTokens?alt=:generateContent" };
     const log = [counting, served].map((line) => JSON.stringify(line)).join("\n");
 
-    expect(quotaWaits(log)).toEqual({ read: true, refusals: 0, waits: 0, waitedMs: 0, unresumed: 0 });
+    expect(quotaWaits(log)).toEqual({ read: true, refusals: 0, waits: 0, waitedMs: 0, unresumed: 0, unavailable: 0 });
   });
 
   it.each([
