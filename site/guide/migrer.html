@@ -44,7 +44,7 @@ dd { margin: 0; }
 <h2>Préparer ce que l&#39;agent reçoit</h2>
 <section id="migrer-copie-expurgee">
 <p class="meta">Observé · environnement · Source : <a href="https://github.com/karAmmi12/migrabench/blob/main/docs/formation/journal/125-copie-expurgee-legacy-candidat-essai.md"><code>docs/formation/journal/125-copie-expurgee-legacy-candidat-essai.md</code></a></p>
-<p>Donnez à l&#39;agent une copie de l&#39;application d&#39;origine dont les secrets et les données personnelles ont été retirés par un script testé, et relisez cette copie avant de la lui confier.</p>
+<p>Donnez à l&#39;agent une copie de l&#39;application d&#39;origine dont un script testé a retiré ce qui trahirait l&#39;essai : la liste des pièges, les commentaires adressés au banc, le journal d&#39;accès, la recette du conteneur, les données que le banc se réserve et le nom du banc. Relisez cette copie avant de la lui confier.</p>
 </section>
 <h2>Garder la trace de ce que l&#39;agent a produit</h2>
 <section id="migrer-sortie-brute">
@@ -52,10 +52,6 @@ dd { margin: 0; }
 <p>Versionnez la sortie de l&#39;agent telle qu&#39;il l&#39;a rendue, puis chaque correction humaine dans un commit à part : on distingue ainsi ce que l&#39;agent a produit seul.</p>
 </section>
 <h2>Pistes</h2>
-<section id="migrer-inventaire-des-regles">
-<p class="meta">Piste · cadrage · Hypothèse, non testée · Source : <a href="https://github.com/karAmmi12/migrabench/blob/main/docs/specs/06-campagne-as-is.md#hors-périmètre">docs/specs/06-campagne-as-is.md, « hors-périmètre »</a></p>
-<p>Donner à l&#39;agent un inventaire des règles de l&#39;application d&#39;origine avant la migration pourrait réduire les pièges qu&#39;il laisse.</p>
-</section>
 <section id="migrer-pile-executable">
 <p class="meta">Piste · cadrage · Hypothèse, non testée · Source : <a href="https://github.com/karAmmi12/migrabench/blob/main/docs/specs/06-campagne-as-is.md#hors-périmètre">docs/specs/06-campagne-as-is.md, « hors-périmètre »</a></p>
 <p>Donner à l&#39;agent une version exécutable de l&#39;application d&#39;origine pourrait lui permettre d&#39;en préserver le comportement.</p>

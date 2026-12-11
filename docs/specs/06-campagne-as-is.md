@@ -649,6 +649,45 @@ le contrôle en ligne.
   cause affichée. Le test du guide échoue donc aussi sur un « mesuré » dont
   la première source n'est pas cette campagne, sur un choix d'outil à tout
   niveau, et sur un cadrage hors « piste ».
+- **Complément du 10/12/2026** (revue externe de #284, #294, décisions de
+  Karim) :
+  - en v1, la clé lue d'un « mesuré » est l'identifiant d'un piège de la
+    campagne, et seulement lui ; la campagne a le périmètre AS-IS
+    (`statements` vaut `as-is`) ;
+  - un « mesuré » sur une campagne sans configuration, ou dont une
+    configuration n'a aucun run, est refusé : rien vu n'est jamais un fait
+    mesuré ;
+  - le tableau d'un « mesuré » dit aussi, comme la page publique, les runs
+    corrigés avec perte de fidélité et ceux que le banc n'a pas pu vérifier ;
+  - une source de `candidates/` est un run que liste une configuration
+    versionnée, ou un fichier de ce run ; pour un « mesuré », un run d'une
+    configuration de la campagne ;
+  - après son introduction, une partie n'a que des titres et des
+    recommandations déclarées : un conseil ne s'écrit jamais sans niveau ni
+    source ;
+  - le contrôle du texte lit le texte tel que la page l'affiche (Markdown
+    rendu, balises retirées, normalisé NFC), refuse les caractères
+    invisibles et les liens qui ne mènent ni à une adresse http(s) ni à un
+    chemin relatif, compare les noms tirés des données (outils, modèles,
+    modèles annexes et servis, configurations) sans accents, séparateurs ni
+    camelCase, et lit les verbes de préférence et les mots du cadrage par
+    radicaux. **Ce contrôle est un garde-fou lexical** : il ne prétend pas
+    à l'exhaustivité, et la relecture du guide reste la dernière barrière.
+  - **limites assumées** (relecture ciblée de #295, décision de Karim du
+    10/12/2026), sans changement du code :
+    - un modèle local absent des configurations et de la liste des
+      fournisseurs n'est pas reconnu comme un nom : `gemma3:12b` n'est
+      refusé que par ses chiffres, et « Gemma » seul passe ;
+    - les radicaux `choisi-`, `adopt-` et `favoris-` refusent aussi leurs
+      emplois sans préférence (« le fichier choisi », « les règles
+      adoptées », « les cas favorisés ») ;
+    - « aider » est refusé partout, parce que c'est aussi le nom d'un outil
+      de la liste des fournisseurs ;
+    - le futur et le conditionnel de « cadrer » et d'« opter » passent
+      (« On cadrera la livraison. », « Vous opterez pour cet agent. ») ;
+    - le nom « encadré » est refusé comme un mot du cadrage (« Un encadré
+      résume la règle. ») ;
+    - la relecture humaine du guide reste la dernière barrière.
 
 ### Lecture non technique
 

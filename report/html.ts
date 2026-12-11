@@ -151,17 +151,51 @@ export function renderGuide(markdown: string, fallbackTitle: string): { title: s
   return { title, html };
 }
 
+const LINK = /\[([^\]]+)\]\(([^)\s]+)\)/;
+const bold = (text: string) => escapeHtml(text).replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+
+type InlinePiece = { kind: "code"; text: string } | { kind: "text"; text: string } | { kind: "link"; label: string; href: string };
+
+// Le code d'abord, lu tel quel ; puis les liens du reste, dont l'adresse
+// n'est jamais mise en forme (relecture de #295, point 1).
+function inlinePieces(text: string): InlinePiece[] {
+  return text.split(/(`[^`]+`)/).flatMap((part): InlinePiece[] => {
+    if (part.startsWith("`") && part.endsWith("`") && part.length > 1) return [{ kind: "code", text: part.slice(1, -1) }];
+    return part
+      .split(new RegExp(`(${LINK.source})`))
+      .filter((_, index) => index % 4 === 0 || index % 4 === 1)
+      .map((piece, index): InlinePiece => {
+        if (index % 2 === 0) return { kind: "text", text: piece };
+        const [, label = "", href = ""] = LINK.exec(piece) ?? [];
+        return { kind: "link", label, href };
+      });
+  });
+}
+
+// Les adresses des liens tels que `inline` les lit : jamais dans du code
+// (relecture de #295, point 5).
+export function inlineLinks(text: string): string[] {
+  return inlinePieces(text).flatMap((piece) => (piece.kind === "link" ? [piece.href] : []));
+}
+
 export function inline(text: string): string {
-  // Le code d'abord, échappé tel quel ; puis le gras et les liens du reste.
-  return text
-    .split(/(`[^`]+`)/)
-    .map((part) => {
-      if (part.startsWith("`") && part.endsWith("`") && part.length > 1) return `<code>${escapeHtml(part.slice(1, -1))}</code>`;
-      return escapeHtml(part)
-        .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
-        .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, label: string, href: string) => `<a href="${guideHref(href)}">${label}</a>`);
+  return inlinePieces(text)
+    .map((piece) => {
+      if (piece.kind === "code") return `<code>${escapeHtml(piece.text)}</code>`;
+      if (piece.kind === "text") return bold(piece.text);
+      return safeHref(piece.href) ? `<a href="${escapeHtml(guideHref(piece.href))}">${bold(piece.label)}</a>` : bold(piece.label);
     })
     .join("");
+}
+
+// Un lien ne mène qu'à une adresse http(s) ou à un chemin relatif : ni
+// `javascript:`, ni `data:`, ni une adresse sans schéma (`//hôte`), ni une
+// adresse qui porte une mise en forme ou un chevron (`*`, `<`, `>`). Sinon son
+// libellé reste du texte (revue externe de #284 et relecture de #295).
+export function safeHref(href: string): boolean {
+  if (/[*<>"'`\s\p{Cc}\p{Cf}\p{Mn}]/u.test(href)) return false;
+  if (/^https?:\/\//i.test(href)) return true;
+  return !/^[a-z][a-z0-9+.-]*:/i.test(href) && !/^[/\\]{2}/.test(href);
 }
 
 // Un lien du guide vers un autre fichier Markdown du guide pointe vers sa page.
