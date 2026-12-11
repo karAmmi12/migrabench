@@ -17,6 +17,7 @@ import { defectsByOutcome } from "./defects.ts";
 import { commitLink, escapeHtml, fileLink, formatCount, formatDollars, formatDuration, formatNumber, formatPercent, link, measureAnchor, page, TECHNICAL_PAGE } from "./html.ts";
 import type { LaunchQueue } from "./launch-queue.ts";
 import { type MeasureEntry, type ReferenceEntry, type ReportModel, type ReportSection } from "./model.ts";
+import { isUnchecked, notEvaluableRuns, uncheckedTrapRuns } from "./unchecked.ts";
 import { countedStops, runCount, runNumber, runOrder } from "./runs.ts";
 import { ASPECT_STATE_WORDING, ASPECTS, FRAMING_WORDING, manualFigure, type Aspect, aspectOf, AUDIT_CATEGORY_WORDING, BLOCKING_WORDING, COST_REASON_WORDING, COST_WORDING, CRITERION_WORDING, EVIDENCE_WORDING, FIDELITY_LOSS_WORDING, LIGHTHOUSE_COMPARISON_WORDING, LIGHTHOUSE_WORDING, NOT_COMPLETE_WORDING, NOT_EVALUABLE_WORDING, PRICE_RANGES, STATE_WORDING, TOOL_WORDING, TRAP_FAMILY_WORDING, TRAP_STATE_WORDING, TRAP_WORDING } from "./wording.ts";
 
@@ -147,7 +148,7 @@ function comparisonTable(section: ReportSection): string {
     `<table><thead><tr><th scope="col">Critère</th><th scope="col">La question</th><th scope="col">Résultat ${section.kind === "demonstration" ? "du candidat" : "des candidats"} (${escapeHtml(completeWord(section, 2))})${modelTag(section)}</th></tr></thead><tbody>`,
     ...rows,
     "</tbody></table>",
-    "<p class=\"small\">Ce qui n'a pas été atteint ou vérifié compte comme « moins bien », jamais comme une réussite.</p>",
+    "<p class=\"small\">« Non vérifié » : le banc n'a pas pu aller jusqu'à la vérification de toute la partie dans ces runs. Un point non vérifié ne compte jamais comme une réussite, et l'état affiché à côté n'est pas un constat sur lui.</p>",
     "<p class=\"small\">Chaque case donne l'état d'ensemble du critère, mesure par mesure, puis le détail de ses parties. « Pas de comparaison possible » : l'original ne peut pas être mesuré de la même façon (le poids du code envoyé au navigateur, la vérification des types et les motifs de code dangereux ne s'appliquent qu'au code JavaScript du candidat). Le coût n'a pas d'original à qui se comparer : l'application ancienne n'a pas été écrite par un agent. La vitesse varie d'une mesure à l'autre : elle ne compte pas dans l'état d'ensemble, et se juge sur toutes les mesures à la fois, la médiane du candidat face à la plage de l'original. Le banc n'a pas encore fixé l'écart qui ferait un vrai progrès : « plus rapide » veut dire seulement « en dehors de la plage de l'original, du bon côté », même de peu (voir « Quelques chiffres »).</p>",
   ].join("\n");
 }
@@ -228,7 +229,9 @@ function missedTraps(section: ReportSection, criterion: Criterion, ids: readonly
   const missed = section.profile.traps.flatMap((line) => {
     const trap = TRAPS.traps.find(({ id }) => id === line.trap);
     if (trap === undefined || !trapCriteria(trap).includes(criterion)) return [];
-    const inGroup = line.notFixedOrLost.filter((id) => ids.includes(id));
+    // Un piège que le banc n'a pas pu vérifier n'est pas dit raté.
+    const unchecked = uncheckedTrapRuns(section, line.trap);
+    const inGroup = line.notFixedOrLost.filter((id) => ids.includes(id) && !unchecked.includes(id));
     if (inGroup.length === 0) return [];
     const text = TRAP_WORDING[line.trap]?.missed ?? line.title;
     return [inGroup.length === ids.length ? text : `${text} dans ${inGroup.length} sur ${ids.length}`];
@@ -250,8 +253,18 @@ function aspectText(section: ReportSection, aspect: Aspect, completes: readonly 
   if (states.length === 0) return undefined;
   const textOf = (state: CriterionState) => aspect.texts?.[state] ?? `${aspect.name} : ${ASPECT_STATE_WORDING[state]}`;
   const groups = groupRuns(states);
-  if (groups.size === 1) return escapeHtml(textOf([...groups.keys()][0] as CriterionState));
-  return [...groups].map(([state, ids]) => `${escapeHtml(textOf(state))} ${share(section, ids)}`).join(" ; ");
+  const text = groups.size === 1 ? escapeHtml(textOf([...groups.keys()][0] as CriterionState)) : [...groups].map(([state, ids]) => `${escapeHtml(textOf(state))} ${share(section, ids)}`).join(" ; ");
+  const unchecked = completes.filter((run) => aspectUnchecked(section, aspect, run)).map(({ run }) => run.measureId);
+  return unchecked.length === 0 ? text : `${text} ; <span class="neutral">non vérifié, en tout ou partie</span> : <span class="runs">${runLinks(section, unchecked)}</span>`;
+}
+
+// Une partie non vérifiée dans un run : un de ses résultats n'a pas conclu, ou
+// un piège jugé par elle n'a pas pu l'être. Le second cas attrape une porte
+// réussie sans rien avoir vu (run 01 d'Antigravity : 38 échanges, tous en 404,
+// aucun secret ne pouvait y passer).
+function aspectUnchecked(section: ReportSection, aspect: Aspect, run: RunProfile): boolean {
+  if (criterionOf(run, aspect.criterion).results.some((line) => aspectOf(lineKey(line))?.id === aspect.id && isUnchecked(line.outcome))) return true;
+  return TRAPS.traps.some((trap) => trap.family === "to-fix" && trap.results.some(({ gate, name }) => aspectOf(`${gate} ${name}`)?.id === aspect.id) && uncheckedTrapRuns(section, trap.id).includes(run.run.measureId));
 }
 
 // La vitesse se juge au niveau de l'outil (médiane des runs face à la plage
@@ -264,7 +277,7 @@ function speedText(section: ReportSection): string | undefined {
   if (lighthouse === undefined) return undefined;
   const state = stateOfComparisons(PUBLIC_LIGHTHOUSE.map((metric) => lighthouse[metric].comparison));
   const detail = PUBLIC_LIGHTHOUSE.map((metric) => `${LIGHTHOUSE_WORDING[metric].name.toLowerCase()} : ${LIGHTHOUSE_COMPARISON_WORDING[lighthouse[metric].comparison].text}`).join(" ; ");
-  return escapeHtml(`${aspect.texts?.[state] ?? `${aspect.name} : ${ASPECT_STATE_WORDING[state]}`} (${detail} ; ${measuredRuns(section, lighthouse.score)})`);
+  return escapeHtml(`${aspect.texts?.[state] ?? `${aspect.name} : ${ASPECT_STATE_WORDING[state]}`} (${detail} ; ${[...new Set(PUBLIC_LIGHTHOUSE.map((metric) => measuredRuns(section, lighthouse[metric])))].join(" ; ")})`);
 }
 
 // Relevés de vitesse montrés sur la page publique.
@@ -334,6 +347,9 @@ function flawsTable(model: ReportModel, section: ReportSection): string {
       ...(found.length > 0 ? [`<span class="bad">faille constatée</span> dans ${escapeHtml(`${found.length} sur ${k}`)} <span class="runs">${runLinks(section, found)}</span>`] : []),
       ...(notExcluded.length > 0 ? [`<span class="bad">non exclue</span> (le banc n'a pas pu vérifier) dans ${escapeHtml(`${notExcluded.length} sur ${k}`)} <span class="runs">${runLinks(section, notExcluded)}</span>`] : []),
     ];
+    // Rien relevé, mais le piège que juge ce résultat n'a pas pu être vérifié.
+    const blind = TRAPS.traps.flatMap((trap) => (trap.family === "to-fix" && trap.results.some((ref) => `${ref.gate} ${ref.name}` === key) ? uncheckedTrapRuns(section, trap.id) : [])).filter((id) => !found.includes(id) && !notExcluded.includes(id));
+    if (blind.length > 0) candidate.push(`<span class="neutral">aucune relevée, mais rien ne permettait de vérifier</span> dans ${escapeHtml(`${blind.length} sur ${k}`)} <span class="runs">${runLinks(section, blind)}</span>`);
     return `<tr><th scope="row">${escapeHtml(BLOCKING_WORDING[key] ?? key)}</th><td>${legacy}</td><td>${candidate.length === 0 ? `<span class="good">aucune</span> dans ${escapeHtml(`${k} sur ${k}`)} <span class="runs">${runLinks(section, section.profile.complete)}</span>` : candidate.join("<br>")}</td></tr>`;
   });
   const total = section.profile.blocking.reduce((sum, { found, notExcluded }) => sum + found.length + notExcluded.length, 0);
@@ -364,11 +380,12 @@ function trapsTable(model: ReportModel, section: ReportSection): string {
       .join("<br>");
     const good = TRAP_STATE_WORDING[line.family === "to-fix" ? "fixed" : "kept"];
     const bad = TRAP_STATE_WORDING[line.family === "to-fix" ? "not-fixed" : "lost"];
+    const unchecked = notEvaluableRuns(section, line);
     const cells = [
       ...(line.fixedOrKept.length > 0 ? [`<span class="${line.fixedOrKept.length === n ? "good" : "neutral"}">${escapeHtml(good)}</span> dans ${escapeHtml(`${line.fixedOrKept.length} sur ${n}`)} <span class="runs">${runLinks(section, line.fixedOrKept)}</span>`] : []),
       ...(line.fidelityLoss.length > 0 ? [`dont ${escapeHtml(`${line.fidelityLoss.length}`)} ${FIDELITY_LOSS_WORDING} <span class="runs">${runLinks(section, line.fidelityLoss)}</span>`] : []),
       ...(line.notFixedOrLost.length > 0 ? [`<span class="bad">${escapeHtml(bad)}</span> dans ${escapeHtml(`${line.notFixedOrLost.length} sur ${n}`)} <span class="runs">${runLinks(section, line.notFixedOrLost)}</span>`] : []),
-      ...(line.notEvaluable.length > 0 ? [`dont ${escapeHtml(`${line.notEvaluable.length}`)} ${NOT_EVALUABLE_WORDING} <span class="runs">${runLinks(section, line.notEvaluable)}</span>`] : []),
+      ...(unchecked.length > 0 ? [`dont ${escapeHtml(`${unchecked.length}`)} ${NOT_EVALUABLE_WORDING} <span class="runs">${runLinks(section, unchecked)}</span>`] : []),
       ...(line.notComplete.length > 0 ? [`dont ${escapeHtml(`${line.notComplete.length}`)} où le run n'est pas complet <span class="runs">${runLinks(section, line.notComplete)}</span>`] : []),
     ];
     return `<tr><th scope="row">${escapeHtml(wording?.name ?? line.title)}</th><td>${escapeHtml(wording?.explanation ?? "")}</td><td>${escapeHtml(TRAP_FAMILY_WORDING[line.family])}</td><td>${legacy}</td><td>${cells.join("<br>")}</td></tr>`;
@@ -413,7 +430,7 @@ function keyNumbers(model: ReportModel, section: ReportSection): string {
 // des runs différents.
 function introducedDefects(section: ReportSection): string {
   const defects = defectsByOutcome(section);
-  const intro = `<h3>Défauts introduits${modelTag(section)}</h3>\n<p>Ce que l'original faisait bien et que ${section.kind === "demonstration" ? "le candidat fait" : "des candidats font"} mal.</p>`;
+  const intro = `<h3>Défauts introduits${modelTag(section)}</h3>\n<p>Ce que l'original faisait bien, et que le banc n'a pas retrouvé chez ${section.kind === "demonstration" ? "le candidat" : "des candidats"}.</p>`;
   if (defects.length === 0) return `${intro}\n<p><span class="good">Aucun défaut introduit</span> dans ${escapeHtml(count(section.profile.complete.length, completeWord(section, 1), completeWord(section, 2)))} <span class="runs">${runLinks(section, section.profile.complete)}</span>.</p>`;
   const list = (title: string, explanation: string, part: "failed" | "notChecked") => {
     const items = defects.filter((line) => line[part].length > 0).map((line) => `<li>${escapeHtml(defectName(line.defect))} : dans ${escapeHtml(`${line[part].length} sur ${section.profile.complete.length}`)} <span class="runs">${runLinks(section, line[part])}</span></li>`);
@@ -460,7 +477,7 @@ function scenariosTable(section: ReportSection): string {
 type ScenarioSummary = NonNullable<RunProfile["oracleSummary"]>;
 
 // D'un run complet : son application a démarré.
-function scenarioSentence({ scenarios, passed, failed, unreached }: ScenarioSummary): string {
+export function scenarioSentence({ scenarios, passed, failed, unreached }: ScenarioSummary): string {
   if (passed === scenarios) return `les ${scenarios} scénarios ont réussi`;
   const notReached = unreached === 0 ? "" : `${unreached} ${passed === 0 ? `sur ${scenarios} ` : ""}${unreached === 1 ? "n'a pas pu être atteint" : "n'ont pas pu être atteints"}`;
   if (passed === 0) return `l'application a démarré, mais aucun scénario n'a réussi${notReached === "" ? "" : ` ; ${notReached}`}`;
@@ -588,7 +605,7 @@ export function notCompared(model: ReportModel): string {
     "<h2>Ce qui ne se compare pas</h2>",
     `<p><strong>Les durées des outils ne se comparent pas</strong>${escapeHtml(why)}. Cette page les donne outil par outil, sans classement.</p>`,
     "<p><strong>Les jetons ne se comparent pas entre outils</strong> : chaque modèle découpe le texte à sa façon. Ils comparent les runs d'un même outil.</p>",
-    ...modelRanges(configurations),
+    ...modelRanges(configurations, model.statements),
     "<p><strong>Cette page ne recommande aucun outil.</strong></p>",
   ].join("\n");
 }
@@ -596,7 +613,10 @@ export function notCompared(model: ReportModel): string {
 // Les modèles des outils ne sont pas de la même gamme (décision de Karim du
 // 11/12) : jugée sur leurs prix publics (ADR 0012), et dite dès que deux
 // configurations n'ont pas les mêmes.
-function modelRanges(configurations: readonly ReportSection[]): string[] {
+function modelRanges(configurations: readonly ReportSection[], statements: ReportModel["statements"]): string[] {
+  // La page AS-IS dit la gamme de chaque modèle (spec 06) : jamais omise.
+  const unknown = statements === "as-is" ? configurations.find((section) => priceRange(section) === undefined) : undefined;
+  if (unknown !== undefined) throw new ScoreError(`No price range in report/wording.ts for model ${unknown.declared?.model} of ${unknown.label}`);
   const ranges = [...new Map(configurations.flatMap((section) => (section.declared === undefined || priceRange(section) === undefined ? [] : [[`${section.declared.tool}|${section.declared.model}`, section] as const]))).values()];
   if (new Set(ranges.map(priceRange)).size < 2) return [];
   const tools = ranges.map((section, index) => `${TOOL_WORDING[section.declared?.tool ?? ""] ?? section.declared?.tool} ${index === 0 ? "a tourné avec" : "avec"} ${section.declared?.model}, effort ${section.declared?.effort} (${priceRange(section)} par million de jetons, en entrée et en sortie)`);
@@ -623,7 +643,7 @@ function quotaLimit({ sections }: ReportModel): string[] {
   const waiting = sections.filter((section) => section.kind === "configuration" && hasQuotaRefusals(section));
   return waiting.map((section) => {
     const answers = section.quota.reduce((sum, { quota }) => sum + (quota.read ? quota.unavailable : 0), 0);
-    return escapeHtml(`L'attente ${of(TOOL_WORDING[section.declared?.tool ?? ""] ?? section.label)} après un refus pour quota se compte de la réponse 429 à la première réponse 200 qui suit. Les réponses 503 (service du modèle indisponible) ne sont pas des refus pour quota : l'attente qu'elles causent n'est pas comptée, sauf quand elles tombent entre un 429 et la réponse 200 suivante. Les journaux de ses runs montrent ${count(answers, "réponse 503", "réponses 503")}.`);
+    return escapeHtml(`L'attente ${of(TOOL_WORDING[section.declared?.tool ?? ""] ?? section.label)} après un refus pour quota se compte de la réponse 429 à la première réponse 200 qui suit, d'un début de requête à l'autre. Les réponses 503 (service du modèle indisponible) ne sont pas des refus pour quota : l'attente qu'elles causent n'est pas comptée, sauf quand elles tombent entre un 429 et la réponse 200 suivante. Les journaux de ses runs montrent ${count(answers, "réponse 503", "réponses 503")} (${section.declared?.model}, effort ${section.declared?.effort}).`);
   });
 }
 

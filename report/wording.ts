@@ -253,7 +253,8 @@ export const AUDIT_CATEGORY_WORDING: Record<string, string> = {
 };
 
 // Gamme d'un modèle : son prix public par million de jetons, en entrée et en
-// sortie (ADR 0012, « Gamme des modèles »), jamais son nom. Affichée à côté des
+// sortie (règle : ADR 0012, « Gamme des modèles » ; chiffres : ADR 0013), jamais
+// son nom. Affichée à côté des
 // chiffres de chaque configuration (#240, décision de Karim du 11/12).
 export const PRICE_RANGES: Record<string, string> = {
   "claude-sonnet-5-5": manualFigure("anthropicPrices").value,

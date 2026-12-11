@@ -11,7 +11,7 @@ import type { ToolProfile } from "../score/tool-profile.ts";
 import { ciRunLink, commitLink, escapeHtml, fileLink, formatDuration, formatNumber, link, measureAnchor, page, PUBLIC_PAGE } from "./html.ts";
 import type { LaunchQueue } from "./launch-queue.ts";
 import { LIGHTHOUSE_ORDER, type MeasureEntry, type ReferenceEntry, type ReportModel, type ReportSection } from "./model.ts";
-import { demonstrationBanner, frenchDate, launchIds } from "./public.ts";
+import { demonstrationBanner, frenchDate, launchIds, scenarioSentence } from "./public.ts";
 import { defectsByOutcome } from "./defects.ts";
 import { countedStops, runCount, runNumber } from "./runs.ts";
 import { NOT_COMPLETE_WORDING } from "./wording.ts";
@@ -298,11 +298,11 @@ function runProfileHtml(section: ReportSection, run: RunProfile, entry: MeasureE
 }
 
 // Les comptes de l'oracle, en mots (#240).
-function oracleText({ oracleSummary: summary }: RunProfile): string {
+function oracleText({ category, oracleSummary: summary }: RunProfile): string {
   if (summary === undefined) return "—";
   const counted = (value: number, one: string) => `${value} ${value > 1 ? `${one}s` : one}`;
   const rate = (value: number | null) => (value === null ? "non mesuré" : formatNumber(value, 4));
-  return `${counted(summary.passed, "réussi")}, ${counted(summary.failed, "échoué")}, ${summary.unreached} ${summary.unreached > 1 ? "non atteints" : "non atteint"}, sur ${summary.scenarios} ; part réussie ${rate(summary.passRate)}, parmi les atteints ${rate(summary.reachedPassRate)} ; clavier ${summary.keyboard.passed} sur ${summary.keyboard.total}`;
+  return `${counted(summary.passed, "réussi")}, ${counted(summary.failed, "échoué")}, ${summary.unreached} ${summary.unreached > 1 ? "non atteints" : "non atteint"}, sur ${summary.scenarios} ; ${summary.passed === 0 ? `${category === "complete" ? scenarioSentence(summary) : "aucun scénario n'a réussi"}` : `part réussie ${rate(summary.passRate)}, parmi les atteints ${rate(summary.reachedPassRate)}`} ; clavier ${summary.keyboard.passed} sur ${summary.keyboard.total}`;
 }
 
 function criterionHtml(criterion: string, profile: CriterionProfile): string {

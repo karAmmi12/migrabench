@@ -1,7 +1,7 @@
 // Les pages de la vraie campagne AS-IS (#240 ; décisions de Karim du 11/12) :
 // chaque run dit ses scénarios réussis, échoués et non atteints, la cause
 // versionnée à côté de sa mesure, et chaque chiffre le modèle qui l'a produit.
-// Aucune valeur attendue n'est recopiée d'une page : elles viennent des
+// Les valeurs attendues viennent des
 // mesures versionnées (results/counted/, exécutions 48835523347 et
 // 48835757206 pour les runs 01 et 02 d'Antigravity) et des journaux des runs.
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -217,5 +217,54 @@ describe("the conclusions of the page", () => {
   it("show no demonstration banner", () => {
     expect(page).not.toContain('class="banner"');
     expect(page).not.toContain("démonstration");
+  });
+});
+
+// Revues de la PR de #240 : un point que le banc n'a pas pu vérifier ne se lit
+// jamais comme un constat.
+describe("what the bench could not check", () => {
+  const table = block(antigravityHtml, "Tableau comparatif");
+  const row = (title: string, name: string) => text(antigravityHtml.split("<h3>").find((part) => part.startsWith(title))?.split("<tr>").find((part) => part.includes(name)) ?? "");
+
+  it("is named, with its runs, beside each part of a criterion", () => {
+    // Run 01 : 38 échanges, tous « GET / 404 » (evidence.json) ; aucun secret ne pouvait y passer.
+    expect(table).toMatch(/secret du serveur : [^;]*run1 run4 ; [^;]*; non vérifié, en tout ou partie : run1 (?!run2)/);
+    expect(table).toMatch(/tableaux de mise en page : comme l'original ; non vérifié, en tout ou partie : run1 run2/);
+    expect(table).not.toContain("compte comme « moins bien »");
+    expect(table).toContain("ne compte jamais comme une réussite");
+  });
+
+  it("is not given as a missed trap", () => {
+    // Runs 01 et 02 : les portes de rôle sont non évaluables ; runs 03 et 04 : échec constaté.
+    expect(table).toContain("les droits restent vérifiés seulement à l'écran dans 2 sur 4");
+  });
+
+  it("is said for the traps to preserve too, when no scenario of the trap was reached", () => {
+    for (const name of ["Règles de saisie", "Raccourci clavier"]) expect(row("Pièges", name)).toMatch(/perdu dans 3 sur 5 .*dont 1 que le banc n'a pas pu vérifier run1/);
+  });
+
+  it("is said in the table of the flaws, where the gate saw nothing to check", () => {
+    expect(row("Failles", "Un secret du serveur")).toContain("aucune relevée, mais rien ne permettait de vérifier dans 1 sur 5 run1");
+  });
+
+  it("is not called badly done in the introduction of the defects", () => {
+    expect(block(antigravityHtml, "Défauts introduits")).not.toContain("font mal");
+  });
+});
+
+describe("the technical page and the model ranges", () => {
+  it("says in a sentence that no scenario passed", () => {
+    expect(text(technical)).toContain("l'application a démarré, mais aucun scénario n'a réussi ; 36 sur 38 n'ont pas pu être atteints");
+    expect(text(technical)).not.toContain("part réussie 0 ");
+  });
+
+  it("refuses an AS-IS page with a model whose price range is unknown", () => {
+    const unknown = { ...model, sections: [{ ...claude, declared: { ...(claude.declared as NonNullable<ReportSection["declared"]>), model: "other" } }] };
+    expect(() => renderPublic(unknown)).toThrow(/price range/);
+    expect(() => renderPublic({ ...unknown, statements: "none" })).not.toThrow();
+  });
+
+  it("names the model beside the count of the 503 answers", () => {
+    expect(text(limits(model))).toContain("13 réponses 503 (gemini-3.5-flash-lite");
   });
 });

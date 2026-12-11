@@ -7,16 +7,13 @@
 import type { IntroducedDefect } from "../score/profile.ts";
 import type { DefectRef } from "../score/tool-profile.ts";
 import type { ReportSection } from "./model.ts";
+import { isUnchecked } from "./unchecked.ts";
 
 export interface DefectLine {
   defect: DefectRef;
   failed: string[];
   notChecked: string[];
 }
-
-// Issues qui ne constatent rien : scénario non atteint, porte non évaluable ou
-// en erreur.
-const NOT_CHECKED: readonly string[] = ["unreached", "not-evaluable", "errored"];
 
 export function defectsByOutcome(section: ReportSection): DefectLine[] {
   const profiles = new Map(section.profile.profiles.map((profile) => [profile.run.measureId, profile]));
@@ -25,7 +22,7 @@ export function defectsByOutcome(section: ReportSection): DefectLine[] {
     for (const id of runs) {
       const found = profiles.get(id)?.introducedDefects?.find((candidate) => same(defect, candidate));
       if (found === undefined) throw new Error(`Run ${id} of section ${section.label} has no introduced defect ${JSON.stringify(defect)}`);
-      line[NOT_CHECKED.includes(found.outcome) ? "notChecked" : "failed"].push(id);
+      line[isUnchecked(found.outcome) ? "notChecked" : "failed"].push(id);
     }
     return line;
   });
