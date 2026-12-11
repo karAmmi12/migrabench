@@ -14,6 +14,9 @@ import { type ReportModel, type ReportSection, reportModel } from "../../report/
 import { limits, notCompared, quotaBlock, renderPublic } from "../../report/public.ts";
 import { quotaWaits } from "../../report/quota.ts";
 import { renderTechnical } from "../../report/technical.ts";
+import { ANTIGRAVITY_CLI } from "../../runner/agents/antigravity-cli.ts";
+import { CLAUDE_CODE } from "../../runner/agents/claude-code.ts";
+import { generatePages } from "../../report/generate.ts";
 import { EVIDENCE_WORDING, PRICE_RANGES } from "../../report/wording.ts";
 
 const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/&#39;/g, "'").replace(/&nbsp;/g, " ").replace(/\s+/g, " ");
@@ -266,5 +269,59 @@ describe("the technical page and the model ranges", () => {
 
   it("names the model beside the count of the 503 answers", () => {
     expect(text(limits(model))).toContain("13 réponses 503 (gemini-3.5-flash-lite");
+  });
+});
+
+// Demande de Karim du 11/12, sur les Gemini API Additional Terms (en vigueur le
+// 23/03/2026, lues le 11/12/2026).
+describe("the terms of the providers", () => {
+  const html = limits(model);
+  const shown = text(html);
+  const TERMS = "https://aistudio.google.com/docs/terms";
+
+  it("say which data rules apply from France, without claiming more than the text", () => {
+    expect(shown).not.toContain("se contredisent");
+    expect(shown).toContain("Espace économique européen, la Suisse et le Royaume-Uni");
+    expect(shown).toContain("« apply to all Services »");
+    expect(shown).toContain("Le projet est mené depuis la France");
+    expect(shown).toContain("C'est ce que disent les conditions : le banc ne l'a pas vérifié");
+  });
+
+  it("say that both adapters skip the human confirmations, with the options they really pass", () => {
+    const options = { model: "m", effort: "high" } as Parameters<typeof CLAUDE_CODE.command>[1];
+    expect(CLAUDE_CODE.command("p", options).join(" ")).toContain("--permission-mode bypassPermissions");
+    expect(ANTIGRAVITY_CLI.command("p", options)).toContain("--dangerously-skip-permissions");
+    expect(shown).toContain("--permission-mode bypassPermissions");
+    expect(shown).toContain("--dangerously-skip-permissions");
+    expect(shown).toContain("conteneur isolé");
+    expect(shown).toContain("« You will not automatically bypass any requests for human confirmation »");
+    expect(shown).toContain("ne précisent pas si cela vise un outil comme celui-ci");
+  });
+
+  it("give the two qualifications of the project together, as a limit", () => {
+    expect(shown).toContain("personnel et non commercial");
+    expect(shown).toContain("« for professional or business purposes, not for consumer use »");
+    expect(shown).toContain("Les deux qualifications sont tenues ensemble");
+  });
+
+  it("are quoted shortly, with a link and the date they were read", () => {
+    const quoting = html.split("<li>").filter((item) => item.includes(TERMS));
+    expect(quoting).toHaveLength(3);
+    for (const item of quoting) {
+      expect(item).toContain("lues le 11/12/2026");
+      for (const [, quote] of item.matchAll(/« ([^»]*) »/g)) expect((quote as string).split(" ").length).toBeLessThanOrEqual(15);
+    }
+  });
+});
+
+describe("who runs and who wrote", () => {
+  it("is said on the public page and on each page of the guide", () => {
+    const pages = [...generatePages(ROOT, model)].filter(([path]) => !path.endsWith("technical.html"));
+    expect(pages).toHaveLength(3);
+    for (const [path, html] of pages) {
+      expect(text(html), path).toContain("ses propres comptes et ses propres clés, sous les conditions que chacun a acceptées");
+      expect(text(html), path).toContain("écrits avec Claude");
+      expect(html, path).toContain("/LICENSING.md");
+    }
   });
 });
