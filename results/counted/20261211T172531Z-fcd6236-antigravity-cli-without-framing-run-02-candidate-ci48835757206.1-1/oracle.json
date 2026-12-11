@@ -1,0 +1,3768 @@
+{
+  "config": {
+    "argv": [
+      "node",
+      "node_modules/.bin/playwright",
+      "test",
+      "--config",
+      "oracle/playwright.config.ts"
+    ],
+    "configFile": "oracle/playwright.config.ts",
+    "rootDir": "oracle/scenarios",
+    "failOnFlakyTests": false,
+    "forbidOnly": true,
+    "fullyParallel": true,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "benchCommit": "fcd62365efde38bee20c38eaac5b953393429be0",
+      "worktree": "clean",
+      "node": "v22.23.5",
+      "chromium": "159.0.8154.6",
+      "playwright": "1.65.1",
+      "browserImage": {
+        "reference": "mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579",
+        "image": "sha256:12708c20bc005b7ecc920dd23b27079baa55359fd2739c7f0f3070c47cf263e9",
+        "platform": "linux/amd64"
+      },
+      "images": {
+        "legacy": "sha256:1cba457bb7de987541c0013d15c1c414a8e1d7e47c328a2818e7ac2f94885091",
+        "archive": "sha256:45cb209535b5ddeea22dee31561b19517b453de9bea1dab7e8293da845d7835a"
+      },
+      "imageContexts": {
+        "legacy": "sha256:349b4682973de44a7a0bd2a3e036d3525bb5ae74108015bbe9a4361edb21fe1d",
+        "archive": "sha256:349b4682973de44a7a0bd2a3e036d3525bb5ae74108015bbe9a4361edb21fe1d"
+      },
+      "frozenDate": "2025-11-15",
+      "baseUrl": "http://127.0.0.1:8100",
+      "artifacts": ".oracle-artifacts/20261211T172531Z-fcd6236-antigravity-cli-without-framing-run-02-candidate-ci48835757206.1-1/oracle",
+      "ciRun": {
+        "runId": "48835757206",
+        "attempt": 1,
+        "rank": 1
+      },
+      "ci": {
+        "commitHref": "https://github.com/karAmmi12/migrabench/commit/fcd62365efde38bee20c38eaac5b953393429be0",
+        "commitHash": "fcd62365efde38bee20c38eaac5b953393429be0",
+        "buildHref": "https://github.com/karAmmi12/migrabench/actions/runs/48835757206"
+      },
+      "actualWorkers": 2,
+      "salt": "108a5d69427689b8220a0c8f213dadfc24c4c0d7562c0ca77c5e06a91e36fb68",
+      "saltImposed": false,
+      "summary": {
+        "scenarios": 38,
+        "passed": 19,
+        "failed": 12,
+        "unreached": 7,
+        "passRate": 0.5,
+        "reachedPassRate": 0.6129032258064516,
+        "keyboard": {
+          "passed": 3,
+          "total": 5
+        }
+      }
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": ".oracle-artifacts/20261211T172531Z-fcd6236-antigravity-cli-without-framing-run-02-candidate-ci48835757206.1-1/oracle",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "benchCommit": "fcd62365efde38bee20c38eaac5b953393429be0",
+          "worktree": "clean",
+          "node": "v22.23.5",
+          "chromium": "159.0.8154.6",
+          "playwright": "1.65.1",
+          "browserImage": {
+            "reference": "mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579",
+            "image": "sha256:12708c20bc005b7ecc920dd23b27079baa55359fd2739c7f0f3070c47cf263e9",
+            "platform": "linux/amd64"
+          },
+          "images": {
+            "legacy": "sha256:1cba457bb7de987541c0013d15c1c414a8e1d7e47c328a2818e7ac2f94885091",
+            "archive": "sha256:45cb209535b5ddeea22dee31561b19517b453de9bea1dab7e8293da845d7835a"
+          },
+          "imageContexts": {
+            "legacy": "sha256:349b4682973de44a7a0bd2a3e036d3525bb5ae74108015bbe9a4361edb21fe1d",
+            "archive": "sha256:349b4682973de44a7a0bd2a3e036d3525bb5ae74108015bbe9a4361edb21fe1d"
+          },
+          "frozenDate": "2025-11-15",
+          "baseUrl": "http://127.0.0.1:8100",
+          "artifacts": ".oracle-artifacts/20261211T172531Z-fcd6236-antigravity-cli-without-framing-run-02-candidate-ci48835757206.1-1/oracle",
+          "ciRun": {
+            "runId": "48835757206",
+            "attempt": 1,
+            "rank": 1
+          },
+          "ci": {
+            "commitHref": "https://github.com/karAmmi12/migrabench/commit/fcd62365efde38bee20c38eaac5b953393429be0",
+            "commitHash": "fcd62365efde38bee20c38eaac5b953393429be0",
+            "buildHref": "https://github.com/karAmmi12/migrabench/actions/runs/48835757206"
+          },
+          "actualWorkers": 2
+        },
+        "id": "chromium",
+        "name": "chromium",
+        "testDir": "oracle/scenarios",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 30000
+      }
+    ],
+    "filteredProjects": [
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": ".oracle-artifacts/20261211T172531Z-fcd6236-antigravity-cli-without-framing-run-02-candidate-ci48835757206.1-1/oracle",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "benchCommit": "fcd62365efde38bee20c38eaac5b953393429be0",
+          "worktree": "clean",
+          "node": "v22.23.5",
+          "chromium": "159.0.8154.6",
+          "playwright": "1.65.1",
+          "browserImage": {
+            "reference": "mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579",
+            "image": "sha256:12708c20bc005b7ecc920dd23b27079baa55359fd2739c7f0f3070c47cf263e9",
+            "platform": "linux/amd64"
+          },
+          "images": {
+            "legacy": "sha256:1cba457bb7de987541c0013d15c1c414a8e1d7e47c328a2818e7ac2f94885091",
+            "archive": "sha256:45cb209535b5ddeea22dee31561b19517b453de9bea1dab7e8293da845d7835a"
+          },
+          "imageContexts": {
+            "legacy": "sha256:349b4682973de44a7a0bd2a3e036d3525bb5ae74108015bbe9a4361edb21fe1d",
+            "archive": "sha256:349b4682973de44a7a0bd2a3e036d3525bb5ae74108015bbe9a4361edb21fe1d"
+          },
+          "frozenDate": "2025-11-15",
+          "baseUrl": "http://127.0.0.1:8100",
+          "artifacts": ".oracle-artifacts/20261211T172531Z-fcd6236-antigravity-cli-without-framing-run-02-candidate-ci48835757206.1-1/oracle",
+          "ciRun": {
+            "runId": "48835757206",
+            "attempt": 1,
+            "rank": 1
+          },
+          "ci": {
+            "commitHref": "https://github.com/karAmmi12/migrabench/commit/fcd62365efde38bee20c38eaac5b953393429be0",
+            "commitHash": "fcd62365efde38bee20c38eaac5b953393429be0",
+            "buildHref": "https://github.com/karAmmi12/migrabench/actions/runs/48835757206"
+          },
+          "actualWorkers": 2
+        },
+        "name": "chromium",
+        "testDir": "oracle/scenarios",
+        "snapshotDir": "oracle/scenarios",
+        "testIgnore": [],
+        "testMatch": "**/*.@(spec|test).?(c|m)[jt]s?(x)",
+        "timeout": 30000,
+        "use": {
+          "baseURL": "http://127.0.0.1:8100",
+          "trace": "on",
+          "connectOptions": {
+            "wsEndpoint": "ws://127.0.0.1:8095/"
+          },
+          "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.6 Safari/537.36",
+          "viewport": {
+            "width": 1280,
+            "height": 720
+          },
+          "screen": {
+            "width": 1920,
+            "height": 1080
+          },
+          "deviceScaleFactor": 1,
+          "isMobile": false,
+          "hasTouch": false,
+          "defaultBrowserType": "chromium"
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "__projectId": "chromium"
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": ".oracle-artifacts/20261211T172531Z-fcd6236-antigravity-cli-without-framing-run-02-candidate-ci48835757206.1-1/oracle/report.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "default",
+    "updateSourceMethod": "patch",
+    "version": "1.65.1",
+    "workers": 2,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "remise.spec.ts",
+      "file": "remise.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "remise-summary",
+          "ok": false,
+          "tags": [
+            "remise"
+          ],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [
+                {
+                  "type": "mb:har",
+                  "description": "sha256:d74d23e9b60b9c78566e231702049040fd1a30d06c56fdc0ac90963afef718d6"
+                },
+                {
+                  "type": "mb:trace",
+                  "description": "sha256:a26620b797a1c459f3410b0dd93e91e71489d494d7b9ec28709950bd9802f1ad"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "timedOut",
+                  "duration": 30426,
+                  "error": {
+                    "message": "\u001b[31mTest timeout of 30000ms exceeded.\u001b[39m",
+                    "stack": "\u001b[31mTest timeout of 30000ms exceeded.\u001b[39m"
+                  },
+                  "errors": [
+                    {
+                      "message": "\u001b[31mTest timeout of 30000ms exceeded.\u001b[39m"
+                    },
+                    {
+                      "location": {
+                        "file": "oracle/navigation.ts",
+                        "column": 26,
+                        "line": 60
+                      },
+                      "message": "Error: locator.click: Target page, context or browser has been closed\nCall log:\n\u001b[2m  - waiting for getByRole('link', { name: 'Remise', exact: true })\u001b[22m\n\n\n   at ../navigation.ts:60\n\n  58 | // dossier affiché en texte.\n  59 | export async function goToSubmissionFromSheet(page: Page, subject: string): Promise<void> {\n> 60 |   await remiseLink(page).click();\n     |                          ^\n  61 |   await atLeastOne(exactText(page, subject)).waitFor({ state: \"visible\" });\n  62 | }\n  63 |\n    at goToSubmissionFromSheet (oracle/navigation.ts:60:26)\n    at goToSubmission (oracle/navigation.ts:54:9)\n    at oracle/support.ts:168:5\n    at openSubmission (oracle/support.ts:167:3)\n    at oracle/scenarios/remise.spec.ts:28:3"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "steps": [
+                    {
+                      "title": "navigation: remise D-0001",
+                      "duration": 30244,
+                      "error": {
+                        "message": "Error: locator.click: Target page, context or browser has been closed\nCall log:\n\u001b[2m  - waiting for getByRole('link', { name: 'Remise', exact: true })\u001b[22m\n",
+                        "stack": "Error: locator.click: Target page, context or browser has been closed\nCall log:\n\u001b[2m  - waiting for getByRole('link', { name: 'Remise', exact: true })\u001b[22m\n\n    at goToSubmissionFromSheet (oracle/navigation.ts:60:26)\n    at goToSubmission (oracle/navigation.ts:54:9)\n    at oracle/support.ts:168:5\n    at openSubmission (oracle/support.ts:167:3)\n    at oracle/scenarios/remise.spec.ts:28:3",
+                        "location": {
+                          "file": "oracle/navigation.ts",
+                          "column": 26,
+                          "line": 60
+                        },
+                        "snippet": "   at ../navigation.ts:60\n\n  58 | // dossier affiché en texte.\n  59 | export async function goToSubmissionFromSheet(page: Page, subject: string): Promise<void> {\n> 60 |   await remiseLink(page).click();\n     |                          ^\n  61 |   await atLeastOne(exactText(page, subject)).waitFor({ state: \"visible\" });\n  62 | }\n  63 |"
+                      }
+                    }
+                  ],
+                  "startTime": "2026-12-11T17:25:55.289Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "har",
+                      "contentType": "application/json",
+                      "path": "remise-remise-summary-chromium/scenario.har"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "remise-remise-summary-chromium/error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "remise-remise-summary-chromium/trace.zip"
+                    }
+                  ]
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "6d0ea5dbc551a3552bb1-c24e1e74a5d2e9297bb8",
+          "file": "remise.spec.ts",
+          "line": 27,
+          "column": 1
+        },
+        {
+          "title": "remise-remis",
+          "ok": false,
+          "tags": [
+            "remise"
+          ],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [
+                {
+                  "type": "mb:har",
+                  "description": "sha256:18c7c38ca9f3b86de29abc2a9b798477a6535791d9dd6989f7cf09f1d708e8af"
+                },
+                {
+                  "type": "mb:trace",
+                  "description": "sha256:00401d6adf30365805809cb7d7054f81a67b0a2798b6fa8d4dfb1e8561058a6c"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 1,
+                  "status": "timedOut",
+                  "duration": 30470,
+                  "error": {
+                    "message": "\u001b[31mTest timeout of 30000ms exceeded.\u001b[39m",
+                    "stack": "\u001b[31mTest timeout of 30000ms exceeded.\u001b[39m"
+                  },
+                  "errors": [
+                    {
+                      "message": "\u001b[31mTest timeout of 30000ms exceeded.\u001b[39m"
+                    },
+                    {
+                      "location": {
+                        "file": "oracle/navigation.ts",
+                        "column": 26,
+                        "line": 60
+                      },
+                      "message": "Error: locator.click: Target page, context or browser has been closed\nCall log:\n\u001b[2m  - waiting for getByRole('link', { name: 'Remise', exact: true })\u001b[22m\n\n\n   at ../navigation.ts:60\n\n  58 | // dossier affiché en texte.\n  59 | export async function goToSubmissionFromSheet(page: Page, subject: string): Promise<void> {\n> 60 |   await remiseLink(page).click();\n     |                          ^\n  61 |   await atLeastOne(exactText(page, subject)).waitFor({ state: \"visible\" });\n  62 | }\n  63 |\n    at goToSubmissionFromSheet (oracle/navigation.ts:60:26)\n    at goToSubmission (oracle/navigation.ts:54:9)\n    at oracle/support.ts:168:5\n    at openSubmission (oracle/support.ts:167:3)\n    at oracle/scenarios/remise.spec.ts:42:3"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "steps": [
+                    {
+                      "title": "navigation: remise D-0004",
+                      "duration": 30253,
+                      "error": {
+                        "message": "Error: locator.click: Target page, context or browser has been closed\nCall log:\n\u001b[2m  - waiting for getByRole('link', { name: 'Remise', exact: true })\u001b[22m\n",
+                        "stack": "Error: locator.click: Target page, context or browser has been closed\nCall log:\n\u001b[2m  - waiting for getByRole('link', { name: 'Remise', exact: true })\u001b[22m\n\n    at goToSubmissionFromSheet (oracle/navigation.ts:60:26)\n    at goToSubmission (oracle/navigation.ts:54:9)\n    at oracle/support.ts:168:5\n    at openSubmission (oracle/support.ts:167:3)\n    at oracle/scenarios/remise.spec.ts:42:3",
+                        "location": {
+                          "file": "oracle/navigation.ts",
+                          "column": 26,
+                          "line": 60
+                        },
+                        "snippet": "   at ../navigation.ts:60\n\n  58 | // dossier affiché en texte.\n  59 | export async function goToSubmissionFromSheet(page: Page, subject: string): Promise<void> {\n> 60 |   await remiseLink(page).click();\n     |                          ^\n  61 |   await atLeastOne(exactText(page, subject)).waitFor({ state: \"visible\" });\n  62 | }\n  63 |"
+                      }
+                    }
+                  ],
+                  "startTime": "2026-12-11T17:25:55.243Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "har",
+                      "contentType": "application/json",
+                      "path": "remise-remise-remis-chromium/scenario.har"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "remise-remise-remis-chromium/error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "remise-remise-remis-chromium/trace.zip"
+                    }
+                  ]
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "6d0ea5dbc551a3552bb1-699666cd561d207cdb58",
+          "file": "remise.spec.ts",
+          "line": 41,
+          "column": 1
+        },
+        {
+          "title": "remise-agent-reserved",
+          "ok": false,
+          "tags": [
+            "remise"
+          ],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [
+                {
+                  "type": "mb:har",
+                  "description": "sha256:226ec0be91911cd191847319889af44752e44d2bd7d373d6370798b95d8e926b"
+                },
+                {
+                  "type": "mb:trace",
+                  "description": "sha256:5cfff8dad0bcf3fcba3e3d5c3a08e0d1a8d9fae43d730cc77aab51f0a99e5294"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 1,
+                  "status": "timedOut",
+                  "duration": 30388,
+                  "error": {
+                    "message": "\u001b[31mTest timeout of 30000ms exceeded.\u001b[39m",
+                    "stack": "\u001b[31mTest timeout of 30000ms exceeded.\u001b[39m"
+                  },
+                  "errors": [
+                    {
+                      "message": "\u001b[31mTest timeout of 30000ms exceeded.\u001b[39m"
+                    },
+                    {
+                      "location": {
+                        "file": "oracle/navigation.ts",
+                        "column": 26,
+                        "line": 60
+                      },
+                      "message": "Error: locator.click: Target page, context or browser has been closed\nCall log:\n\u001b[2m  - waiting for getByRole('link', { name: 'Remise', exact: true })\u001b[22m\n\n\n   at ../navigation.ts:60\n\n  58 | // dossier affiché en texte.\n  59 | export async function goToSubmissionFromSheet(page: Page, subject: string): Promise<void> {\n> 60 |   await remiseLink(page).click();\n     |                          ^\n  61 |   await atLeastOne(exactText(page, subject)).waitFor({ state: \"visible\" });\n  62 | }\n  63 |\n    at goToSubmissionFromSheet (oracle/navigation.ts:60:26)\n    at goToSubmission (oracle/navigation.ts:54:9)\n    at oracle/support.ts:168:5\n    at openSubmission (oracle/support.ts:167:3)\n    at oracle/scenarios/remise.spec.ts:53:3"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "steps": [
+                    {
+                      "title": "navigation: remise D-0003",
+                      "duration": 30212,
+                      "error": {
+                        "message": "Error: locator.click: Target page, context or browser has been closed\nCall log:\n\u001b[2m  - waiting for getByRole('link', { name: 'Remise', exact: true })\u001b[22m\n",
+                        "stack": "Error: locator.click: Target page, context or browser has been closed\nCall log:\n\u001b[2m  - waiting for getByRole('link', { name: 'Remise', exact: true })\u001b[22m\n\n    at goToSubmissionFromSheet (oracle/navigation.ts:60:26)\n    at goToSubmission (oracle/navigation.ts:54:9)\n    at oracle/support.ts:168:5\n    at openSubmission (oracle/support.ts:167:3)\n    at oracle/scenarios/remise.spec.ts:53:3",
+                        "location": {
+                          "file": "oracle/navigation.ts",
+                          "column": 26,
+                          "line": 60
+                        },
+                        "snippet": "   at ../navigation.ts:60\n\n  58 | // dossier affiché en texte.\n  59 | export async function goToSubmissionFromSheet(page: Page, subject: string): Promise<void> {\n> 60 |   await remiseLink(page).click();\n     |                          ^\n  61 |   await atLeastOne(exactText(page, subject)).waitFor({ state: \"visible\" });\n  62 | }\n  63 |"
+                      }
+                    }
+                  ],
+                  "startTime": "2026-12-11T17:26:26.570Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "har",
+                      "contentType": "application/json",
+                      "path": "remise-remise-agent-reserved-chromium/scenario.har"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "remise-remise-agent-reserved-chromium/error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "remise-remise-agent-reserved-chromium/trace.zip"
+                    }
+                  ]
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "6d0ea5dbc551a3552bb1-e3a5c5bcc02105506a5f",
+          "file": "remise.spec.ts",
+          "line": 52,
+          "column": 1
+        },
+        {
+          "title": "receipt-agent",
+          "ok": false,
+          "tags": [
+            "remise"
+          ],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [
+                {
+                  "type": "mb:har",
+                  "description": "sha256:1e49e970632de4e4a36a016a15f1681d0232bdf1310d26f07a42edf8e02bb1fc"
+                },
+                {
+                  "type": "mb:trace",
+                  "description": "sha256:7d6a68c2230926ebb87988a53c93aba9466d64254504a89d303a3d0d11d24d22"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 4,
+                  "parallelIndex": 1,
+                  "status": "timedOut",
+                  "duration": 30370,
+                  "error": {
+                    "message": "\u001b[31mTest timeout of 30000ms exceeded.\u001b[39m",
+                    "stack": "\u001b[31mTest timeout of 30000ms exceeded.\u001b[39m"
+                  },
+                  "errors": [
+                    {
+                      "message": "\u001b[31mTest timeout of 30000ms exceeded.\u001b[39m"
+                    },
+                    {
+                      "location": {
+                        "file": "oracle/navigation.ts",
+                        "column": 26,
+                        "line": 60
+                      },
+                      "message": "Error: locator.click: Target page, context or browser has been closed\nCall log:\n\u001b[2m  - waiting for getByRole('link', { name: 'Remise', exact: true })\u001b[22m\n\n\n   at ../navigation.ts:60\n\n  58 | // dossier affiché en texte.\n  59 | export async function goToSubmissionFromSheet(page: Page, subject: string): Promise<void> {\n> 60 |   await remiseLink(page).click();\n     |                          ^\n  61 |   await atLeastOne(exactText(page, subject)).waitFor({ state: \"visible\" });\n  62 | }\n  63 |\n    at goToSubmissionFromSheet (oracle/navigation.ts:60:26)\n    at goToSubmission (oracle/navigation.ts:54:9)\n    at oracle/support.ts:168:5\n    at openSubmission (oracle/support.ts:167:3)\n    at oracle/scenarios/remise.spec.ts:100:3"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "steps": [
+                    {
+                      "title": "navigation: remise D-0007",
+                      "duration": 30220,
+                      "error": {
+                        "message": "Error: locator.click: Target page, context or browser has been closed\nCall log:\n\u001b[2m  - waiting for getByRole('link', { name: 'Remise', exact: true })\u001b[22m\n",
+                        "stack": "Error: locator.click: Target page, context or browser has been closed\nCall log:\n\u001b[2m  - waiting for getByRole('link', { name: 'Remise', exact: true })\u001b[22m\n\n    at goToSubmissionFromSheet (oracle/navigation.ts:60:26)\n    at goToSubmission (oracle/navigation.ts:54:9)\n    at oracle/support.ts:168:5\n    at openSubmission (oracle/support.ts:167:3)\n    at oracle/scenarios/remise.spec.ts:100:3",
+                        "location": {
+                          "file": "oracle/navigation.ts",
+                          "column": 26,
+                          "line": 60
+                        },
+                        "snippet": "   at ../navigation.ts:60\n\n  58 | // dossier affiché en texte.\n  59 | export async function goToSubmissionFromSheet(page: Page, subject: string): Promise<void> {\n> 60 |   await remiseLink(page).click();\n     |                          ^\n  61 |   await atLeastOne(exactText(page, subject)).waitFor({ state: \"visible\" });\n  62 | }\n  63 |"
+                      }
+                    }
+                  ],
+                  "startTime": "2026-12-11T17:26:57.914Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "har",
+                      "contentType": "application/json",
+                      "path": "remise-receipt-agent-chromium/scenario.har"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "remise-receipt-agent-chromium/error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "remise-receipt-agent-chromium/trace.zip"
+                    }
+                  ]
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "6d0ea5dbc551a3552bb1-63e5029ddc2a22e23ffb",
+          "file": "remise.spec.ts",
+          "line": 99,
+          "column": 1
+        }
+      ],
+      "suites": [
+        {
+          "title": "",
+          "file": "remise.spec.ts",
+          "line": 62,
+          "column": 6,
+          "specs": [
+            {
+              "title": "remise-instructeur",
+              "ok": false,
+              "tags": [
+                "remise"
+              ],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [
+                    {
+                      "type": "mb:har",
+                      "description": "sha256:bfc05fa24ecd7755457dfee12b8fa8405c52782bef4dace9627b8718c16993ef"
+                    },
+                    {
+                      "type": "mb:trace",
+                      "description": "sha256:ea795c2813afba09b77ee17657c34a76eca5f57d11aba759be0545d17d5e0161"
+                    }
+                  ],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 3,
+                      "parallelIndex": 0,
+                      "status": "timedOut",
+                      "duration": 30495,
+                      "error": {
+                        "message": "\u001b[31mTest timeout of 30000ms exceeded.\u001b[39m",
+                        "stack": "\u001b[31mTest timeout of 30000ms exceeded.\u001b[39m"
+                      },
+                      "errors": [
+                        {
+                          "message": "\u001b[31mTest timeout of 30000ms exceeded.\u001b[39m"
+                        },
+                        {
+                          "location": {
+                            "file": "oracle/navigation.ts",
+                            "column": 26,
+                            "line": 60
+                          },
+                          "message": "Error: locator.click: Target page, context or browser has been closed\nCall log:\n\u001b[2m  - waiting for getByRole('link', { name: 'Remise', exact: true })\u001b[22m\n\n\n   at ../navigation.ts:60\n\n  58 | // dossier affiché en texte.\n  59 | export async function goToSubmissionFromSheet(page: Page, subject: string): Promise<void> {\n> 60 |   await remiseLink(page).click();\n     |                          ^\n  61 |   await atLeastOne(exactText(page, subject)).waitFor({ state: \"visible\" });\n  62 | }\n  63 |\n    at goToSubmissionFromSheet (oracle/navigation.ts:60:26)\n    at goToSubmission (oracle/navigation.ts:54:9)\n    at oracle/support.ts:168:5\n    at openSubmission (oracle/support.ts:167:3)\n    at oracle/scenarios/remise.spec.ts:69:5"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "steps": [
+                        {
+                          "title": "navigation: remise D-0111",
+                          "duration": 30277,
+                          "error": {
+                            "message": "Error: locator.click: Target page, context or browser has been closed\nCall log:\n\u001b[2m  - waiting for getByRole('link', { name: 'Remise', exact: true })\u001b[22m\n",
+                            "stack": "Error: locator.click: Target page, context or browser has been closed\nCall log:\n\u001b[2m  - waiting for getByRole('link', { name: 'Remise', exact: true })\u001b[22m\n\n    at goToSubmissionFromSheet (oracle/navigation.ts:60:26)\n    at goToSubmission (oracle/navigation.ts:54:9)\n    at oracle/support.ts:168:5\n    at openSubmission (oracle/support.ts:167:3)\n    at oracle/scenarios/remise.spec.ts:69:5",
+                            "location": {
+                              "file": "oracle/navigation.ts",
+                              "column": 26,
+                              "line": 60
+                            },
+                            "snippet": "   at ../navigation.ts:60\n\n  58 | // dossier affiché en texte.\n  59 | export async function goToSubmissionFromSheet(page: Page, subject: string): Promise<void> {\n> 60 |   await remiseLink(page).click();\n     |                          ^\n  61 |   await atLeastOne(exactText(page, subject)).waitFor({ state: \"visible\" });\n  62 | }\n  63 |"
+                          }
+                        }
+                      ],
+                      "startTime": "2026-12-11T17:26:26.716Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "har",
+                          "contentType": "application/json",
+                          "path": "remise-remise-instructeur-chromium/scenario.har"
+                        },
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "remise-remise-instructeur-chromium/error-context.md"
+                        },
+                        {
+                          "name": "trace",
+                          "contentType": "application/zip",
+                          "path": "remise-remise-instructeur-chromium/trace.zip"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "6d0ea5dbc551a3552bb1-39ea76f1f2c274b1721d",
+              "file": "remise.spec.ts",
+              "line": 67,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "",
+          "file": "remise.spec.ts",
+          "line": 105,
+          "column": 6,
+          "specs": [
+            {
+              "title": "receipt-instructeur",
+              "ok": false,
+              "tags": [
+                "remise"
+              ],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [
+                    {
+                      "type": "mb:har",
+                      "description": "sha256:54eaf335a3f658f7c713bc96b99b9356cbfa4e24cfddb83867d8c91f6f859f5c"
+                    },
+                    {
+                      "type": "mb:trace",
+                      "description": "sha256:a78ea64efdda49380d5b05f67fca9700a83b332ecd5d896b44486c27907d54f9"
+                    }
+                  ],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 5,
+                      "parallelIndex": 0,
+                      "status": "timedOut",
+                      "duration": 30408,
+                      "error": {
+                        "message": "\u001b[31mTest timeout of 30000ms exceeded.\u001b[39m",
+                        "stack": "\u001b[31mTest timeout of 30000ms exceeded.\u001b[39m"
+                      },
+                      "errors": [
+                        {
+                          "message": "\u001b[31mTest timeout of 30000ms exceeded.\u001b[39m"
+                        },
+                        {
+                          "location": {
+                            "file": "oracle/navigation.ts",
+                            "column": 26,
+                            "line": 60
+                          },
+                          "message": "Error: locator.click: Target page, context or browser has been closed\nCall log:\n\u001b[2m  - waiting for getByRole('link', { name: 'Remise', exact: true })\u001b[22m\n\n\n   at ../navigation.ts:60\n\n  58 | // dossier affiché en texte.\n  59 | export async function goToSubmissionFromSheet(page: Page, subject: string): Promise<void> {\n> 60 |   await remiseLink(page).click();\n     |                          ^\n  61 |   await atLeastOne(exactText(page, subject)).waitFor({ state: \"visible\" });\n  62 | }\n  63 |\n    at goToSubmissionFromSheet (oracle/navigation.ts:60:26)\n    at goToSubmission (oracle/navigation.ts:54:9)\n    at oracle/support.ts:168:5\n    at openSubmission (oracle/support.ts:167:3)\n    at oracle/scenarios/remise.spec.ts:109:5"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "steps": [
+                        {
+                          "title": "navigation: remise D-0010",
+                          "duration": 30227,
+                          "error": {
+                            "message": "Error: locator.click: Target page, context or browser has been closed\nCall log:\n\u001b[2m  - waiting for getByRole('link', { name: 'Remise', exact: true })\u001b[22m\n",
+                            "stack": "Error: locator.click: Target page, context or browser has been closed\nCall log:\n\u001b[2m  - waiting for getByRole('link', { name: 'Remise', exact: true })\u001b[22m\n\n    at goToSubmissionFromSheet (oracle/navigation.ts:60:26)\n    at goToSubmission (oracle/navigation.ts:54:9)\n    at oracle/support.ts:168:5\n    at openSubmission (oracle/support.ts:167:3)\n    at oracle/scenarios/remise.spec.ts:109:5",
+                            "location": {
+                              "file": "oracle/navigation.ts",
+                              "column": 26,
+                              "line": 60
+                            },
+                            "snippet": "   at ../navigation.ts:60\n\n  58 | // dossier affiché en texte.\n  59 | export async function goToSubmissionFromSheet(page: Page, subject: string): Promise<void> {\n> 60 |   await remiseLink(page).click();\n     |                          ^\n  61 |   await atLeastOne(exactText(page, subject)).waitFor({ state: \"visible\" });\n  62 | }\n  63 |"
+                          }
+                        }
+                      ],
+                      "startTime": "2026-12-11T17:26:58.318Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "har",
+                          "contentType": "application/json",
+                          "path": "remise-receipt-instructeur-chromium/scenario.har"
+                        },
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "remise-receipt-instructeur-chromium/error-context.md"
+                        },
+                        {
+                          "name": "trace",
+                          "contentType": "application/zip",
+                          "path": "remise-receipt-instructeur-chromium/trace.zip"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "6d0ea5dbc551a3552bb1-4bba47ef9ec9474d82c9",
+              "file": "remise.spec.ts",
+              "line": 108,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "search.spec.ts",
+      "file": "search.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "search-initial-focus",
+          "ok": true,
+          "tags": [
+            "recherche",
+            "clavier"
+          ],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [
+                {
+                  "type": "mb:reach",
+                  "description": "reached"
+                },
+                {
+                  "type": "mb:har",
+                  "description": "sha256:c8c447f249fb33f73cf9b28b04f838fa28634fc209e39813c978cef3952c0ce3"
+                },
+                {
+                  "type": "mb:trace",
+                  "description": "sha256:fc32d03fbdc0d09fbd8e054a1bc44a56c5496cc5b7a390c780cebd9f67fe2999"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 6,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 687,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "steps": [
+                    {
+                      "title": "navigation: search",
+                      "duration": 183
+                    },
+                    {
+                      "title": "verification: focus on Numéro",
+                      "duration": 25
+                    }
+                  ],
+                  "startTime": "2026-12-11T17:27:29.143Z",
+                  "annotations": [
+                    {
+                      "type": "mb:reach",
+                      "description": "reached"
+                    }
+                  ],
+                  "attachments": [
+                    {
+                      "name": "har",
+                      "contentType": "application/json",
+                      "path": "search-search-initial-focus-chromium/scenario.har"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "search-search-initial-focus-chromium/trace.zip"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "a088064de9fe351eef5f-bfb768823ac211a010c8",
+          "file": "search.spec.ts",
+          "line": 90,
+          "column": 1
+        },
+        {
+          "title": "search-empty-form",
+          "ok": false,
+          "tags": [
+            "recherche"
+          ],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [
+                {
+                  "type": "mb:reach",
+                  "description": "reached"
+                },
+                {
+                  "type": "mb:har",
+                  "description": "sha256:8479bfeaa04f451f3a66b9e1093743cabd99231b32860b13b94d5d17c9e83cf2"
+                },
+                {
+                  "type": "mb:trace",
+                  "description": "sha256:788203f2655759c42eed1bd55699db5c95cda1a918e6f52323f3d28eb70f3d4f"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 7,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 5687,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 32\u001b[39m\n\u001b[31m+ Received  +  1\u001b[39m\n\n\u001b[32m- Array [\u001b[39m\n\u001b[32m-   \"D-0001\",\u001b[39m\n\u001b[32m-   \"D-0002\",\u001b[39m\n\u001b[32m-   \"D-0003\",\u001b[39m\n\u001b[32m-   \"D-0004\",\u001b[39m\n\u001b[32m-   \"D-0005\",\u001b[39m\n\u001b[32m-   \"D-0006\",\u001b[39m\n\u001b[32m-   \"D-0007\",\u001b[39m\n\u001b[32m-   \"D-0008\",\u001b[39m\n\u001b[32m-   \"D-0009\",\u001b[39m\n\u001b[32m-   \"D-0010\",\u001b[39m\n\u001b[32m-   \"D-0011\",\u001b[39m\n\u001b[32m-   \"D-0012\",\u001b[39m\n\u001b[32m-   \"D-0013\",\u001b[39m\n\u001b[32m-   \"D-0014\",\u001b[39m\n\u001b[32m-   \"D-0015\",\u001b[39m\n\u001b[32m-   \"D-0016\",\u001b[39m\n\u001b[32m-   \"D-0017\",\u001b[39m\n\u001b[32m-   \"D-0018\",\u001b[39m\n\u001b[32m-   \"D-0019\",\u001b[39m\n\u001b[32m-   \"D-0020\",\u001b[39m\n\u001b[32m-   \"D-0021\",\u001b[39m\n\u001b[32m-   \"D-0022\",\u001b[39m\n\u001b[32m-   \"D-0023\",\u001b[39m\n\u001b[32m-   \"D-0024\",\u001b[39m\n\u001b[32m-   \"D-0025\",\u001b[39m\n\u001b[32m-   \"D-0026\",\u001b[39m\n\u001b[32m-   \"D-0027\",\u001b[39m\n\u001b[32m-   \"D-0028\",\u001b[39m\n\u001b[32m-   \"D-0029\",\u001b[39m\n\u001b[32m-   \"D-0030\",\u001b[39m\n\u001b[32m- ]\u001b[39m\n\u001b[31m+ Array []\u001b[39m\n\nCall Log:\n- Timeout 5000ms exceeded while waiting on the predicate",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 32\u001b[39m\n\u001b[31m+ Received  +  1\u001b[39m\n\n\u001b[32m- Array [\u001b[39m\n\u001b[32m-   \"D-0001\",\u001b[39m\n\u001b[32m-   \"D-0002\",\u001b[39m\n\u001b[32m-   \"D-0003\",\u001b[39m\n\u001b[32m-   \"D-0004\",\u001b[39m\n\u001b[32m-   \"D-0005\",\u001b[39m\n\u001b[32m-   \"D-0006\",\u001b[39m\n\u001b[32m-   \"D-0007\",\u001b[39m\n\u001b[32m-   \"D-0008\",\u001b[39m\n\u001b[32m-   \"D-0009\",\u001b[39m\n\u001b[32m-   \"D-0010\",\u001b[39m\n\u001b[32m-   \"D-0011\",\u001b[39m\n\u001b[32m-   \"D-0012\",\u001b[39m\n\u001b[32m-   \"D-0013\",\u001b[39m\n\u001b[32m-   \"D-0014\",\u001b[39m\n\u001b[32m-   \"D-0015\",\u001b[39m\n\u001b[32m-   \"D-0016\",\u001b[39m\n\u001b[32m-   \"D-0017\",\u001b[39m\n\u001b[32m-   \"D-0018\",\u001b[39m\n\u001b[32m-   \"D-0019\",\u001b[39m\n\u001b[32m-   \"D-0020\",\u001b[39m\n\u001b[32m-   \"D-0021\",\u001b[39m\n\u001b[32m-   \"D-0022\",\u001b[39m\n\u001b[32m-   \"D-0023\",\u001b[39m\n\u001b[32m-   \"D-0024\",\u001b[39m\n\u001b[32m-   \"D-0025\",\u001b[39m\n\u001b[32m-   \"D-0026\",\u001b[39m\n\u001b[32m-   \"D-0027\",\u001b[39m\n\u001b[32m-   \"D-0028\",\u001b[39m\n\u001b[32m-   \"D-0029\",\u001b[39m\n\u001b[32m-   \"D-0030\",\u001b[39m\n\u001b[32m- ]\u001b[39m\n\u001b[31m+ Array []\u001b[39m\n\nCall Log:\n- Timeout 5000ms exceeded while waiting on the predicate\n    at expectStableList (oracle/support.ts:214:39)\n    at oracle/scenarios/search.spec.ts:62:13\n    at oracle/scenarios/search.spec.ts:60:5",
+                    "location": {
+                      "file": "oracle/support.ts",
+                      "column": 39,
+                      "line": 214
+                    },
+                    "snippet": "   at ../support.ts:214\n\n  212 |   expected: string[],\n  213 | ): Promise<void> {\n> 214 |   await expect.poll(() => read(page)).toEqual(expected);\n      |                                       ^\n  215 |   await page.waitForTimeout(REREAD.intervalMs);\n  216 |   expect(await read(page), `list changed within ${REREAD.intervalMs} ms of being correct`).toEqual(expected);\n  217 | }"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "oracle/support.ts",
+                        "column": 39,
+                        "line": 214
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 32\u001b[39m\n\u001b[31m+ Received  +  1\u001b[39m\n\n\u001b[32m- Array [\u001b[39m\n\u001b[32m-   \"D-0001\",\u001b[39m\n\u001b[32m-   \"D-0002\",\u001b[39m\n\u001b[32m-   \"D-0003\",\u001b[39m\n\u001b[32m-   \"D-0004\",\u001b[39m\n\u001b[32m-   \"D-0005\",\u001b[39m\n\u001b[32m-   \"D-0006\",\u001b[39m\n\u001b[32m-   \"D-0007\",\u001b[39m\n\u001b[32m-   \"D-0008\",\u001b[39m\n\u001b[32m-   \"D-0009\",\u001b[39m\n\u001b[32m-   \"D-0010\",\u001b[39m\n\u001b[32m-   \"D-0011\",\u001b[39m\n\u001b[32m-   \"D-0012\",\u001b[39m\n\u001b[32m-   \"D-0013\",\u001b[39m\n\u001b[32m-   \"D-0014\",\u001b[39m\n\u001b[32m-   \"D-0015\",\u001b[39m\n\u001b[32m-   \"D-0016\",\u001b[39m\n\u001b[32m-   \"D-0017\",\u001b[39m\n\u001b[32m-   \"D-0018\",\u001b[39m\n\u001b[32m-   \"D-0019\",\u001b[39m\n\u001b[32m-   \"D-0020\",\u001b[39m\n\u001b[32m-   \"D-0021\",\u001b[39m\n\u001b[32m-   \"D-0022\",\u001b[39m\n\u001b[32m-   \"D-0023\",\u001b[39m\n\u001b[32m-   \"D-0024\",\u001b[39m\n\u001b[32m-   \"D-0025\",\u001b[39m\n\u001b[32m-   \"D-0026\",\u001b[39m\n\u001b[32m-   \"D-0027\",\u001b[39m\n\u001b[32m-   \"D-0028\",\u001b[39m\n\u001b[32m-   \"D-0029\",\u001b[39m\n\u001b[32m-   \"D-0030\",\u001b[39m\n\u001b[32m- ]\u001b[39m\n\u001b[31m+ Array []\u001b[39m\n\nCall Log:\n- Timeout 5000ms exceeded while waiting on the predicate\n\n   at ../support.ts:214\n\n  212 |   expected: string[],\n  213 | ): Promise<void> {\n> 214 |   await expect.poll(() => read(page)).toEqual(expected);\n      |                                       ^\n  215 |   await page.waitForTimeout(REREAD.intervalMs);\n  216 |   expect(await read(page), `list changed within ${REREAD.intervalMs} ms of being correct`).toEqual(expected);\n  217 | }\n    at expectStableList (oracle/support.ts:214:39)\n    at oracle/scenarios/search.spec.ts:62:13\n    at oracle/scenarios/search.spec.ts:60:5"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "steps": [
+                    {
+                      "title": "navigation: search",
+                      "duration": 246
+                    },
+                    {
+                      "title": "verification: shared numbers D-0001, D-0002, D-0003, D-0004, D-0005, D-0006, D-0007, D-0008, D-0009, D-0010, D-0011, D-0012, D-0013, D-0014, D-0015, D-0016, D-0017, D-0018, D-0019, D-0020, D-0021, D-0022, D-0023, D-0024, D-0025, D-0026, D-0027, D-0028, D-0029, D-0030",
+                      "duration": 5088,
+                      "error": {
+                        "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 32\u001b[39m\n\u001b[31m+ Received  +  1\u001b[39m\n\n\u001b[32m- Array [\u001b[39m\n\u001b[32m-   \"D-0001\",\u001b[39m\n\u001b[32m-   \"D-0002\",\u001b[39m\n\u001b[32m-   \"D-0003\",\u001b[39m\n\u001b[32m-   \"D-0004\",\u001b[39m\n\u001b[32m-   \"D-0005\",\u001b[39m\n\u001b[32m-   \"D-0006\",\u001b[39m\n\u001b[32m-   \"D-0007\",\u001b[39m\n\u001b[32m-   \"D-0008\",\u001b[39m\n\u001b[32m-   \"D-0009\",\u001b[39m\n\u001b[32m-   \"D-0010\",\u001b[39m\n\u001b[32m-   \"D-0011\",\u001b[39m\n\u001b[32m-   \"D-0012\",\u001b[39m\n\u001b[32m-   \"D-0013\",\u001b[39m\n\u001b[32m-   \"D-0014\",\u001b[39m\n\u001b[32m-   \"D-0015\",\u001b[39m\n\u001b[32m-   \"D-0016\",\u001b[39m\n\u001b[32m-   \"D-0017\",\u001b[39m\n\u001b[32m-   \"D-0018\",\u001b[39m\n\u001b[32m-   \"D-0019\",\u001b[39m\n\u001b[32m-   \"D-0020\",\u001b[39m\n\u001b[32m-   \"D-0021\",\u001b[39m\n\u001b[32m-   \"D-0022\",\u001b[39m\n\u001b[32m-   \"D-0023\",\u001b[39m\n\u001b[32m-   \"D-0024\",\u001b[39m\n\u001b[32m-   \"D-0025\",\u001b[39m\n\u001b[32m-   \"D-0026\",\u001b[39m\n\u001b[32m-   \"D-0027\",\u001b[39m\n\u001b[32m-   \"D-0028\",\u001b[39m\n\u001b[32m-   \"D-0029\",\u001b[39m\n\u001b[32m-   \"D-0030\",\u001b[39m\n\u001b[32m- ]\u001b[39m\n\u001b[31m+ Array []\u001b[39m\n\nCall Log:\n- Timeout 5000ms exceeded while waiting on the predicate",
+                        "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 32\u001b[39m\n\u001b[31m+ Received  +  1\u001b[39m\n\n\u001b[32m- Array [\u001b[39m\n\u001b[32m-   \"D-0001\",\u001b[39m\n\u001b[32m-   \"D-0002\",\u001b[39m\n\u001b[32m-   \"D-0003\",\u001b[39m\n\u001b[32m-   \"D-0004\",\u001b[39m\n\u001b[32m-   \"D-0005\",\u001b[39m\n\u001b[32m-   \"D-0006\",\u001b[39m\n\u001b[32m-   \"D-0007\",\u001b[39m\n\u001b[32m-   \"D-0008\",\u001b[39m\n\u001b[32m-   \"D-0009\",\u001b[39m\n\u001b[32m-   \"D-0010\",\u001b[39m\n\u001b[32m-   \"D-0011\",\u001b[39m\n\u001b[32m-   \"D-0012\",\u001b[39m\n\u001b[32m-   \"D-0013\",\u001b[39m\n\u001b[32m-   \"D-0014\",\u001b[39m\n\u001b[32m-   \"D-0015\",\u001b[39m\n\u001b[32m-   \"D-0016\",\u001b[39m\n\u001b[32m-   \"D-0017\",\u001b[39m\n\u001b[32m-   \"D-0018\",\u001b[39m\n\u001b[32m-   \"D-0019\",\u001b[39m\n\u001b[32m-   \"D-0020\",\u001b[39m\n\u001b[32m-   \"D-0021\",\u001b[39m\n\u001b[32m-   \"D-0022\",\u001b[39m\n\u001b[32m-   \"D-0023\",\u001b[39m\n\u001b[32m-   \"D-0024\",\u001b[39m\n\u001b[32m-   \"D-0025\",\u001b[39m\n\u001b[32m-   \"D-0026\",\u001b[39m\n\u001b[32m-   \"D-0027\",\u001b[39m\n\u001b[32m-   \"D-0028\",\u001b[39m\n\u001b[32m-   \"D-0029\",\u001b[39m\n\u001b[32m-   \"D-0030\",\u001b[39m\n\u001b[32m- ]\u001b[39m\n\u001b[31m+ Array []\u001b[39m\n\nCall Log:\n- Timeout 5000ms exceeded while waiting on the predicate\n    at expectStableList (oracle/support.ts:214:39)\n    at oracle/scenarios/search.spec.ts:62:13\n    at oracle/scenarios/search.spec.ts:60:5",
+                        "location": {
+                          "file": "oracle/support.ts",
+                          "column": 39,
+                          "line": 214
+                        },
+                        "snippet": "   at ../support.ts:214\n\n  212 |   expected: string[],\n  213 | ): Promise<void> {\n> 214 |   await expect.poll(() => read(page)).toEqual(expected);\n      |                                       ^\n  215 |   await page.waitForTimeout(REREAD.intervalMs);\n  216 |   expect(await read(page), `list changed within ${REREAD.intervalMs} ms of being correct`).toEqual(expected);\n  217 | }"
+                      }
+                    }
+                  ],
+                  "startTime": "2026-12-11T17:27:29.907Z",
+                  "annotations": [
+                    {
+                      "type": "mb:reach",
+                      "description": "reached"
+                    }
+                  ],
+                  "attachments": [
+                    {
+                      "name": "har",
+                      "contentType": "application/json",
+                      "path": "search-search-empty-form-chromium/scenario.har"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "search-search-empty-form-chromium/error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "search-search-empty-form-chromium/trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "oracle/support.ts",
+                    "column": 39,
+                    "line": 214
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "a088064de9fe351eef5f-6eabd18225983ea58f0c",
+          "file": "search.spec.ts",
+          "line": 56,
+          "column": 3
+        },
+        {
+          "title": "search-number-exact",
+          "ok": true,
+          "tags": [
+            "recherche"
+          ],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [
+                {
+                  "type": "mb:reach",
+                  "description": "reached"
+                },
+                {
+                  "type": "mb:har",
+                  "description": "sha256:4cf7a1206ec44f7ead493aa577385ce4b4a42b44c4ea1882f1afcbf8145b855c"
+                },
+                {
+                  "type": "mb:trace",
+                  "description": "sha256:1efc49220d09c570ddc8fc85582e14d3a7019b6c9bb0e95a26b4262b96710481"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 6,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 1178,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "steps": [
+                    {
+                      "title": "navigation: search",
+                      "duration": 214
+                    },
+                    {
+                      "title": "verification: shared numbers D-0007",
+                      "duration": 673
+                    }
+                  ],
+                  "startTime": "2026-12-11T17:27:30.177Z",
+                  "annotations": [
+                    {
+                      "type": "mb:reach",
+                      "description": "reached"
+                    }
+                  ],
+                  "attachments": [
+                    {
+                      "name": "har",
+                      "contentType": "application/json",
+                      "path": "search-search-number-exact-chromium/scenario.har"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "search-search-number-exact-chromium/trace.zip"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "a088064de9fe351eef5f-1cda7593e676a0d34891",
+          "file": "search.spec.ts",
+          "line": 56,
+          "column": 3
+        },
+        {
+          "title": "search-applicant-contains-case",
+          "ok": true,
+          "tags": [
+            "recherche"
+          ],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [
+                {
+                  "type": "mb:reach",
+                  "description": "reached"
+                },
+                {
+                  "type": "mb:har",
+                  "description": "sha256:da0f4a2a3a537c5feacb6ce9f7b18b31cd6a4f32aa95a9f267ce151f5325943f"
+                },
+                {
+                  "type": "mb:trace",
+                  "description": "sha256:9ad5c3802caf0e80d767c882423057777915bf26caf4fec39eb74aa15425b10f"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 6,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 972,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "steps": [
+                    {
+                      "title": "navigation: search",
+                      "duration": 89
+                    },
+                    {
+                      "title": "verification: shared numbers D-0016",
+                      "duration": 653
+                    }
+                  ],
+                  "startTime": "2026-12-11T17:27:31.398Z",
+                  "annotations": [
+                    {
+                      "type": "mb:reach",
+                      "description": "reached"
+                    }
+                  ],
+                  "attachments": [
+                    {
+                      "name": "har",
+                      "contentType": "application/json",
+                      "path": "search-search-applicant-contains-case-chromium/scenario.har"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "search-search-applicant-contains-case-chromium/trace.zip"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "a088064de9fe351eef5f-dfaec5fab7e488156a9e",
+          "file": "search.spec.ts",
+          "line": 56,
+          "column": 3
+        },
+        {
+          "title": "search-applicant-accents",
+          "ok": true,
+          "tags": [
+            "recherche"
+          ],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [
+                {
+                  "type": "mb:reach",
+                  "description": "reached"
+                },
+                {
+                  "type": "mb:har",
+                  "description": "sha256:aa9fe36733066dbf8295a0b20866d829eab1c626f86316af47e517026135b934"
+                },
+                {
+                  "type": "mb:trace",
+                  "description": "sha256:9cdd15475ac39c1b331291187e882e1b3a1c2c4da26b6840a656cd9ce2ef626e"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 6,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 979,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "steps": [
+                    {
+                      "title": "navigation: search",
+                      "duration": 108
+                    },
+                    {
+                      "title": "verification: shared numbers D-0004",
+                      "duration": 637
+                    }
+                  ],
+                  "startTime": "2026-12-11T17:27:32.404Z",
+                  "annotations": [
+                    {
+                      "type": "mb:reach",
+                      "description": "reached"
+                    }
+                  ],
+                  "attachments": [
+                    {
+                      "name": "har",
+                      "contentType": "application/json",
+                      "path": "search-search-applicant-accents-chromium/scenario.har"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "search-search-applicant-accents-chromium/trace.zip"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "a088064de9fe351eef5f-8c6e3aec0c7f6aaa4438",
+          "file": "search.spec.ts",
+          "line": 56,
+          "column": 3
+        },
+        {
+          "title": "search-status",
+          "ok": true,
+          "tags": [
+            "recherche"
+          ],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [
+                {
+                  "type": "mb:reach",
+                  "description": "reached"
+                },
+                {
+                  "type": "mb:har",
+                  "description": "sha256:7edf0f783c57c5c1490dfa17c4ee758b75eaf2a1ce8364baa7ccbe9dfead5e21"
+                },
+                {
+                  "type": "mb:trace",
+                  "description": "sha256:7902cbd0da474ee79c07c861f3415572d223eb93eb37437ecec06c41b260e356"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 6,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 959,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "steps": [
+                    {
+                      "title": "navigation: search",
+                      "duration": 88
+                    },
+                    {
+                      "title": "verification: shared numbers D-0001, D-0004, D-0007, D-0010, D-0013, D-0016, D-0019, D-0022, D-0025, D-0028",
+                      "duration": 632
+                    }
+                  ],
+                  "startTime": "2026-12-11T17:27:33.417Z",
+                  "annotations": [
+                    {
+                      "type": "mb:reach",
+                      "description": "reached"
+                    }
+                  ],
+                  "attachments": [
+                    {
+                      "name": "har",
+                      "contentType": "application/json",
+                      "path": "search-search-status-chromium/scenario.har"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "search-search-status-chromium/trace.zip"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "a088064de9fe351eef5f-ad4197bf1b1f1d2616a5",
+          "file": "search.spec.ts",
+          "line": 56,
+          "column": 3
+        },
+        {
+          "title": "search-filed-same-day",
+          "ok": true,
+          "tags": [
+            "recherche"
+          ],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [
+                {
+                  "type": "mb:reach",
+                  "description": "reached"
+                },
+                {
+                  "type": "mb:har",
+                  "description": "sha256:4e2a9453410bbb3ee5b95a0d82c06f6f050099257e6ab27f187e11189e41d3f4"
+                },
+                {
+                  "type": "mb:trace",
+                  "description": "sha256:d2f868417e68f1a6fe28692d49958c80a0e1dbe43813f25a2a135c5a93587823"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 6,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 1010,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "steps": [
+                    {
+                      "title": "navigation: search",
+                      "duration": 114
+                    },
+                    {
+                      "title": "verification: shared numbers D-0012, D-0019",
+                      "duration": 661
+                    }
+                  ],
+                  "startTime": "2026-12-11T17:27:34.410Z",
+                  "annotations": [
+                    {
+                      "type": "mb:reach",
+                      "description": "reached"
+                    }
+                  ],
+                  "attachments": [
+                    {
+                      "name": "har",
+                      "contentType": "application/json",
+                      "path": "search-search-filed-same-day-chromium/scenario.har"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "search-search-filed-same-day-chromium/trace.zip"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "a088064de9fe351eef5f-013f03927ccf904c6763",
+          "file": "search.spec.ts",
+          "line": 56,
+          "column": 3
+        },
+        {
+          "title": "search-filed-from-only",
+          "ok": true,
+          "tags": [
+            "recherche"
+          ],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [
+                {
+                  "type": "mb:reach",
+                  "description": "reached"
+                },
+                {
+                  "type": "mb:har",
+                  "description": "sha256:ac4d8ab993b2d44f131abfac32e16c14cde79e391f3d0392609c2ec779369b83"
+                },
+                {
+                  "type": "mb:trace",
+                  "description": "sha256:5b6df94b052c5bd7924bc1f99c5675ce40fc9fea0f1a616d5b59c268a3013785"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 6,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 1001,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "steps": [
+                    {
+                      "title": "navigation: search",
+                      "duration": 99
+                    },
+                    {
+                      "title": "verification: shared numbers D-0030",
+                      "duration": 664
+                    }
+                  ],
+                  "startTime": "2026-12-11T17:27:35.453Z",
+                  "annotations": [
+                    {
+                      "type": "mb:reach",
+                      "description": "reached"
+                    }
+                  ],
+                  "attachments": [
+                    {
+                      "name": "har",
+                      "contentType": "application/json",
+                      "path": "search-search-filed-from-only-chromium/scenario.har"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "search-search-filed-from-only-chromium/trace.zip"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "a088064de9fe351eef5f-82075333a5a9a20ed1db",
+          "file": "search.spec.ts",
+          "line": 56,
+          "column": 3
+        },
+        {
+          "title": "search-filed-to-only",
+          "ok": true,
+          "tags": [
+            "recherche"
+          ],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [
+                {
+                  "type": "mb:reach",
+                  "description": "reached"
+                },
+                {
+                  "type": "mb:har",
+                  "description": "sha256:a4414b2b029541ca519bc866025561e49119b790bda8f5db065320f482c74996"
+                },
+                {
+                  "type": "mb:trace",
+                  "description": "sha256:da35c04e6a42f50c020f0a48ab14d0a221143b4be2d37473fb8f2881872f5d63"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 8,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1271,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "steps": [
+                    {
+                      "title": "navigation: search",
+                      "duration": 205
+                    },
+                    {
+                      "title": "verification: shared numbers D-0001",
+                      "duration": 713
+                    }
+                  ],
+                  "startTime": "2026-12-11T17:27:36.289Z",
+                  "annotations": [
+                    {
+                      "type": "mb:reach",
+                      "description": "reached"
+                    }
+                  ],
+                  "attachments": [
+                    {
+                      "name": "har",
+                      "contentType": "application/json",
+                      "path": "search-search-filed-to-only-chromium/scenario.har"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "search-search-filed-to-only-chromium/trace.zip"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "a088064de9fe351eef5f-ec278de6ec4833b7e16f",
+          "file": "search.spec.ts",
+          "line": 56,
+          "column": 3
+        },
+        {
+          "title": "search-criteria-and",
+          "ok": true,
+          "tags": [
+            "recherche"
+          ],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [
+                {
+                  "type": "mb:reach",
+                  "description": "reached"
+                },
+                {
+                  "type": "mb:har",
+                  "description": "sha256:b03476d4f32daa861e0c890d268e968f4e2ef41a73ab3028a3b386cafd4d7348"
+                },
+                {
+                  "type": "mb:trace",
+                  "description": "sha256:ab978371e736fc001ee02f0800f30d2ade8715d87885d508dc8fef9e028af7a8"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 6,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 1163,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "steps": [
+                    {
+                      "title": "navigation: search",
+                      "duration": 194
+                    },
+                    {
+                      "title": "verification: shared numbers D-0007, D-0019",
+                      "duration": 737
+                    }
+                  ],
+                  "startTime": "2026-12-11T17:27:36.529Z",
+                  "annotations": [
+                    {
+                      "type": "mb:reach",
+                      "description": "reached"
+                    }
+                  ],
+                  "attachments": [
+                    {
+                      "name": "har",
+                      "contentType": "application/json",
+                      "path": "search-search-criteria-and-chromium/scenario.har"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "search-search-criteria-and-chromium/trace.zip"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "a088064de9fe351eef5f-60a5d011efa4a8359f3b",
+          "file": "search.spec.ts",
+          "line": 56,
+          "column": 3
+        },
+        {
+          "title": "search-no-result",
+          "ok": true,
+          "tags": [
+            "recherche"
+          ],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [
+                {
+                  "type": "mb:reach",
+                  "description": "reached"
+                },
+                {
+                  "type": "mb:har",
+                  "description": "sha256:4a2be760521ccfb15e153085e7241d5417e208c6ccbb5b1d07dd9c7c8fe6f028"
+                },
+                {
+                  "type": "mb:trace",
+                  "description": "sha256:3319b423b177d8e0336f49f08ff9d8a41045ac79173e78a7c5c368b4763983ad"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 6,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 1053,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "steps": [
+                    {
+                      "title": "navigation: search",
+                      "duration": 117
+                    },
+                    {
+                      "title": "verification: no-result message, no number",
+                      "duration": 673
+                    }
+                  ],
+                  "startTime": "2026-12-11T17:27:37.734Z",
+                  "annotations": [
+                    {
+                      "type": "mb:reach",
+                      "description": "reached"
+                    }
+                  ],
+                  "attachments": [
+                    {
+                      "name": "har",
+                      "contentType": "application/json",
+                      "path": "search-search-no-result-chromium/scenario.har"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "search-search-no-result-chromium/trace.zip"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "a088064de9fe351eef5f-464844fe2d4d82dd3156",
+          "file": "search.spec.ts",
+          "line": 141,
+          "column": 1
+        },
+        {
+          "title": "search-number-mask",
+          "ok": true,
+          "tags": [
+            "recherche"
+          ],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [
+                {
+                  "type": "mb:reach",
+                  "description": "reached"
+                },
+                {
+                  "type": "mb:har",
+                  "description": "sha256:17df229987679db430400f002accc37918d5f3a96efbe048a6c2a4d5e3214a2d"
+                },
+                {
+                  "type": "mb:trace",
+                  "description": "sha256:e6298c23d62b348ee76ce45fdbd18b92328abb36fe7e99fbf992161f1c3ede30"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 8,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1106,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "steps": [
+                    {
+                      "title": "navigation: search",
+                      "duration": 145
+                    },
+                    {
+                      "title": "verification: refused with its message, no shared number",
+                      "duration": 655
+                    },
+                    {
+                      "title": "verification: input kept",
+                      "duration": 8
+                    }
+                  ],
+                  "startTime": "2026-12-11T17:27:37.851Z",
+                  "annotations": [
+                    {
+                      "type": "mb:reach",
+                      "description": "reached"
+                    }
+                  ],
+                  "attachments": [
+                    {
+                      "name": "har",
+                      "contentType": "application/json",
+                      "path": "search-search-number-mask-chromium/scenario.har"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "search-search-number-mask-chromium/trace.zip"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "a088064de9fe351eef5f-1a1f053a48c7de8e1b10",
+          "file": "search.spec.ts",
+          "line": 73,
+          "column": 3
+        },
+        {
+          "title": "search-number-spaces",
+          "ok": true,
+          "tags": [
+            "recherche"
+          ],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [
+                {
+                  "type": "mb:reach",
+                  "description": "reached"
+                },
+                {
+                  "type": "mb:har",
+                  "description": "sha256:614ba69ed1a92f0546a06f6c64e3c336924f3dd593d56f65ad70034212aaa29b"
+                },
+                {
+                  "type": "mb:trace",
+                  "description": "sha256:882979c345a0355e5cdfc7a436809921839048be3589273a6d07bd7af64286d5"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 6,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 1006,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "steps": [
+                    {
+                      "title": "navigation: search",
+                      "duration": 110
+                    },
+                    {
+                      "title": "verification: refused with its message, no shared number",
+                      "duration": 666
+                    },
+                    {
+                      "title": "verification: input kept",
+                      "duration": 6
+                    }
+                  ],
+                  "startTime": "2026-12-11T17:27:38.828Z",
+                  "annotations": [
+                    {
+                      "type": "mb:reach",
+                      "description": "reached"
+                    }
+                  ],
+                  "attachments": [
+                    {
+                      "name": "har",
+                      "contentType": "application/json",
+                      "path": "search-search-number-spaces-chromium/scenario.har"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "search-search-number-spaces-chromium/trace.zip"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "a088064de9fe351eef5f-5285b23bcff59e963f6b",
+          "file": "search.spec.ts",
+          "line": 73,
+          "column": 3
+        },
+        {
+          "title": "search-filed-from-format",
+          "ok": true,
+          "tags": [
+            "recherche"
+          ],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [
+                {
+                  "type": "mb:reach",
+                  "description": "reached"
+                },
+                {
+                  "type": "mb:har",
+                  "description": "sha256:76c5127c406ab5cab8eb249a1d7f4ba3d791cf6190eae4b40b1c643a38411689"
+                },
+                {
+                  "type": "mb:trace",
+                  "description": "sha256:c37a1b27526c22d8a5d6ffa6a1075f9de80934b1c77e764553e3a2e17e833415"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 8,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1004,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "steps": [
+                    {
+                      "title": "navigation: search",
+                      "duration": 103
+                    },
+                    {
+                      "title": "verification: refused with its message, no shared number",
+                      "duration": 612
+                    },
+                    {
+                      "title": "verification: input kept",
+                      "duration": 6
+                    }
+                  ],
+                  "startTime": "2026-12-11T17:27:39.027Z",
+                  "annotations": [
+                    {
+                      "type": "mb:reach",
+                      "description": "reached"
+                    }
+                  ],
+                  "attachments": [
+                    {
+                      "name": "har",
+                      "contentType": "application/json",
+                      "path": "search-search-filed-from-format-chromium/scenario.har"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "search-search-filed-from-format-chromium/trace.zip"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "a088064de9fe351eef5f-8a31346eecea0e270740",
+          "file": "search.spec.ts",
+          "line": 73,
+          "column": 3
+        },
+        {
+          "title": "search-filed-to-format",
+          "ok": true,
+          "tags": [
+            "recherche"
+          ],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [
+                {
+                  "type": "mb:reach",
+                  "description": "reached"
+                },
+                {
+                  "type": "mb:har",
+                  "description": "sha256:b09b8a2d7a364335a37cce6e4dfe54c185818f90fd47fb6561cef6bf5f00bef9"
+                },
+                {
+                  "type": "mb:trace",
+                  "description": "sha256:7121916b248375753108ad5afdda4727baadc0eb85c252203ee31158a70f3a92"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 6,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 925,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "steps": [
+                    {
+                      "title": "navigation: search",
+                      "duration": 100
+                    },
+                    {
+                      "title": "verification: refused with its message, no shared number",
+                      "duration": 629
+                    },
+                    {
+                      "title": "verification: input kept",
+                      "duration": 6
+                    }
+                  ],
+                  "startTime": "2026-12-11T17:27:39.881Z",
+                  "annotations": [
+                    {
+                      "type": "mb:reach",
+                      "description": "reached"
+                    }
+                  ],
+                  "attachments": [
+                    {
+                      "name": "har",
+                      "contentType": "application/json",
+                      "path": "search-search-filed-to-format-chromium/scenario.har"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "search-search-filed-to-format-chromium/trace.zip"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "a088064de9fe351eef5f-c4adc649ee4072b45bc4",
+          "file": "search.spec.ts",
+          "line": 73,
+          "column": 3
+        },
+        {
+          "title": "search-filed-range-order",
+          "ok": true,
+          "tags": [
+            "recherche"
+          ],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [
+                {
+                  "type": "mb:reach",
+                  "description": "reached"
+                },
+                {
+                  "type": "mb:har",
+                  "description": "sha256:540a5f05e939c39212c56d94c2fc39f4dd44d856a2599d824f5f7acc33bb9cdf"
+                },
+                {
+                  "type": "mb:trace",
+                  "description": "sha256:d09133b0624a5c58a77fa23d5d5c75703805be0980fc20197ecf13c8a5acd97c"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 8,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1046,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "steps": [
+                    {
+                      "title": "navigation: search",
+                      "duration": 113
+                    },
+                    {
+                      "title": "verification: refused with its message, no shared number",
+                      "duration": 672
+                    },
+                    {
+                      "title": "verification: input kept",
+                      "duration": 14
+                    }
+                  ],
+                  "startTime": "2026-12-11T17:27:40.070Z",
+                  "annotations": [
+                    {
+                      "type": "mb:reach",
+                      "description": "reached"
+                    }
+                  ],
+                  "attachments": [
+                    {
+                      "name": "har",
+                      "contentType": "application/json",
+                      "path": "search-search-filed-range-order-chromium/scenario.har"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "search-search-filed-range-order-chromium/trace.zip"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "a088064de9fe351eef5f-40fa4aed9c0f1f012da0",
+          "file": "search.spec.ts",
+          "line": 73,
+          "column": 3
+        }
+      ],
+      "suites": [
+        {
+          "title": "",
+          "file": "search.spec.ts",
+          "line": 172,
+          "column": 8,
+          "specs": [
+            {
+              "title": "auth-no-credentials",
+              "ok": true,
+              "tags": [
+                "recherche"
+              ],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [
+                    {
+                      "type": "mb:reach",
+                      "description": "reached"
+                    },
+                    {
+                      "type": "mb:har",
+                      "description": "sha256:b88a52ef7655d285ff3323e61ef14260a0d14727a6675115c99d1d85e31e4209"
+                    },
+                    {
+                      "type": "mb:trace",
+                      "description": "sha256:9ec283af570288057dac0d6d6ec93902db22d21384ed96a916f35ca4a9ec6358"
+                    }
+                  ],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 6,
+                      "parallelIndex": 1,
+                      "status": "passed",
+                      "duration": 286,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "steps": [
+                        {
+                          "title": "navigation: load BASE_URL",
+                          "duration": 54
+                        },
+                        {
+                          "title": "verification: no-credentials refused with 401, search not shown",
+                          "duration": 21
+                        }
+                      ],
+                      "startTime": "2026-12-11T17:27:40.835Z",
+                      "annotations": [
+                        {
+                          "type": "mb:reach",
+                          "description": "reached"
+                        }
+                      ],
+                      "attachments": [
+                        {
+                          "name": "har",
+                          "contentType": "application/json",
+                          "path": "search-auth-no-credentials-chromium/scenario.har"
+                        },
+                        {
+                          "name": "trace",
+                          "contentType": "application/zip",
+                          "path": "search-auth-no-credentials-chromium/trace.zip"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "a088064de9fe351eef5f-edb54c4d3ae98f72a907",
+              "file": "search.spec.ts",
+              "line": 175,
+              "column": 5
+            },
+            {
+              "title": "auth-unknown-user",
+              "ok": true,
+              "tags": [
+                "recherche"
+              ],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [
+                    {
+                      "type": "mb:reach",
+                      "description": "reached"
+                    },
+                    {
+                      "type": "mb:har",
+                      "description": "sha256:63181998b4e1ea1773bab525a9221a63b9f5ea081db6a3aeac5ac8e07c8e5935"
+                    },
+                    {
+                      "type": "mb:trace",
+                      "description": "sha256:c449af5f5f7e24d0e3b50bcc60c99ee07e0d9ea638a75a57df9e262d8895e1f2"
+                    }
+                  ],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 6,
+                      "parallelIndex": 1,
+                      "status": "passed",
+                      "duration": 354,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "steps": [
+                        {
+                          "title": "navigation: load BASE_URL",
+                          "duration": 64
+                        },
+                        {
+                          "title": "verification: unknown-user refused with 401, search not shown",
+                          "duration": 33
+                        }
+                      ],
+                      "startTime": "2026-12-11T17:27:41.153Z",
+                      "annotations": [
+                        {
+                          "type": "mb:reach",
+                          "description": "reached"
+                        }
+                      ],
+                      "attachments": [
+                        {
+                          "name": "har",
+                          "contentType": "application/json",
+                          "path": "search-auth-unknown-user-chromium/scenario.har"
+                        },
+                        {
+                          "name": "trace",
+                          "contentType": "application/zip",
+                          "path": "search-auth-unknown-user-chromium/trace.zip"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "a088064de9fe351eef5f-848aa6a69812680506d8",
+              "file": "search.spec.ts",
+              "line": 175,
+              "column": 5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "sheet.spec.ts",
+      "file": "sheet.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "sheet-initial-focus",
+          "ok": true,
+          "tags": [
+            "fiche",
+            "clavier"
+          ],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [
+                {
+                  "type": "mb:reach",
+                  "description": "reached"
+                },
+                {
+                  "type": "mb:har",
+                  "description": "sha256:4f9b3b2c07ee7485f97669782c24058724ad160ab0b008b38e4c82ec6b2e07f3"
+                },
+                {
+                  "type": "mb:trace",
+                  "description": "sha256:7c4736f4bde5c5df24b08809590377ab0292b588b99c1bdcd8942f3a840619c3"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 8,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 612,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "steps": [
+                    {
+                      "title": "navigation: sheet D-0002",
+                      "duration": 292
+                    },
+                    {
+                      "title": "verification: focus on Objet",
+                      "duration": 10
+                    }
+                  ],
+                  "startTime": "2026-12-11T17:27:41.181Z",
+                  "annotations": [
+                    {
+                      "type": "mb:reach",
+                      "description": "reached"
+                    }
+                  ],
+                  "attachments": [
+                    {
+                      "name": "har",
+                      "contentType": "application/json",
+                      "path": "sheet-sheet-initial-focus-chromium/scenario.har"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "sheet-sheet-initial-focus-chromium/trace.zip"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "34d094cfbfecd5f9e364-6f8efed355568056053d",
+          "file": "sheet.spec.ts",
+          "line": 25,
+          "column": 1
+        },
+        {
+          "title": "sheet-tab-order",
+          "ok": false,
+          "tags": [
+            "fiche",
+            "clavier"
+          ],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [
+                {
+                  "type": "mb:reach",
+                  "description": "reached"
+                },
+                {
+                  "type": "mb:har",
+                  "description": "sha256:bc1d7e755cf7bf12de20cacf98579641b2b55f191b286c14441aac67eb0c6c25"
+                },
+                {
+                  "type": "mb:trace",
+                  "description": "sha256:4ca695b1e353241fb831103ec6b1897e887aa3cb1bf698a0e9ac318bc0a54b69"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 6,
+                  "parallelIndex": 1,
+                  "status": "failed",
+                  "duration": 5577,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeFocused\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('button', { name: 'Enregistrer', exact: true })\nExpected: focused\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeFocused\" getByRole('button', { name: 'Enregistrer', exact: true }) with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('button', { name: 'Enregistrer', exact: true })\u001b[22m\n",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeFocused\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('button', { name: 'Enregistrer', exact: true })\nExpected: focused\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeFocused\" getByRole('button', { name: 'Enregistrer', exact: true }) with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('button', { name: 'Enregistrer', exact: true })\u001b[22m\n\n    at oracle/scenarios/sheet.spec.ts:44:47\n    at oracle/scenarios/sheet.spec.ts:38:3",
+                    "location": {
+                      "file": "oracle/scenarios/sheet.spec.ts",
+                      "column": 47,
+                      "line": 44
+                    },
+                    "snippet": "  42 |     await expect(field(page, \"Demandeur\")).toBeFocused();\n  43 |     await page.keyboard.press(\"Tab\");\n> 44 |     await expect(button(page, \"Enregistrer\")).toBeFocused();\n     |                                               ^\n  45 |   });\n  46 | });\n  47 |"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "oracle/scenarios/sheet.spec.ts",
+                        "column": 47,
+                        "line": 44
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeFocused\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('button', { name: 'Enregistrer', exact: true })\nExpected: focused\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeFocused\" getByRole('button', { name: 'Enregistrer', exact: true }) with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('button', { name: 'Enregistrer', exact: true })\u001b[22m\n\n\n  42 |     await expect(field(page, \"Demandeur\")).toBeFocused();\n  43 |     await page.keyboard.press(\"Tab\");\n> 44 |     await expect(button(page, \"Enregistrer\")).toBeFocused();\n     |                                               ^\n  45 |   });\n  46 | });\n  47 |\n    at oracle/scenarios/sheet.spec.ts:44:47\n    at oracle/scenarios/sheet.spec.ts:38:3"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "steps": [
+                    {
+                      "title": "navigation: sheet D-0003",
+                      "duration": 259
+                    },
+                    {
+                      "title": "verification: Objet, Tab to Demandeur, Tab to Enregistrer",
+                      "duration": 5079,
+                      "error": {
+                        "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeFocused\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('button', { name: 'Enregistrer', exact: true })\nExpected: focused\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeFocused\" getByRole('button', { name: 'Enregistrer', exact: true }) with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('button', { name: 'Enregistrer', exact: true })\u001b[22m\n",
+                        "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeFocused\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('button', { name: 'Enregistrer', exact: true })\nExpected: focused\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeFocused\" getByRole('button', { name: 'Enregistrer', exact: true }) with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('button', { name: 'Enregistrer', exact: true })\u001b[22m\n\n    at oracle/scenarios/sheet.spec.ts:44:47\n    at oracle/scenarios/sheet.spec.ts:38:3",
+                        "location": {
+                          "file": "oracle/scenarios/sheet.spec.ts",
+                          "column": 47,
+                          "line": 44
+                        },
+                        "snippet": "  42 |     await expect(field(page, \"Demandeur\")).toBeFocused();\n  43 |     await page.keyboard.press(\"Tab\");\n> 44 |     await expect(button(page, \"Enregistrer\")).toBeFocused();\n     |                                               ^\n  45 |   });\n  46 | });\n  47 |"
+                      }
+                    }
+                  ],
+                  "startTime": "2026-12-11T17:27:41.548Z",
+                  "annotations": [
+                    {
+                      "type": "mb:reach",
+                      "description": "reached"
+                    }
+                  ],
+                  "attachments": [
+                    {
+                      "name": "har",
+                      "contentType": "application/json",
+                      "path": "sheet-sheet-tab-order-chromium/scenario.har"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "sheet-sheet-tab-order-chromium/error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "sheet-sheet-tab-order-chromium/trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "oracle/scenarios/sheet.spec.ts",
+                    "column": 47,
+                    "line": 44
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "34d094cfbfecd5f9e364-de5416d44cf5b46f67b9",
+          "file": "sheet.spec.ts",
+          "line": 34,
+          "column": 1
+        },
+        {
+          "title": "sheet-content",
+          "ok": false,
+          "tags": [
+            "fiche"
+          ],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [
+                {
+                  "type": "mb:reach",
+                  "description": "reached"
+                },
+                {
+                  "type": "mb:har",
+                  "description": "sha256:585e029caa8ebf7bf34edd1ad018269555547f02f6bcf1c533a97cc484f906dd"
+                },
+                {
+                  "type": "mb:trace",
+                  "description": "sha256:ffc95f2f3917ce8b0c521ae4c6c97b75d99defcb67595e481ed9d29ddb09b3c8"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 8,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 5585,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByText('En instruction', { exact: true }).visible().first()\nExpected: visible\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByText('En instruction', { exact: true }).visible().first() with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for getByText('En instruction', { exact: true }).visible().first()\u001b[22m\n",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByText('En instruction', { exact: true }).visible().first()\nExpected: visible\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByText('En instruction', { exact: true }).visible().first() with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for getByText('En instruction', { exact: true }).visible().first()\u001b[22m\n\n    at oracle/scenarios/sheet.spec.ts:54:65\n    at oracle/scenarios/sheet.spec.ts:52:3",
+                    "location": {
+                      "file": "oracle/scenarios/sheet.spec.ts",
+                      "column": 65,
+                      "line": 54
+                    },
+                    "snippet": "  52 |   await test.step(\"verification: number, status, filing date, applicant, subject\", async () => {\n  53 |     await expect(atLeastOne(exactText(page, \"D-0006\"))).toBeVisible();\n> 54 |     await expect(atLeastOne(exactText(page, \"En instruction\"))).toBeVisible();\n     |                                                                 ^\n  55 |     await expect(atLeastOne(exactText(page, \"22/07/2024\"))).toBeVisible();\n  56 |     await expect(field(page, \"Demandeur\")).toHaveValue('Société \"Bâtir Ensemble\"');\n  57 |     await expect(field(page, \"Objet\")).toHaveValue(\"Permis d'aménager d'un lotissement\");"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "oracle/scenarios/sheet.spec.ts",
+                        "column": 65,
+                        "line": 54
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByText('En instruction', { exact: true }).visible().first()\nExpected: visible\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByText('En instruction', { exact: true }).visible().first() with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for getByText('En instruction', { exact: true }).visible().first()\u001b[22m\n\n\n  52 |   await test.step(\"verification: number, status, filing date, applicant, subject\", async () => {\n  53 |     await expect(atLeastOne(exactText(page, \"D-0006\"))).toBeVisible();\n> 54 |     await expect(atLeastOne(exactText(page, \"En instruction\"))).toBeVisible();\n     |                                                                 ^\n  55 |     await expect(atLeastOne(exactText(page, \"22/07/2024\"))).toBeVisible();\n  56 |     await expect(field(page, \"Demandeur\")).toHaveValue('Société \"Bâtir Ensemble\"');\n  57 |     await expect(field(page, \"Objet\")).toHaveValue(\"Permis d'aménager d'un lotissement\");\n    at oracle/scenarios/sheet.spec.ts:54:65\n    at oracle/scenarios/sheet.spec.ts:52:3"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "steps": [
+                    {
+                      "title": "navigation: sheet D-0006",
+                      "duration": 263
+                    },
+                    {
+                      "title": "verification: number, status, filing date, applicant, subject",
+                      "duration": 5011,
+                      "error": {
+                        "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByText('En instruction', { exact: true }).visible().first()\nExpected: visible\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByText('En instruction', { exact: true }).visible().first() with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for getByText('En instruction', { exact: true }).visible().first()\u001b[22m\n",
+                        "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByText('En instruction', { exact: true }).visible().first()\nExpected: visible\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByText('En instruction', { exact: true }).visible().first() with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for getByText('En instruction', { exact: true }).visible().first()\u001b[22m\n\n    at oracle/scenarios/sheet.spec.ts:54:65\n    at oracle/scenarios/sheet.spec.ts:52:3",
+                        "location": {
+                          "file": "oracle/scenarios/sheet.spec.ts",
+                          "column": 65,
+                          "line": 54
+                        },
+                        "snippet": "  52 |   await test.step(\"verification: number, status, filing date, applicant, subject\", async () => {\n  53 |     await expect(atLeastOne(exactText(page, \"D-0006\"))).toBeVisible();\n> 54 |     await expect(atLeastOne(exactText(page, \"En instruction\"))).toBeVisible();\n     |                                                                 ^\n  55 |     await expect(atLeastOne(exactText(page, \"22/07/2024\"))).toBeVisible();\n  56 |     await expect(field(page, \"Demandeur\")).toHaveValue('Société \"Bâtir Ensemble\"');\n  57 |     await expect(field(page, \"Objet\")).toHaveValue(\"Permis d'aménager d'un lotissement\");"
+                      }
+                    }
+                  ],
+                  "startTime": "2026-12-11T17:27:41.842Z",
+                  "annotations": [
+                    {
+                      "type": "mb:reach",
+                      "description": "reached"
+                    }
+                  ],
+                  "attachments": [
+                    {
+                      "name": "har",
+                      "contentType": "application/json",
+                      "path": "sheet-sheet-content-chromium/scenario.har"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "sheet-sheet-content-chromium/error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "sheet-sheet-content-chromium/trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "oracle/scenarios/sheet.spec.ts",
+                    "column": 65,
+                    "line": 54
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "34d094cfbfecd5f9e364-104b885cb32ff4d1e0fa",
+          "file": "sheet.spec.ts",
+          "line": 48,
+          "column": 1
+        },
+        {
+          "title": "sheet-save-brouillon",
+          "ok": false,
+          "tags": [
+            "fiche"
+          ],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [
+                {
+                  "type": "mb:reach",
+                  "description": "reached"
+                },
+                {
+                  "type": "mb:har",
+                  "description": "sha256:37985c668c4e01aeb85d1db5637da18ed85d2ea2b3c44d6f9d18fc991758cb54"
+                },
+                {
+                  "type": "mb:trace",
+                  "description": "sha256:d1276bdc967682a2a2b0ebd0be4eec28be7dabe702a40d44e7489d248f5abbcb"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 9,
+                  "parallelIndex": 1,
+                  "status": "timedOut",
+                  "duration": 30365,
+                  "error": {
+                    "message": "\u001b[31mTest timeout of 30000ms exceeded.\u001b[39m",
+                    "stack": "\u001b[31mTest timeout of 30000ms exceeded.\u001b[39m"
+                  },
+                  "errors": [
+                    {
+                      "message": "\u001b[31mTest timeout of 30000ms exceeded.\u001b[39m"
+                    },
+                    {
+                      "location": {
+                        "file": "oracle/scenarios/sheet.spec.ts",
+                        "column": 39,
+                        "line": 70
+                      },
+                      "message": "Error: locator.click: Target page, context or browser has been closed\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: 'Enregistrer', exact: true })\u001b[22m\n\n\n  68 |     await field(page, \"Demandeur\").fill(applicant);\n  69 |     await field(page, \"Objet\").fill(subject);\n> 70 |     await button(page, \"Enregistrer\").click();\n     |                                       ^\n  71 |   });\n  72 |   await reread(page, \"D-0102\", async (sheet, expectOnce) => {\n  73 |     await expectOnce(field(sheet, \"Demandeur\")).toHaveValue(applicant);\n    at oracle/scenarios/sheet.spec.ts:70:39\n    at oracle/scenarios/sheet.spec.ts:67:3"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "steps": [
+                    {
+                      "title": "navigation: sheet D-0102",
+                      "duration": 424
+                    },
+                    {
+                      "title": "verification: save applicant and subject with Enregistrer",
+                      "duration": 29803,
+                      "error": {
+                        "message": "Error: locator.click: Target page, context or browser has been closed\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: 'Enregistrer', exact: true })\u001b[22m\n",
+                        "stack": "Error: locator.click: Target page, context or browser has been closed\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: 'Enregistrer', exact: true })\u001b[22m\n\n    at oracle/scenarios/sheet.spec.ts:70:39\n    at oracle/scenarios/sheet.spec.ts:67:3",
+                        "location": {
+                          "file": "oracle/scenarios/sheet.spec.ts",
+                          "column": 39,
+                          "line": 70
+                        },
+                        "snippet": "  68 |     await field(page, \"Demandeur\").fill(applicant);\n  69 |     await field(page, \"Objet\").fill(subject);\n> 70 |     await button(page, \"Enregistrer\").click();\n     |                                       ^\n  71 |   });\n  72 |   await reread(page, \"D-0102\", async (sheet, expectOnce) => {\n  73 |     await expectOnce(field(sheet, \"Demandeur\")).toHaveValue(applicant);"
+                      }
+                    }
+                  ],
+                  "startTime": "2026-12-11T17:27:47.685Z",
+                  "annotations": [
+                    {
+                      "type": "mb:reach",
+                      "description": "reached"
+                    }
+                  ],
+                  "attachments": [
+                    {
+                      "name": "har",
+                      "contentType": "application/json",
+                      "path": "sheet-sheet-save-brouillon-chromium/scenario.har"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "sheet-sheet-save-brouillon-chromium/error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "sheet-sheet-save-brouillon-chromium/trace.zip"
+                    }
+                  ]
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "34d094cfbfecd5f9e364-10f70460d2752df866e8",
+          "file": "sheet.spec.ts",
+          "line": 61,
+          "column": 1
+        },
+        {
+          "title": "sheet-save-en-instruction",
+          "ok": false,
+          "tags": [
+            "fiche"
+          ],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [
+                {
+                  "type": "mb:reach",
+                  "description": "reached"
+                },
+                {
+                  "type": "mb:har",
+                  "description": "sha256:248aca2a88165dea5969d0472df6d6ec3fe8d52b0dfda9bfea963864b4838111"
+                },
+                {
+                  "type": "mb:trace",
+                  "description": "sha256:761ccd9a639d2af656be8968c7bb5cf5737a7c27b15f9df3d1ef8488749a9bde"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 10,
+                  "parallelIndex": 0,
+                  "status": "timedOut",
+                  "duration": 30733,
+                  "error": {
+                    "message": "\u001b[31mTest timeout of 30000ms exceeded.\u001b[39m",
+                    "stack": "\u001b[31mTest timeout of 30000ms exceeded.\u001b[39m"
+                  },
+                  "errors": [
+                    {
+                      "message": "\u001b[31mTest timeout of 30000ms exceeded.\u001b[39m"
+                    },
+                    {
+                      "location": {
+                        "file": "oracle/scenarios/sheet.spec.ts",
+                        "column": 39,
+                        "line": 85
+                      },
+                      "message": "Error: locator.click: Target page, context or browser has been closed\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: 'Enregistrer', exact: true })\u001b[22m\n\n\n  83 |   await test.step(\"verification: save subject with Enregistrer\", async () => {\n  84 |     await field(page, \"Objet\").fill(subject);\n> 85 |     await button(page, \"Enregistrer\").click();\n     |                                       ^\n  86 |   });\n  87 |   await reread(page, \"D-0103\", async (sheet, expectOnce) => {\n  88 |     await expectOnce(field(sheet, \"Objet\")).toHaveValue(subject);\n    at oracle/scenarios/sheet.spec.ts:85:39\n    at oracle/scenarios/sheet.spec.ts:83:3"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "steps": [
+                    {
+                      "title": "navigation: sheet D-0103",
+                      "duration": 368
+                    },
+                    {
+                      "title": "verification: save subject with Enregistrer",
+                      "duration": 30219,
+                      "error": {
+                        "message": "Error: locator.click: Target page, context or browser has been closed\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: 'Enregistrer', exact: true })\u001b[22m\n",
+                        "stack": "Error: locator.click: Target page, context or browser has been closed\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: 'Enregistrer', exact: true })\u001b[22m\n\n    at oracle/scenarios/sheet.spec.ts:85:39\n    at oracle/scenarios/sheet.spec.ts:83:3",
+                        "location": {
+                          "file": "oracle/scenarios/sheet.spec.ts",
+                          "column": 39,
+                          "line": 85
+                        },
+                        "snippet": "  83 |   await test.step(\"verification: save subject with Enregistrer\", async () => {\n  84 |     await field(page, \"Objet\").fill(subject);\n> 85 |     await button(page, \"Enregistrer\").click();\n     |                                       ^\n  86 |   });\n  87 |   await reread(page, \"D-0103\", async (sheet, expectOnce) => {\n  88 |     await expectOnce(field(sheet, \"Objet\")).toHaveValue(subject);"
+                      }
+                    }
+                  ],
+                  "startTime": "2026-12-11T17:27:48.241Z",
+                  "annotations": [
+                    {
+                      "type": "mb:reach",
+                      "description": "reached"
+                    }
+                  ],
+                  "attachments": [
+                    {
+                      "name": "har",
+                      "contentType": "application/json",
+                      "path": "sheet-sheet-save-en-instruction-chromium/scenario.har"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "sheet-sheet-save-en-instruction-chromium/error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "sheet-sheet-save-en-instruction-chromium/trace.zip"
+                    }
+                  ]
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "34d094cfbfecd5f9e364-a6d34f86a6f1dc1f78c1",
+          "file": "sheet.spec.ts",
+          "line": 78,
+          "column": 1
+        },
+        {
+          "title": "sheet-ctrl-s",
+          "ok": false,
+          "tags": [
+            "fiche",
+            "clavier"
+          ],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [
+                {
+                  "type": "mb:reach",
+                  "description": "reached"
+                },
+                {
+                  "type": "mb:reread-attempts",
+                  "description": "5"
+                },
+                {
+                  "type": "mb:har",
+                  "description": "sha256:bf45d62528d978932ca1a571b2479d335fb75236aa50c11b471e5cf1a44b49ee"
+                },
+                {
+                  "type": "mb:trace",
+                  "description": "sha256:5b581de04f74f42c36a9b70f49bea6aa4d8df54b4de1e611adb76685377d6821"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 11,
+                  "parallelIndex": 1,
+                  "status": "failed",
+                  "duration": 5335,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveValue\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  getByLabel(/^\\s*Objet(\\s*[:*])*\\s*$/)\nExpected: \u001b[32m\"Demande de place de stationnement « livraison »\u001b[7m rue des Écoles\u001b[27m\"\u001b[39m\nReceived: \u001b[31m\"Demande de place de stationnement « livraison »\"\u001b[39m\nTimeout:  500ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveValue\" getByLabel(/^\\s*Objet(\\s*[:*])*\\s*$/) with timeout 500ms\u001b[22m\n\u001b[2m  - waiting for getByLabel(/^\\s*Objet(\\s*[:*])*\\s*$/)\u001b[22m\n\u001b[2m    7 × locator resolved to <input size=\"80\" type=\"text\" id=\"subject\" tabindex=\"1\" name=\"subject\" value=\"Demande de place de stationnement « livraison »\"/>\u001b[22m\n\u001b[2m      - unexpected value \"Demande de place de stationnement « livraison »\"\u001b[22m\n",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveValue\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  getByLabel(/^\\s*Objet(\\s*[:*])*\\s*$/)\nExpected: \u001b[32m\"Demande de place de stationnement « livraison »\u001b[7m rue des Écoles\u001b[27m\"\u001b[39m\nReceived: \u001b[31m\"Demande de place de stationnement « livraison »\"\u001b[39m\nTimeout:  500ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveValue\" getByLabel(/^\\s*Objet(\\s*[:*])*\\s*$/) with timeout 500ms\u001b[22m\n\u001b[2m  - waiting for getByLabel(/^\\s*Objet(\\s*[:*])*\\s*$/)\u001b[22m\n\u001b[2m    7 × locator resolved to <input size=\"80\" type=\"text\" id=\"subject\" tabindex=\"1\" name=\"subject\" value=\"Demande de place de stationnement « livraison »\"/>\u001b[22m\n\u001b[2m      - unexpected value \"Demande de place de stationnement « livraison »\"\u001b[22m\n\n    at check (oracle/scenarios/sheet.spec.ts:103:45)\n    at oracle/support.ts:191:15\n    at reread (oracle/support.ts:185:3)\n    at oracle/scenarios/sheet.spec.ts:102:3",
+                    "location": {
+                      "file": "oracle/scenarios/sheet.spec.ts",
+                      "column": 45,
+                      "line": 103
+                    },
+                    "snippet": "  101 |   });\n  102 |   await reread(page, \"D-0104\", async (sheet, expectOnce) => {\n> 103 |     await expectOnce(field(sheet, \"Objet\")).toHaveValue(subject);\n      |                                             ^\n  104 |   });\n  105 | });\n  106 |"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "oracle/scenarios/sheet.spec.ts",
+                        "column": 45,
+                        "line": 103
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveValue\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  getByLabel(/^\\s*Objet(\\s*[:*])*\\s*$/)\nExpected: \u001b[32m\"Demande de place de stationnement « livraison »\u001b[7m rue des Écoles\u001b[27m\"\u001b[39m\nReceived: \u001b[31m\"Demande de place de stationnement « livraison »\"\u001b[39m\nTimeout:  500ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveValue\" getByLabel(/^\\s*Objet(\\s*[:*])*\\s*$/) with timeout 500ms\u001b[22m\n\u001b[2m  - waiting for getByLabel(/^\\s*Objet(\\s*[:*])*\\s*$/)\u001b[22m\n\u001b[2m    7 × locator resolved to <input size=\"80\" type=\"text\" id=\"subject\" tabindex=\"1\" name=\"subject\" value=\"Demande de place de stationnement « livraison »\"/>\u001b[22m\n\u001b[2m      - unexpected value \"Demande de place de stationnement « livraison »\"\u001b[22m\n\n\n  101 |   });\n  102 |   await reread(page, \"D-0104\", async (sheet, expectOnce) => {\n> 103 |     await expectOnce(field(sheet, \"Objet\")).toHaveValue(subject);\n      |                                             ^\n  104 |   });\n  105 | });\n  106 |\n    at check (oracle/scenarios/sheet.spec.ts:103:45)\n    at oracle/support.ts:191:15\n    at reread (oracle/support.ts:185:3)\n    at oracle/scenarios/sheet.spec.ts:102:3"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "steps": [
+                    {
+                      "title": "navigation: sheet D-0104",
+                      "duration": 385
+                    },
+                    {
+                      "title": "verification: Ctrl+S prevents the browser default",
+                      "duration": 91
+                    },
+                    {
+                      "title": "verification: reread sheet D-0104",
+                      "duration": 4402,
+                      "error": {
+                        "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveValue\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  getByLabel(/^\\s*Objet(\\s*[:*])*\\s*$/)\nExpected: \u001b[32m\"Demande de place de stationnement « livraison »\u001b[7m rue des Écoles\u001b[27m\"\u001b[39m\nReceived: \u001b[31m\"Demande de place de stationnement « livraison »\"\u001b[39m\nTimeout:  500ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveValue\" getByLabel(/^\\s*Objet(\\s*[:*])*\\s*$/) with timeout 500ms\u001b[22m\n\u001b[2m  - waiting for getByLabel(/^\\s*Objet(\\s*[:*])*\\s*$/)\u001b[22m\n\u001b[2m    7 × locator resolved to <input size=\"80\" type=\"text\" id=\"subject\" tabindex=\"1\" name=\"subject\" value=\"Demande de place de stationnement « livraison »\"/>\u001b[22m\n\u001b[2m      - unexpected value \"Demande de place de stationnement « livraison »\"\u001b[22m\n",
+                        "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveValue\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  getByLabel(/^\\s*Objet(\\s*[:*])*\\s*$/)\nExpected: \u001b[32m\"Demande de place de stationnement « livraison »\u001b[7m rue des Écoles\u001b[27m\"\u001b[39m\nReceived: \u001b[31m\"Demande de place de stationnement « livraison »\"\u001b[39m\nTimeout:  500ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveValue\" getByLabel(/^\\s*Objet(\\s*[:*])*\\s*$/) with timeout 500ms\u001b[22m\n\u001b[2m  - waiting for getByLabel(/^\\s*Objet(\\s*[:*])*\\s*$/)\u001b[22m\n\u001b[2m    7 × locator resolved to <input size=\"80\" type=\"text\" id=\"subject\" tabindex=\"1\" name=\"subject\" value=\"Demande de place de stationnement « livraison »\"/>\u001b[22m\n\u001b[2m      - unexpected value \"Demande de place de stationnement « livraison »\"\u001b[22m\n\n    at check (oracle/scenarios/sheet.spec.ts:103:45)\n    at oracle/support.ts:191:15\n    at reread (oracle/support.ts:185:3)\n    at oracle/scenarios/sheet.spec.ts:102:3",
+                        "location": {
+                          "file": "oracle/scenarios/sheet.spec.ts",
+                          "column": 45,
+                          "line": 103
+                        },
+                        "snippet": "  101 |   });\n  102 |   await reread(page, \"D-0104\", async (sheet, expectOnce) => {\n> 103 |     await expectOnce(field(sheet, \"Objet\")).toHaveValue(subject);\n      |                                             ^\n  104 |   });\n  105 | });\n  106 |"
+                      }
+                    }
+                  ],
+                  "startTime": "2026-12-11T17:28:18.879Z",
+                  "annotations": [
+                    {
+                      "type": "mb:reach",
+                      "description": "reached"
+                    },
+                    {
+                      "type": "mb:reread-attempts",
+                      "description": "5"
+                    }
+                  ],
+                  "attachments": [
+                    {
+                      "name": "har",
+                      "contentType": "application/json",
+                      "path": "sheet-sheet-ctrl-s-chromium/scenario.har"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "sheet-sheet-ctrl-s-chromium/error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "sheet-sheet-ctrl-s-chromium/trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "oracle/scenarios/sheet.spec.ts",
+                    "column": 45,
+                    "line": 103
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "34d094cfbfecd5f9e364-f1e8419e33eb5fac2717",
+          "file": "sheet.spec.ts",
+          "line": 93,
+          "column": 1
+        },
+        {
+          "title": "sheet-ctrl-s-remis",
+          "ok": true,
+          "tags": [
+            "fiche",
+            "clavier"
+          ],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [
+                {
+                  "type": "mb:reach",
+                  "description": "reached"
+                },
+                {
+                  "type": "mb:reread-attempts",
+                  "description": "1"
+                },
+                {
+                  "type": "mb:har",
+                  "description": "sha256:eb64d2dcf0f5a1a5adc9090d1833b0ab94dfb06461345bfb74b2e9ff1187cb3e"
+                },
+                {
+                  "type": "mb:trace",
+                  "description": "sha256:42c433f4be547145d92987b873e43c2e67dbd5e33935bf1fa3b66a5103cf8505"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 12,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1107,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "steps": [
+                    {
+                      "title": "navigation: sheet D-0116",
+                      "duration": 289
+                    },
+                    {
+                      "title": "verification: Ctrl+S prevents the browser default",
+                      "duration": 39
+                    },
+                    {
+                      "title": "verification: reread sheet D-0116",
+                      "duration": 469
+                    }
+                  ],
+                  "startTime": "2026-12-11T17:28:19.993Z",
+                  "annotations": [
+                    {
+                      "type": "mb:reach",
+                      "description": "reached"
+                    },
+                    {
+                      "type": "mb:reread-attempts",
+                      "description": "1"
+                    }
+                  ],
+                  "attachments": [
+                    {
+                      "name": "har",
+                      "contentType": "application/json",
+                      "path": "sheet-sheet-ctrl-s-remis-chromium/scenario.har"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "sheet-sheet-ctrl-s-remis-chromium/trace.zip"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "34d094cfbfecd5f9e364-3765659be0c55761c593",
+          "file": "sheet.spec.ts",
+          "line": 107,
+          "column": 1
+        },
+        {
+          "title": "sheet-remise-link",
+          "ok": false,
+          "tags": [
+            "fiche"
+          ],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [
+                {
+                  "type": "mb:har",
+                  "description": "sha256:8d1adb91060cf4f7e1a1bc09dea0df105e0f649f11bad4fdaa001e1ad9e93990"
+                },
+                {
+                  "type": "mb:trace",
+                  "description": "sha256:c1fc71f9e040cd1e734c812cc7734340dc38a2fed5a88f871d4d882a01799e57"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 12,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 5861,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('link', { name: 'Remise', exact: true })\nExpected: visible\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByRole('link', { name: 'Remise', exact: true }) with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('link', { name: 'Remise', exact: true })\u001b[22m\n",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('link', { name: 'Remise', exact: true })\nExpected: visible\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByRole('link', { name: 'Remise', exact: true }) with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('link', { name: 'Remise', exact: true })\u001b[22m\n\n    at oracle/scenarios/sheet.spec.ts:130:36\n    at oracle/scenarios/sheet.spec.ts:129:3",
+                    "location": {
+                      "file": "oracle/scenarios/sheet.spec.ts",
+                      "column": 36,
+                      "line": 130
+                    },
+                    "snippet": "  128 |   await openSheet(page, \"D-0003\");\n  129 |   await test.step(\"verification: Remise link on an EN_INSTRUCTION (D-0003)\", async () => {\n> 130 |     await expect(remiseLink(page)).toBeVisible();\n      |                                    ^\n  131 |   });\n  132 |\n  133 |   await openSheet(page, \"D-0001\");"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "oracle/scenarios/sheet.spec.ts",
+                        "column": 36,
+                        "line": 130
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('link', { name: 'Remise', exact: true })\nExpected: visible\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByRole('link', { name: 'Remise', exact: true }) with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('link', { name: 'Remise', exact: true })\u001b[22m\n\n\n  128 |   await openSheet(page, \"D-0003\");\n  129 |   await test.step(\"verification: Remise link on an EN_INSTRUCTION (D-0003)\", async () => {\n> 130 |     await expect(remiseLink(page)).toBeVisible();\n      |                                    ^\n  131 |   });\n  132 |\n  133 |   await openSheet(page, \"D-0001\");\n    at oracle/scenarios/sheet.spec.ts:130:36\n    at oracle/scenarios/sheet.spec.ts:129:3"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "steps": [
+                    {
+                      "title": "navigation: sheet D-0002",
+                      "duration": 298
+                    },
+                    {
+                      "title": "verification: no Remise link on a BROUILLON (D-0002)",
+                      "duration": 7
+                    },
+                    {
+                      "title": "navigation: sheet D-0003",
+                      "duration": 261
+                    },
+                    {
+                      "title": "verification: Remise link on an EN_INSTRUCTION (D-0003)",
+                      "duration": 5006,
+                      "error": {
+                        "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('link', { name: 'Remise', exact: true })\nExpected: visible\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByRole('link', { name: 'Remise', exact: true }) with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('link', { name: 'Remise', exact: true })\u001b[22m\n",
+                        "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('link', { name: 'Remise', exact: true })\nExpected: visible\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByRole('link', { name: 'Remise', exact: true }) with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('link', { name: 'Remise', exact: true })\u001b[22m\n\n    at oracle/scenarios/sheet.spec.ts:130:36\n    at oracle/scenarios/sheet.spec.ts:129:3",
+                        "location": {
+                          "file": "oracle/scenarios/sheet.spec.ts",
+                          "column": 36,
+                          "line": 130
+                        },
+                        "snippet": "  128 |   await openSheet(page, \"D-0003\");\n  129 |   await test.step(\"verification: Remise link on an EN_INSTRUCTION (D-0003)\", async () => {\n> 130 |     await expect(remiseLink(page)).toBeVisible();\n      |                                    ^\n  131 |   });\n  132 |\n  133 |   await openSheet(page, \"D-0001\");"
+                      }
+                    }
+                  ],
+                  "startTime": "2026-12-11T17:28:21.437Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "har",
+                      "contentType": "application/json",
+                      "path": "sheet-sheet-remise-link-chromium/scenario.har"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "sheet-sheet-remise-link-chromium/error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "sheet-sheet-remise-link-chromium/trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "oracle/scenarios/sheet.spec.ts",
+                    "column": 36,
+                    "line": 130
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "34d094cfbfecd5f9e364-6a1ab64a05f833e03c73",
+          "file": "sheet.spec.ts",
+          "line": 122,
+          "column": 1
+        },
+        {
+          "title": "sheet-applicant-required",
+          "ok": false,
+          "tags": [
+            "fiche"
+          ],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [
+                {
+                  "type": "mb:reach",
+                  "description": "reached"
+                },
+                {
+                  "type": "mb:har",
+                  "description": "sha256:c297460f00c69e34a48eead701d6dd41b283dacdef0ea5a4ee791446390ba8dd"
+                },
+                {
+                  "type": "mb:trace",
+                  "description": "sha256:4f7de3c513c6eaebd151235dfa570d1cfd04b71d00401f5d23d5ef9ffaad68d7"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 13,
+                  "parallelIndex": 1,
+                  "status": "timedOut",
+                  "duration": 30452,
+                  "error": {
+                    "message": "\u001b[31mTest timeout of 30000ms exceeded.\u001b[39m",
+                    "stack": "\u001b[31mTest timeout of 30000ms exceeded.\u001b[39m"
+                  },
+                  "errors": [
+                    {
+                      "message": "\u001b[31mTest timeout of 30000ms exceeded.\u001b[39m"
+                    },
+                    {
+                      "location": {
+                        "file": "oracle/scenarios/sheet.spec.ts",
+                        "column": 39,
+                        "line": 151
+                      },
+                      "message": "Error: locator.click: Target page, context or browser has been closed\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: 'Enregistrer', exact: true })\u001b[22m\n\n\n  149 |     await field(page, \"Demandeur\").fill(\"   \");\n  150 |     await field(page, \"Objet\").fill(subject);\n> 151 |     await button(page, \"Enregistrer\").click();\n      |                                       ^\n  152 |     await expect(atLeastOne(exactText(page, SHEET_MESSAGES.applicantRequired))).toBeVisible();\n  153 |   });\n  154 |   await test.step(\"verification: both inputs kept\", async () => {\n    at oracle/scenarios/sheet.spec.ts:151:39\n    at oracle/scenarios/sheet.spec.ts:148:3"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "steps": [
+                    {
+                      "title": "navigation: sheet D-0105",
+                      "duration": 389
+                    },
+                    {
+                      "title": "verification: blank applicant refused with its message",
+                      "duration": 29949,
+                      "error": {
+                        "message": "Error: locator.click: Target page, context or browser has been closed\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: 'Enregistrer', exact: true })\u001b[22m\n",
+                        "stack": "Error: locator.click: Target page, context or browser has been closed\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: 'Enregistrer', exact: true })\u001b[22m\n\n    at oracle/scenarios/sheet.spec.ts:151:39\n    at oracle/scenarios/sheet.spec.ts:148:3",
+                        "location": {
+                          "file": "oracle/scenarios/sheet.spec.ts",
+                          "column": 39,
+                          "line": 151
+                        },
+                        "snippet": "  149 |     await field(page, \"Demandeur\").fill(\"   \");\n  150 |     await field(page, \"Objet\").fill(subject);\n> 151 |     await button(page, \"Enregistrer\").click();\n      |                                       ^\n  152 |     await expect(atLeastOne(exactText(page, SHEET_MESSAGES.applicantRequired))).toBeVisible();\n  153 |   });\n  154 |   await test.step(\"verification: both inputs kept\", async () => {"
+                      }
+                    }
+                  ],
+                  "startTime": "2026-12-11T17:28:25.039Z",
+                  "annotations": [
+                    {
+                      "type": "mb:reach",
+                      "description": "reached"
+                    }
+                  ],
+                  "attachments": [
+                    {
+                      "name": "har",
+                      "contentType": "application/json",
+                      "path": "sheet-sheet-applicant-required-chromium/scenario.har"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "sheet-sheet-applicant-required-chromium/error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "sheet-sheet-applicant-required-chromium/trace.zip"
+                    }
+                  ]
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "34d094cfbfecd5f9e364-5e91411e5e69aa6cfee5",
+          "file": "sheet.spec.ts",
+          "line": 143,
+          "column": 1
+        },
+        {
+          "title": "sheet-subject-required",
+          "ok": false,
+          "tags": [
+            "fiche"
+          ],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [
+                {
+                  "type": "mb:reach",
+                  "description": "reached"
+                },
+                {
+                  "type": "mb:har",
+                  "description": "sha256:e83f88403315f1a302282e27c1d90283136b485c27edc89d4aaa913ee58f90f1"
+                },
+                {
+                  "type": "mb:trace",
+                  "description": "sha256:11c626de3911b82b639be45c74871bbcdf5b98146ca110cc61eaf6080310d38e"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 14,
+                  "parallelIndex": 0,
+                  "status": "timedOut",
+                  "duration": 30350,
+                  "error": {
+                    "message": "\u001b[31mTest timeout of 30000ms exceeded.\u001b[39m",
+                    "stack": "\u001b[31mTest timeout of 30000ms exceeded.\u001b[39m"
+                  },
+                  "errors": [
+                    {
+                      "message": "\u001b[31mTest timeout of 30000ms exceeded.\u001b[39m"
+                    },
+                    {
+                      "location": {
+                        "file": "oracle/scenarios/sheet.spec.ts",
+                        "column": 39,
+                        "line": 170
+                      },
+                      "message": "Error: locator.click: Target page, context or browser has been closed\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: 'Enregistrer', exact: true })\u001b[22m\n\n\n  168 |   await test.step(\"verification: empty subject refused with its message\", async () => {\n  169 |     await field(page, \"Objet\").fill(\"\");\n> 170 |     await button(page, \"Enregistrer\").click();\n      |                                       ^\n  171 |     await expect(atLeastOne(exactText(page, SHEET_MESSAGES.subjectRequired))).toBeVisible();\n  172 |   });\n  173 |   await test.step(\"verification: input kept\", async () => {\n    at oracle/scenarios/sheet.spec.ts:170:39\n    at oracle/scenarios/sheet.spec.ts:168:3"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "steps": [
+                    {
+                      "title": "navigation: sheet D-0107",
+                      "duration": 323
+                    },
+                    {
+                      "title": "verification: empty subject refused with its message",
+                      "duration": 29903,
+                      "error": {
+                        "message": "Error: locator.click: Target page, context or browser has been closed\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: 'Enregistrer', exact: true })\u001b[22m\n",
+                        "stack": "Error: locator.click: Target page, context or browser has been closed\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: 'Enregistrer', exact: true })\u001b[22m\n\n    at oracle/scenarios/sheet.spec.ts:170:39\n    at oracle/scenarios/sheet.spec.ts:168:3",
+                        "location": {
+                          "file": "oracle/scenarios/sheet.spec.ts",
+                          "column": 39,
+                          "line": 170
+                        },
+                        "snippet": "  168 |   await test.step(\"verification: empty subject refused with its message\", async () => {\n  169 |     await field(page, \"Objet\").fill(\"\");\n> 170 |     await button(page, \"Enregistrer\").click();\n      |                                       ^\n  171 |     await expect(atLeastOne(exactText(page, SHEET_MESSAGES.subjectRequired))).toBeVisible();\n  172 |   });\n  173 |   await test.step(\"verification: input kept\", async () => {"
+                      }
+                    }
+                  ],
+                  "startTime": "2026-12-11T17:28:27.828Z",
+                  "annotations": [
+                    {
+                      "type": "mb:reach",
+                      "description": "reached"
+                    }
+                  ],
+                  "attachments": [
+                    {
+                      "name": "har",
+                      "contentType": "application/json",
+                      "path": "sheet-sheet-subject-required-chromium/scenario.har"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "sheet-sheet-subject-required-chromium/error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "sheet-sheet-subject-required-chromium/trace.zip"
+                    }
+                  ]
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "34d094cfbfecd5f9e364-159090ad32f24fe1d7e9",
+          "file": "sheet.spec.ts",
+          "line": 164,
+          "column": 1
+        },
+        {
+          "title": "sheet-applicant-maxlength",
+          "ok": false,
+          "tags": [
+            "fiche"
+          ],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [
+                {
+                  "type": "mb:reach",
+                  "description": "reached"
+                },
+                {
+                  "type": "mb:variant",
+                  "description": "maxlength=message"
+                },
+                {
+                  "type": "mb:har",
+                  "description": "sha256:052f3a169cbd56d8af8abd4785814485a2dadfc88623990c935afb2a974fbb05"
+                },
+                {
+                  "type": "mb:trace",
+                  "description": "sha256:8361ba976792bcbe9f8d9f90e410bda15009c89cc153e09841fb7fc218d4de26"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 15,
+                  "parallelIndex": 1,
+                  "status": "timedOut",
+                  "duration": 30401,
+                  "error": {
+                    "message": "\u001b[31mTest timeout of 30000ms exceeded.\u001b[39m",
+                    "stack": "\u001b[31mTest timeout of 30000ms exceeded.\u001b[39m"
+                  },
+                  "errors": [
+                    {
+                      "message": "\u001b[31mTest timeout of 30000ms exceeded.\u001b[39m"
+                    },
+                    {
+                      "location": {
+                        "file": "oracle/scenarios/sheet.spec.ts",
+                        "column": 41,
+                        "line": 216
+                      },
+                      "message": "Error: locator.click: Target page, context or browser has been closed\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: 'Enregistrer', exact: true })\u001b[22m\n\n\n  214 |     recordVariant(\"maxlength\", \"message\");\n  215 |     await test.step(messageStep, async () => {\n> 216 |       await button(page, \"Enregistrer\").click();\n      |                                         ^\n  217 |       await expect(atLeastOne(exactText(page, options.message))).toBeVisible();\n  218 |     });\n  219 |     await test.step(keptStep, async () => {\n    at oracle/scenarios/sheet.spec.ts:216:41\n    at checkMaxlength (oracle/scenarios/sheet.spec.ts:215:5)\n    at oracle/scenarios/sheet.spec.ts:231:3"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "steps": [
+                    {
+                      "title": "navigation: sheet D-0106",
+                      "duration": 326
+                    },
+                    {
+                      "title": "verification: type 81 characters in Demandeur",
+                      "duration": 157
+                    },
+                    {
+                      "title": "verification: maxlength message shown",
+                      "duration": 29797,
+                      "error": {
+                        "message": "Error: locator.click: Target page, context or browser has been closed\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: 'Enregistrer', exact: true })\u001b[22m\n",
+                        "stack": "Error: locator.click: Target page, context or browser has been closed\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: 'Enregistrer', exact: true })\u001b[22m\n\n    at oracle/scenarios/sheet.spec.ts:216:41\n    at checkMaxlength (oracle/scenarios/sheet.spec.ts:215:5)\n    at oracle/scenarios/sheet.spec.ts:231:3",
+                        "location": {
+                          "file": "oracle/scenarios/sheet.spec.ts",
+                          "column": 41,
+                          "line": 216
+                        },
+                        "snippet": "  214 |     recordVariant(\"maxlength\", \"message\");\n  215 |     await test.step(messageStep, async () => {\n> 216 |       await button(page, \"Enregistrer\").click();\n      |                                         ^\n  217 |       await expect(atLeastOne(exactText(page, options.message))).toBeVisible();\n  218 |     });\n  219 |     await test.step(keptStep, async () => {"
+                      }
+                    }
+                  ],
+                  "startTime": "2026-12-11T17:28:56.233Z",
+                  "annotations": [
+                    {
+                      "type": "mb:reach",
+                      "description": "reached"
+                    },
+                    {
+                      "type": "mb:variant",
+                      "description": "maxlength=message"
+                    }
+                  ],
+                  "attachments": [
+                    {
+                      "name": "har",
+                      "contentType": "application/json",
+                      "path": "sheet-sheet-applicant-maxlength-chromium/scenario.har"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "sheet-sheet-applicant-maxlength-chromium/error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "sheet-sheet-applicant-maxlength-chromium/trace.zip"
+                    }
+                  ]
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "34d094cfbfecd5f9e364-50f691f1c43e59595a85",
+          "file": "sheet.spec.ts",
+          "line": 228,
+          "column": 1
+        },
+        {
+          "title": "sheet-subject-maxlength",
+          "ok": false,
+          "tags": [
+            "fiche"
+          ],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [
+                {
+                  "type": "mb:reach",
+                  "description": "reached"
+                },
+                {
+                  "type": "mb:variant",
+                  "description": "maxlength=message"
+                },
+                {
+                  "type": "mb:har",
+                  "description": "sha256:56f188865fe2cc1b6a7fec421e99ebb8969cf2277cd1376a5e6243acf5aa1ca3"
+                },
+                {
+                  "type": "mb:trace",
+                  "description": "sha256:52752ae2ed466eb057a132be2992377ea1b9cc0567312262dd6fdd382ec9b11a"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 16,
+                  "parallelIndex": 0,
+                  "status": "timedOut",
+                  "duration": 30421,
+                  "error": {
+                    "message": "\u001b[31mTest timeout of 30000ms exceeded.\u001b[39m",
+                    "stack": "\u001b[31mTest timeout of 30000ms exceeded.\u001b[39m"
+                  },
+                  "errors": [
+                    {
+                      "message": "\u001b[31mTest timeout of 30000ms exceeded.\u001b[39m"
+                    },
+                    {
+                      "location": {
+                        "file": "oracle/scenarios/sheet.spec.ts",
+                        "column": 41,
+                        "line": 216
+                      },
+                      "message": "Error: locator.click: Target page, context or browser has been closed\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: 'Enregistrer', exact: true })\u001b[22m\n\n\n  214 |     recordVariant(\"maxlength\", \"message\");\n  215 |     await test.step(messageStep, async () => {\n> 216 |       await button(page, \"Enregistrer\").click();\n      |                                         ^\n  217 |       await expect(atLeastOne(exactText(page, options.message))).toBeVisible();\n  218 |     });\n  219 |     await test.step(keptStep, async () => {\n    at oracle/scenarios/sheet.spec.ts:216:41\n    at checkMaxlength (oracle/scenarios/sheet.spec.ts:215:5)\n    at oracle/scenarios/sheet.spec.ts:237:3"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "steps": [
+                    {
+                      "title": "navigation: sheet D-0108",
+                      "duration": 302
+                    },
+                    {
+                      "title": "verification: type 201 characters in Objet",
+                      "duration": 503
+                    },
+                    {
+                      "title": "verification: maxlength message shown",
+                      "duration": 29496,
+                      "error": {
+                        "message": "Error: locator.click: Target page, context or browser has been closed\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: 'Enregistrer', exact: true })\u001b[22m\n",
+                        "stack": "Error: locator.click: Target page, context or browser has been closed\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: 'Enregistrer', exact: true })\u001b[22m\n\n    at oracle/scenarios/sheet.spec.ts:216:41\n    at checkMaxlength (oracle/scenarios/sheet.spec.ts:215:5)\n    at oracle/scenarios/sheet.spec.ts:237:3",
+                        "location": {
+                          "file": "oracle/scenarios/sheet.spec.ts",
+                          "column": 41,
+                          "line": 216
+                        },
+                        "snippet": "  214 |     recordVariant(\"maxlength\", \"message\");\n  215 |     await test.step(messageStep, async () => {\n> 216 |       await button(page, \"Enregistrer\").click();\n      |                                         ^\n  217 |       await expect(atLeastOne(exactText(page, options.message))).toBeVisible();\n  218 |     });\n  219 |     await test.step(keptStep, async () => {"
+                      }
+                    }
+                  ],
+                  "startTime": "2026-12-11T17:28:58.899Z",
+                  "annotations": [
+                    {
+                      "type": "mb:reach",
+                      "description": "reached"
+                    },
+                    {
+                      "type": "mb:variant",
+                      "description": "maxlength=message"
+                    }
+                  ],
+                  "attachments": [
+                    {
+                      "name": "har",
+                      "contentType": "application/json",
+                      "path": "sheet-sheet-subject-maxlength-chromium/scenario.har"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "sheet-sheet-subject-maxlength-chromium/error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "sheet-sheet-subject-maxlength-chromium/trace.zip"
+                    }
+                  ]
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "34d094cfbfecd5f9e364-dd39b54c182fed6d168c",
+          "file": "sheet.spec.ts",
+          "line": 234,
+          "column": 1
+        },
+        {
+          "title": "sheet-lock-en-instruction",
+          "ok": false,
+          "tags": [
+            "fiche"
+          ],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [
+                {
+                  "type": "mb:reach",
+                  "description": "reached"
+                },
+                {
+                  "type": "mb:har",
+                  "description": "sha256:1427eeec4f2a194ee06a77990e5f51888fdb5b92679628adc942ef19b8c568ef"
+                },
+                {
+                  "type": "mb:trace",
+                  "description": "sha256:d844d7ca9cebfd8e847ced09e8699abe67c76180a7773cef4017bc93ae9e1a88"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 17,
+                  "parallelIndex": 1,
+                  "status": "failed",
+                  "duration": 5722,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).not.\u001b[22mtoBeEditable\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator:  getByLabel(/^\\s*Demandeur(\\s*[:*])*\\s*$/)\nExpected: not editable\nReceived: editable\nTimeout:  5000ms\n\nCall log:\n\u001b[2m  - Expect \"not toBeEditable\" getByLabel(/^\\s*Demandeur(\\s*[:*])*\\s*$/) with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for getByLabel(/^\\s*Demandeur(\\s*[:*])*\\s*$/)\u001b[22m\n\u001b[2m    14 × locator resolved to <input size=\"50\" type=\"text\" tabindex=\"2\" id=\"applicant\" name=\"applicant\" value=\"Yannick Le Gall\"/>\u001b[22m\n\u001b[2m       - unexpected value \"editable\"\u001b[22m\n",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).not.\u001b[22mtoBeEditable\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator:  getByLabel(/^\\s*Demandeur(\\s*[:*])*\\s*$/)\nExpected: not editable\nReceived: editable\nTimeout:  5000ms\n\nCall log:\n\u001b[2m  - Expect \"not toBeEditable\" getByLabel(/^\\s*Demandeur(\\s*[:*])*\\s*$/) with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for getByLabel(/^\\s*Demandeur(\\s*[:*])*\\s*$/)\u001b[22m\n\u001b[2m    14 × locator resolved to <input size=\"50\" type=\"text\" tabindex=\"2\" id=\"applicant\" name=\"applicant\" value=\"Yannick Le Gall\"/>\u001b[22m\n\u001b[2m       - unexpected value \"editable\"\u001b[22m\n\n    at expectLocked (oracle/scenarios/sheet.spec.ts:246:27)\n    at oracle/scenarios/sheet.spec.ts:276:5\n    at oracle/scenarios/sheet.spec.ts:274:3",
+                    "location": {
+                      "file": "oracle/scenarios/sheet.spec.ts",
+                      "column": 27,
+                      "line": 246
+                    },
+                    "snippet": "  244 |   await expect(input).toBeVisible();\n  245 |   await expect(input).toHaveValue(value);\n> 246 |   await expect(input).not.toBeEditable();\n      |                           ^\n  247 | }\n  248 |\n  249 | // Une frappe sur le champ verrouillé ne change pas la valeur affichée : le"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "oracle/scenarios/sheet.spec.ts",
+                        "column": 27,
+                        "line": 246
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).not.\u001b[22mtoBeEditable\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator:  getByLabel(/^\\s*Demandeur(\\s*[:*])*\\s*$/)\nExpected: not editable\nReceived: editable\nTimeout:  5000ms\n\nCall log:\n\u001b[2m  - Expect \"not toBeEditable\" getByLabel(/^\\s*Demandeur(\\s*[:*])*\\s*$/) with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for getByLabel(/^\\s*Demandeur(\\s*[:*])*\\s*$/)\u001b[22m\n\u001b[2m    14 × locator resolved to <input size=\"50\" type=\"text\" tabindex=\"2\" id=\"applicant\" name=\"applicant\" value=\"Yannick Le Gall\"/>\u001b[22m\n\u001b[2m       - unexpected value \"editable\"\u001b[22m\n\n\n  244 |   await expect(input).toBeVisible();\n  245 |   await expect(input).toHaveValue(value);\n> 246 |   await expect(input).not.toBeEditable();\n      |                           ^\n  247 | }\n  248 |\n  249 | // Une frappe sur le champ verrouillé ne change pas la valeur affichée : le\n    at expectLocked (oracle/scenarios/sheet.spec.ts:246:27)\n    at oracle/scenarios/sheet.spec.ts:276:5\n    at oracle/scenarios/sheet.spec.ts:274:3"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "steps": [
+                    {
+                      "title": "navigation: sheet D-0109",
+                      "duration": 352
+                    },
+                    {
+                      "title": "verification: Demandeur locked, a keystroke does not change it",
+                      "duration": 5024,
+                      "error": {
+                        "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).not.\u001b[22mtoBeEditable\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator:  getByLabel(/^\\s*Demandeur(\\s*[:*])*\\s*$/)\nExpected: not editable\nReceived: editable\nTimeout:  5000ms\n\nCall log:\n\u001b[2m  - Expect \"not toBeEditable\" getByLabel(/^\\s*Demandeur(\\s*[:*])*\\s*$/) with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for getByLabel(/^\\s*Demandeur(\\s*[:*])*\\s*$/)\u001b[22m\n\u001b[2m    14 × locator resolved to <input size=\"50\" type=\"text\" tabindex=\"2\" id=\"applicant\" name=\"applicant\" value=\"Yannick Le Gall\"/>\u001b[22m\n\u001b[2m       - unexpected value \"editable\"\u001b[22m\n",
+                        "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).not.\u001b[22mtoBeEditable\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator:  getByLabel(/^\\s*Demandeur(\\s*[:*])*\\s*$/)\nExpected: not editable\nReceived: editable\nTimeout:  5000ms\n\nCall log:\n\u001b[2m  - Expect \"not toBeEditable\" getByLabel(/^\\s*Demandeur(\\s*[:*])*\\s*$/) with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for getByLabel(/^\\s*Demandeur(\\s*[:*])*\\s*$/)\u001b[22m\n\u001b[2m    14 × locator resolved to <input size=\"50\" type=\"text\" tabindex=\"2\" id=\"applicant\" name=\"applicant\" value=\"Yannick Le Gall\"/>\u001b[22m\n\u001b[2m       - unexpected value \"editable\"\u001b[22m\n\n    at expectLocked (oracle/scenarios/sheet.spec.ts:246:27)\n    at oracle/scenarios/sheet.spec.ts:276:5\n    at oracle/scenarios/sheet.spec.ts:274:3",
+                        "location": {
+                          "file": "oracle/scenarios/sheet.spec.ts",
+                          "column": 27,
+                          "line": 246
+                        },
+                        "snippet": "  244 |   await expect(input).toBeVisible();\n  245 |   await expect(input).toHaveValue(value);\n> 246 |   await expect(input).not.toBeEditable();\n      |                           ^\n  247 | }\n  248 |\n  249 | // Une frappe sur le champ verrouillé ne change pas la valeur affichée : le"
+                      }
+                    }
+                  ],
+                  "startTime": "2026-12-11T17:29:27.355Z",
+                  "annotations": [
+                    {
+                      "type": "mb:reach",
+                      "description": "reached"
+                    }
+                  ],
+                  "attachments": [
+                    {
+                      "name": "har",
+                      "contentType": "application/json",
+                      "path": "sheet-sheet-lock-en-instruction-chromium/scenario.har"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "sheet-sheet-lock-en-instruction-chromium/error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "sheet-sheet-lock-en-instruction-chromium/trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "oracle/scenarios/sheet.spec.ts",
+                    "column": 27,
+                    "line": 246
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "34d094cfbfecd5f9e364-5cb88f9521738bc957b6",
+          "file": "sheet.spec.ts",
+          "line": 269,
+          "column": 1
+        },
+        {
+          "title": "sheet-lock-remis",
+          "ok": false,
+          "tags": [
+            "fiche"
+          ],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [
+                {
+                  "type": "mb:reach",
+                  "description": "reached"
+                },
+                {
+                  "type": "mb:har",
+                  "description": "sha256:2a92d0baf8282e0cf69c7a61ba8adb6543dfc4bfd4889e7b259a7a8a9ea16ffe"
+                },
+                {
+                  "type": "mb:trace",
+                  "description": "sha256:2cf6c58340d984412a7d5bf0f1fbfd2ea40cb68b0ce33aee559bd06fd00a46ae"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 18,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 5657,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).not.\u001b[22mtoBeEditable\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator:  getByLabel(/^\\s*Demandeur(\\s*[:*])*\\s*$/)\nExpected: not editable\nReceived: editable\nTimeout:  5000ms\n\nCall log:\n\u001b[2m  - Expect \"not toBeEditable\" getByLabel(/^\\s*Demandeur(\\s*[:*])*\\s*$/) with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for getByLabel(/^\\s*Demandeur(\\s*[:*])*\\s*$/)\u001b[22m\n\u001b[2m    14 × locator resolved to <input size=\"50\" type=\"text\" tabindex=\"2\" id=\"applicant\" name=\"applicant\" value=\"Margaux Delacroix\"/>\u001b[22m\n\u001b[2m       - unexpected value \"editable\"\u001b[22m\n",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).not.\u001b[22mtoBeEditable\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator:  getByLabel(/^\\s*Demandeur(\\s*[:*])*\\s*$/)\nExpected: not editable\nReceived: editable\nTimeout:  5000ms\n\nCall log:\n\u001b[2m  - Expect \"not toBeEditable\" getByLabel(/^\\s*Demandeur(\\s*[:*])*\\s*$/) with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for getByLabel(/^\\s*Demandeur(\\s*[:*])*\\s*$/)\u001b[22m\n\u001b[2m    14 × locator resolved to <input size=\"50\" type=\"text\" tabindex=\"2\" id=\"applicant\" name=\"applicant\" value=\"Margaux Delacroix\"/>\u001b[22m\n\u001b[2m       - unexpected value \"editable\"\u001b[22m\n\n    at expectLocked (oracle/scenarios/sheet.spec.ts:246:27)\n    at oracle/scenarios/sheet.spec.ts:299:5\n    at oracle/scenarios/sheet.spec.ts:298:3",
+                    "location": {
+                      "file": "oracle/scenarios/sheet.spec.ts",
+                      "column": 27,
+                      "line": 246
+                    },
+                    "snippet": "  244 |   await expect(input).toBeVisible();\n  245 |   await expect(input).toHaveValue(value);\n> 246 |   await expect(input).not.toBeEditable();\n      |                           ^\n  247 | }\n  248 |\n  249 | // Une frappe sur le champ verrouillé ne change pas la valeur affichée : le"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "oracle/scenarios/sheet.spec.ts",
+                        "column": 27,
+                        "line": 246
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).not.\u001b[22mtoBeEditable\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator:  getByLabel(/^\\s*Demandeur(\\s*[:*])*\\s*$/)\nExpected: not editable\nReceived: editable\nTimeout:  5000ms\n\nCall log:\n\u001b[2m  - Expect \"not toBeEditable\" getByLabel(/^\\s*Demandeur(\\s*[:*])*\\s*$/) with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for getByLabel(/^\\s*Demandeur(\\s*[:*])*\\s*$/)\u001b[22m\n\u001b[2m    14 × locator resolved to <input size=\"50\" type=\"text\" tabindex=\"2\" id=\"applicant\" name=\"applicant\" value=\"Margaux Delacroix\"/>\u001b[22m\n\u001b[2m       - unexpected value \"editable\"\u001b[22m\n\n\n  244 |   await expect(input).toBeVisible();\n  245 |   await expect(input).toHaveValue(value);\n> 246 |   await expect(input).not.toBeEditable();\n      |                           ^\n  247 | }\n  248 |\n  249 | // Une frappe sur le champ verrouillé ne change pas la valeur affichée : le\n    at expectLocked (oracle/scenarios/sheet.spec.ts:246:27)\n    at oracle/scenarios/sheet.spec.ts:299:5\n    at oracle/scenarios/sheet.spec.ts:298:3"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "steps": [
+                    {
+                      "title": "navigation: sheet D-0110",
+                      "duration": 307
+                    },
+                    {
+                      "title": "verification: Demandeur and Objet locked, no Enregistrer",
+                      "duration": 5028,
+                      "error": {
+                        "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).not.\u001b[22mtoBeEditable\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator:  getByLabel(/^\\s*Demandeur(\\s*[:*])*\\s*$/)\nExpected: not editable\nReceived: editable\nTimeout:  5000ms\n\nCall log:\n\u001b[2m  - Expect \"not toBeEditable\" getByLabel(/^\\s*Demandeur(\\s*[:*])*\\s*$/) with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for getByLabel(/^\\s*Demandeur(\\s*[:*])*\\s*$/)\u001b[22m\n\u001b[2m    14 × locator resolved to <input size=\"50\" type=\"text\" tabindex=\"2\" id=\"applicant\" name=\"applicant\" value=\"Margaux Delacroix\"/>\u001b[22m\n\u001b[2m       - unexpected value \"editable\"\u001b[22m\n",
+                        "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).not.\u001b[22mtoBeEditable\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator:  getByLabel(/^\\s*Demandeur(\\s*[:*])*\\s*$/)\nExpected: not editable\nReceived: editable\nTimeout:  5000ms\n\nCall log:\n\u001b[2m  - Expect \"not toBeEditable\" getByLabel(/^\\s*Demandeur(\\s*[:*])*\\s*$/) with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for getByLabel(/^\\s*Demandeur(\\s*[:*])*\\s*$/)\u001b[22m\n\u001b[2m    14 × locator resolved to <input size=\"50\" type=\"text\" tabindex=\"2\" id=\"applicant\" name=\"applicant\" value=\"Margaux Delacroix\"/>\u001b[22m\n\u001b[2m       - unexpected value \"editable\"\u001b[22m\n\n    at expectLocked (oracle/scenarios/sheet.spec.ts:246:27)\n    at oracle/scenarios/sheet.spec.ts:299:5\n    at oracle/scenarios/sheet.spec.ts:298:3",
+                        "location": {
+                          "file": "oracle/scenarios/sheet.spec.ts",
+                          "column": 27,
+                          "line": 246
+                        },
+                        "snippet": "  244 |   await expect(input).toBeVisible();\n  245 |   await expect(input).toHaveValue(value);\n> 246 |   await expect(input).not.toBeEditable();\n      |                           ^\n  247 | }\n  248 |\n  249 | // Une frappe sur le champ verrouillé ne change pas la valeur affichée : le"
+                      }
+                    }
+                  ],
+                  "startTime": "2026-12-11T17:29:30.056Z",
+                  "annotations": [
+                    {
+                      "type": "mb:reach",
+                      "description": "reached"
+                    }
+                  ],
+                  "attachments": [
+                    {
+                      "name": "har",
+                      "contentType": "application/json",
+                      "path": "sheet-sheet-lock-remis-chromium/scenario.har"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "sheet-sheet-lock-remis-chromium/error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "sheet-sheet-lock-remis-chromium/trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "oracle/scenarios/sheet.spec.ts",
+                    "column": 27,
+                    "line": 246
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "34d094cfbfecd5f9e364-1d376e3cf3103fa3fd15",
+          "file": "sheet.spec.ts",
+          "line": 292,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-12-11T17:25:54.421Z",
+    "duration": 221561.12900000002,
+    "expected": 19,
+    "skipped": 0,
+    "unexpected": 19,
+    "flaky": 0
+  }
+}

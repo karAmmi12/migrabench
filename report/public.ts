@@ -14,6 +14,7 @@ import type { LighthouseMetric } from "../score/campaign.ts";
 import type { CostKey } from "../score/cost.ts";
 import type { CostLine } from "../score/tool-profile.ts";
 import { commitLink, escapeHtml, fileLink, formatCount, formatDollars, formatDuration, formatNumber, formatPercent, link, measureAnchor, page, TECHNICAL_PAGE } from "./html.ts";
+import type { LaunchQueue } from "./launch-queue.ts";
 import { type MeasureEntry, type ReferenceEntry, type ReportModel, type ReportSection } from "./model.ts";
 import { runCount, runNumber, runOrder } from "./runs.ts";
 import { ASPECT_STATE_WORDING, ASPECTS, FRAMING_WORDING, manualFigure, type Aspect, aspectOf, AUDIT_CATEGORY_WORDING, BLOCKING_WORDING, COST_REASON_WORDING, COST_WORDING, CRITERION_WORDING, FIDELITY_LOSS_WORDING, LIGHTHOUSE_COMPARISON_WORDING, LIGHTHOUSE_WORDING, NOT_EVALUABLE_WORDING, STATE_WORDING, TOOL_WORDING, TRAP_FAMILY_WORDING, TRAP_STATE_WORDING, TRAP_WORDING } from "./wording.ts";
@@ -499,9 +500,16 @@ export function notCompared(model: ReportModel): string {
 // celle d'un modèle personnalisé pour toute configuration qui en déclare un.
 export function limits(model: ReportModel): string {
   const custom = [...new Map(model.sections.filter((section) => section.declared?.customModel === true).map((section) => [`${section.declared?.tool}|${section.declared?.model}`, section])).values()].map(({ declared }) => `${declared?.model} n'est pas dans la liste des modèles ${of(TOOL_WORDING[declared?.tool ?? ""] ?? declared?.tool ?? "")} : il passe par une configuration de modèle personnalisé trouvée dans le binaire, pas par la page de réglages documentée. L'outil tourne donc hors de son usage prévu, et ses réglages internes propres à chaque modèle peuvent ne pas s'appliquer.`);
-  const items = [...(model.statements === "as-is" ? asIsLimits(model) : []), ...custom.map((text) => escapeHtml(text))];
+  const items = [...(model.statements === "as-is" ? asIsLimits(model) : []), ...custom.map((text) => escapeHtml(text)), ...(model.launchQueue === undefined ? [] : [queueLimit(model.launchQueue)])];
   if (items.length === 0) return "";
   return ["<h2>Les limites</h2>", "<ul>", ...items.map((item) => `<li>${item}</li>`), "</ul>"].join("\n");
+}
+
+// L'attente des lancements : une observation, sans conclusion (#239).
+function queueLimit({ journal, concurrentJobs, groupsPerRun, launches, groups }: LaunchQueue): string {
+  const waits = groups.map(({ ranks: [from, to], minMs, maxMs }) => `de ${formatDuration(minMs)} à ${formatDuration(maxMs)} pour les lancements ${from} à ${to}`).join(", ");
+  const text = `Les ${launches.length} mesures ont été lancées l'une après l'autre sur les machines de GitHub, qui font tourner au plus ${concurrentJobs.limit} tâches à la fois pour ce compte ; chaque lancement en demande ${groupsPerRun} en parallèle. Une file d'attente s'est formée. Temps entre la création d'un lancement et le démarrage réel de la mesure : ${waits}. Les mesures ont démarré dans l'ordre des lancements. C'est une observation : aucune conclusion n'en est tirée sur les mesures.`;
+  return `${escapeHtml(text)} (${fileLink(journal)})`;
 }
 
 const ADR_0012 = "docs/adr/0012-campagne-as-is-a-budget-nul.md";

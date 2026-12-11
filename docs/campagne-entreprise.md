@@ -266,6 +266,14 @@ fichier de campagne.
    le cite. C'est la seule trace de l'ordre des lancements : le score ne le
    contrôle pas.
 
+   Le journal s'appelle `<campagne>.launches.json`. Le fichier de campagne peut
+   porter un champ `notes`, que le score ne lit pas : `runsWithoutCalibration`
+   (les exécutions du workflow d'étalonnage qui n'ont rien étalonné, absentes
+   de `calibrationRuns`) et `launchQueue` (l'attente entre la création d'une
+   exécution et le démarrage réel de la mesure). Le rapport recalcule les
+   attentes depuis le journal, les écrit dans ses limites, et refuse une note
+   qui en diffère.
+
 #### Reprise après une coupure
 
 Il faut reprendre si le lanceur s'est arrêté avant la fin : machine éteinte,

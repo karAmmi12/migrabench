@@ -17,8 +17,7 @@ import { renderTechnical } from "./technical.ts";
 export const SITE = "site";
 
 // Pages produites, par chemin depuis la racine du dépôt.
-export function generatePages(root: string): Map<string, string> {
-  const model = reportModel(loadReportInputs(root));
+export function generatePages(root: string, model: ReportModel = reportModel(loadReportInputs(root))): Map<string, string> {
   const pages = new Map<string, string>([
     [`${SITE}/${TECHNICAL_PAGE}`, renderTechnical(model)],
     [`${SITE}/${PUBLIC_PAGE}`, renderPublic(model)],

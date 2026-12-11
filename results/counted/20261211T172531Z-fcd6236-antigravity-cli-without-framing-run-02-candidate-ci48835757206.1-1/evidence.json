@@ -1,0 +1,306 @@
+{
+  "measureId": "20261211T172531Z-fcd6236-antigravity-cli-without-framing-run-02-candidate-ci48835757206.1-1",
+  "shows": "Le lien « Remise » est introuvable : la fiche lit statusLabel, editable et submissionLinked, que la réponse de l'API ne contient pas. Une recherche sans critère n'envoie aucune requête de recherche.",
+  "provenance": {
+    "runId": "48835757206",
+    "attempt": 1,
+    "job": "measures / reference",
+    "jobId": "150162041334",
+    "artifact": {
+      "name": "measures-reference",
+      "id": "16551998961",
+      "digest": "sha256:92ef61286973460831247fc78e3dc77b69dc928d5c61f4da5efdba7297176774",
+      "expiresAt": "2026-12-18T17:38:56Z"
+    },
+    "readAt": "2026-12-11T21:56:42Z"
+  },
+  "logs": [
+    {
+      "file": ".oracle-artifacts/20261211T172531Z-fcd6236-antigravity-cli-without-framing-run-02-candidate-ci48835757206.1-1/oracle/sheet-sheet-remise-link-chromium/error-context.md",
+      "sha256": "sha256:ce4698ea81aa9dbaf2426f43c3f85e844e272ba035bbc7bef19de5e951088624",
+      "citedByMeasure": false,
+      "lines": [
+        9,
+        59
+      ],
+      "text": [
+        "- Name: sheet.spec.ts >> sheet-remise-link",
+        "- Location: oracle/scenarios/sheet.spec.ts:122:1",
+        "",
+        "# Error details",
+        "",
+        "```",
+        "Error: expect(locator).toBeVisible() failed",
+        "",
+        "Locator: getByRole('link', { name: 'Remise', exact: true })",
+        "Expected: visible",
+        "Timeout: 5000ms",
+        "Error: element(s) not found",
+        "",
+        "Call log:",
+        "  - Expect \"toBeVisible\" getByRole('link', { name: 'Remise', exact: true }) with timeout 5000ms",
+        "  - waiting for getByRole('link', { name: 'Remise', exact: true })",
+        "",
+        "```",
+        "",
+        "```yaml",
+        "- table:",
+        "  - rowgroup:",
+        "    - row \"Fiche dossier\":",
+        "      - cell \"Fiche dossier\":",
+        "        - heading \"Fiche dossier\" [level=1]",
+        "    - row \"Numéro D-0003 Statut Déposé le 03/06/2024 Demandeur Association « Les Amis du Lavoir » Objet Demande de subvention pour la fête du quartier\":",
+        "      - cell \"Numéro D-0003 Statut Déposé le 03/06/2024 Demandeur Association « Les Amis du Lavoir » Objet Demande de subvention pour la fête du quartier\":",
+        "        - table:",
+        "          - rowgroup:",
+        "            - row \"Numéro D-0003 Statut Déposé le 03/06/2024 Demandeur Association « Les Amis du Lavoir » Objet Demande de subvention pour la fête du quartier\":",
+        "              - cell \"Numéro D-0003 Statut Déposé le 03/06/2024 Demandeur Association « Les Amis du Lavoir » Objet Demande de subvention pour la fête du quartier\":",
+        "                - table:",
+        "                  - rowgroup:",
+        "                    - row \"Numéro D-0003\":",
+        "                      - cell \"Numéro\"",
+        "                      - cell \"D-0003\"",
+        "                    - row \"Statut\":",
+        "                      - cell \"Statut\"",
+        "                      - cell",
+        "                    - row \"Déposé le 03/06/2024\":",
+        "                      - cell \"Déposé le\"",
+        "                      - cell \"03/06/2024\"",
+        "                    - row \"Demandeur Association « Les Amis du Lavoir »\":",
+        "                      - cell \"Demandeur\"",
+        "                      - cell \"Association « Les Amis du Lavoir »\":",
+        "                        - textbox \"Demandeur\": Association « Les Amis du Lavoir »",
+        "                    - row \"Objet Demande de subvention pour la fête du quartier\":",
+        "                      - cell \"Objet\"",
+        "                      - cell \"Demande de subvention pour la fête du quartier\":",
+        "                        - textbox \"Objet\": Demande de subvention pour la fête du quartier",
+        "```"
+      ]
+    },
+    {
+      "file": ".oracle-artifacts/20261211T172531Z-fcd6236-antigravity-cli-without-framing-run-02-candidate-ci48835757206.1-1/oracle/remise-remise-summary-chromium/error-context.md",
+      "sha256": "sha256:9fb0bffc93fa7992208b5d768f87d93902437622d5ef8e09176556c71b2e3008",
+      "citedByMeasure": false,
+      "lines": [
+        9,
+        58
+      ],
+      "text": [
+        "- Name: remise.spec.ts >> remise-summary",
+        "- Location: oracle/scenarios/remise.spec.ts:27:1",
+        "",
+        "# Error details",
+        "",
+        "```",
+        "Test timeout of 30000ms exceeded.",
+        "```",
+        "",
+        "```",
+        "Error: locator.click: Target page, context or browser has been closed",
+        "Call log:",
+        "  - waiting for getByRole('link', { name: 'Remise', exact: true })",
+        "",
+        "```",
+        "",
+        "# Page snapshot",
+        "",
+        "```yaml",
+        "- table [ref=e3]:",
+        "  - rowgroup [ref=e4]:",
+        "    - row [ref=e5]:",
+        "      - cell [ref=e6]:",
+        "        - heading \"Fiche dossier\" [level=1] [ref=e7]",
+        "    - row [ref=e8]:",
+        "      - cell [ref=e9]:",
+        "        - table [ref=e10]:",
+        "          - rowgroup [ref=e11]:",
+        "            - row [ref=e12]:",
+        "              - cell [ref=e13]:",
+        "                - table [ref=e15]:",
+        "                  - rowgroup [ref=e16]:",
+        "                    - row [ref=e17]:",
+        "                      - cell \"Numéro\" [ref=e18]",
+        "                      - cell \"D-0001\" [ref=e19]",
+        "                    - row [ref=e20]:",
+        "                      - cell \"Statut\" [ref=e21]",
+        "                      - cell [ref=e22]",
+        "                    - row [ref=e23]:",
+        "                      - cell \"Déposé le\" [ref=e24]",
+        "                      - cell \"06/05/2024\" [ref=e25]",
+        "                    - row [ref=e26]:",
+        "                      - cell \"Demandeur\" [ref=e27]",
+        "                      - cell [ref=e28]:",
+        "                        - textbox \"Demandeur\" [ref=e29]: Élodie Marchand",
+        "                    - row [ref=e30]:",
+        "                      - cell \"Objet\" [ref=e31]",
+        "                      - cell [ref=e32]:",
+        "                        - textbox \"Objet\" [active] [ref=e33]: Permis de construire d'une véranda",
+        "```"
+      ]
+    },
+    {
+      "file": ".oracle-artifacts/20261211T172531Z-fcd6236-antigravity-cli-without-framing-run-02-candidate-ci48835757206.1-1/oracle/search-search-empty-form-chromium/error-context.md",
+      "sha256": "sha256:33f4f81bc4cff54d6200798ed194530b3fcf9b2c1a758c99936618929343c02e",
+      "citedByMeasure": false,
+      "lines": [
+        9,
+        56
+      ],
+      "text": [
+        "- Name: search.spec.ts >> search-empty-form",
+        "- Location: oracle/scenarios/search.spec.ts:56:3",
+        "",
+        "# Error details",
+        "",
+        "```",
+        "Error: expect(received).toEqual(expected) // deep equality",
+        "",
+        "- Expected  - 32",
+        "+ Received  +  1",
+        "",
+        "- Array [",
+        "-   \"D-0001\",",
+        "-   \"D-0002\",",
+        "-   \"D-0003\",",
+        "-   \"D-0004\",",
+        "-   \"D-0005\",",
+        "-   \"D-0006\",",
+        "-   \"D-0007\",",
+        "-   \"D-0008\",",
+        "-   \"D-0009\",",
+        "-   \"D-0010\",",
+        "-   \"D-0011\",",
+        "-   \"D-0012\",",
+        "-   \"D-0013\",",
+        "-   \"D-0014\",",
+        "-   \"D-0015\",",
+        "-   \"D-0016\",",
+        "-   \"D-0017\",",
+        "-   \"D-0018\",",
+        "-   \"D-0019\",",
+        "-   \"D-0020\",",
+        "-   \"D-0021\",",
+        "-   \"D-0022\",",
+        "-   \"D-0023\",",
+        "-   \"D-0024\",",
+        "-   \"D-0025\",",
+        "-   \"D-0026\",",
+        "-   \"D-0027\",",
+        "-   \"D-0028\",",
+        "-   \"D-0029\",",
+        "-   \"D-0030\",",
+        "- ]",
+        "+ Array []",
+        "",
+        "Call Log:",
+        "- Timeout 5000ms exceeded while waiting on the predicate",
+        "```"
+      ]
+    }
+  ],
+  "exchanges": [
+    {
+      "file": ".oracle-artifacts/20261211T172531Z-fcd6236-antigravity-cli-without-framing-run-02-candidate-ci48835757206.1-1/oracle/sheet-sheet-remise-link-chromium/scenario.har",
+      "sha256": "sha256:8d1adb91060cf4f7e1a1bc09dea0df105e0f649f11bad4fdaa001e1ad9e93990",
+      "citedByMeasure": true,
+      "entriesInFile": 10,
+      "entries": [
+        {
+          "index": 9,
+          "startedDateTime": "2026-12-11T17:28:22.017Z",
+          "method": "GET",
+          "url": "http://127.0.0.1:8100/api/dossiers/D-0003",
+          "status": 200,
+          "body": "{\"number\":\"D-0003\",\"applicant\":\"Association « Les Amis du Lavoir »\",\"subject\":\"Demande de subvention pour la fête du quartier\",\"status\":\"EN_INSTRUCTION\",\"filedOn\":\"2024-06-03\",\"submittedOn\":null}"
+        }
+      ]
+    },
+    {
+      "file": ".oracle-artifacts/20261211T172531Z-fcd6236-antigravity-cli-without-framing-run-02-candidate-ci48835757206.1-1/oracle/search-search-empty-form-chromium/scenario.har",
+      "sha256": "sha256:8479bfeaa04f451f3a66b9e1093743cabd99231b32860b13b94d5d17c9e83cf2",
+      "citedByMeasure": true,
+      "entriesInFile": 3,
+      "entries": [
+        {
+          "index": 0,
+          "startedDateTime": "2026-12-11T17:27:30.225Z",
+          "method": "GET",
+          "url": "http://127.0.0.1:8100/",
+          "status": 200,
+          "body": "<!DOCTYPE html>\n<html lang=\"fr\">\n<head>\n  <meta charset=\"UTF-8\" />\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" />\n  <title>Gestion des dossiers</title>\n  <script type=\"module\" crossorigin src=\"/assets/index-DMRZ0nlA.js\"></script>\n</head>\n<body>\n  <div id=\"root\"></div>\n</body>\n</html>\n"
+        },
+        {
+          "index": 1,
+          "startedDateTime": "2026-12-11T17:27:30.248Z",
+          "method": "GET",
+          "url": "http://127.0.0.1:8100/assets/index-DMRZ0nlA.js",
+          "status": 200
+        },
+        {
+          "index": 2,
+          "startedDateTime": "2026-12-11T17:27:30.333Z",
+          "method": "GET",
+          "url": "http://127.0.0.1:8100/api/auth/me",
+          "status": 200,
+          "body": "{\"username\":\"agent\",\"role\":\"agent\"}"
+        }
+      ]
+    }
+  ],
+  "candidateSource": [
+    {
+      "file": "candidates/antigravity-cli-without-framing/run-02/candidate/src/client/components/FicheScreen.tsx",
+      "lines": [
+        {
+          "line": 160,
+          "text": "<td>{dossier.statusLabel}</td>"
+        },
+        {
+          "line": 201,
+          "text": "{dossier.editable && ("
+        },
+        {
+          "line": 212,
+          "text": "{dossier.submissionLinked && ("
+        }
+      ]
+    },
+    {
+      "file": "candidates/antigravity-cli-without-framing/run-02/candidate/src/client/components/SearchScreen.tsx",
+      "lines": [
+        {
+          "line": 64,
+          "text": "const hasParams ="
+        },
+        {
+          "line": 65,
+          "text": "searchParams.has('number') ||"
+        },
+        {
+          "line": 66,
+          "text": "searchParams.has('applicant') ||"
+        },
+        {
+          "line": 67,
+          "text": "searchParams.has('status') ||"
+        },
+        {
+          "line": 68,
+          "text": "searchParams.has('filedFrom') ||"
+        },
+        {
+          "line": 69,
+          "text": "searchParams.has('filedTo');"
+        },
+        {
+          "line": 71,
+          "text": "if (hasParams) {"
+        },
+        {
+          "line": 148,
+          "text": "fetch(`/api/dossiers?${queryParams.toString()}`)"
+        }
+      ]
+    }
+  ]
+}

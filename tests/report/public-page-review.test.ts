@@ -14,7 +14,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { ROOT } from "../../shared/root.ts";
 import { guideContext, renderGuidePages } from "../../report/guide.ts";
 import { measureAnchor } from "../../report/html.ts";
-import { checkStatements, configurationJournals, controlEvidence, loadReportInputs, runJournals } from "../../report/load.ts";
+import { checkStatements, configurationJournals, controlEvidence, runJournals } from "../../report/load.ts";
 import { type ReportConfiguration, type ReportModel, type ReportSection, reportModel } from "../../report/model.ts";
 import { limits, notCompared, quotaBlock, renderPublic } from "../../report/public.ts";
 import { quotaWaits } from "../../report/quota.ts";
@@ -23,13 +23,14 @@ import { renderTechnical } from "../../report/technical.ts";
 import type { ConfigurationFile, Provenance } from "../../score/configuration.ts";
 import { runCountOf, toolProfile } from "../../score/tool-profile.ts";
 import { cited, sha256 } from "../../shared/digest.ts";
+import { demonstrationInputs } from "./demonstration.ts";
 
 const CONTROL = "fixtures/control-runs";
 const FLASH_LITE = `${CONTROL}/antigravity-cli-flash-lite-as-is/20261206T220439Z/provenance`;
 const read = (path: string) => readFileSync(join(ROOT, path), "utf8");
 const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/&#39;/g, "'").replace(/\s+/g, " ");
 
-const base = reportModel(loadReportInputs(ROOT));
+const base = reportModel(demonstrationInputs());
 const demonstration = base.sections[0] as ReportSection;
 const STOP = "20261209T000000Z-interrupted-run";
 const declared = { tool: "antigravity-cli", framing: "without-framing", model: "gemini-3.5-flash-lite", effort: "high", offer: "offre gratuite d'AI Studio", customModel: true };
@@ -175,7 +176,7 @@ describe("the journals of a run, read at the commit that adds it (blocking point
 // score/configuration.ts les rend).
 const BENCH = "interruptions/antigravity-cli-without-framing/20261209T010000Z";
 const INTERRUPTED = "interruptions/antigravity-cli-without-framing/20261209T020000Z";
-const demonstrationConfiguration = (loadReportInputs(ROOT).configurations[0] as ReportConfiguration).configuration;
+const demonstrationConfiguration = (demonstrationInputs().configurations[0] as ReportConfiguration).configuration;
 const bench = { record: BENCH, stoppedAt: "2026-12-09T01:00:00.000Z", cause: "bench" as const, reason: "gateway-lost" as const };
 const interrupted = { record: INTERRUPTED, stoppedAt: "2026-12-09T02:00:00.000Z", cause: "interrupted" as const, signal: "SIGINT" };
 const realProfile = toolProfile({ ...demonstrationConfiguration, agent: { substituted: [], relaunched: [], counted: [bench, interrupted], benchFailures: [{ ...bench, diagnostic: "diagnostic" }] } });

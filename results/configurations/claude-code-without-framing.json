@@ -3,6 +3,7 @@
   "id": "claude-code-without-framing",
   "tool": "claude-code",
   "framing": "without-framing",
+  "campaign": "results/campaigns/20261211-fcd6236-as-is.json",
   "directory": "candidates/claude-code-without-framing",
   "model": "claude-sonnet-5-5",
   "annexModels": [],

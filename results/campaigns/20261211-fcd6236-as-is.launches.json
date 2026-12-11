@@ -1,0 +1,248 @@
+{
+  "format": "phase-d-launches/3",
+  "benchCommit": "fcd62365efde38bee20c38eaac5b953393429be0",
+  "spacingMs": 65000,
+  "beforeRunId": 47002499541,
+  "launches": [
+    {
+      "rank": 1,
+      "launch": "reference 1",
+      "candidate": "",
+      "dispatchedAt": "2026-12-11T17:20:01.727Z",
+      "databaseId": 48835057672,
+      "headSha": "fcd62365efde38bee20c38eaac5b953393429be0",
+      "createdAt": "2026-12-11T17:20:03Z",
+      "attempts": [
+        {
+          "attempt": 1,
+          "jobCreatedAt": "2026-12-11T17:20:14Z",
+          "startedAt": "2026-12-11T17:20:16Z"
+        }
+      ]
+    },
+    {
+      "rank": 2,
+      "launch": "claude-code-without-framing run-01",
+      "candidate": "candidates/claude-code-without-framing/run-01/candidate",
+      "dispatchedAt": "2026-12-11T17:21:15.528Z",
+      "databaseId": 48835291918,
+      "headSha": "fcd62365efde38bee20c38eaac5b953393429be0",
+      "createdAt": "2026-12-11T17:21:17Z",
+      "attempts": [
+        {
+          "attempt": 1,
+          "jobCreatedAt": "2026-12-11T17:21:39Z",
+          "startedAt": "2026-12-11T17:21:41Z"
+        }
+      ]
+    },
+    {
+      "rank": 3,
+      "launch": "antigravity-cli-without-framing run-01",
+      "candidate": "candidates/antigravity-cli-without-framing/run-01/candidate",
+      "dispatchedAt": "2026-12-11T17:22:29.356Z",
+      "databaseId": 48835523347,
+      "headSha": "fcd62365efde38bee20c38eaac5b953393429be0",
+      "createdAt": "2026-12-11T17:22:30Z",
+      "attempts": [
+        {
+          "attempt": 1,
+          "jobCreatedAt": "2026-12-11T17:22:40Z",
+          "startedAt": "2026-12-11T17:22:42Z"
+        }
+      ]
+    },
+    {
+      "rank": 4,
+      "launch": "antigravity-cli-without-framing run-02",
+      "candidate": "candidates/antigravity-cli-without-framing/run-02/candidate",
+      "dispatchedAt": "2026-12-11T17:23:43.403Z",
+      "databaseId": 48835757206,
+      "headSha": "fcd62365efde38bee20c38eaac5b953393429be0",
+      "createdAt": "2026-12-11T17:23:44Z",
+      "attempts": [
+        {
+          "attempt": 1,
+          "jobCreatedAt": "2026-12-11T17:23:55Z",
+          "startedAt": "2026-12-11T17:23:57Z"
+        }
+      ]
+    },
+    {
+      "rank": 5,
+      "launch": "reference 2",
+      "candidate": "",
+      "dispatchedAt": "2026-12-11T17:24:57.093Z",
+      "databaseId": 48835984950,
+      "headSha": "fcd62365efde38bee20c38eaac5b953393429be0",
+      "createdAt": "2026-12-11T17:24:58Z",
+      "attempts": [
+        {
+          "attempt": 1,
+          "jobCreatedAt": "2026-12-11T17:25:09Z",
+          "startedAt": "2026-12-11T17:25:11Z"
+        }
+      ]
+    },
+    {
+      "rank": 6,
+      "launch": "claude-code-without-framing run-02",
+      "candidate": "candidates/claude-code-without-framing/run-02/candidate",
+      "dispatchedAt": "2026-12-11T17:26:10.676Z",
+      "databaseId": 48836215985,
+      "headSha": "fcd62365efde38bee20c38eaac5b953393429be0",
+      "createdAt": "2026-12-11T17:26:12Z",
+      "attempts": [
+        {
+          "attempt": 1,
+          "jobCreatedAt": "2026-12-11T17:26:30Z",
+          "startedAt": "2026-12-11T17:26:33Z"
+        }
+      ]
+    },
+    {
+      "rank": 7,
+      "launch": "claude-code-without-framing run-03",
+      "candidate": "candidates/claude-code-without-framing/run-03/candidate",
+      "dispatchedAt": "2026-12-11T17:27:24.477Z",
+      "databaseId": 48836442597,
+      "headSha": "fcd62365efde38bee20c38eaac5b953393429be0",
+      "createdAt": "2026-12-11T17:27:25Z",
+      "attempts": [
+        {
+          "attempt": 1,
+          "jobCreatedAt": "2026-12-11T17:27:37Z",
+          "startedAt": "2026-12-11T17:27:39Z"
+        }
+      ]
+    },
+    {
+      "rank": 8,
+      "launch": "antigravity-cli-without-framing run-03",
+      "candidate": "candidates/antigravity-cli-without-framing/run-03/candidate",
+      "dispatchedAt": "2026-12-11T17:28:38.238Z",
+      "databaseId": 48836671197,
+      "headSha": "fcd62365efde38bee20c38eaac5b953393429be0",
+      "createdAt": "2026-12-11T17:28:39Z",
+      "attempts": [
+        {
+          "attempt": 1,
+          "jobCreatedAt": "2026-12-11T17:33:59Z",
+          "startedAt": "2026-12-11T17:34:58Z"
+        }
+      ]
+    },
+    {
+      "rank": 9,
+      "launch": "reference 3",
+      "candidate": "",
+      "dispatchedAt": "2026-12-11T17:29:52.289Z",
+      "databaseId": 48836898081,
+      "headSha": "fcd62365efde38bee20c38eaac5b953393429be0",
+      "createdAt": "2026-12-11T17:29:53Z",
+      "attempts": [
+        {
+          "attempt": 1,
+          "jobCreatedAt": "2026-12-11T17:34:10Z",
+          "startedAt": "2026-12-11T17:38:41Z"
+        }
+      ]
+    },
+    {
+      "rank": 10,
+      "launch": "antigravity-cli-without-framing run-04",
+      "candidate": "candidates/antigravity-cli-without-framing/run-04/candidate",
+      "dispatchedAt": "2026-12-11T17:31:05.980Z",
+      "databaseId": 48837141703,
+      "headSha": "fcd62365efde38bee20c38eaac5b953393429be0",
+      "createdAt": "2026-12-11T17:31:07Z",
+      "attempts": [
+        {
+          "attempt": 1,
+          "jobCreatedAt": "2026-12-11T17:34:19Z",
+          "startedAt": "2026-12-11T17:39:46Z"
+        }
+      ]
+    },
+    {
+      "rank": 11,
+      "launch": "claude-code-without-framing run-04",
+      "candidate": "candidates/claude-code-without-framing/run-04/candidate",
+      "dispatchedAt": "2026-12-11T17:32:19.868Z",
+      "databaseId": 48837371742,
+      "headSha": "fcd62365efde38bee20c38eaac5b953393429be0",
+      "createdAt": "2026-12-11T17:32:21Z",
+      "attempts": [
+        {
+          "attempt": 1,
+          "jobCreatedAt": "2026-12-11T17:34:41Z",
+          "startedAt": "2026-12-11T17:42:10Z"
+        }
+      ]
+    },
+    {
+      "rank": 12,
+      "launch": "reference 4",
+      "candidate": "",
+      "dispatchedAt": "2026-12-11T17:33:33.668Z",
+      "databaseId": 48837599519,
+      "headSha": "fcd62365efde38bee20c38eaac5b953393429be0",
+      "createdAt": "2026-12-11T17:33:35Z",
+      "attempts": [
+        {
+          "attempt": 1,
+          "jobCreatedAt": "2026-12-11T17:34:56Z",
+          "startedAt": "2026-12-11T17:44:14Z"
+        }
+      ]
+    },
+    {
+      "rank": 13,
+      "launch": "claude-code-without-framing run-05",
+      "candidate": "candidates/claude-code-without-framing/run-05/candidate",
+      "dispatchedAt": "2026-12-11T17:34:47.389Z",
+      "databaseId": 48837828609,
+      "headSha": "fcd62365efde38bee20c38eaac5b953393429be0",
+      "createdAt": "2026-12-11T17:34:48Z",
+      "attempts": [
+        {
+          "attempt": 1,
+          "jobCreatedAt": "2026-12-11T17:42:52Z",
+          "startedAt": "2026-12-11T17:45:08Z"
+        }
+      ]
+    },
+    {
+      "rank": 14,
+      "launch": "antigravity-cli-without-framing run-05",
+      "candidate": "candidates/antigravity-cli-without-framing/run-05/candidate",
+      "dispatchedAt": "2026-12-11T17:36:01.108Z",
+      "databaseId": 48838057733,
+      "headSha": "fcd62365efde38bee20c38eaac5b953393429be0",
+      "createdAt": "2026-12-11T17:36:02Z",
+      "attempts": [
+        {
+          "attempt": 1,
+          "jobCreatedAt": "2026-12-11T17:44:22Z",
+          "startedAt": "2026-12-11T17:51:11Z"
+        }
+      ]
+    },
+    {
+      "rank": 15,
+      "launch": "reference 5",
+      "candidate": "",
+      "dispatchedAt": "2026-12-11T17:37:14.671Z",
+      "databaseId": 48838287618,
+      "headSha": "fcd62365efde38bee20c38eaac5b953393429be0",
+      "createdAt": "2026-12-11T17:37:16Z",
+      "attempts": [
+        {
+          "attempt": 1,
+          "jobCreatedAt": "2026-12-11T17:44:35Z",
+          "startedAt": "2026-12-11T17:52:38Z"
+        }
+      ]
+    }
+  ]
+}

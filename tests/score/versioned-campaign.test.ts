@@ -9,7 +9,9 @@ import { describe, expect, it } from "vitest";
 import { ROOT } from "../../shared/root.ts";
 import { campaignReadings, LIGHTHOUSE_METRICS } from "../../score/campaign.ts";
 import { type AuditLine, compareToReference } from "../../score/profile.ts";
-import { type CampaignFile, checkCampaign } from "../../score/campaign-file.ts";
+import { SNAPSHOT_SUFFIX } from "../../score/calibration-runs.ts";
+import { calibrationFacts } from "../../score/calibration-runs-git.ts";
+import { type CampaignFile, type CampaignInputs, checkCampaign } from "../../score/campaign-file.ts";
 import { legacyPomAt, versionedLegacyAudits } from "./versioned-legacy-audits.ts";
 import { versionedMeasures } from "./score-variants.ts";
 
@@ -18,7 +20,17 @@ const CAMPAIGNS = "results/campaigns";
 // La mesure du legacy se rapproche du pom.xml du commit de la campagne.
 const legacyOf = (file: CampaignFile) => ({ legacy: { audits: versionedLegacyAudits(), legacyPomSha256: legacyPomAt(file.benchCommit) } });
 
-const campaignFiles = readdirSync(join(ROOT, CAMPAIGNS)).filter((name) => name.endsWith(".json"));
+// À côté d'une campagne : son relevé d'exécutions (#249) et le journal du
+// lanceur (#239), qui n'en sont pas.
+const campaignFiles = readdirSync(join(ROOT, CAMPAIGNS)).filter((name) => name.endsWith(".json") && !name.endsWith(SNAPSHOT_SUFFIX) && !name.endsWith(".launches.json"));
+
+// Le relevé des exécutions d'étalonnage d'une campagne `campaign/2`.
+function calibrationRunsOf(campaignPath: string, file: CampaignFile): Pick<CampaignInputs, "calibrationRuns"> {
+  const path = file.calibrationRuns?.snapshot.file;
+  if (path === undefined || file.criteriaFreeze === undefined) return {};
+  const text = (name: string) => readFileSync(join(ROOT, name), "utf8");
+  return { calibrationRuns: { campaignPath, snapshot: { path, text: text(path) }, calibrationText: text(file.calibration.file), facts: calibrationFacts(ROOT, { freeze: file.criteriaFreeze, benchCommit: file.benchCommit }) } };
+}
 
 describe("the versioned campaigns", () => {
   it("exist", () => {
@@ -27,7 +39,7 @@ describe("the versioned campaigns", () => {
 
   it.each(campaignFiles)("%s holds against the versioned counted measures", (name) => {
     const file = JSON.parse(readFileSync(join(ROOT, CAMPAIGNS, name), "utf8")) as CampaignFile;
-    const campaign = checkCampaign(file, versionedMeasures(), legacyOf(file));
+    const campaign = checkCampaign(file, versionedMeasures(), { ...legacyOf(file), ...calibrationRunsOf(`${CAMPAIGNS}/${name}`, file) });
 
     // Lighthouse a un intervalle pour chaque métrique comparée.
     for (const metric of Object.keys(LIGHTHOUSE_METRICS)) {

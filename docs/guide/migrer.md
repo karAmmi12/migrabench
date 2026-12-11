@@ -1,6 +1,6 @@
 # Migrer avec un agent
 
-Aucune recommandation de cette partie n'est encore mesurée : les runs de la campagne n'ont pas encore été mesurés. Les faits mesurés s'ajouteront ici, lus par le générateur dans les résultats de la campagne.
+Les runs de la campagne ont été mesurés ; leurs résultats sont dans la page publique. Aucune recommandation de cette partie ne s'appuie encore sur ces mesures : le niveau de preuve de chacune est affiché à côté d'elle.
 
 ## Préparer ce que l'agent reçoit
 

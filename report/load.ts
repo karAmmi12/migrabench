@@ -14,6 +14,7 @@ import { campaignRuns, checkCampaignRuns } from "../score/campaign-checks.ts";
 import { checkConfiguration, checkConfigurationHistory, checkSameKit, type Configuration, type ConfigurationFile, type ConfigurationTree, INTERRUPTIONS, type Provenance } from "../score/configuration.ts";
 import { configurationHistory, configurationTree } from "../score/configuration-git.ts";
 import { calibrationFacts, readRegularFile } from "../score/calibration-runs-git.ts";
+import { type LaunchQueueNote, launchQueue } from "./launch-queue.ts";
 import { GATEWAY_FILE, relayed } from "../score/session-models.ts";
 import { checkCriteriaFreeze, type FreezeInputs } from "../score/freeze.ts";
 import { freezeHistory } from "../score/freeze-git.ts";
@@ -43,10 +44,12 @@ export interface ReportFile {
   statements?: Statements;
 }
 
-export function loadReportInputs(root: string): ReportInputs {
-  const report = readJson<ReportFile>(root, REPORT_FILE);
+// `report` : la description versionnée, sauf pour un test qui en donne une autre.
+export function loadReportInputs(root: string, report: ReportFile = readJson<ReportFile>(root, REPORT_FILE)): ReportInputs {
   if (report.format !== REPORT_FORMAT) throw new ScoreError(`${REPORT_FILE} is in format ${String(report.format)}, where ${REPORT_FORMAT} is expected`);
-  const campaignFile = readJson<CampaignFile>(root, report.campaign);
+  // `notes` : des observations que le score ne lit pas (#239).
+  const campaignFile = readJson<CampaignFile & { notes?: { launchQueue?: LaunchQueueNote } }>(root, report.campaign);
+  const queue = campaignFile.notes?.launchQueue;
   const statements = checkStatements(report.statements, campaignFile.demonstration === true);
   const counted = countedMeasures(root);
   const calibrationRuns = calibrationRunsInputs(root, report.campaign, campaignFile);
@@ -112,6 +115,7 @@ export function loadReportInputs(root: string): ReportInputs {
     statements,
     // Les preuves des limites ne servent qu'à la campagne AS-IS.
     ...(statements === "as-is" ? { evidence: controlEvidence(root) } : {}),
+    ...(queue === undefined ? {} : { launchQueue: launchQueue(queue, readRegularFile(root, queue.journal.file), campaignFile.benchCommit) }),
   };
 }
 

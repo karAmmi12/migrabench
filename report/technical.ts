@@ -8,7 +8,8 @@ import { CRITERIA } from "../score/criteria.ts";
 import type { CriterionProfile, ProfileLine, RunProfile } from "../score/profile.ts";
 import { COST_KEYS, type RunCost } from "../score/cost.ts";
 import type { ToolProfile } from "../score/tool-profile.ts";
-import { ciRunLink, commitLink, escapeHtml, fileLink, formatNumber, link, measureAnchor, page, PUBLIC_PAGE } from "./html.ts";
+import { ciRunLink, commitLink, escapeHtml, fileLink, formatDuration, formatNumber, link, measureAnchor, page, PUBLIC_PAGE } from "./html.ts";
+import type { LaunchQueue } from "./launch-queue.ts";
 import { LIGHTHOUSE_ORDER, type MeasureEntry, type ReferenceEntry, type ReportModel, type ReportSection } from "./model.ts";
 import { demonstrationBanner, frenchDate, launchIds } from "./public.ts";
 import { countedStops, runCount, runNumber } from "./runs.ts";
@@ -26,6 +27,7 @@ export function renderTechnical(model: ReportModel): string {
     references(model),
     ...model.sections.map((section) => sectionHtml(section)),
     ...(model.statements === "as-is" ? [asIsReadings()] : []),
+    ...(model.launchQueue === undefined ? [] : [queueTable(model.launchQueue)]),
   ];
   return page(TECHNICAL_TITLE, parts.join("\n"));
 }
@@ -39,6 +41,18 @@ function asIsReadings(): string {
     "<li>Part du quota de Claude Code qui a servi à fixer N : lue dans les <code>rate_limit_event</code> du journal de session d'un run de contrôle. Le premier arrive après la première requête : c'est une borne basse.</li>",
     `<li>Jetons d'Antigravity CLI : lus à la passerelle. Le relevé d'AI Studio, fait à la main sur un run de contrôle, donne d'autres comptes (${fileLink("docs/adr/0013-google-sur-gemini-flash-lite.md")}).</li>`,
     "</ul>",
+  ].join("\n");
+}
+
+// L'attente de chaque lancement, lue dans le journal du lanceur (#239).
+function queueTable({ journal, concurrentJobs, groupsPerRun, launches, minLaunchGapMs, minStartGapMs }: LaunchQueue): string {
+  const rows = launches.map(({ rank, launch, runId, createdAt, startedAt, waitMs }) => `<tr><td>${rank}</td><td>${escapeHtml(launch)}</td><td>${ciRunLink(runId)}</td><td>${escapeHtml(createdAt)}</td><td>${escapeHtml(startedAt)}</td><td>${escapeHtml(formatDuration(waitMs))}</td></tr>`);
+  return [
+    "<h2>Limite : file d'attente des lancements</h2>",
+    `<p>${escapeHtml(`Attente entre la création de chaque exécution et le démarrage réel du job « measures / reference ». Limite : ${concurrentJobs.limit} jobs simultanés (plan ${concurrentJobs.plan}), ${groupsPerRun} groupes par exécution. Les démarrages suivent l'ordre des lancements. Plus petit écart : ${formatDuration(minLaunchGapMs)} entre deux lancements, ${formatDuration(minStartGapMs)} entre deux démarrages. C'est une observation : aucune conclusion n'en est tirée sur les mesures.`)} Journal : ${fileLink(journal)} ; limite de jobs : ${link(concurrentJobs.source, "documentation de GitHub")}.</p>`,
+    '<table><caption>Lancements de la phase D</caption><thead><tr><th scope="col">Rang</th><th scope="col">Lancement</th><th scope="col">Exécution</th><th scope="col">Création</th><th scope="col">Démarrage</th><th scope="col">Attente</th></tr></thead><tbody>',
+    ...rows,
+    "</tbody></table>",
   ].join("\n");
 }
 

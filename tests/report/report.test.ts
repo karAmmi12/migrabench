@@ -3,7 +3,8 @@
 // campagne de démonstration est annoncée en tête des deux pages, et rien ne
 // se charge à leur ouverture.
 //
-// Entrées : les vrais fichiers versionnés (report/report.json, la campagne
+// Entrées : les vrais fichiers versionnés (report/report.json et la campagne
+// AS-IS pour les pages versionnées ; tests/report/demonstration.ts, la campagne
 // 20261203-25755f0, ses cinq mesures comptées, la mesure Maven du legacy, la
 // démonstration du candidat d'essai et ses cinq mesures, exécutions
 // 47001873716 à 47002499541) ; aucune fixture écrite à la main.
@@ -17,7 +18,7 @@ import { BLOCKING, CRITERIA } from "../../score/criteria.ts";
 import { TRAPS } from "../../score/traps.ts";
 import { existingPages, generatePages, SITE } from "../../report/generate.ts";
 import { escapeHtml, externalResources, formatDollars, formatNumber, formatPercent, renderGuide } from "../../report/html.ts";
-import { gitShow, loadReportInputs } from "../../report/load.ts";
+import { gitShow } from "../../report/load.ts";
 import { type ReportModel, reportModel } from "../../report/model.ts";
 import { frenchDate, rangeOf, renderPublic } from "../../report/public.ts";
 import { renderTechnical } from "../../report/technical.ts";
@@ -25,24 +26,27 @@ import { COST_KEYS } from "../../score/cost.ts";
 import { ASPECTS, aspectOf, AUDIT_CATEGORY_WORDING, BLOCKING_WORDING, COST_REASON_WORDING, COST_WORDING, CRITERION_WORDING, LIGHTHOUSE_WORDING, TOOL_WORDING, TRAP_WORDING } from "../../report/wording.ts";
 import { CRITERIA_TABLE, filedEntries } from "../../score/criteria.ts";
 import { checkCalibrationRuns } from "../../score/calibration-runs.ts";
+import { demonstrationInputs } from "./demonstration.ts";
 import { CALIBRATION, campaignCalibration, INPUTS_DIGEST } from "../score/calibration-run-fixtures.ts";
 
-const pages = generatePages(ROOT);
-const model = reportModel(loadReportInputs(ROOT));
+// Les pages versionnées (campagne AS-IS, #239), et celles de la démonstration.
+const versioned = generatePages(ROOT);
+const model = reportModel(demonstrationInputs());
+const pages = generatePages(ROOT, model);
 const BANNER = "Campagne de démonstration : mesures de diagnostic, aucune conclusion.";
 
 describe("the versioned pages", () => {
   it("are exactly the pages the generator produces: no number is written by hand", () => {
-    expect(existingPages(ROOT)).toEqual([...pages.keys()].toSorted());
-    for (const [path, text] of pages) expect(readFileSync(join(ROOT, path), "utf8"), `${path} differs: run npm run migrabench -- report`).toBe(text);
+    expect(existingPages(ROOT)).toEqual([...versioned.keys()].toSorted());
+    for (const [path, text] of versioned) expect(readFileSync(join(ROOT, path), "utf8"), `${path} differs: run npm run migrabench -- report`).toBe(text);
   });
 
   it("are the technical page, the public page and the two parts of the guide (#241)", () => {
-    expect([...pages.keys()].toSorted()).toEqual([`${SITE}/guide/migrer.html`, `${SITE}/guide/verifier.html`, `${SITE}/public.html`, `${SITE}/technical.html`]);
+    expect([...versioned.keys()].toSorted()).toEqual([`${SITE}/guide/migrer.html`, `${SITE}/guide/verifier.html`, `${SITE}/public.html`, `${SITE}/technical.html`]);
   });
 
-  it.each([...pages.keys()])("%s loads nothing when opened: no script, style sheet, image or frame", (path) => {
-    const text = pages.get(path) as string;
+  it.each([...versioned.keys()])("%s loads nothing when opened: no script, style sheet, image or frame", (path) => {
+    const text = versioned.get(path) as string;
     expect(externalResources(text)).toEqual([]);
     expect(text).toContain(`content="default-src 'none'; style-src 'unsafe-inline'"`);
   });

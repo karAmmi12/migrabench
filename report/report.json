@@ -1,6 +1,7 @@
 {
   "format": "report/1",
-  "campaign": "results/campaigns/20261203-25755f0-reference.json",
-  "demonstrations": ["results/demonstrations/20261203-25755f0-trial-claude-code-20261126.json"],
-  "configurations": []
+  "campaign": "results/campaigns/20261211-fcd6236-as-is.json",
+  "demonstrations": [],
+  "configurations": ["results/configurations/claude-code-without-framing.json", "results/configurations/antigravity-cli-without-framing.json"],
+  "statements": "as-is"
 }

@@ -1,0 +1,134 @@
+{
+  "format": "campaign/2",
+  "criteriaFreeze": "e86130b96994b9d8d1f2adc5dd0dc110d9749825",
+  "admittedFixes": [
+    {
+      "commit": "55778c98d140407fd8d12d78752b206c63caacf5",
+      "pr": 270,
+      "reason": "Lecteur de coût d'Antigravity CLI (#235), score/cost.ts ; ne s'appuie sur aucun candidat, aucun n'existait à sa date (07/12)."
+    },
+    {
+      "commit": "1c8dfb46d042e2a99d01e0a2a4c3de4615d27f7f",
+      "pr": 272,
+      "reason": "Corrections de la revue de #270 : score/cost.ts, score/gateway-models.ts, score/model-routes.ts ; ne s'appuie sur aucun candidat, aucun n'existait à sa date."
+    }
+  ],
+  "benchCommit": "fcd62365efde38bee20c38eaac5b953393429be0",
+  "calibration": {
+    "file": "results/calibration/20261211T163455Z-b6282fe-ci48826274980.1-1.json",
+    "digest": "sha256:57360849bb2aff469124d7217ac15c8dfc88eb91098d21e27cb8b1cccb01ea66"
+  },
+  "references": [
+    "results/counted/20261211T172136Z-fcd6236-reference-candidate-ci48835057672.1-1",
+    "results/counted/20261211T172625Z-fcd6236-reference-candidate-ci48835984950.1-1",
+    "results/counted/20261211T173947Z-fcd6236-reference-candidate-ci48836898081.1-1",
+    "results/counted/20261211T174531Z-fcd6236-reference-candidate-ci48837599519.1-1",
+    "results/counted/20261211T175407Z-fcd6236-reference-candidate-ci48838287618.1-1"
+  ],
+  "remeasured": [],
+  "abandoned": [],
+  "legacyAudit": {
+    "file": "results/legacy-audit/20261211T151657Z-ea6bf5e/legacy-audit.json",
+    "digest": "sha256:47888cd422ab4da8928107e8b1ffe5ff282ae89c0c28ee77b8376ee27ad4b3f7"
+  },
+  "calibrationRuns": {
+    "snapshot": {
+      "file": "results/campaigns/20261211-fcd6236-as-is.calibration-runs.json",
+      "digest": "sha256:110b54076f352d2a171db48f977348b34497198f69ce61f6a1fba90f52cda276"
+    },
+    "attempts": [
+      {
+        "runId": "48826274980",
+        "runNumber": 239,
+        "attempt": 1,
+        "headSha": "b6282fe6c5e80d09aca68fbddda3eaa73fd5ced9",
+        "event": "workflow_dispatch",
+        "conclusion": "success",
+        "status": "retained"
+      }
+    ]
+  },
+  "notes": {
+    "runsWithoutCalibration": {
+      "runNumbers": [
+        196,
+        197,
+        198,
+        199,
+        200,
+        201,
+        202,
+        203,
+        204,
+        205,
+        206,
+        207,
+        208,
+        209,
+        210,
+        211,
+        212,
+        213,
+        214,
+        215,
+        216,
+        217,
+        218,
+        219,
+        220,
+        221,
+        222,
+        223,
+        224,
+        225,
+        226,
+        227,
+        228,
+        229,
+        230,
+        231,
+        232,
+        233,
+        234,
+        235,
+        236,
+        237,
+        238,
+        240,
+        241
+      ],
+      "reason": "Exécutions du workflow d'étalonnage créées depuis le gel (la n° 195 est la dernière créée avant lui) dont les jobs d'étalonnage ont été ignorés (skipped) : elles n'ont rien étalonné. La spec 06 (#249) ne liste dans calibrationRuns que les tentatives qui ont étalonné ; celles-ci sont dans le relevé versionné, sans trou."
+    },
+    "launchQueue": {
+      "journal": {
+        "file": "results/campaigns/20261211-fcd6236-as-is.launches.json",
+        "digest": "sha256:8a06ca6b3460a97e1efc68f960a1bbcc2ab13806e17f7362b7e74b8a4ab70d06"
+      },
+      "observation": "File d'attente de GitHub Actions à partir du rang 8 : le job « measures / reference » a démarré 12 à 24 s après la création de l'exécution pour les rangs 1 à 7, puis 379 à 922 s pour les rangs 8 à 15. L'ordre des démarrages suit l'ordre des lancements. Observation, sans conclusion sur les mesures.",
+      "waits": [
+        {
+          "ranks": [
+            1,
+            7
+          ],
+          "minSeconds": 12,
+          "maxSeconds": 24
+        },
+        {
+          "ranks": [
+            8,
+            15
+          ],
+          "minSeconds": 379,
+          "maxSeconds": 922
+        }
+      ],
+      "concurrentJobs": {
+        "limit": 40,
+        "plan": "Pro",
+        "source": "https://docs.github.com/en/actions/reference/limits"
+      },
+      "groupsPerRun": 6
+    }
+  }
+}
