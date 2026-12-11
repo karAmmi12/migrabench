@@ -31,7 +31,74 @@
     "file": "results/legacy-audit/20261211T151657Z-ea6bf5e/legacy-audit.json",
     "digest": "sha256:47888cd422ab4da8928107e8b1ffe5ff282ae89c0c28ee77b8376ee27ad4b3f7"
   },
+  "calibrationRuns": {
+    "snapshot": {
+      "file": "results/campaigns/20261211-fcd6236-as-is.calibration-runs.json",
+      "digest": "sha256:110b54076f352d2a171db48f977348b34497198f69ce61f6a1fba90f52cda276"
+    },
+    "attempts": [
+      {
+        "runId": "48826274980",
+        "runNumber": 239,
+        "attempt": 1,
+        "headSha": "b6282fe6c5e80d09aca68fbddda3eaa73fd5ced9",
+        "event": "workflow_dispatch",
+        "conclusion": "success",
+        "status": "retained"
+      }
+    ]
+  },
   "notes": {
+    "runsWithoutCalibration": {
+      "runNumbers": [
+        196,
+        197,
+        198,
+        199,
+        200,
+        201,
+        202,
+        203,
+        204,
+        205,
+        206,
+        207,
+        208,
+        209,
+        210,
+        211,
+        212,
+        213,
+        214,
+        215,
+        216,
+        217,
+        218,
+        219,
+        220,
+        221,
+        222,
+        223,
+        224,
+        225,
+        226,
+        227,
+        228,
+        229,
+        230,
+        231,
+        232,
+        233,
+        234,
+        235,
+        236,
+        237,
+        238,
+        240,
+        241
+      ],
+      "reason": "Exécutions du workflow d'étalonnage créées depuis le gel (la n° 195 est la dernière créée avant lui) dont les jobs d'étalonnage ont été ignorés (skipped) : elles n'ont rien étalonné. La spec 06 (#249) ne liste dans calibrationRuns que les tentatives qui ont étalonné ; celles-ci sont dans le relevé versionné, sans trou."
+    },
     "launchQueue": {
       "journal": {
         "file": "results/campaigns/20261211-fcd6236-as-is.launches.json",

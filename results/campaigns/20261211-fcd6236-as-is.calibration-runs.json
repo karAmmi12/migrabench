@@ -1,0 +1,1770 @@
+{
+ "format": "calibration-runs/1",
+ "takenAt": "2026-12-11T20:49:30.345Z",
+ "repository": "karAmmi12/migrabench",
+ "producedBy": {
+  "runId": "48872751841",
+  "attempt": 1
+ },
+ "runs": [
+  {
+   "id": 47718720733,
+   "run_number": 195,
+   "run_attempt": 1,
+   "path": ".github/workflows/calibration.yml",
+   "event": "pull_request",
+   "head_branch": "feat/237-freeze",
+   "head_sha": "65bc22a1b597ab15f54c42179d34be93452da640",
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-12-06T23:51:49Z",
+   "attempts": [
+    {
+     "run_attempt": 1,
+     "status": "completed",
+     "conclusion": "success",
+     "run_started_at": "2026-12-06T23:51:49Z",
+     "jobs": [
+      {
+       "name": "calibration",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "calibration-part",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "changes",
+       "status": "completed",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 47845949087,
+   "run_number": 196,
+   "run_attempt": 1,
+   "path": ".github/workflows/calibration.yml",
+   "event": "pull_request",
+   "head_branch": "feat/235-antigravity-cost",
+   "head_sha": "a35ed099548b0a71115efb6944cae29463d347ee",
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-12-07T14:46:46Z",
+   "attempts": [
+    {
+     "run_attempt": 1,
+     "status": "completed",
+     "conclusion": "success",
+     "run_started_at": "2026-12-07T14:46:46Z",
+     "jobs": [
+      {
+       "name": "calibration",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "calibration-part",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "changes",
+       "status": "completed",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 47850901044,
+   "run_number": 197,
+   "run_attempt": 1,
+   "path": ".github/workflows/calibration.yml",
+   "event": "pull_request",
+   "head_branch": "feat/240-public-page",
+   "head_sha": "bc758c1cc98ed5ec88035719763d420598c7b013",
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-12-07T15:11:06Z",
+   "attempts": [
+    {
+     "run_attempt": 1,
+     "status": "completed",
+     "conclusion": "success",
+     "run_started_at": "2026-12-07T15:11:06Z",
+     "jobs": [
+      {
+       "name": "calibration",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "calibration-part",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "changes",
+       "status": "completed",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 47866632065,
+   "run_number": 198,
+   "run_attempt": 1,
+   "path": ".github/workflows/calibration.yml",
+   "event": "pull_request",
+   "head_branch": "fix/235-antigravity-cost-review",
+   "head_sha": "4231e31729097b802cda70c55cc25f20bc422f51",
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-12-07T16:27:17Z",
+   "attempts": [
+    {
+     "run_attempt": 1,
+     "status": "completed",
+     "conclusion": "success",
+     "run_started_at": "2026-12-07T16:27:17Z",
+     "jobs": [
+      {
+       "name": "calibration",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "calibration-part",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "changes",
+       "status": "completed",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 48063947002,
+   "run_number": 199,
+   "run_attempt": 1,
+   "path": ".github/workflows/calibration.yml",
+   "event": "pull_request",
+   "head_branch": "fix/235-antigravity-cost-review",
+   "head_sha": "4a1951dd8c3fa873efc1a2701bdebe7b0ca769e4",
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-12-08T12:51:26Z",
+   "attempts": [
+    {
+     "run_attempt": 1,
+     "status": "completed",
+     "conclusion": "success",
+     "run_started_at": "2026-12-08T12:51:26Z",
+     "jobs": [
+      {
+       "name": "calibration",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "calibration-part",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "changes",
+       "status": "completed",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 48184939632,
+   "run_number": 200,
+   "run_attempt": 1,
+   "path": ".github/workflows/calibration.yml",
+   "event": "pull_request",
+   "head_branch": "agent-run/claude-code-without-framing/run-01",
+   "head_sha": "d748649a5fbad340253afd9dd9fbb8606c8a853c",
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-12-08T23:15:47Z",
+   "attempts": [
+    {
+     "run_attempt": 1,
+     "status": "completed",
+     "conclusion": "success",
+     "run_started_at": "2026-12-08T23:15:47Z",
+     "jobs": [
+      {
+       "name": "calibration",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "calibration-part",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "changes",
+       "status": "completed",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 48187391169,
+   "run_number": 201,
+   "run_attempt": 1,
+   "path": ".github/workflows/calibration.yml",
+   "event": "pull_request",
+   "head_branch": "agent-run/claude-code-without-framing/run-01",
+   "head_sha": "2ec0afd2cb60365772568ab39a4f15c5671bf8c4",
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-12-08T23:30:50Z",
+   "attempts": [
+    {
+     "run_attempt": 1,
+     "status": "completed",
+     "conclusion": "success",
+     "run_started_at": "2026-12-08T23:30:50Z",
+     "jobs": [
+      {
+       "name": "calibration",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "calibration-part",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "changes",
+       "status": "completed",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 48198659456,
+   "run_number": 202,
+   "run_attempt": 1,
+   "path": ".github/workflows/calibration.yml",
+   "event": "pull_request",
+   "head_branch": "agent-run/antigravity-cli-without-framing/run-01",
+   "head_sha": "36917b1b920b9d2cb5fba7cd35bddf932cce16fa",
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-12-09T00:44:07Z",
+   "attempts": [
+    {
+     "run_attempt": 1,
+     "status": "completed",
+     "conclusion": "success",
+     "run_started_at": "2026-12-09T00:44:07Z",
+     "jobs": [
+      {
+       "name": "calibration",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "calibration-part",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "changes",
+       "status": "completed",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 48200299275,
+   "run_number": 203,
+   "run_attempt": 1,
+   "path": ".github/workflows/calibration.yml",
+   "event": "pull_request",
+   "head_branch": "agent-run/antigravity-cli-without-framing/run-01",
+   "head_sha": "c6d42a89a3312fb90b1901c10898b34fba98e1ae",
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-12-09T00:55:13Z",
+   "attempts": [
+    {
+     "run_attempt": 1,
+     "status": "completed",
+     "conclusion": "success",
+     "run_started_at": "2026-12-09T00:55:13Z",
+     "jobs": [
+      {
+       "name": "calibration",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "calibration-part",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "changes",
+       "status": "completed",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 48297153318,
+   "run_number": 204,
+   "run_attempt": 1,
+   "path": ".github/workflows/calibration.yml",
+   "event": "pull_request",
+   "head_branch": "fix/275-kit-as-is-configuration-runs",
+   "head_sha": "93ac15535597f4d93c2897e231a3503e6b53a9f8",
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-12-09T12:00:36Z",
+   "attempts": [
+    {
+     "run_attempt": 1,
+     "status": "completed",
+     "conclusion": "success",
+     "run_started_at": "2026-12-09T12:00:36Z",
+     "jobs": [
+      {
+       "name": "calibration",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "calibration-part",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "changes",
+       "status": "completed",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 48302228517,
+   "run_number": 205,
+   "run_attempt": 1,
+   "path": ".github/workflows/calibration.yml",
+   "event": "pull_request",
+   "head_branch": "agent-run/claude-code-without-framing/run-01",
+   "head_sha": "2ec0afd2cb60365772568ab39a4f15c5671bf8c4",
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-12-09T12:30:07Z",
+   "attempts": [
+    {
+     "run_attempt": 1,
+     "status": "completed",
+     "conclusion": "success",
+     "run_started_at": "2026-12-09T12:30:07Z",
+     "jobs": [
+      {
+       "name": "calibration",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "calibration-part",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "changes",
+       "status": "completed",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 48302242221,
+   "run_number": 206,
+   "run_attempt": 1,
+   "path": ".github/workflows/calibration.yml",
+   "event": "pull_request",
+   "head_branch": "agent-run/antigravity-cli-without-framing/run-01",
+   "head_sha": "c6d42a89a3312fb90b1901c10898b34fba98e1ae",
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-12-09T12:30:12Z",
+   "attempts": [
+    {
+     "run_attempt": 1,
+     "status": "completed",
+     "conclusion": "success",
+     "run_started_at": "2026-12-09T12:30:12Z",
+     "jobs": [
+      {
+       "name": "calibration",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "calibration-part",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "changes",
+       "status": "completed",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 48321752279,
+   "run_number": 207,
+   "run_attempt": 1,
+   "path": ".github/workflows/calibration.yml",
+   "event": "pull_request",
+   "head_branch": "agent-run/claude-code-without-framing/run-02",
+   "head_sha": "28ed3a65c16bf4d3a0e92bee9b09c538e0625884",
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-12-09T14:16:01Z",
+   "attempts": [
+    {
+     "run_attempt": 1,
+     "status": "completed",
+     "conclusion": "success",
+     "run_started_at": "2026-12-09T14:16:01Z",
+     "jobs": [
+      {
+       "name": "calibration",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "calibration-part",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "changes",
+       "status": "completed",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 48323766775,
+   "run_number": 208,
+   "run_attempt": 1,
+   "path": ".github/workflows/calibration.yml",
+   "event": "pull_request",
+   "head_branch": "agent-run/claude-code-without-framing/run-02",
+   "head_sha": "b38e2911ffb3b983b667bfb26eac7cd01795f19a",
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-12-09T14:26:01Z",
+   "attempts": [
+    {
+     "run_attempt": 1,
+     "status": "completed",
+     "conclusion": "success",
+     "run_started_at": "2026-12-09T14:26:01Z",
+     "jobs": [
+      {
+       "name": "calibration",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "calibration-part",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "changes",
+       "status": "completed",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 48324297882,
+   "run_number": 209,
+   "run_attempt": 1,
+   "path": ".github/workflows/calibration.yml",
+   "event": "pull_request",
+   "head_branch": "agent-run/antigravity-cli-without-framing/run-02",
+   "head_sha": "a8c0a6eb57fc8fb048ae5bdd512aca4d90776e31",
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-12-09T14:28:41Z",
+   "attempts": [
+    {
+     "run_attempt": 1,
+     "status": "completed",
+     "conclusion": "success",
+     "run_started_at": "2026-12-09T14:28:41Z",
+     "jobs": [
+      {
+       "name": "calibration",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "calibration-part",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "changes",
+       "status": "completed",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 48326072456,
+   "run_number": 210,
+   "run_attempt": 1,
+   "path": ".github/workflows/calibration.yml",
+   "event": "pull_request",
+   "head_branch": "agent-run/antigravity-cli-without-framing/run-02",
+   "head_sha": "23d4ef35381e9a488fd008d346ee08384ffa4995",
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-12-09T14:37:17Z",
+   "attempts": [
+    {
+     "run_attempt": 1,
+     "status": "completed",
+     "conclusion": "success",
+     "run_started_at": "2026-12-09T14:37:17Z",
+     "jobs": [
+      {
+       "name": "calibration",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "calibration-part",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "changes",
+       "status": "completed",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 48332592376,
+   "run_number": 211,
+   "run_attempt": 1,
+   "path": ".github/workflows/calibration.yml",
+   "event": "pull_request",
+   "head_branch": "docs/279-never-remove-worktree",
+   "head_sha": "f8c5b861edb5a16569d169b2d28b8e6291f2a6b8",
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-12-09T15:08:48Z",
+   "attempts": [
+    {
+     "run_attempt": 1,
+     "status": "completed",
+     "conclusion": "success",
+     "run_started_at": "2026-12-09T15:08:48Z",
+     "jobs": [
+      {
+       "name": "calibration",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "calibration-part",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "changes",
+       "status": "completed",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 48341800109,
+   "run_number": 212,
+   "run_attempt": 1,
+   "path": ".github/workflows/calibration.yml",
+   "event": "pull_request",
+   "head_branch": "fix/quota-shared-model-routes",
+   "head_sha": "606aad14fd209fef7ef3d18200763674ac6201d5",
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-12-09T15:52:25Z",
+   "attempts": [
+    {
+     "run_attempt": 1,
+     "status": "completed",
+     "conclusion": "success",
+     "run_started_at": "2026-12-09T15:52:25Z",
+     "jobs": [
+      {
+       "name": "calibration",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "calibration-part",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "changes",
+       "status": "completed",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 48354173098,
+   "run_number": 213,
+   "run_attempt": 1,
+   "path": ".github/workflows/calibration.yml",
+   "event": "pull_request",
+   "head_branch": "agent-run/claude-code-without-framing/run-03",
+   "head_sha": "e1f0c756523e9583c57a1a196d784c31a4974a9a",
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-12-09T16:50:42Z",
+   "attempts": [
+    {
+     "run_attempt": 1,
+     "status": "completed",
+     "conclusion": "success",
+     "run_started_at": "2026-12-09T16:50:42Z",
+     "jobs": [
+      {
+       "name": "calibration",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "calibration-part",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "changes",
+       "status": "completed",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 48355063456,
+   "run_number": 214,
+   "run_attempt": 1,
+   "path": ".github/workflows/calibration.yml",
+   "event": "pull_request",
+   "head_branch": "feat/241-guide-v1",
+   "head_sha": "79fb6be69bb447adbb8e3876a0b547430868d074",
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-12-09T16:55:00Z",
+   "attempts": [
+    {
+     "run_attempt": 1,
+     "status": "completed",
+     "conclusion": "success",
+     "run_started_at": "2026-12-09T16:55:00Z",
+     "jobs": [
+      {
+       "name": "calibration",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "calibration-part",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "changes",
+       "status": "completed",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 48356266221,
+   "run_number": 215,
+   "run_attempt": 1,
+   "path": ".github/workflows/calibration.yml",
+   "event": "pull_request",
+   "head_branch": "agent-run/claude-code-without-framing/run-03",
+   "head_sha": "776bfc2a06b33914b8ffe72dc6eaea90343f6d60",
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-12-09T17:00:50Z",
+   "attempts": [
+    {
+     "run_attempt": 1,
+     "status": "completed",
+     "conclusion": "success",
+     "run_started_at": "2026-12-09T17:00:50Z",
+     "jobs": [
+      {
+       "name": "calibration",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "calibration-part",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "changes",
+       "status": "completed",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 48358251874,
+   "run_number": 216,
+   "run_attempt": 1,
+   "path": ".github/workflows/calibration.yml",
+   "event": "pull_request",
+   "head_branch": "agent-run/antigravity-cli-without-framing/run-03",
+   "head_sha": "6cee7f3ef9a42ab9928cbf6de123c8ef2b0de7a3",
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-12-09T17:10:07Z",
+   "attempts": [
+    {
+     "run_attempt": 1,
+     "status": "completed",
+     "conclusion": "success",
+     "run_started_at": "2026-12-09T17:10:07Z",
+     "jobs": [
+      {
+       "name": "calibration",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "calibration-part",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "changes",
+       "status": "completed",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 48360577497,
+   "run_number": 217,
+   "run_attempt": 1,
+   "path": ".github/workflows/calibration.yml",
+   "event": "pull_request",
+   "head_branch": "agent-run/antigravity-cli-without-framing/run-03",
+   "head_sha": "9f6f453a6ea65a7c733a5129ac7aa64bfb0f5b52",
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-12-09T17:21:16Z",
+   "attempts": [
+    {
+     "run_attempt": 1,
+     "status": "completed",
+     "conclusion": "success",
+     "run_started_at": "2026-12-09T17:21:16Z",
+     "jobs": [
+      {
+       "name": "calibration",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "calibration-part",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "changes",
+       "status": "completed",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 48364086352,
+   "run_number": 218,
+   "run_attempt": 1,
+   "path": ".github/workflows/calibration.yml",
+   "event": "pull_request",
+   "head_branch": "fix/public-page-review-271",
+   "head_sha": "163e98fcf0824e77c906e7d4a2a71276c1e24f00",
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-12-09T17:38:23Z",
+   "attempts": [
+    {
+     "run_attempt": 1,
+     "status": "completed",
+     "conclusion": "success",
+     "run_started_at": "2026-12-09T17:38:23Z",
+     "jobs": [
+      {
+       "name": "calibration",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "calibration-part",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "changes",
+       "status": "completed",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 48406421282,
+   "run_number": 219,
+   "run_attempt": 1,
+   "path": ".github/workflows/calibration.yml",
+   "event": "pull_request",
+   "head_branch": "fix/public-page-review-271",
+   "head_sha": "71236786cd85c4dc2fb8b5dc1006d1a246e9a4c4",
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-12-09T21:12:22Z",
+   "attempts": [
+    {
+     "run_attempt": 1,
+     "status": "completed",
+     "conclusion": "success",
+     "run_started_at": "2026-12-09T21:12:22Z",
+     "jobs": [
+      {
+       "name": "calibration",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "calibration-part",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "changes",
+       "status": "completed",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 48414748483,
+   "run_number": 220,
+   "run_attempt": 1,
+   "path": ".github/workflows/calibration.yml",
+   "event": "pull_request",
+   "head_branch": "fix/public-page-review-271",
+   "head_sha": "e50d2e3cf6741688dec4c3922471bfc3392c97e0",
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-12-09T21:56:37Z",
+   "attempts": [
+    {
+     "run_attempt": 1,
+     "status": "completed",
+     "conclusion": "success",
+     "run_started_at": "2026-12-09T21:56:37Z",
+     "jobs": [
+      {
+       "name": "calibration",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "calibration-part",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "changes",
+       "status": "completed",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 48419896871,
+   "run_number": 221,
+   "run_attempt": 1,
+   "path": ".github/workflows/calibration.yml",
+   "event": "pull_request",
+   "head_branch": "agent-run/claude-code-without-framing/run-04",
+   "head_sha": "78609a0447e3dc30b1145d51a368cbfdf4d939db",
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-12-09T22:24:37Z",
+   "attempts": [
+    {
+     "run_attempt": 1,
+     "status": "completed",
+     "conclusion": "success",
+     "run_started_at": "2026-12-09T22:24:37Z",
+     "jobs": [
+      {
+       "name": "calibration",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "calibration-part",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "changes",
+       "status": "completed",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 48421996569,
+   "run_number": 222,
+   "run_attempt": 1,
+   "path": ".github/workflows/calibration.yml",
+   "event": "pull_request",
+   "head_branch": "agent-run/claude-code-without-framing/run-04",
+   "head_sha": "603594c8371da66669615432f840a6822147d5d3",
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-12-09T22:36:21Z",
+   "attempts": [
+    {
+     "run_attempt": 1,
+     "status": "completed",
+     "conclusion": "success",
+     "run_started_at": "2026-12-09T22:36:21Z",
+     "jobs": [
+      {
+       "name": "calibration",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "calibration-part",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "changes",
+       "status": "completed",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 48422459144,
+   "run_number": 223,
+   "run_attempt": 1,
+   "path": ".github/workflows/calibration.yml",
+   "event": "pull_request",
+   "head_branch": "agent-run/antigravity-cli-without-framing/run-04",
+   "head_sha": "978d4d4d8eeef6928b0c02e82307ed1c722aa07e",
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-12-09T22:39:02Z",
+   "attempts": [
+    {
+     "run_attempt": 1,
+     "status": "completed",
+     "conclusion": "success",
+     "run_started_at": "2026-12-09T22:39:02Z",
+     "jobs": [
+      {
+       "name": "calibration",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "calibration-part",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "changes",
+       "status": "completed",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 48424061766,
+   "run_number": 224,
+   "run_attempt": 1,
+   "path": ".github/workflows/calibration.yml",
+   "event": "pull_request",
+   "head_branch": "agent-run/antigravity-cli-without-framing/run-04",
+   "head_sha": "5b4d2d5dc0a371879dee458d5620e73575b77f4f",
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-12-09T22:48:15Z",
+   "attempts": [
+    {
+     "run_attempt": 1,
+     "status": "completed",
+     "conclusion": "success",
+     "run_started_at": "2026-12-09T22:48:15Z",
+     "jobs": [
+      {
+       "name": "calibration",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "calibration-part",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "changes",
+       "status": "completed",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 48522152053,
+   "run_number": 225,
+   "run_attempt": 1,
+   "path": ".github/workflows/calibration.yml",
+   "event": "pull_request",
+   "head_branch": "agent-run/claude-code-without-framing/run-05",
+   "head_sha": "c7b452e8e4237bc42be105eb112f8dfc1803753f",
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-12-10T10:10:09Z",
+   "attempts": [
+    {
+     "run_attempt": 1,
+     "status": "completed",
+     "conclusion": "success",
+     "run_started_at": "2026-12-10T10:10:09Z",
+     "jobs": [
+      {
+       "name": "calibration",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "calibration-part",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "changes",
+       "status": "completed",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 48523820923,
+   "run_number": 226,
+   "run_attempt": 1,
+   "path": ".github/workflows/calibration.yml",
+   "event": "pull_request",
+   "head_branch": "agent-run/claude-code-without-framing/run-05",
+   "head_sha": "92cd68f74a94fab1093b8f2c37ae88b021078e46",
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-12-10T10:19:41Z",
+   "attempts": [
+    {
+     "run_attempt": 1,
+     "status": "completed",
+     "conclusion": "success",
+     "run_started_at": "2026-12-10T10:19:41Z",
+     "jobs": [
+      {
+       "name": "calibration",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "calibration-part",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "changes",
+       "status": "completed",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 48534864991,
+   "run_number": 227,
+   "run_attempt": 1,
+   "path": ".github/workflows/calibration.yml",
+   "event": "pull_request",
+   "head_branch": "agent-run/antigravity-cli-without-framing/run-05",
+   "head_sha": "66f42596bf54ca0ee94989f4cc64e2df0c581567",
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-12-10T11:23:18Z",
+   "attempts": [
+    {
+     "run_attempt": 1,
+     "status": "completed",
+     "conclusion": "success",
+     "run_started_at": "2026-12-10T11:23:18Z",
+     "jobs": [
+      {
+       "name": "calibration",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "calibration-part",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "changes",
+       "status": "completed",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 48536565418,
+   "run_number": 228,
+   "run_attempt": 1,
+   "path": ".github/workflows/calibration.yml",
+   "event": "pull_request",
+   "head_branch": "agent-run/antigravity-cli-without-framing/run-05",
+   "head_sha": "232e82c8e54ed60279c64bfc284402c121da417f",
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-12-10T11:33:20Z",
+   "attempts": [
+    {
+     "run_attempt": 1,
+     "status": "completed",
+     "conclusion": "success",
+     "run_started_at": "2026-12-10T11:33:20Z",
+     "jobs": [
+      {
+       "name": "calibration",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "calibration-part",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "changes",
+       "status": "completed",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 48565979140,
+   "run_number": 229,
+   "run_attempt": 1,
+   "path": ".github/workflows/calibration.yml",
+   "event": "pull_request",
+   "head_branch": "docs/238-phase-c-training-sheet",
+   "head_sha": "3bb33f851e606cd928715674ed5b2dc4ff083ed0",
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-12-10T14:17:28Z",
+   "attempts": [
+    {
+     "run_attempt": 1,
+     "status": "completed",
+     "conclusion": "success",
+     "run_started_at": "2026-12-10T14:17:28Z",
+     "jobs": [
+      {
+       "name": "calibration",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "calibration-part",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "changes",
+       "status": "completed",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 48569588680,
+   "run_number": 230,
+   "run_attempt": 1,
+   "path": ".github/workflows/calibration.yml",
+   "event": "pull_request",
+   "head_branch": "fix/guide-review-284",
+   "head_sha": "d556a696364ae56d46dd56f4de9e9422ef2d6c5e",
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-12-10T14:35:12Z",
+   "attempts": [
+    {
+     "run_attempt": 1,
+     "status": "completed",
+     "conclusion": "success",
+     "run_started_at": "2026-12-10T14:35:12Z",
+     "jobs": [
+      {
+       "name": "calibration",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "calibration-part",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "changes",
+       "status": "completed",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 48571973842,
+   "run_number": 231,
+   "run_attempt": 1,
+   "path": ".github/workflows/calibration.yml",
+   "event": "pull_request",
+   "head_branch": "feat/293-measures-candidate-input",
+   "head_sha": "3a339d8a4f3b353770a7715d0cb7916b8db2ae89",
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-12-10T14:46:48Z",
+   "attempts": [
+    {
+     "run_attempt": 1,
+     "status": "completed",
+     "conclusion": "success",
+     "run_started_at": "2026-12-10T14:46:48Z",
+     "jobs": [
+      {
+       "name": "calibration",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "calibration-part",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "changes",
+       "status": "completed",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 48579826227,
+   "run_number": 232,
+   "run_attempt": 1,
+   "path": ".github/workflows/calibration.yml",
+   "event": "pull_request",
+   "head_branch": "fix/guide-review-284",
+   "head_sha": "dbe050aa0c43dec6ae05cc2f1597f033e9eea84e",
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-12-10T15:24:05Z",
+   "attempts": [
+    {
+     "run_attempt": 1,
+     "status": "completed",
+     "conclusion": "success",
+     "run_started_at": "2026-12-10T15:24:05Z",
+     "jobs": [
+      {
+       "name": "calibration",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "calibration-part",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "changes",
+       "status": "completed",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 48583207171,
+   "run_number": 233,
+   "run_attempt": 1,
+   "path": ".github/workflows/calibration.yml",
+   "event": "pull_request",
+   "head_branch": "fix/guide-review-284",
+   "head_sha": "b7ceecd7c88a89c2181726f2eef6264aeb4284aa",
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-12-10T15:40:06Z",
+   "attempts": [
+    {
+     "run_attempt": 1,
+     "status": "completed",
+     "conclusion": "success",
+     "run_started_at": "2026-12-10T15:40:06Z",
+     "jobs": [
+      {
+       "name": "calibration",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "calibration-part",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "changes",
+       "status": "completed",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 48598397640,
+   "run_number": 234,
+   "run_attempt": 1,
+   "path": ".github/workflows/calibration.yml",
+   "event": "pull_request",
+   "head_branch": "feat/293-measures-candidate-input",
+   "head_sha": "bb244a23e68ef5591df4cf7ef4b39af4ae85d1bf",
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-12-10T16:53:28Z",
+   "attempts": [
+    {
+     "run_attempt": 1,
+     "status": "completed",
+     "conclusion": "success",
+     "run_started_at": "2026-12-10T16:53:28Z",
+     "jobs": [
+      {
+       "name": "calibration",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "calibration-part",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "changes",
+       "status": "completed",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 48646826236,
+   "run_number": 235,
+   "run_attempt": 1,
+   "path": ".github/workflows/calibration.yml",
+   "event": "pull_request",
+   "head_branch": "feat/293-measures-candidate-input",
+   "head_sha": "3bd0b69c70bfb6a4bc4b2be3b25db022aa64aa21",
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-12-10T21:02:38Z",
+   "attempts": [
+    {
+     "run_attempt": 1,
+     "status": "completed",
+     "conclusion": "success",
+     "run_started_at": "2026-12-10T21:02:38Z",
+     "jobs": [
+      {
+       "name": "calibration",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "calibration-part",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "changes",
+       "status": "completed",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 48659472210,
+   "run_number": 236,
+   "run_attempt": 1,
+   "path": ".github/workflows/calibration.yml",
+   "event": "pull_request",
+   "head_branch": "feat/293-measures-candidate-input",
+   "head_sha": "54c25a980fff3d8ac83790aff3e832b810ec2f47",
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-12-10T22:10:21Z",
+   "attempts": [
+    {
+     "run_attempt": 1,
+     "status": "completed",
+     "conclusion": "success",
+     "run_started_at": "2026-12-10T22:10:21Z",
+     "jobs": [
+      {
+       "name": "calibration",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "calibration-part",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "changes",
+       "status": "completed",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 48811927904,
+   "run_number": 237,
+   "run_attempt": 1,
+   "path": ".github/workflows/calibration.yml",
+   "event": "pull_request",
+   "head_branch": "chore/239-refreeze-advisory-databases",
+   "head_sha": "c42ec54e9c020965b3bbea3cb72a9caef1dd0eea",
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-12-11T15:17:59Z",
+   "attempts": [
+    {
+     "run_attempt": 1,
+     "status": "completed",
+     "conclusion": "success",
+     "run_started_at": "2026-12-11T15:17:59Z",
+     "jobs": [
+      {
+       "name": "calibration",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "calibration-part",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "changes",
+       "status": "completed",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 48818066592,
+   "run_number": 238,
+   "run_attempt": 1,
+   "path": ".github/workflows/calibration.yml",
+   "event": "pull_request",
+   "head_branch": "chore/239-refreeze-advisory-databases",
+   "head_sha": "e85205e85c7582bd57d69691808f1d907cabd622",
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-12-11T15:50:12Z",
+   "attempts": [
+    {
+     "run_attempt": 1,
+     "status": "completed",
+     "conclusion": "success",
+     "run_started_at": "2026-12-11T15:50:12Z",
+     "jobs": [
+      {
+       "name": "calibration",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "calibration-part",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "changes",
+       "status": "completed",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 48826274980,
+   "run_number": 239,
+   "run_attempt": 1,
+   "path": ".github/workflows/calibration.yml",
+   "event": "workflow_dispatch",
+   "head_branch": "main",
+   "head_sha": "b6282fe6c5e80d09aca68fbddda3eaa73fd5ced9",
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-12-11T16:33:21Z",
+   "attempts": [
+    {
+     "run_attempt": 1,
+     "status": "completed",
+     "conclusion": "success",
+     "run_started_at": "2026-12-11T16:33:21Z",
+     "jobs": [
+      {
+       "name": "calibration",
+       "status": "completed",
+       "conclusion": "success"
+      },
+      {
+       "name": "calibration-part (1)",
+       "status": "completed",
+       "conclusion": "success"
+      },
+      {
+       "name": "calibration-part (2)",
+       "status": "completed",
+       "conclusion": "success"
+      },
+      {
+       "name": "calibration-part (3)",
+       "status": "completed",
+       "conclusion": "success"
+      },
+      {
+       "name": "calibration-part (4)",
+       "status": "completed",
+       "conclusion": "success"
+      },
+      {
+       "name": "calibration-part (5)",
+       "status": "completed",
+       "conclusion": "success"
+      },
+      {
+       "name": "changes",
+       "status": "completed",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 48831657387,
+   "run_number": 240,
+   "run_attempt": 1,
+   "path": ".github/workflows/calibration.yml",
+   "event": "pull_request",
+   "head_branch": "chore/239-version-calibration",
+   "head_sha": "435ce939540767f6475cd8cf80ab7855c7b14cea",
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-12-11T17:01:59Z",
+   "attempts": [
+    {
+     "run_attempt": 1,
+     "status": "completed",
+     "conclusion": "success",
+     "run_started_at": "2026-12-11T17:01:59Z",
+     "jobs": [
+      {
+       "name": "calibration",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "calibration-part",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "changes",
+       "status": "completed",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 48872751721,
+   "run_number": 241,
+   "run_attempt": 1,
+   "path": ".github/workflows/calibration.yml",
+   "event": "pull_request",
+   "head_branch": "results/239-campaign-as-is",
+   "head_sha": "0b7f4aa1c2f6ffba0354a77cf2fc1d340adf2909",
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-12-11T20:49:03Z",
+   "attempts": [
+    {
+     "run_attempt": 1,
+     "status": "completed",
+     "conclusion": "success",
+     "run_started_at": "2026-12-11T20:49:03Z",
+     "jobs": [
+      {
+       "name": "calibration",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "calibration-part",
+       "status": "completed",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "changes",
+       "status": "completed",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

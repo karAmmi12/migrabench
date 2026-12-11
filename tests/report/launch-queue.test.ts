@@ -36,6 +36,13 @@ describe("the launch queue of the AS-IS campaign", () => {
     expect(queue.groups.map(({ ranks, minMs, maxMs }) => [ranks, minMs / 1000, maxMs / 1000])).toEqual([[[1, 7], 12, 24], [[8, 15], 379, 922]]);
   });
 
+  it("says in its sentence the figures of its waits", () => {
+    for (const { ranks, minSeconds, maxSeconds } of note.waits) {
+      expect(note.observation).toContain(`${minSeconds} à ${maxSeconds} s`);
+      expect(note.observation).toContain(`rangs ${ranks[0]} à ${ranks[1]}`);
+    }
+  });
+
   it("gives the smallest gap between two launches, and between two starts", () => {
     expect(queue.minLaunchGapMs).toBe(73_563);
     expect(queue.minStartGapMs).toBe(54_000);
