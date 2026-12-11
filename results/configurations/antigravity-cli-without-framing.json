@@ -3,6 +3,7 @@
   "id": "antigravity-cli-without-framing",
   "tool": "antigravity-cli",
   "framing": "without-framing",
+  "campaign": "results/campaigns/20261211-fcd6236-as-is.json",
   "directory": "candidates/antigravity-cli-without-framing",
   "model": "gemini-3.5-flash-lite",
   "apiModel": "gemini-3.5-flash-lite",
