@@ -130,8 +130,8 @@ Aucune sortie : aucun chemin gelé ne change.
 ## Pour aller plus loin
 
 - #240 : le critère de la page publique, sur cette campagne.
-- #241 : `docs/guide/migrer.md` dit encore que les runs « n'ont pas encore été
-  mesurés ». La phrase est à revoir avec les premiers faits mesurés.
+- #241 : aucune recommandation de `docs/guide/migrer.md` ne s'appuie encore
+  sur les mesures de la campagne.
 - Limite connue : le score ne contrôle ni l'ordre des lancements ni le champ
   `notes`. Un test et le rapport le font.
 - Limite connue : le lien entre la file d'attente et les mesures n'est pas
