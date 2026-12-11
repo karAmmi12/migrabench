@@ -17,13 +17,13 @@ import { afterAll, describe, expect, it } from "vitest";
 import { ROOT } from "../../shared/root.ts";
 import { guideContext, type GuideContext, guideNames, type GuidePart, guideProblems, readGuideParts, readRetiredIds, renderGuidePages } from "../../report/guide.ts";
 import { inline } from "../../report/html.ts";
-import { loadReportInputs } from "../../report/load.ts";
 import { type ReportModel, type ReportSection, reportModel } from "../../report/model.ts";
 import { toolTitle } from "../../report/public.ts";
 import { runOrder } from "../../report/runs.ts";
 import { runCountOf } from "../../score/tool-profile.ts";
+import { demonstrationInputs } from "./demonstration.ts";
 
-const base = reportModel(loadReportInputs(ROOT));
+const base = reportModel(demonstrationInputs());
 const demonstration = base.sections[0] as ReportSection;
 const STOP = "20261209T000000Z-interrupted-run";
 const configurationSection = (tool: string, model: string, stopped: boolean): ReportSection => {

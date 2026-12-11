@@ -8,13 +8,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { ROOT } from "../../shared/root.ts";
-import { checkStatements, controlEvidence, loadReportInputs, runJournals } from "../../report/load.ts";
+import { checkStatements, controlEvidence, runJournals } from "../../report/load.ts";
 import { type ReportModel, type ReportSection, reportModel } from "../../report/model.ts";
 import { examplePreview } from "../../report/preview.ts";
 import { counters, limits, notCompared, quotaBlock, renderPublic, toolTitle } from "../../report/public.ts";
 import { quotaWaits } from "../../report/quota.ts";
 import { renderTechnical } from "../../report/technical.ts";
 import { MANUAL_FIGURES } from "../../report/wording.ts";
+import { demonstrationInputs } from "./demonstration.ts";
 
 const CONTROL = "fixtures/control-runs";
 const FLASH_LITE = `${CONTROL}/antigravity-cli-flash-lite-as-is/20261206T220439Z/provenance`;
@@ -83,7 +84,7 @@ describe("the log of the gateway read by report/load.ts", () => {
   });
 });
 
-const base = reportModel(loadReportInputs(ROOT));
+const base = reportModel(demonstrationInputs());
 const evidence = controlEvidence(ROOT);
 const quota = (measureId: string, provenance: string) => ({ measureId, quota: quotaWaits(gateway(provenance)) });
 const demonstration = base.sections[0] as ReportSection;

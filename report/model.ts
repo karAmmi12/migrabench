@@ -17,6 +17,7 @@ import { ciRunId, ScoreError, type ScoreInput } from "../score/input.ts";
 import { type Banner, benchCommit, blockingBanner } from "../score/profile.ts";
 import { type ToolProfile, toolProfile } from "../score/tool-profile.ts";
 import { TRAPS, type TrapLine, trapStates } from "../score/traps.ts";
+import type { LaunchQueue } from "./launch-queue.ts";
 import type { QuotaWaits } from "./quota.ts";
 
 export type Statements = "as-is" | "none";
@@ -62,6 +63,8 @@ export interface ReportInputs {
   declaration: { hypothesis: HypothesisFile; facts: DeclarationFacts };
   statements: Statements;
   evidence?: ControlEvidence;
+  // Attente des lancements, quand la campagne la note (#239).
+  launchQueue?: LaunchQueue;
 }
 
 // Une mesure, désignée dans les pages : son identifiant, son dossier versionné
@@ -124,9 +127,10 @@ export interface ReportModel {
   hypothesis: HypothesisStatus;
   statements: Statements;
   evidence?: ControlEvidence;
+  launchQueue?: LaunchQueue;
 }
 
-export function reportModel({ campaign, configurations, declaration, statements, evidence }: ReportInputs): ReportModel {
+export function reportModel({ campaign, configurations, declaration, statements, evidence, launchQueue }: ReportInputs): ReportModel {
   const { file } = campaign.campaign;
   const references = campaign.campaign.references.map((input, index): ReferenceEntry => {
     const path = file.references[index];
@@ -165,6 +169,7 @@ export function reportModel({ campaign, configurations, declaration, statements,
     hypothesis: hypothesisStatus(declaration, sections.map(({ profile }) => profile)),
     statements,
     ...(evidence === undefined ? {} : { evidence }),
+    ...(launchQueue === undefined ? {} : { launchQueue }),
   };
 }
 
