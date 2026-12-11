@@ -1,0 +1,221 @@
+// Les pages de la vraie campagne AS-IS (#240 ; décisions de Karim du 11/12) :
+// chaque run dit ses scénarios réussis, échoués et non atteints, la cause
+// versionnée à côté de sa mesure, et chaque chiffre le modèle qui l'a produit.
+// Aucune valeur attendue n'est recopiée d'une page : elles viennent des
+// mesures versionnées (results/counted/, exécutions 48835523347 et
+// 48835757206 pour les runs 01 et 02 d'Antigravity) et des journaux des runs.
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll, describe, expect, it } from "vitest";
+import { ROOT } from "../../shared/root.ts";
+import { loadReportInputs, measureEvidence } from "../../report/load.ts";
+import { type ReportModel, type ReportSection, reportModel } from "../../report/model.ts";
+import { limits, notCompared, quotaBlock, renderPublic } from "../../report/public.ts";
+import { quotaWaits } from "../../report/quota.ts";
+import { renderTechnical } from "../../report/technical.ts";
+import { EVIDENCE_WORDING, PRICE_RANGES } from "../../report/wording.ts";
+
+const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/&#39;/g, "'").replace(/&nbsp;/g, " ").replace(/\s+/g, " ");
+const model = reportModel(loadReportInputs(ROOT));
+const page = renderPublic(model);
+const technical = renderTechnical(model);
+const sectionOf = (tool: string) => model.sections.find(({ declared }) => declared?.tool === tool) as ReportSection;
+const claude = sectionOf("claude-code");
+const antigravity = sectionOf("antigravity-cli");
+// Le HTML de la section d'un outil : de son titre au titre de niveau 2 suivant.
+const htmlOf = (name: string, from = page) => from.split("<h2>").find((part) => part.startsWith(name)) as string;
+const antigravityHtml = htmlOf("Antigravity CLI");
+const claudeHtml = htmlOf("Claude Code");
+const block = (html: string, title: string) => text(html.split("<h3>").find((part) => part.startsWith(title)) ?? "");
+const run = (n: number) => antigravity.measures[n - 1] as ReportSection["measures"][number];
+
+describe("the scenarios of each run", () => {
+  it("are counted as passed, failed and not reached, in the public page", () => {
+    const shown = block(antigravityHtml, "Scénarios d&#39;usage, run par run");
+
+    expect(shown).toContain("run1 0 2 36");
+    expect(shown).toContain("run2 19 12 7");
+    expect(shown).toContain("run3 37 1 0");
+    expect(block(claudeHtml, "Scénarios d&#39;usage, run par run")).toContain("run5 38 0 0");
+  });
+
+  it("are counted in the same way in the technical page, in words and not in raw JSON", () => {
+    expect(text(technical)).toContain("0 réussi, 2 échoués, 36 non atteints, sur 38");
+    expect(text(technical)).toContain("19 réussis, 12 échoués, 7 non atteints, sur 38");
+    expect(text(technical)).not.toContain("{\"scenarios\"");
+  });
+
+  it("say in a sentence that no scenario passed, never a bare 0 %", () => {
+    expect(text(page)).toContain("l'application a démarré, mais aucun scénario n'a réussi ; 36 sur 38 n'ont pas pu être atteints");
+    expect(text(page)).not.toMatch(/(?<!\d)0 %/);
+    expect(block(antigravityHtml, "Quelques chiffres")).toContain("aucun réussi dans 1 run, de 50 % à 97 % dans les 4 autres");
+  });
+
+  it("say that a scenario that was not reached never counts as passed", () => {
+    expect(block(antigravityHtml, "Scénarios d&#39;usage, run par run")).toContain("jamais comme une réussite");
+  });
+
+  it("no longer say that a complete run could be judged", () => {
+    expect(page).not.toContain("a pu être jugée");
+    expect(text(antigravityHtml)).toContain("l'application a été construite et a démarré. Cela ne dit pas que ses scénarios ont pu être joués");
+  });
+});
+
+describe("the introduced defects", () => {
+  const shown = block(antigravityHtml, "Défauts introduits");
+  const [failed = "", notReached = ""] = shown.split("Non atteint ou non vérifié");
+
+  it("split what failed from what was not reached or checked, run by run", () => {
+    expect(failed).toContain("Échec constaté");
+    // Le run 01 n'a pas atteint ce scénario, le run 02 l'a échoué.
+    const outcomes = [1, 2].map((n) => antigravity.profile.profiles[n - 1]?.introducedDefects?.flatMap((defect) => ("scenario" in defect && defect.scenario.endsWith("› search-empty-form") ? [defect.outcome] : [])));
+    expect(outcomes).toEqual([["unreached"], ["failed"]]);
+    expect(failed).toMatch(/search-empty-form : dans 1 sur 5 run2/);
+    expect(notReached).toMatch(/search-empty-form : dans 1 sur 5 run1/);
+  });
+
+  it("keep every defect of the profile, none lost and none counted twice", () => {
+    const listed = antigravity.profile.introducedDefects.reduce((sum, { runs }) => sum + runs.length, 0);
+    const items = antigravityHtml.split("<h3>").find((part) => part.startsWith("Défauts introduits")) as string;
+    expect(items.split("<li>").slice(1).reduce((sum, item) => sum + item.split('href="technical.html#').length - 1, 0)).toBe(listed);
+  });
+
+  it("are split in the technical page too", () => {
+    expect(technical).toContain('<th scope="col">Échec constaté</th><th scope="col">Non atteint ou non vérifié</th>');
+  });
+});
+
+describe("the number of runs behind a median", () => {
+  it("names the run without a speed reading, and how it counts", () => {
+    const shown = block(antigravityHtml, "Quelques chiffres");
+
+    expect(antigravity.profile.lighthouse?.lcp).toMatchObject({ denominator: 5, notMeasured: 1 });
+    expect(shown).toContain("médiane 164,32 ms (4 runs mesurés sur 5 ; sans mesure, run1 compte comme la pire valeur)");
+    expect(block(claudeHtml, "Quelques chiffres")).toContain("médiane 206,68 ms (5 runs mesurés sur 5)");
+  });
+
+  it("links only the runs that were measured as the source of the median", () => {
+    const row = antigravityHtml.split("<tr>").find((part) => part.includes("Temps d&#39;affichage de la page</th>")) as string;
+    expect(row.split('<span class="runs">').at(-1)).not.toContain(run(1).measureId);
+  });
+
+  it("is said in the comparison table, for the cost and for the quota wait", () => {
+    expect(block(antigravityHtml, "Tableau comparatif")).toContain("4 runs mesurés sur 5");
+    expect(block(antigravityHtml, "Tableau comparatif")).toMatch(/durée du travail de l'agent : médiane de 5 lancements 9 min 57 s/);
+    expect(text(quotaBlock(antigravity))).toMatch(/médiane de 5 runs 7 min 7 s/);
+  });
+});
+
+describe("the model beside each figure", () => {
+  it.each([["Claude Code", claudeHtml, "claude-sonnet-5-5, effort high, gamme de prix 2 $ et 10 $"], ["Antigravity CLI", antigravityHtml, "gemini-3.5-flash-lite, effort high, gamme de prix 0,30 $ et 2,50 $"]])("is in every part and every table of %s, with its price range", (_tool, html, tag) => {
+    const parts = html.split("<h3>").slice(1);
+    expect(parts.length).toBeGreaterThan(6);
+    for (const part of parts) expect(text(part.split("</h3>")[0] as string), part.slice(0, 60)).toContain(tag);
+    const heads = [...html.matchAll(/<thead>(.*?)<\/thead>/g)].map(([, head]) => text(head as string));
+    expect(heads.length).toBeGreaterThan(5);
+    for (const head of heads) expect(head).toContain(tag);
+  });
+
+  it("has a price range for the model of every configuration", () => {
+    for (const { declared } of model.sections) expect(PRICE_RANGES[declared?.model ?? ""], declared?.model).toBeDefined();
+  });
+
+  it("says that the models are not of the same range, and that no figure compares the tools in general", () => {
+    const shown = text(notCompared(model));
+
+    expect(shown).toContain("Les modèles ne sont pas de la même gamme");
+    expect(shown).toContain("Claude Code (Anthropic) a tourné avec claude-sonnet-5-5");
+    expect(shown).toContain("Antigravity CLI (Google) avec gemini-3.5-flash-lite");
+    expect(shown).toContain("Aucun ne se lit comme « un outil contre un autre » en général");
+  });
+
+  it("does not speak of two ranges for a single model (witness)", () => {
+    expect(text(notCompared({ ...model, sections: [claude] }))).not.toContain("même gamme");
+  });
+});
+
+describe("the versioned cause of a result", () => {
+  it("is said in plain words for the runs 01 and 02 of Antigravity, with a link to its record", () => {
+    for (const n of [1, 2]) {
+      const { evidence, path } = run(n);
+      expect(evidence?.path).toBe(`${path}/evidence.json`);
+      expect(antigravityHtml).toContain(`${path}/evidence.json`);
+      expect(text(technical)).toContain(evidence?.shows);
+    }
+    const shown = block(antigravityHtml, "Scénarios d&#39;usage, run par run");
+    expect(shown).toContain("La construction a rangé la page d'accueil dans un dossier, et le serveur la cherche dans un autre");
+    expect(shown).toContain("le lien « Remise » ne s'affiche pas");
+    expect(shown).toContain("Ces constats portent sur ces candidats, pas sur l'outil en général");
+  });
+
+  it("is shown for no other run, and for no run of the other tool", () => {
+    expect(model.sections.flatMap(({ measures }) => measures).filter(({ evidence }) => evidence !== undefined)).toEqual([run(1), run(2)]);
+    expect(claudeHtml).not.toContain("evidence.json");
+  });
+
+  // Un vrai relevé, copié de results/counted/ (exécution 48835523347).
+  const root = mkdtempSync(join(tmpdir(), "migrabench-evidence-"));
+  afterAll(() => rmSync(root, { recursive: true, force: true }));
+  const copy = (change: (record: Record<string, unknown>) => void) => {
+    cpSync(join(ROOT, run(1).path, "evidence.json"), join(root, "evidence.json"));
+    const record = JSON.parse(readFileSync(join(root, "evidence.json"), "utf8")) as Record<string, unknown>;
+    change(record);
+    writeFileSync(join(root, "evidence.json"), JSON.stringify(record));
+    return () => measureEvidence(root, ".", run(1).measureId);
+  };
+
+  it("is refused when its record is of another measure, or says something else than the plain text was written from", () => {
+    expect(copy(() => undefined)()).toMatchObject({ shows: EVIDENCE_WORDING[run(1).measureId]?.shows });
+    expect(copy((record) => (record["measureId"] = run(2).measureId))).toThrow(/is of measure/);
+    expect(copy((record) => (record["shows"] = "Autre constat."))).toThrow(/plain text/);
+  });
+
+  it("is absent without a record, never made up", () => {
+    expect(measureEvidence(ROOT, claude.measures[0]?.path ?? "", claude.measures[0]?.measureId ?? "")).toBeUndefined();
+  });
+});
+
+describe("the known limits", () => {
+  const shown = text(limits(model));
+
+  it("say how the quota wait is counted, and that the 503 answers are not refusals", () => {
+    expect(shown).toContain("de la réponse 429 à la première réponse 200 qui suit");
+    expect(shown).toContain("Les réponses 503");
+    const counts = [1, 2, 3, 4, 5].map((n) => {
+      const waits = quotaWaits(readFileSync(join(ROOT, `candidates/antigravity-cli-without-framing/run-0${n}/provenance/gateway.jsonl`), "utf8"));
+      return waits.read ? waits.unavailable : undefined;
+    });
+    expect(counts).toEqual([0, 4, 8, 1, 0]);
+    expect(text(quotaBlock(antigravity))).toContain("11 refus ; 8 réponses 503, non comptées");
+    expect(shown).toContain("13 réponses 503");
+  });
+
+  it("keep the custom model, the queue of the launches 8 to 15, the tokens and the durations", () => {
+    expect(shown).toContain("gemini-3.5-flash-lite n'est pas dans la liste des modèles d'Antigravity CLI");
+    expect(shown).toContain("pour les lancements 8 à 15");
+    expect(text(notCompared(model))).toContain("Les jetons ne se comparent pas entre outils");
+    expect(text(notCompared(model))).toContain("Les durées des outils ne se comparent pas");
+  });
+});
+
+describe("the conclusions of the page", () => {
+  it("recommend no tool, and give framing as an untested lead only", () => {
+    expect(text(page)).toContain("Cette page ne recommande aucun outil");
+    expect(text(page)).toContain("Cadrer l'agent reste une piste non testée");
+    for (const html of [page, technical]) {
+      const advice = text(html).match(/[^.]*(?:recommand|préfér|conseill|meilleur outil|mieux vaut|choisissez)[^.]*/gi) ?? [];
+      expect(advice.filter((sentence) => !sentence.includes("ne recommande aucun outil"))).toEqual([]);
+    }
+  });
+
+  it("drop the untested lead once a configuration is framed (witness)", () => {
+    const framed: ReportModel = { ...model, sections: model.sections.map((section) => ({ ...section, declared: { ...(section.declared as NonNullable<ReportSection["declared"]>), framing: "with-framing" } })) };
+    expect(text(renderPublic(framed))).not.toContain("piste non testée");
+  });
+
+  it("show no demonstration banner", () => {
+    expect(page).not.toContain('class="banner"');
+    expect(page).not.toContain("démonstration");
+  });
+});
