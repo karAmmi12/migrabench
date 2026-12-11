@@ -43,6 +43,14 @@ lue le 04/12). C'est un constat, pas un oubli. Les identifiants Google Cloud
 (`AGY_ADC_AUTH`) passent par un fichier et non par une variable : ils ne sont
 pas branchés non plus, puisque `agent-run` ne lit un secret que par son nom.
 
+**À lire avant de réutiliser le banc avec l'API Gemini** : ses conditions
+disent « You may use only Paid Services when making API Clients available to
+users in the European Economic Area, Switzerland, or the United Kingdom »
+([Gemini API Additional Terms](https://aistudio.google.com/docs/terms), en
+vigueur le 23/03/2026, lues le 12/12/2026). Elles ne disent pas si le banc,
+mis à disposition d'autres personnes, est un « API Client » : à l'entreprise
+de le vérifier pour son cas (ADR 0015, G3). Ce n'est pas un avis juridique.
+
 - Les secrets vivent dans le shell qui lance `agent-run`, jamais dans un
   fichier du dépôt. `agent-run` les passe par leur seul nom (`docker run -e
   NOM`) : leur valeur n'apparaît dans aucune ligne de commande. Pour Claude
