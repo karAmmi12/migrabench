@@ -316,6 +316,9 @@ export const ANTHROPIC_USAGE_POLICY = {
 // Écrit par le générateur sur la page publique et sur chaque page du guide,
 // dont le texte d'auteur ne nomme aucun outil (report/guide.ts).
 export const OWN_ACCOUNTS = "Pour refaire ces essais, chacun utilise ses propres comptes et ses propres clés, sous les conditions que chacun a acceptées auprès de chaque fournisseur.";
+// Vrai tant que la lecture de #242 n'a pas eu lieu (spec 06, « Lecture non
+// technique », modification du 12/12/2026).
+export const NOT_READ_YET = "Cette page n'a pas encore été relue par une personne non technique : certains passages peuvent être difficiles à comprendre.";
 export const ALSO_MEASURED = "Claude est aussi le modèle d'un des outils mesurés.";
 export const WRITTEN_WITH = "La page publique et le guide ont été écrits avec Claude, un agent IA d'Anthropic.";
 
