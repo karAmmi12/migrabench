@@ -607,6 +607,30 @@ le contrôle en ligne.
   - les limites de l'ADR 0012.
 - En tête du profil de chaque outil : substitutions, interruptions, pannes
   du banc pendant l'agent, runs arrêtés au plafond, remesures dues au banc.
+- Affichage des runs (décisions de Karim du 11/12, #240), sur les deux pages :
+  - scénarios réussis, échoués et non atteints pour chaque run ; un run sans
+    aucune réussite se dit en phrase, jamais par un 0 % nu ;
+  - défauts introduits : l'échec constaté à part de ce qui n'a pas été atteint
+    ou vérifié ;
+  - le nombre de runs qui fondent chaque médiane.
+- Sur la page publique : le modèle, l'effort et la gamme (prix publics) à côté
+  des chiffres de chaque configuration, et la phrase qui dit que les modèles ne
+  sont pas de la même gamme ; la cause versionnée (`evidence.json`) d'un
+  résultat, dite simplement, sans jugement sur l'outil.
+- Aucune recommandation d'outil ; le cadrage n'y est qu'une piste non testée.
+- Conditions des fournisseurs (demande de Karim du 11/12, #240), en limites,
+  citées court avec lien et date de lecture : règles de données de Google pour
+  l'EEE, confirmations humaines supprimées par les deux adaptateurs,
+  qualification du projet, relais de Claude Code avec le jeton de l'abonnement
+  Pro (ADR 0015). Sur la page et le guide : chacun utilise ses propres
+  comptes et clés ; page et guide écrits avec Claude.
+- Relecture de #301 (demande de Karim du 12/12) : une porte dont la preuve n'a
+  pas été servie est « non vérifiée » quelle que soit son issue, d'après le
+  `notEvaluable` du score, dans les critères, les failles et les pièges. Pas de
+  vert sur la sécurité d'un run qui garde une faille constatée, non exclue ou
+  non vérifiée, ni sur la baisse des avis. Pas de couleur sur la vitesse tant
+  qu'aucun seuil d'écart n'est fixé. Outils en ordre alphabétique, et ce qui ne
+  se compare pas dans un encadré avant tout chiffre.
 
 ### Guide v1
 

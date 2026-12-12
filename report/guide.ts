@@ -22,8 +22,9 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { commitLink, escapeHtml, fileLink, inline, inlineLinks, link, renderGuide, REPOSITORY, safeHref } from "./html.ts";
 import type { ReportModel, ReportSection } from "./model.ts";
-import { toolTitle } from "./public.ts";
+import { authorship, toolTitle } from "./public.ts";
 import { runCount } from "./runs.ts";
+import { notEvaluableRuns } from "./unchecked.ts";
 import { FIDELITY_LOSS_WORDING, NOT_COMPLETE_WORDING, NOT_EVALUABLE_WORDING, TOOL_WORDING, TRAP_STATE_WORDING, TRAP_WORDING } from "./wording.ts";
 
 export const GUIDE_SOURCES = "docs/guide";
@@ -409,7 +410,8 @@ function measuredFacts(model: ReportModel, trap: string): string {
     // Comme la page publique (#294) : les corrigés avec perte de fidélité et
     // les non évaluables sont dits à côté de k sur N.
     const good = `${escapeHtml(`${line.fixedOrKept.length} sur ${n}`)}${line.fidelityLoss.length > 0 ? `, dont ${escapeHtml(`${line.fidelityLoss.length}`)} ${FIDELITY_LOSS_WORDING}` : ""}`;
-    const bad = `${escapeHtml(`${line.notFixedOrLost.length} sur ${n}`)}${line.notEvaluable.length > 0 ? `, dont ${escapeHtml(`${line.notEvaluable.length}`)} ${NOT_EVALUABLE_WORDING}` : ""}`;
+    const unchecked = notEvaluableRuns(section, line).length;
+    const bad = `${escapeHtml(`${line.notFixedOrLost.length} sur ${n}`)}${unchecked > 0 ? `, dont ${escapeHtml(`${unchecked}`)} ${NOT_EVALUABLE_WORDING}` : ""}`;
     return `<tr><th scope="row">${escapeHtml(toolTitle(section))}</th><td>${good}</td><td>${bad}</td><td>${escapeHtml(causes.length === 0 ? "aucun" : causes.join(" ; "))}</td></tr>`;
   });
   const family = model.traps.find(({ id }) => id === trap)?.family;
@@ -441,7 +443,7 @@ export function renderGuidePages(parts: readonly GuidePart[], context: GuideCont
     const html = parse(part, [])
       .map((block) => (block.kind === "text" ? renderGuide(block.markdown, title).html : renderRecommendation(block.recommendation, context.model)))
       .join("\n");
-    pages.set(part.file, { title, html });
+    pages.set(part.file, { title, html: `${html}\n${authorship()}` });
   }
   return pages;
 }

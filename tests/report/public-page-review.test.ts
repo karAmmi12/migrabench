@@ -95,14 +95,14 @@ describe("the quota wait", () => {
   });
 
   it("writes « au moins » for a wait with a refusal without restart, and keeps it out of the spread (blocking point 2)", () => {
-    const shown = text(quotaBlock(withQuota({ read: true, refusals: 3, waits: 1, waitedMs: 7000, unresumed: 1 }, { read: true, refusals: 1, waits: 1, waitedMs: 5000, unresumed: 0 })));
+    const shown = text(quotaBlock(withQuota({ read: true, refusals: 3, waits: 1, waitedMs: 7000, unresumed: 1, unavailable: 0 }, { read: true, refusals: 1, waits: 1, waitedMs: 5000, unresumed: 0, unavailable: 0 })));
 
     expect(shown).toContain("au moins 7 s");
     expect(shown).toContain("de 5 s à 5 s");
   });
 
   it("is not measured for a run whose every refusal has no restart (blocking point 2)", () => {
-    const shown = text(quotaBlock(withQuota({ read: true, refusals: 1, waits: 0, waitedMs: 0, unresumed: 1 }, { read: true, refusals: 1, waits: 1, waitedMs: 5000, unresumed: 0 })));
+    const shown = text(quotaBlock(withQuota({ read: true, refusals: 1, waits: 0, waitedMs: 0, unresumed: 1, unavailable: 0 }, { read: true, refusals: 1, waits: 1, waitedMs: 5000, unresumed: 0, unavailable: 0 })));
 
     expect(shown).toContain("non mesurée : 1 refus sans reprise");
     expect(shown).not.toContain("de 0 s");
@@ -119,7 +119,7 @@ const journalsOf = (texts: Provenance, required = true) => runJournals(texts, "r
 
 describe("the journals of a run, checked against agent-run.json (blocking point 1)", () => {
   it("reads the journals that agent-run.json cites, at their digest", () => {
-    expect(journalsOf(flashLite()).quota).toEqual({ read: true, refusals: 7, waits: 6, waitedMs: 289_429, unresumed: 0 });
+    expect(journalsOf(flashLite()).quota).toEqual({ read: true, refusals: 7, waits: 6, waitedMs: 289_429, unresumed: 0, unavailable: 0 });
   });
 
   it.each([

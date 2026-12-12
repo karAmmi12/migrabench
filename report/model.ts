@@ -19,6 +19,8 @@ import { type ToolProfile, toolProfile } from "../score/tool-profile.ts";
 import { TRAPS, type TrapLine, trapStates } from "../score/traps.ts";
 import type { LaunchQueue } from "./launch-queue.ts";
 import type { QuotaWaits } from "./quota.ts";
+import { isUnchecked } from "./unchecked.ts";
+import { TOOL_WORDING } from "./wording.ts";
 
 export type Statements = "as-is" | "none";
 
@@ -48,6 +50,8 @@ export interface ReportConfiguration {
   producedBy?: ProducedBy;
   declared?: DeclaredTool;
   quota?: { measureId: string; quota: QuotaWaits }[];
+  // Par mesure qui a un relevé evidence.json.
+  evidence?: Record<string, MeasureEvidence>;
   // Commit où la provenance de chaque run et de chaque arrêt compté a été lue
   // (#286) : celui qui l'ajoute.
   provenanceCommits?: Record<string, string>;
@@ -73,6 +77,16 @@ export interface MeasureEntry {
   measureId: string;
   path: string;
   ciRun?: string;
+  evidence?: MeasureEvidence;
+  // Pourquoi les types n'ont pas été vérifiés, tel que la mesure l'écrit.
+  typeCheck?: string;
+}
+
+// Ce que montrent les journaux de CI d'une mesure, relevé à côté d'elle
+// (evidence.json, #239) : le score ne le lit pas.
+export interface MeasureEvidence {
+  path: string;
+  shows: string;
 }
 
 export interface ReferenceEntry extends MeasureEntry {
@@ -144,12 +158,19 @@ export function reportModel({ campaign, configurations, declaration, statements,
       ...(typeof summary?.passRate === "number" ? { passRate: summary.passRate } : {}),
     };
   });
-  const sections = configurations.map(({ kind, label, configuration, producedBy, declared, quota = [], provenanceCommits }): ReportSection => {
+  const sections = configurations.map(({ kind, label, configuration, producedBy, declared, quota = [], evidence: causes = {}, provenanceCommits }): ReportSection => {
     if (configuration.campaignPath !== campaign.path) throw new ScoreError(`Configuration ${configuration.file.id} is of campaign ${configuration.campaignPath}, where the report is of ${campaign.path}`);
     if (kind === "demonstration" && file.demonstration !== true) throw new ScoreError(`Demonstration ${configuration.file.id} is in a report of ${campaign.path}, which is not a demonstration campaign`);
     const npmDatabaseDays = [...new Set(configuration.runs.flatMap(({ input }) => (citesNpmDatabase(input) ? [npmDatabaseDay(input.measure)] : [])))].sort();
-    return { kind, label, ...(producedBy === undefined ? {} : { producedBy }), ...(declared === undefined ? {} : { declared }), ...(provenanceCommits === undefined ? {} : { provenanceCommits }), quota, npmDatabaseDays, measures: configuration.runs.map(({ input, measure }) => measureEntry(input, measure)), profile: toolProfile(configuration) };
+    return { kind, label, ...(producedBy === undefined ? {} : { producedBy }), ...(declared === undefined ? {} : { declared }), ...(provenanceCommits === undefined ? {} : { provenanceCommits }), quota, npmDatabaseDays, measures: configuration.runs.map(({ input, measure }) => {
+      const cause = causes[input.measure.measureId];
+      return { ...measureEntry(input, measure), ...(cause === undefined ? {} : { evidence: cause }) };
+    }), profile: toolProfile(configuration) };
   });
+  // Ordre alphabétique des outils, jamais celui de report/report.json, qui se
+  // lirait comme un classement (relecture de #301).
+  const name = ({ declared, label }: ReportSection) => (declared === undefined ? label : `${TOOL_WORDING[declared.tool] ?? declared.tool} ${label}`);
+  const ordered = sections.toSorted((a, b) => (a.kind === "configuration" && b.kind === "configuration" ? name(a).localeCompare(name(b), "fr") : 0));
   const { legacyAudit } = campaign.campaign;
   return {
     benchCommit: file.benchCommit,
@@ -165,7 +186,7 @@ export function reportModel({ campaign, configurations, declaration, statements,
       remeasured: campaign.campaign.remeasured,
     },
     traps: TRAPS.traps.map(({ id, title, family }) => ({ id, title, family })),
-    sections,
+    sections: ordered,
     hypothesis: hypothesisStatus(declaration, sections.map(({ profile }) => profile)),
     statements,
     ...(evidence === undefined ? {} : { evidence }),
@@ -195,7 +216,9 @@ function measureEntry({ measure }: ScoreInput, path: string): MeasureEntry {
   const runId = ciRunId(measure);
   // Vérifie au passage que la mesure cite son commit.
   benchCommit(measure);
-  return { measureId: measure.measureId, path, ...(runId === undefined ? {} : { ciRun: runId }) };
+  const types = measure.gates?.find(({ gate, name }) => gate === "tsc" && name === "type-check");
+  const typeCheck = types !== undefined && isUnchecked(types.outcome) ? types.findings.join(" ; ") : undefined;
+  return { measureId: measure.measureId, path, ...(runId === undefined ? {} : { ciRun: runId }), ...(typeCheck === undefined ? {} : { typeCheck }) };
 }
 
 // Métriques Lighthouse, dans l'ordre de score/campaign.ts.

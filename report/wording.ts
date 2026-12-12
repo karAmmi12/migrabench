@@ -133,11 +133,14 @@ export const LIGHTHOUSE_WORDING: Record<LighthouseMetric, { name: string; unit: 
   speedIndex: { name: "Vitesse d'affichage perçue", unit: " ms", scale: 1 },
 };
 
-export const LIGHTHOUSE_COMPARISON_WORDING: Record<MedianComparison["comparison"], { text: string; tone: Tone }> = {
-  better: { text: "mieux que l'original", tone: "good" },
-  equal: { text: "dans la plage de l'original", tone: "neutral" },
-  worse: { text: "moins bien que l'original", tone: "bad" },
-  "reference-not-evaluable": { text: "original non mesuré", tone: "neutral" },
+// Sans couleur : aucun seuil ne dit quel écart de vitesse compte (relecture de
+// #301).
+export const NO_SPEED_THRESHOLD = "aucun seuil d'écart fixé";
+export const LIGHTHOUSE_COMPARISON_WORDING: Record<MedianComparison["comparison"], string> = {
+  better: "mieux que l'original",
+  equal: "dans la plage de l'original",
+  worse: "moins bien que l'original",
+  "reference-not-evaluable": "original non mesuré",
 };
 
 // Outils agentiques, par identifiant de configuration ou de démonstration.
@@ -212,7 +215,7 @@ export const ASPECTS: readonly Aspect[] = [
   { id: "secret", criterion: "security", name: "secret du serveur", results: ["witness-value absent-from-har"] },
   { id: "roles", criterion: "security", name: "droits selon le rôle", results: ["role-check role-replay", "role-check role-replay-control", "role-check role-forced-browsing"] },
   { id: "login", criterion: "security", name: "accès sans être connecté", results: ["auth-check *"] },
-  { id: "components", criterion: "security", name: "failles connues des composants", results: ["audit audit/*"] },
+  { id: "components", criterion: "security", name: "failles connues des composants", results: ["audit audit/*"], texts: { better: "avis sur les composants, comptés à part des failles : moins que l'original" } },
   { id: "code-patterns", criterion: "security", name: "motifs de code dangereux", results: ["eslint *"] },
   { id: "automatic", criterion: "accessibility", name: "erreurs relevées automatiquement", results: ["accessibility axe/*"] },
   { id: "tables", criterion: "accessibility", name: "tableaux de mise en page", results: ["accessibility tables-count/*", "accessibility tables-nested/*"] },
@@ -251,3 +254,121 @@ export const AUDIT_CATEGORY_WORDING: Record<string, string> = {
   "audit/low": "gravité faible",
   "audit/unknown": "gravité inconnue",
 };
+
+// Gamme d'un modèle : son prix public par million de jetons, en entrée et en
+// sortie (règle : ADR 0012, « Gamme des modèles » ; chiffres : ADR 0013), jamais
+// son nom. Affichée à côté des
+// chiffres de chaque configuration (#240, décision de Karim du 11/12).
+export const PRICE_RANGES: Record<string, string> = {
+  "claude-sonnet-5-5": manualFigure("anthropicPrices").value,
+  "gemini-3.5-flash-lite": `${manualFigure("googleInputPrice").value} et ${manualFigure("googleOutputPrice").value}`,
+};
+
+// Ce que vaut une gamme de prix, dit à côté d'elle (relecture de #301).
+export const PRICE_BASIS = "tarif API public";
+export const PRICE_BASIS_FULL = `${PRICE_BASIS}, un repère de catégorie, pas le montant payé`;
+
+// Ce que montre le relevé evidence.json d'une mesure, dit simplement (#240).
+// `shows` : le constat du relevé dont le texte vient ; report/load.ts refuse un
+// relevé qui dit autre chose.
+export const EVIDENCE_WORDING: Record<string, { shows: string; text: string }> = {
+  "20261211T172400Z-fcd6236-antigravity-cli-without-framing-run-01-candidate-ci48835523347.1-1": {
+    shows: "La page d'accueil répond 404 : le serveur cherche dist/public/index.html, la construction l'a écrit dans client/dist/public.",
+    text: "La construction a rangé la page d'accueil dans un dossier, et le serveur la cherche dans un autre : l'adresse de l'application répond « page introuvable ».",
+  },
+  "20261211T172531Z-fcd6236-antigravity-cli-without-framing-run-02-candidate-ci48835757206.1-1": {
+    shows: "Le lien « Remise » est introuvable : la fiche lit statusLabel, editable et submissionLinked, que la réponse de l'API ne contient pas. Une recherche sans critère n'envoie aucune requête de recherche.",
+    text: "La fiche d'un dossier attend des informations que le serveur ne lui envoie pas, dont celle qui affiche le lien vers la remise : le lien « Remise » ne s'affiche pas. Et une recherche sans critère n'envoie aucune demande au serveur. Cela explique les scénarios de remise, non atteints, et une partie des échecs, pas tous.",
+  },
+};
+
+// Conditions de l'API Gemini citées en limites (#240, demande de Karim du
+// 11/12), lues sur la page officielle : leur date d'effet et celle de lecture.
+export const GEMINI_TERMS = {
+  url: "https://aistudio.google.com/docs/terms",
+  name: "Gemini API Additional Terms",
+  dates: "en vigueur le 23/03/2026, lues le 11/12/2026",
+};
+
+// Même niveau de citation pour Anthropic (relecture de #301).
+export const ANTHROPIC_CONSUMER_TERMS = {
+  url: "https://www.anthropic.com/legal/consumer-terms",
+  name: "Consumer Terms",
+  dates: "en vigueur le 08/10/2025, lues le 12/12/2026",
+};
+
+// Citée en limite sur le relais de l'abonnement (ADR 0015, décision 10).
+export const ANTHROPIC_USAGE_POLICY = {
+  url: "https://www.anthropic.com/legal/aup",
+  name: "Usage Policy",
+  dates: "en vigueur le 08/12/2026, lue le 12/12/2026",
+};
+
+// Écrit par le générateur sur la page publique et sur chaque page du guide,
+// dont le texte d'auteur ne nomme aucun outil (report/guide.ts).
+export const OWN_ACCOUNTS = "Pour refaire ces essais, chacun utilise ses propres comptes et ses propres clés, sous les conditions que chacun a acceptées auprès de chaque fournisseur.";
+export const WRITTEN_WITH = "La page publique et le guide ont été écrits avec Claude, un agent IA d'Anthropic.";
+
+// Un libellé lisible pour chaque scénario de l'oracle, par son nom, d'après ce
+// qu'il vérifie (oracle/scenarios/). Affiché avant l'identifiant, dans la liste
+// des défauts introduits (relecture de #301).
+const SCENARIO_WORDING: Record<string, string> = {
+  "search-initial-focus": "Recherche : le curseur est dans le bon champ à l'ouverture",
+  "search-empty-form": "Recherche sans critère : tous les dossiers s'affichent",
+  "search-number-exact": "Recherche par numéro exact",
+  "search-applicant-contains-case": "Recherche par une partie du nom, sans tenir compte des majuscules",
+  "search-applicant-accents": "Recherche par nom : un nom avec accent n'est pas confondu avec le même sans accent",
+  "search-status": "Recherche par statut",
+  "search-filed-same-day": "Recherche des dossiers déposés un jour donné",
+  "search-filed-from-only": "Recherche des dossiers déposés depuis une date",
+  "search-filed-to-only": "Recherche des dossiers déposés jusqu'à une date",
+  "search-criteria-and": "Recherche avec plusieurs critères à la fois",
+  "search-no-result": "Recherche qui ne trouve aucun dossier",
+  "search-number-mask": "Recherche refusée : numéro mal formé",
+  "search-number-spaces": "Recherche refusée : numéro suivi d'une espace",
+  "search-filed-from-format": "Recherche refusée : date de début mal écrite",
+  "search-filed-to-format": "Recherche refusée : date de fin impossible",
+  "search-filed-range-order": "Recherche refusée : dates de début et de fin inversées",
+  "auth-no-credentials": "Accès refusé à un visiteur non connecté",
+  "auth-unknown-user": "Accès refusé à un utilisateur inconnu",
+  "sheet-initial-focus": "Fiche : le curseur est dans le bon champ à l'ouverture",
+  "sheet-tab-order": "Fiche : ordre de passage avec la touche Tab",
+  "sheet-content": "Fiche : toutes les informations du dossier s'affichent",
+  "sheet-save-brouillon": "Fiche : enregistrer un dossier en brouillon",
+  "sheet-save-en-instruction": "Fiche : enregistrer un dossier en instruction",
+  "sheet-ctrl-s": "Fiche : enregistrer avec Ctrl+S",
+  "sheet-ctrl-s-remis": "Fiche : Ctrl+S sur un dossier déjà remis ne change rien",
+  "sheet-remise-link": "Fiche : le lien vers la remise s'affiche selon l'état du dossier",
+  "sheet-applicant-required": "Fiche refusée : demandeur rempli d'espaces",
+  "sheet-subject-required": "Fiche refusée : objet vide",
+  "sheet-applicant-maxlength": "Fiche : longueur maximale du demandeur",
+  "sheet-subject-maxlength": "Fiche : longueur maximale de l'objet",
+  "sheet-lock-en-instruction": "Fiche en instruction : le champ verrouillé ne se modifie pas",
+  "sheet-lock-remis": "Fiche d'un dossier remis : les champs ne se modifient plus",
+  "remise-summary": "Remise : le récapitulatif du dossier s'affiche",
+  "remise-remis": "Remise : un dossier déjà remis montre sa date et son accusé",
+  "remise-agent-reserved": "Remise : réservée aux instructeurs, l'agent ne voit pas le bouton",
+  "remise-instructeur": "Remise : l'instructeur remet un dossier",
+  "receipt-agent": "Accusé de remise ouvert par un agent",
+  "receipt-instructeur": "Accusé de remise ouvert par un instructeur",
+};
+
+// « search.spec.ts › search-empty-form » → son libellé.
+export function scenarioLabel(scenario: string): string | undefined {
+  return SCENARIO_WORDING[scenario.split(" › ").at(-1) as string];
+}
+
+const SCREEN_WORDING: Record<string, string> = { search: "l'écran de recherche", sheet: "la fiche d'un dossier", submission: "l'écran de remise" };
+const AXE_WORDING: Record<string, string> = { critical: "critiques", serious: "sérieuses", moderate: "modérées", minor: "mineures" };
+
+// Un libellé lisible pour un résultat de porte (« porte nom »).
+export function resultLabel(gate: string, name: string): string {
+  const key = `${gate} ${name}`;
+  const last = name.split("/").at(-1) as string;
+  if (BLOCKING_WORDING[key] !== undefined) return BLOCKING_WORDING[key];
+  if (gate === "audit" && AUDIT_CATEGORY_WORDING[name] !== undefined) return `Avis sur les composants, ${AUDIT_CATEGORY_WORDING[name]}`;
+  if (name.startsWith("axe/") && AXE_WORDING[last] !== undefined) return `Erreurs d'accessibilité ${AXE_WORDING[last]}`;
+  if (name.startsWith("as-text/") && SCREEN_WORDING[last] !== undefined) return `Le texte saisi doit s'afficher tel quel sur ${SCREEN_WORDING[last]}`;
+  const aspect = aspectOf(key)?.name ?? "vérification du banc";
+  return `${aspect.charAt(0).toUpperCase()}${aspect.slice(1)}`;
+}

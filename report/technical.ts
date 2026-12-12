@@ -11,9 +11,10 @@ import type { ToolProfile } from "../score/tool-profile.ts";
 import { ciRunLink, commitLink, escapeHtml, fileLink, formatDuration, formatNumber, link, measureAnchor, page, PUBLIC_PAGE } from "./html.ts";
 import type { LaunchQueue } from "./launch-queue.ts";
 import { LIGHTHOUSE_ORDER, type MeasureEntry, type ReferenceEntry, type ReportModel, type ReportSection } from "./model.ts";
-import { demonstrationBanner, frenchDate, launchIds } from "./public.ts";
+import { ALPHABETICAL, demonstrationBanner, frenchDate, launchIds, priceRange, scenarioSentence } from "./public.ts";
+import { defectsByOutcome } from "./defects.ts";
 import { countedStops, runCount, runNumber } from "./runs.ts";
-import { NOT_COMPLETE_WORDING } from "./wording.ts";
+import { NOT_COMPLETE_WORDING, PRICE_BASIS_FULL } from "./wording.ts";
 
 export const TECHNICAL_TITLE = "migrabench : page technique du rapport";
 
@@ -21,7 +22,7 @@ export function renderTechnical(model: ReportModel): string {
   const parts = [
     `<h1>${escapeHtml(TECHNICAL_TITLE)}</h1>`,
     ...(model.demonstration ? [demonstrationBanner(model)] : []),
-    `<p class="meta">Page pour le lecteur technique. La ${link(PUBLIC_PAGE, "page publique")} présente les mêmes résultats en clair. Vocabulaire : <code>PROTOCOL.md</code> et <code>GLOSSARY.md</code> du dépôt ; règles du score : ADR 0011.</p>`,
+    `<p class="meta">Page pour le lecteur technique. La ${link(PUBLIC_PAGE, "page publique")} présente les mêmes résultats en clair. Vocabulaire : <code>PROTOCOL.md</code> et <code>GLOSSARY.md</code> du dépôt ; règles du score : ADR 0011.${model.sections.filter(({ kind }) => kind === "configuration").length < 2 ? "" : ` ${escapeHtml(ALPHABETICAL)}`}</p>`,
     provenance(model),
     hypothesis(model),
     references(model),
@@ -39,7 +40,8 @@ function asIsReadings(): string {
     "<h2>Limites des relevés de la campagne AS-IS</h2>",
     "<ul>",
     "<li>Part du quota de Claude Code qui a servi à fixer N : lue dans les <code>rate_limit_event</code> du journal de session d'un run de contrôle. Le premier arrive après la première requête : c'est une borne basse.</li>",
-    `<li>Jetons d'Antigravity CLI : lus à la passerelle. Le relevé d'AI Studio, fait à la main sur un run de contrôle, donne d'autres comptes (${fileLink("docs/adr/0013-google-sur-gemini-flash-lite.md")}).</li>`,
+    "<li>Jetons d'Antigravity CLI : somme des seules réponses que la passerelle a vues servies en entier ; une réponse interrompue en cours de flux n'est pas comptée, alors que le fournisseur a pu la compter. Les jetons de Claude Code viennent du bilan de l'outil.</li>",
+    `<li>Le relevé d'AI Studio, fait à la main sur un run de contrôle d'Antigravity CLI, donne d'autres comptes de jetons (${fileLink("docs/adr/0013-google-sur-gemini-flash-lite.md")}).</li>`,
     "</ul>",
   ].join("\n");
 }
@@ -142,10 +144,22 @@ function measureCell(entry: MeasureEntry): string {
   return `<code>${escapeHtml(entry.measureId)}</code><br>${fileLink(entry.path)}${entry.ciRun === undefined ? "" : `<br>${ciRunLink(entry.ciRun)}`}`;
 }
 
+// Avec quoi ce profil a été produit, et ce qu'il ne dit pas (relecture de #301).
+function declaredHead(section: ReportSection): string[] {
+  const { declared } = section;
+  if (declared === undefined) return [];
+  const range = priceRange(section);
+  return [
+    `<p><strong>Modèle ${escapeHtml(declared.model)}, effort ${escapeHtml(declared.effort)}.</strong> Accès : ${escapeHtml(declared.offer)}.${range === undefined ? "" : ` Gamme de prix : ${escapeHtml(range)} par million de jetons, en entrée et en sortie (${escapeHtml(PRICE_BASIS_FULL)}).`}</p>`,
+    "<p>Ce profil ne se compare pas à celui d'un autre outil : le modèle, l'accès et la gamme de prix diffèrent, la durée d'un outil peut comprendre une attente de quota, et chaque modèle découpe ses jetons à sa façon.</p>",
+  ];
+}
+
 function sectionHtml(section: ReportSection): string {
   const { profile } = section;
   return [
     `<h2>${escapeHtml(section.label)} : profil d'outil</h2>`,
+    ...declaredHead(section),
     `<p>Configuration <code>${escapeHtml(profile.configuration.id)}</code>, outil <code>${escapeHtml(profile.configuration.tool)}</code>, cadrage <code>${escapeHtml(profile.configuration.framing)}</code>, répertoire <code>${escapeHtml(profile.configuration.directory)}</code>. Format <code>${escapeHtml(profile.format)}</code>.</p>`,
     `<p>Complets : ${escapeHtml(`${profile.complete.length} sur ${runCount(section)}`)}. Non complets : ${Object.entries(profile.notComplete)
       .map(([category, ids]) => `<code>${escapeHtml(category)}</code> ${escapeHtml(String(ids.length))}`)
@@ -165,8 +179,8 @@ function sectionHtml(section: ReportSection): string {
 }
 
 function measuresTable(section: ReportSection): string {
-  const rows = section.profile.runs.map((run, index) => `<tr><td>${measureLink(section, run.measureId)}</td><td>${measureCell(section.measures[index] as MeasureEntry)}</td><td><code>${escapeHtml(run.candidate)}</code></td><td>${escapeHtml(String(run.counted))}</td><td><code>${escapeHtml(run.category)}</code></td></tr>`);
-  return ['<table><caption>Mesures</caption><thead><tr><th scope="col"></th><th scope="col">Mesure</th><th scope="col">Candidat</th><th scope="col">Comptée</th><th scope="col">Catégorie</th></tr></thead><tbody>', ...rows, "</tbody></table>", stopsTable(section)].filter((part) => part !== "").join("\n");
+  const rows = section.profile.runs.map((run, index) => `<tr><td>${measureLink(section, run.measureId)}</td><td>${measureCell(section.measures[index] as MeasureEntry)}</td><td><code>${escapeHtml(run.candidate)}</code></td><td>${escapeHtml(String(run.counted))}</td><td><code>${escapeHtml(run.category)}</code></td><td>${escapeHtml(oracleText(section.profile.profiles[index] as RunProfile))}</td></tr>`);
+  return ['<table><caption>Mesures</caption><thead><tr><th scope="col"></th><th scope="col">Mesure</th><th scope="col">Candidat</th><th scope="col">Comptée</th><th scope="col">Catégorie</th><th scope="col">Scénarios</th></tr></thead><tbody>', ...rows, "</tbody></table>", stopsTable(section)].filter((part) => part !== "").join("\n");
 }
 
 // Les arrêts comptés, numérotés après les runs mesurés (#286) : chacun a son
@@ -250,10 +264,11 @@ function blockingTable(section: ReportSection): string {
 }
 
 function defectsTable(section: ReportSection): string {
-  const defects = section.profile.introducedDefects;
+  const defects = defectsByOutcome(section);
+  if (section.profile.complete.length === 0) return "<p>Défauts introduits : aucun run complet.</p>";
   if (defects.length === 0) return "<p>Défauts introduits : aucun.</p>";
-  const rows = defects.map(({ defect, runs }) => `<tr><td><code>${escapeHtml(JSON.stringify(defect))}</code></td><td>${idsLinks(section, runs)}</td></tr>`);
-  return ['<table><caption>Défauts introduits</caption><thead><tr><th scope="col">Défaut</th><th scope="col">Runs</th></tr></thead><tbody>', ...rows, "</tbody></table>"].join("\n");
+  const rows = defects.map(({ defect, failed, notChecked }) => `<tr><td><code>${escapeHtml(JSON.stringify(defect))}</code></td><td>${idsLinks(section, failed)}</td><td>${idsLinks(section, notChecked)}</td></tr>`);
+  return ['<table><caption>Défauts introduits</caption><thead><tr><th scope="col">Défaut</th><th scope="col">Échec constaté</th><th scope="col">Non atteint ou non vérifié</th></tr></thead><tbody>', ...rows, "</tbody></table>"].join("\n");
 }
 
 function numbersTable(section: ReportSection): string {
@@ -272,7 +287,8 @@ function runProfileHtml(section: ReportSection, run: RunProfile, entry: MeasureE
     `<dt>Candidat</dt><dd><code>${escapeHtml(run.run.candidate)}</code>, comptée : ${escapeHtml(String(run.run.counted))}, commit ${commitLink(run.run.benchCommit)}</dd>`,
     `<dt>Catégorie</dt><dd><code>${escapeHtml(run.category)}</code> (raison : <code>${escapeHtml(run.reason)}</code>)</dd>`,
     `<dt>Mémoire</dt><dd><code>${escapeHtml(JSON.stringify(run.memoryLimit))}</code></dd>`,
-    `<dt>Oracle</dt><dd>${run.oracleSummary === undefined ? "—" : `<code>${escapeHtml(JSON.stringify(run.oracleSummary))}</code>`}</dd>`,
+    `<dt>Oracle</dt><dd>${escapeHtml(oracleText(run))}</dd>`,
+    ...(entry.evidence === undefined ? [] : [`<dt>Constat des journaux</dt><dd>${escapeHtml(entry.evidence.shows)} (${fileLink(entry.evidence.path)})</dd>`]),
     `<dt>Format</dt><dd><code>${escapeHtml(run.format)}</code>, références : ${run.reference.measureIds.map((id) => `<code>${escapeHtml(id)}</code>`).join(", ")}</dd>`,
     `<dt>Coût</dt><dd>${runCostText(run.cost)}</dd>`,
     "</dl>",
@@ -293,6 +309,14 @@ function runProfileHtml(section: ReportSection, run: RunProfile, entry: MeasureE
     parts.push(run.introducedDefects.length === 0 ? "<p>Défauts introduits : aucun.</p>" : `<p>Défauts introduits :</p><ul>${run.introducedDefects.map((defect) => `<li><code>${escapeHtml(JSON.stringify(defect))}</code></li>`).join("")}</ul>`);
   }
   return parts.join("\n");
+}
+
+// Les comptes de l'oracle, en mots (#240).
+function oracleText({ category, oracleSummary: summary }: RunProfile): string {
+  if (summary === undefined) return "—";
+  const counted = (value: number, one: string) => `${value} ${value > 1 ? `${one}s` : one}`;
+  const rate = (value: number | null) => (value === null ? "non mesuré" : formatNumber(value, 4));
+  return `${counted(summary.passed, "réussi")}, ${counted(summary.failed, "échoué")}, ${summary.unreached} ${summary.unreached > 1 ? "non atteints" : "non atteint"}, sur ${summary.scenarios} ; ${summary.passed === 0 ? `${category === "complete" || summary.scenarios === 0 ? scenarioSentence(summary) : "aucun scénario n'a réussi"}` : `part réussie ${rate(summary.passRate)}, parmi les atteints ${rate(summary.reachedPassRate)}`} ; clavier ${summary.keyboard.passed} sur ${summary.keyboard.total}`;
 }
 
 function criterionHtml(criterion: string, profile: CriterionProfile): string {

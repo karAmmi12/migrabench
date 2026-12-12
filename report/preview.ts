@@ -35,5 +35,5 @@ export function examplePreview(root: string): string {
     const wait = !quota.read ? "non mesurée" : quota.refusals === 0 ? "aucun refus pour quota" : formatDuration(quota.waitedMs);
     return `<h2>${escapeHtml(toolTitle(sections[index] as ReportSection))}</h2>\n<p>Run de contrôle ${escapeHtml(run)} : durée ${escapeHtml(formatDuration(durationMs))}, attente après des refus pour quota ${escapeHtml(wait)}.</p>`;
   });
-  return page("migrabench : aperçu", [`<div class="banner" role="note"><p><strong>${escapeHtml(PREVIEW_BANNER)}</strong></p></div>`, notCompared(model), ...blocks, limits(model)].join("\n"));
+  return page("migrabench : aperçu", [`<div class="banner" role="note"><p><strong>${escapeHtml(PREVIEW_BANNER)}</strong></p></div>`, notCompared(model), ...blocks, limits(model, false)].join("\n"));
 }

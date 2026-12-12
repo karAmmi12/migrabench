@@ -94,6 +94,12 @@ compare donc des couples outil, modèle et accès, pas des fournisseurs.
   l'usage des données de l'offre gratuite (la copie envoyée est expurgée,
   sans donnée personnelle), clause « professional or business purposes »
   d'AI Studio, réserves des conditions grand public d'Anthropic.
+  **Correction du 11/12/2026** (demande de Karim, #240) : il n'y a pas de
+  contradiction. Les Gemini API Additional Terms
+  (https://aistudio.google.com/docs/terms, en vigueur le 23/03/2026, lues le
+  11/12/2026) donnent une règle générale et une exception : pour l'EEE, la
+  Suisse et le Royaume-Uni, les règles de données des services payants
+  s'appliquent aussi au quota gratuit. Le projet est mené depuis la France.
 - Point positif écrit à côté : pour Codex en local, « le prompt et le code ne
   sont envoyés à aucun service de modèle », le registre npm étant nommé comme
   seule exception, et prouvé par le journal du trafic sortant du conteneur.
