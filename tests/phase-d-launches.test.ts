@@ -5,7 +5,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { checkKitCampaign, KIT_CAMPAIGN_PATH } from "../score/kit-campaign.ts";
-import { attemptStart, createdRunProblems, dispatchArgs, type Journal, type JournalEntry, JOURNAL_FORMAT, launchPlan, launchStarts, resumePoint, runAttempts, type Json } from "../scripts/phase-d-launches.ts";
+import { type AttemptStart, attemptStart, createdRunProblems, dispatchArgs, type Journal, type JournalEntry, JOURNAL_FORMAT, launchPlan, launchStarts, resumePoint, runAttempts, type Json } from "../scripts/phase-d-launches.ts";
 import { ROOT } from "../shared/root.ts";
 import { readJsonFixture, variant } from "./real-fixtures.ts";
 
@@ -112,6 +112,8 @@ const withReferenceJob = (change: (job: Json) => void) =>
     for (const job of copy.jobs as Json[]) if (job.name === "measures / reference") change(job);
   });
 
+const takenOver = readJsonFixture<Json>("github-api/measures-groups-jobs-run48598397416-attempt2.json");
+
 describe("attemptStart", () => {
   it("reads when the job that measures the candidate was created and when it really started", () => {
     expect(attemptStart(1, jobs)).toEqual({ attempt: 1, jobCreatedAt: "2026-12-03T00:21:06Z", startedAt: "2026-12-03T00:21:09Z" });
@@ -151,6 +153,39 @@ describe("attemptStart", () => {
 
   it("does not take a null started_at for a start", () => {
     expect(attemptStart(1, withReferenceJob((job) => Object.assign(job, { started_at: null })))).toEqual({ attempt: 1, jobCreatedAt: "2026-12-03T00:21:06Z", startedAt: null, note: "measures / reference never ran (success)" });
+  });
+
+  // #297, point 1 : avec `gh run rerun --failed`, la tentative 2 de
+  // l'exécution 48598397416 reprend le job de la tentative 1. Il porte la
+  // création de la tentative 2 (17:20:23) et le démarrage de la tentative 1
+  // (16:53:59) : jamais une attente négative.
+  it("writes the start of the attempt where a job taken over really ran", () => {
+    const first = attemptStart(1, readJsonFixture<Json>("github-api/measures-groups-jobs-run48598397416.json"));
+    expect(first).toEqual({ attempt: 1, jobCreatedAt: "2026-12-10T16:53:57Z", startedAt: "2026-12-10T16:53:59Z" });
+    expect(attemptStart(2, takenOver, [first as AttemptStart])).toEqual({ attempt: 2, jobCreatedAt: "2026-12-10T16:53:57Z", startedAt: "2026-12-10T16:53:59Z", note: "job taken over from attempt 1" });
+  });
+
+  it("finds the attempt where the job ran over a chain of reruns", () => {
+    const first = { attempt: 1, jobCreatedAt: "2026-12-10T16:53:57Z", startedAt: "2026-12-10T16:53:59Z" };
+    const second = { attempt: 2, jobCreatedAt: "2026-12-10T16:53:57Z", startedAt: "2026-12-10T16:53:59Z", note: "job taken over from attempt 1" };
+    expect(attemptStart(3, takenOver, [first, second])).toEqual({ ...second, attempt: 3 });
+  });
+
+  it("never writes a start earlier than the job when no attempt holds it", () => {
+    expect(attemptStart(2, takenOver, [])).toEqual({ attempt: 2, jobCreatedAt: "2026-12-10T17:20:23Z", startedAt: null, note: "measures / reference started at 2026-12-10T16:53:59Z, before it was created, and no earlier attempt started then" });
+  });
+
+  it("is pending while no job exists yet", () => {
+    expect(attemptStart(1, { total_count: 0, jobs: [] })).toBe("pending");
+  });
+
+  // #297, point 3 : `changes` réussi, la matrice pas encore créée.
+  it("is pending when changes succeeded before the measure groups were created", () => {
+    const created = variant(jobs, (copy) => {
+      copy.jobs = (copy.jobs as Json[]).filter(({ name }) => name === "changes");
+      copy.total_count = 1;
+    });
+    expect(attemptStart(1, created)).toBe("pending");
   });
 
   it("refuses a page that does not hold every job", () => {

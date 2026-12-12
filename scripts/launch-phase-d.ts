@@ -26,11 +26,14 @@
 //     vérifie qu'aucun lancement de main n'échappe au journal, puis reprend au
 //     rang suivant. Au moindre doute, s'arrête sans rien lancer.
 //
-//   node scripts/launch-phase-d.ts starts <journal.json>
+//   node scripts/launch-phase-d.ts starts [--partial] <journal.json>
 //     Après les exécutions (relances comprises), remplit `attempts` : pour
 //     chaque tentative, la création et le démarrage réel du job
-//     `measures / reference`, lus sur l'API. Refuse sans rien écrire tant
-//     qu'un de ces jobs n'a pas démarré.
+//     `measures / reference`, lus sur l'API ; un job repris par une relance
+//     partielle s'écrit avec ceux de la tentative où il a tourné. Refuse sans
+//     rien écrire tant qu'un de ces jobs n'a pas démarré, sur un journal vide,
+//     et sur un journal de moins de lancements que le kit, sauf avec
+//     `--partial` (#297, point 2).
 //
 // `gh` et `git` sont appelés sans shell. Aucune valeur n'est interpolée dans
 // une commande.
@@ -41,6 +44,7 @@ import { checkKitCampaign, KIT_CAMPAIGN_PATH } from "../score/kit-campaign.ts";
 import { ROOT } from "../shared/root.ts";
 import { checkCandidateInput } from "./candidate-input.ts";
 import {
+  type AttemptStart,
   attemptStart,
   createdRunProblems,
   type CreatedRun,
@@ -56,6 +60,7 @@ import {
   resumePoint,
   runAttempts,
   SPACING_MS,
+  startsScope,
 } from "./phase-d-launches.ts";
 
 function fail(message: string): never {
@@ -267,9 +272,12 @@ async function resume(journalArg: string): Promise<void> {
   await launchFrom(journalPath, journal, plan, point.next, point.lastId);
 }
 
-function starts(journalArg: string): void {
+function starts(journalArg: string, partial: boolean): void {
   const journalPath = resolve(journalArg);
   const journal = readJournal(journalPath);
+  const expected = checkKitCampaign(JSON.parse(readFileSync(join(ROOT, KIT_CAMPAIGN_PATH), "utf8")), KIT_CAMPAIGN_PATH).phaseD.length;
+  const scope = startsScope(journal.launches.length, expected, partial);
+  if (scope !== null) fail(`Nothing written: ${scope}`);
   const problems: string[] = [];
   for (const entry of journal.launches) {
     if (entry.databaseId === null) {
@@ -277,9 +285,13 @@ function starts(journalArg: string): void {
       continue;
     }
     const attempts = runAttempts(JSON.parse(gh(["api", `repos/{owner}/{repo}/actions/runs/${entry.databaseId}`])) as Json);
-    const read = Array.from({ length: attempts }, (_, index) =>
-      attemptStart(index + 1, JSON.parse(gh(["api", `repos/{owner}/{repo}/actions/runs/${entry.databaseId}/attempts/${index + 1}/jobs?per_page=100`])) as Json),
-    );
+    // Chaque tentative se lit avec les précédentes : un job repris prend le
+    // démarrage de celle où il a tourné.
+    const read: (AttemptStart | "pending")[] = [];
+    for (let attempt = 1; attempt <= attempts; attempt++) {
+      const earlier = read.filter((known): known is AttemptStart => known !== "pending");
+      read.push(attemptStart(attempt, JSON.parse(gh(["api", `repos/{owner}/{repo}/actions/runs/${entry.databaseId}/attempts/${attempt}/jobs?per_page=100`])) as Json, earlier));
+    }
     const result = launchStarts(read);
     if (result.ok) entry.attempts = result.attempts;
     else problems.push(`${entry.rank} (${entry.launch}), run ${entry.databaseId}, ${result.reason}`);
@@ -293,12 +305,13 @@ const [command, ...args] = process.argv.slice(2);
 try {
   if (command === "launch" && args.length === 2) await launch(args[0]!, args[1]!);
   else if (command === "resume" && args.length === 1) await resume(args[0]!);
-  else if (command === "starts" && args.length === 1) starts(args[0]!);
+  else if (command === "starts" && args.length === 1) starts(args[0]!, false);
+  else if (command === "starts" && args.length === 2 && args[0] === "--partial") starts(args[1]!, true);
   else if (command === "plan" && args.length === 1) plan(args[0]!);
-  else fail("Usage: node scripts/launch-phase-d.ts plan <benchCommit> | launch <benchCommit> <journal.json> | resume <journal.json> | starts <journal.json>");
+  else fail("Usage: node scripts/launch-phase-d.ts plan <benchCommit> | launch <benchCommit> <journal.json> | resume <journal.json> | starts [--partial] <journal.json>");
 } catch (error) {
   if (!(error instanceof CallFailed)) throw error;
   // Arrêt propre : le journal est déjà écrit, l'entrée en cours comprise.
-  const journal = command === "launch" ? args[1] : args[0];
+  const journal = command === "launch" ? args[1] : args.at(-1);
   fail(`Stopped: ${error.message}${command === "starts" || command === "plan" || journal === undefined ? "" : `\n${resumeHint(resolve(journal))}`}`);
 }

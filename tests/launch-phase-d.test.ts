@@ -126,7 +126,7 @@ describe("launch-phase-d starts, against a fake gh", () => {
   it("writes the real start of the measuring job", () => {
     const box = sandbox({ runs: [run(1, 1)], jobs: { "1/1": startedJobs } });
     box.writeJournal(journalWith(1));
-    expect(box.run("starts", box.journal).status).toBe(0);
+    expect(box.run("starts", "--partial", box.journal).status).toBe(0);
     expect(box.readJournal().launches[0]!.attempts).toEqual([{ attempt: 1, jobCreatedAt: "2026-12-03T00:21:06Z", startedAt: "2026-12-03T00:21:09Z" }]);
   });
 
@@ -134,7 +134,7 @@ describe("launch-phase-d starts, against a fake gh", () => {
     const box = sandbox({ runs: [run(1, 1)], jobs: { "1/1": referenceJob((job) => Object.assign(job, { status: "queued", conclusion: null, runner_id: null })) } });
     box.writeJournal(journalWith(1));
     const before = readFileSync(box.journal, "utf8");
-    const result = box.run("starts", box.journal);
+    const result = box.run("starts", "--partial", box.journal);
     expect(result.status).toBe(1);
     expect(result.stderr).toContain("attempt 1: the measuring job has not started yet");
     expect(readFileSync(box.journal, "utf8")).toBe(before);
@@ -143,7 +143,7 @@ describe("launch-phase-d starts, against a fake gh", () => {
   it("keeps a skipped first attempt visible when the second one started", () => {
     const box = sandbox({ runs: [run(1, 2)], jobs: { "1/1": referenceJob((job) => Object.assign(job, { conclusion: "skipped", runner_id: null })), "1/2": startedJobs } });
     box.writeJournal(journalWith(1));
-    expect(box.run("starts", box.journal).status).toBe(0);
+    expect(box.run("starts", "--partial", box.journal).status).toBe(0);
     expect(box.readJournal().launches[0]!.attempts).toEqual([
       { attempt: 1, jobCreatedAt: "2026-12-03T00:21:06Z", startedAt: null, note: "measures / reference never ran (skipped)" },
       { attempt: 2, jobCreatedAt: "2026-12-03T00:21:06Z", startedAt: "2026-12-03T00:21:09Z" },
@@ -153,14 +153,48 @@ describe("launch-phase-d starts, against a fake gh", () => {
   it("keeps a first attempt that stopped in changes, over three attempts", () => {
     const box = sandbox({ runs: [run(1, 3)], jobs: { "1/1": refusedJobs, "1/2": referenceJob((job) => Object.assign(job, { started_at: null })), "1/3": startedJobs } });
     box.writeJournal(journalWith(1));
-    expect(box.run("starts", box.journal).status).toBe(0);
+    expect(box.run("starts", "--partial", box.journal).status).toBe(0);
     expect((box.readJournal().launches[0]!.attempts as { startedAt: unknown }[]).map(({ startedAt }) => startedAt)).toEqual([null, null, "2026-12-03T00:21:09Z"]);
+  });
+
+  // #297, point 1 : la tentative 2 de l'exécution 48598397416 reprend le job
+  // de la tentative 1 (réponses réelles).
+  it("writes a job taken over by a rerun with the start of the attempt where it ran", () => {
+    const box = sandbox({ runs: [run(1, 2)], jobs: { "1/1": readJsonFixture<Json>("github-api/measures-groups-jobs-run48598397416.json"), "1/2": readJsonFixture<Json>("github-api/measures-groups-jobs-run48598397416-attempt2.json") } });
+    box.writeJournal(journalWith(1));
+    expect(box.run("starts", "--partial", box.journal).status).toBe(0);
+    expect(box.readJournal().launches[0]!.attempts).toEqual([
+      { attempt: 1, jobCreatedAt: "2026-12-10T16:53:57Z", startedAt: "2026-12-10T16:53:59Z" },
+      { attempt: 2, jobCreatedAt: "2026-12-10T16:53:57Z", startedAt: "2026-12-10T16:53:59Z", note: "job taken over from attempt 1" },
+    ]);
+  });
+
+  // #297, point 2 : un journal vide ou incomplet ne passe pas en silence.
+  it("refuses an empty journal, even with --partial", () => {
+    const box = sandbox({ runs: [] });
+    box.writeJournal(journalWith());
+    for (const args of [[box.journal], ["--partial", box.journal]]) {
+      const result = box.run("starts", ...args);
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain("Nothing written: the journal holds no launch");
+    }
+  });
+
+  it("refuses a journal of fewer than the 15 launches of the kit without --partial", () => {
+    const box = sandbox({ runs: [run(1, 1)], jobs: { "1/1": startedJobs } });
+    box.writeJournal(journalWith(1));
+    const before = readFileSync(box.journal, "utf8");
+    const result = box.run("starts", box.journal);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("Nothing written: the journal holds 1 launch of the 15 of the kit. To read the starts of a partial journal: node scripts/launch-phase-d.ts starts --partial");
+    expect(readFileSync(box.journal, "utf8")).toBe(before);
+    expect(box.state().calls ?? []).toEqual([]);
   });
 
   it("refuses when the last attempt never started", () => {
     const box = sandbox({ runs: [run(1, 1)], jobs: { "1/1": refusedJobs } });
     box.writeJournal(journalWith(1));
-    const result = box.run("starts", box.journal);
+    const result = box.run("starts", "--partial", box.journal);
     expect(result.status).toBe(1);
     expect(result.stderr).toContain("attempt 1, the last one: no measures / reference job");
     expect(existsSync(`${box.journal}.partial`)).toBe(false);
@@ -428,7 +462,7 @@ describe("launch-phase-d, network errors", () => {
     const run = { databaseId: 1, headSha: BENCH, headBranch: "main", event: "workflow_dispatch", status: "completed", createdAt: "2026-12-03T00:20:46Z", attempts: 1 };
     const box = sandbox({ runs: [run], jobs: { "1/1": startedJobs }, fail: { api: [1, 3] } });
     box.writeJournal({ format: "phase-d-launches/3", benchCommit: BENCH, spacingMs: 0, beforeRunId: null, launches: [{ rank: 1, launch: "reference 1", candidate: "", dispatchedAt: "2026-12-03T00:20:40.000Z", databaseId: 1, headSha: BENCH, createdAt: "2026-12-03T00:20:46Z", attempts: [] }] });
-    expect(box.run("starts", box.journal).status).toBe(0);
+    expect(box.run("starts", "--partial", box.journal).status).toBe(0);
     expect(lists(box.state())).toEqual([]);
   });
 });

@@ -73,15 +73,26 @@ const WAITING = new Set(["queued", "waiting", "pending", "requested"]);
 // Un job a tourné s'il a un runner (`runner_id`) : un job `skipped`, ou
 // annulé avant de démarrer, a pourtant un `started_at` (réponses réelles des
 // exécutions 48571252443 et 46682101192). « pending » : rien ne se sait
-// encore, job en file ou groupes pas encore créés.
-export function attemptStart(attempt: number, response: Json): AttemptStart | "pending" {
+// encore, job en file, aucun job créé, ou groupes pas encore créés après un
+// `changes` réussi (#297, point 3). Sans job de mesure, la tentative s'est
+// arrêtée avant les groupes seulement si tout est terminé et qu'un job n'a
+// pas réussi (`changes` en échec ou annulé, groupes `skipped`).
+//
+// Un job repris d'une tentative précédente (`gh run rerun --failed`, #297,
+// point 1) porte la création de la nouvelle tentative et le démarrage de
+// l'ancienne : son `started_at` précède son `created_at` (tentative 2 de
+// l'exécution 48598397416). Il s'écrit alors avec la création et le
+// démarrage de la tentative où il a tourné, la première d'`earlier` qui a
+// démarré à la même heure : jamais une attente négative.
+export function attemptStart(attempt: number, response: Json, earlier: readonly AttemptStart[] = []): AttemptStart | "pending" {
   const jobs = Array.isArray(response.jobs) ? (response.jobs as Json[]) : [];
   if (typeof response.total_count !== "number" || response.total_count > jobs.length) {
     throw new Error(`attempt ${attempt}: the API counts ${String(response.total_count)} jobs, ${jobs.length} read`);
   }
   const job = jobs.find(({ name }) => name === MEASURING_JOB);
   if (job === undefined) {
-    if (jobs.some(({ status }) => status !== "completed")) return "pending";
+    const ended = jobs.length > 0 && jobs.every(({ status }) => status === "completed") && jobs.some(({ conclusion }) => conclusion !== "success");
+    if (!ended) return "pending";
     return { attempt, jobCreatedAt: null, startedAt: null, note: `no ${MEASURING_JOB} job: the attempt ended before the measure groups` };
   }
   if (WAITING.has(String(job.status))) return "pending";
@@ -89,7 +100,13 @@ export function attemptStart(attempt: number, response: Json): AttemptStart | "p
   if (typeof job.runner_id !== "number" || typeof job.started_at !== "string") {
     return { attempt, jobCreatedAt, startedAt: null, note: `${MEASURING_JOB} never ran (${String(job.conclusion)})` };
   }
-  return { attempt, jobCreatedAt, startedAt: job.started_at };
+  const startedAt = job.started_at;
+  if (jobCreatedAt !== null && Date.parse(startedAt) < Date.parse(jobCreatedAt)) {
+    const ran = earlier.find((known) => known.attempt < attempt && known.startedAt !== null && Date.parse(known.startedAt) === Date.parse(startedAt));
+    if (ran === undefined) return { attempt, jobCreatedAt, startedAt: null, note: `${MEASURING_JOB} started at ${startedAt}, before it was created, and no earlier attempt started then` };
+    return { attempt, jobCreatedAt: ran.jobCreatedAt, startedAt: ran.startedAt, note: `job taken over from attempt ${ran.attempt}` };
+  }
+  return { attempt, jobCreatedAt, startedAt };
 }
 
 // Les tentatives d'un lancement, à écrire seulement quand tout est connu, et
@@ -102,6 +119,14 @@ export function launchStarts(attempts: readonly (AttemptStart | "pending")[]): {
   if (last === undefined) return { ok: false, reason: "no attempt" };
   if (last.startedAt === null) return { ok: false, reason: `attempt ${last.attempt}, the last one: ${last.note}` };
   return { ok: true, attempts: known };
+}
+
+// Journal lu par `starts` (#297, point 2) : jamais vide ; complet, soit les
+// `expected` lancements du kit, sauf avec `--partial`. `null` : à lire.
+export function startsScope(launches: number, expected: number, partial: boolean): string | null {
+  if (launches === 0) return "the journal holds no launch";
+  if (launches < expected && !partial) return `the journal holds ${launches} launch${launches === 1 ? "" : "es"} of the ${expected} of the kit. To read the starts of a partial journal: node scripts/launch-phase-d.ts starts --partial <journal.json>`;
+  return null;
 }
 
 // Nombre de tentatives d'une exécution (`actions/runs/<id>`) : une relance
