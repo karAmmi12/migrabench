@@ -264,8 +264,22 @@ fichier de campagne.
    Cette commande ajoute, pour chaque tentative, la création et le démarrage
    réel du job `measures / reference`, lus sur l'API (`attempts`). Une
    tentative dont ce job n'a jamais tourné reste visible, avec `startedAt: null`
-   et sa raison. La commande n'écrit rien tant qu'un job est encore en file,
-   ou si la dernière tentative d'un lancement n'a pas démarré.
+   et sa raison. Un job repris par une relance partielle (`gh run rerun
+   --failed` ou `--job`) porte la création de la nouvelle tentative et le
+   démarrage de l'ancienne : il s'écrit avec la création et le démarrage de
+   la tentative où il a tourné, et la note « job taken over from attempt N ».
+   La commande n'écrit rien tant qu'un job est encore en file, ou si la
+   dernière tentative d'un lancement n'a pas démarré.
+
+   Elle refuse aussi un journal vide, un journal de plus de lancements que
+   le kit, et un journal de moins de lancements que le kit (15, `phaseD` de
+   `prompts/as-is/campaign.json`). Pour lire les
+   démarrages d'une phase D interrompue, ou d'un essai, l'option `--partial`
+   accepte un journal incomplet, jamais un journal vide :
+
+   ```sh
+   node scripts/launch-phase-d.ts starts --partial ~/phase-d/journal.json
+   ```
 
 4. **Le fichier de campagne** (#239, étape 4). Le journal du lanceur reste
    hors du dépôt pendant les lancements, puis il est copié à côté du fichier

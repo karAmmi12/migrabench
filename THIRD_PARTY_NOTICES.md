@@ -67,17 +67,22 @@ SOFTWARE.
 
 ## Bases OSV
 
-Les Releases `osv-npm-2026-12-01` et `osv-maven-2026-12-02` sont des copies
-figées des bases d'[OSV](https://osv.dev). Des extraits de leurs avis sont
-aussi versionnés dans des sorties d'`osv-scanner` sous `tests/fixtures/`.
-Chaque avis garde la licence de sa source, d'après
-<https://google.github.io/osv.dev/data/> (lu le 04/12) :
+Les Releases `osv-npm-2026-12-11` et `osv-maven-2026-12-11`, les bases
+refigées en phase D (`gates/tools/osv/db.json`, `score/maven/db.json`), sont
+des copies figées des bases d'[OSV](https://osv.dev). Les Releases
+précédentes, `osv-npm-2026-12-01` et `osv-maven-2026-12-02`, le sont aussi.
+Des extraits de leurs avis sont versionnés dans des sorties d'`osv-scanner`
+sous `tests/fixtures/`. Chaque avis garde la licence de sa source, d'après
+<https://google.github.io/osv.dev/data/> (lu le 04/12). Les préfixes du
+tableau sont ceux des avis des bases du 11/12, relevés le 12/12 dans leurs
+archives : `GHSA`, `MAL`, `EEF` et `GSD` (un avis chacun pour ces deux
+derniers) pour npm ; `GHSA` et `MAL` pour Maven.
 
 | Avis | Source | Licence |
 |---|---|---|
 | `GHSA-…` | [GitHub Advisory Database](https://github.com/github/advisory-database) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | `MAL-…` | [OpenSSF Malicious Packages](https://github.com/ossf/malicious-packages) | [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
-| `EEF-…` | [Erlang Ecosystem Foundation CNA](https://cna.erlef.org/data-licensing/) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `EEF-…` (un avis, base npm) | [Erlang Ecosystem Foundation CNA](https://cna.erlef.org/data-licensing/) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | `GSD-…` (un avis, base npm) | Global Security Database | licence non établie |
 
 ## Gabarit `create-vite`
