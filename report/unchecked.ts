@@ -22,11 +22,14 @@ export function isUnchecked(outcome: keyof typeof UNCHECKED): boolean {
   return UNCHECKED[outcome];
 }
 
-// Piège non corrigé ou perdu dont aucune cause n'est un échec constaté. Le
-// score ne le marque (`notEvaluable`) que pour un piège à corriger, et y range
-// aussi l'accusé de remise qui échoue pour de bon.
-export function trapUnchecked({ causes }: TrapLine): boolean {
-  return causes.length > 0 && causes.every(({ outcome, reason }) => isUnchecked(outcome) || reason === "empty-search");
+// Piège à corriger : la marque du score (`notEvaluable`), seule source des
+// critères, des failles et des pièges. Elle couvre l'accusé de remise non
+// servi, qu'il n'ait pas été atteint ou qu'il ait échoué : la porte du secret
+// n'a alors rien vu (relecture de #301). Le score ne marque pas un piège à
+// préserver : non vérifié quand aucun de ses scénarios n'a échoué pour de bon.
+export function trapUnchecked({ family, notEvaluable, causes }: TrapLine): boolean {
+  if (family === "to-fix") return notEvaluable === true;
+  return causes.length > 0 && causes.every(({ outcome }) => isUnchecked(outcome));
 }
 
 // Les runs complets où un piège n'a pas pu être vérifié.

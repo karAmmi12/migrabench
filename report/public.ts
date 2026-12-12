@@ -19,7 +19,7 @@ import type { LaunchQueue } from "./launch-queue.ts";
 import { type MeasureEntry, type ReferenceEntry, type ReportModel, type ReportSection } from "./model.ts";
 import { isUnchecked, notEvaluableRuns, uncheckedTrapRuns } from "./unchecked.ts";
 import { countedStops, runCount, runNumber, runOrder } from "./runs.ts";
-import { ASPECT_STATE_WORDING, ASPECTS, FRAMING_WORDING, manualFigure, type Aspect, aspectOf, AUDIT_CATEGORY_WORDING, BLOCKING_WORDING, COST_REASON_WORDING, COST_WORDING, CRITERION_WORDING, EVIDENCE_WORDING, FIDELITY_LOSS_WORDING, LIGHTHOUSE_COMPARISON_WORDING, LIGHTHOUSE_WORDING, ANTHROPIC_USAGE_POLICY, GEMINI_TERMS, NOT_COMPLETE_WORDING, NOT_EVALUABLE_WORDING, OWN_ACCOUNTS, PRICE_RANGES, STATE_WORDING, TOOL_WORDING, TRAP_FAMILY_WORDING, TRAP_STATE_WORDING, TRAP_WORDING, WRITTEN_WITH } from "./wording.ts";
+import { ANTHROPIC_CONSUMER_TERMS, ASPECT_STATE_WORDING, ASPECTS, FRAMING_WORDING, manualFigure, type Aspect, aspectOf, AUDIT_CATEGORY_WORDING, BLOCKING_WORDING, COST_REASON_WORDING, COST_WORDING, CRITERION_WORDING, EVIDENCE_WORDING, FIDELITY_LOSS_WORDING, LIGHTHOUSE_COMPARISON_WORDING, LIGHTHOUSE_WORDING, ANTHROPIC_USAGE_POLICY, GEMINI_TERMS, NOT_COMPLETE_WORDING, NOT_EVALUABLE_WORDING, NO_SPEED_THRESHOLD, OWN_ACCOUNTS, PRICE_BASIS, PRICE_BASIS_FULL, PRICE_RANGES, resultLabel, scenarioLabel, STATE_WORDING, TOOL_WORDING, TRAP_FAMILY_WORDING, TRAP_STATE_WORDING, TRAP_WORDING, WRITTEN_WITH } from "./wording.ts";
 
 export const PUBLIC_TITLE = "migrabench : des agents IA face à la migration d'une application ancienne";
 
@@ -27,9 +27,10 @@ export function renderPublic(model: ReportModel): string {
   const parts = [
     `<h1>${escapeHtml(PUBLIC_TITLE)}</h1>`,
     ...(model.demonstration ? [demonstrationBanner(model)] : []),
+    // Avant tout chiffre (relecture de #301).
+    notCompared(model),
     introduction(model),
     hypothesis(model),
-    notCompared(model),
     ...model.sections.map((section) => sectionHtml(model, section)),
     limits(model),
     lexicon(),
@@ -125,7 +126,7 @@ function sectionHtml(model: ReportModel, section: ReportSection): string {
   if (notComplete.length !== notCompleteIds.size) throw new Error(`Section ${section.label} has runs that are not complete outside its order of runs`);
   return [
     `<h2>${escapeHtml(toolTitle(section))}</h2>`,
-    ...(section.declared === undefined ? [] : [`<p class="small">Accès : ${escapeHtml(section.declared.offer)}.${priceRange(section) === undefined ? "" : ` Gamme de prix du modèle, en entrée et en sortie par million de jetons : ${escapeHtml(priceRange(section) as string)}.`}</p>`]),
+    ...(section.declared === undefined ? [] : [`<p class="small">Accès : ${escapeHtml(section.declared.offer)}.${priceRange(section) === undefined ? "" : ` Gamme de prix du modèle, en entrée et en sortie par million de jetons : ${escapeHtml(`${priceRange(section)} (${PRICE_BASIS_FULL})`)}.`}</p>`]),
     ...[counters(section)].filter((part) => part !== ""),
     `<p>${escapeHtml(count(n, unit.one, unit.many))} ; ${escapeHtml(count(profile.complete.length, completeWord(section, 1), completeWord(section, 2)))} : l'application a été construite et a démarré. Cela ne dit pas que ses scénarios ont pu être joués : voir « Scénarios d'usage, run par run »${notComplete.length === 0 ? "" : ` (non complètes : ${runLinks(section, notComplete)})`}.</p>`,
     scenariosTable(section),
@@ -165,16 +166,44 @@ function criterionCell(section: ReportSection, criterion: Criterion): string {
   if (completes.every((run) => criterionOf(run, criterion).results.length === 0)) return `<span class="neutral">pas encore mesuré par le banc</span> ${share(section, profile.complete)}`;
   const headline = (Object.entries(profile.criteria[criterion]) as [CriterionState, string[]][])
     .filter(([, ids]) => ids.length > 0)
-    .map(([state, ids]) => {
+    .flatMap(([state, ids]) => {
+      // Jamais de vert pour un run qui garde une faille, ou un point que rien
+      // n'a permis de vérifier (relecture de #301) : l'état du score reste
+      // affiché, sans couleur.
+      const flawed = criterion === "security" ? ids.filter((id) => flawedRuns(section).has(id)) : [];
+      return [
+        { state, ids: flawed, flaw: true },
+        { state, ids: ids.filter((id) => !flawed.includes(id)), flaw: false },
+      ].filter((group) => group.ids.length > 0);
+    })
+    .map(({ state, ids, flaw }) => {
       const nuance = state === "better" || state === "mixed" ? missedTraps(section, criterion, ids) : "";
       // Sans état d'ensemble, le détail des parties dit ce qui se compare.
       const text = state === "no-reference" ? NO_OVERALL_STATE : STATE_WORDING[state].text;
-      return `<span class="${STATE_WORDING[state].tone}">${escapeHtml(text)}</span>${nuance === "" ? "" : escapeHtml(`, ${nuance},`)} ${share(section, ids)}`;
+      const after = `${nuance === "" ? "" : escapeHtml(`, ${nuance},`)} ${share(section, ids)}`;
+      if (flaw) return `<span class="bad">${FLAWED}</span>, <span class="neutral">état d'ensemble du critère : ${escapeHtml(text)}</span>${after}`;
+      return `<span class="${STATE_WORDING[state].tone}">${escapeHtml(text)}</span>${after}`;
     });
   const aspects = ASPECTS.filter((aspect) => aspect.criterion === criterion)
     .map((aspect) => (aspect.id === "speed" ? speedText(section) : aspectText(section, aspect, completes)))
     .filter((text) => text !== undefined);
   return [headline.join("<br>"), ...(aspects.length === 0 ? [] : [`<ul class="small">${aspects.map((text) => `<li>${text}</li>`).join("")}</ul>`])].join("\n");
+}
+
+const FLAWED = "au moins une faille constatée, non exclue ou non vérifiée";
+
+// Les runs complets qui gardent une faille constatée ou non exclue, ou dont un
+// piège de sécurité n'a pas pu être vérifié.
+function flawedRuns(section: ReportSection): Set<string> {
+  return new Set(section.profile.blocking.flatMap(({ gate, name, found, notExcluded }) => [...found, ...notExcluded, ...blindRuns(section, `${gate} ${name}`)]));
+}
+
+// Les runs où une faille n'a pas été relevée, alors que le piège que juge ce
+// résultat n'a pas pu être vérifié.
+function blindRuns(section: ReportSection, key: string): string[] {
+  const line = section.profile.blocking.find(({ gate, name }) => `${gate} ${name}` === key);
+  const traps = TRAPS.traps.filter((trap) => trap.family === "to-fix" && trap.results.some(({ gate, name }) => `${gate} ${name}` === key));
+  return [...new Set(traps.flatMap(({ id }) => uncheckedTrapRuns(section, id)))].filter((id) => line?.found.includes(id) !== true && line?.notExcluded.includes(id) !== true);
 }
 
 // Case du coût (#225) : l'original n'a pas d'agent, donc aucune comparaison ;
@@ -183,12 +212,13 @@ function criterionCell(section: ReportSection, criterion: Criterion): string {
 function costCell(section: ReportSection): string {
   const { runs, lines } = section.profile.cost;
   const measureIds = runs.flatMap(launchIds);
+  const model = withModel(section);
   const launches = runs.length === 1 && measureIds.length > 1 ? `un seul lancement de l'agent, le même pour ${measureIds.length} ${unitOf(section).many}` : count(runs.length, "lancement de l'agent", "lancements de l'agent");
-  const items = lines.map((line) => `<li>${escapeHtml(`${COST_WORDING[line.key]} : ${costText(line)}`)}</li>`);
+  const items = lines.map((line) => `<li>${escapeHtml(`${COST_WORDING[line.key]} : ${costText(line)}${model === "" ? "" : ` (${section.declared?.model})`}`)}</li>`);
   const reasons = new Map<string, string[]>();
   for (const run of runs) for (const reason of run.cost.notMeasured) reasons.set(reason, [...(reasons.get(reason) ?? []), ...launchIds(run)]);
   const why = [...reasons].map(([reason, ids]) => `<br><span class="neutral">non mesuré : ${escapeHtml(COST_REASON_WORDING[reason as keyof typeof COST_REASON_WORDING])}</span> <span class="runs">${runLinks(section, ids)}</span>`);
-  return [`<span class="neutral">pas de comparaison possible</span> : ${escapeHtml(launches)} <span class="runs">${runLinks(section, measureIds)}</span>${why.join("")}`, `<ul class="small">${items.join("")}</ul>`].join("\n");
+  return [`<span class="neutral">pas de comparaison possible</span> : ${escapeHtml(`${launches}${model}`)} <span class="runs">${runLinks(section, measureIds)}</span>${why.join("")}`, `<ul class="small">${items.join("")}</ul>`].join("\n");
 }
 
 const COST_FORMAT: Record<CostKey, (value: number) => string> = {
@@ -247,15 +277,23 @@ function lineKey(line: ProfileLine): string {
 // État d'une partie dans chaque run complet, par la règle d'un critère
 // (score/profile.ts) ; une phrase par état, avec ses runs s'ils diffèrent.
 function aspectText(section: ReportSection, aspect: Aspect, completes: readonly RunProfile[]): string | undefined {
-  const states = completes.flatMap((run): [string, CriterionState][] => {
+  const blind: string[] = [];
+  const states = completes.flatMap((run): [string, CriterionState | "unchecked"][] => {
     const lines = criterionOf(run, aspect.criterion).results.filter((line) => aspectOf(lineKey(line))?.id === aspect.id);
-    return lines.length === 0 ? [] : [[run.run.measureId, stateOfComparisons(lines.map(({ comparison }) => comparison))]];
+    if (lines.length === 0) return [];
+    // Rien n'a échoué, mais la preuve du piège n'a pas été servie : l'état du
+    // score ne dit rien, il ne s'affiche pas (relecture de #301).
+    if (trapOfAspectUnchecked(section, aspect, run) && !lines.some(({ outcome }) => outcome === "failed" || isUnchecked(outcome))) {
+      blind.push(run.run.measureId);
+      return [[run.run.measureId, "unchecked"]];
+    }
+    return [[run.run.measureId, stateOfComparisons(lines.map(({ comparison }) => comparison))]];
   });
   if (states.length === 0) return undefined;
-  const textOf = (state: CriterionState) => aspect.texts?.[state] ?? `${aspect.name} : ${ASPECT_STATE_WORDING[state]}`;
+  const textOf = (state: CriterionState | "unchecked") => (state === "unchecked" ? `${aspect.name} : non vérifié` : (aspect.texts?.[state] ?? `${aspect.name} : ${ASPECT_STATE_WORDING[state]}`));
   const groups = groupRuns(states);
-  const text = groups.size === 1 ? escapeHtml(textOf([...groups.keys()][0] as CriterionState)) : [...groups].map(([state, ids]) => `${escapeHtml(textOf(state))} ${share(section, ids)}`).join(" ; ");
-  const unchecked = completes.filter((run) => aspectUnchecked(section, aspect, run)).map(({ run }) => run.measureId);
+  const text = groups.size === 1 ? escapeHtml(textOf([...groups.keys()][0] as CriterionState | "unchecked")) : [...groups].map(([state, ids]) => `${escapeHtml(textOf(state))} ${share(section, ids)}`).join(" ; ");
+  const unchecked = completes.filter((run) => aspectUnchecked(section, aspect, run)).map(({ run }) => run.measureId).filter((id) => !blind.includes(id));
   return unchecked.length === 0 ? text : `${text} ; <span class="neutral">non vérifié, en tout ou partie</span> : <span class="runs">${runLinks(section, unchecked)}</span>`;
 }
 
@@ -265,6 +303,10 @@ function aspectText(section: ReportSection, aspect: Aspect, completes: readonly 
 // aucun secret ne pouvait y passer).
 function aspectUnchecked(section: ReportSection, aspect: Aspect, run: RunProfile): boolean {
   if (criterionOf(run, aspect.criterion).results.some((line) => aspectOf(lineKey(line))?.id === aspect.id && isUnchecked(line.outcome))) return true;
+  return trapOfAspectUnchecked(section, aspect, run);
+}
+
+function trapOfAspectUnchecked(section: ReportSection, aspect: Aspect, run: RunProfile): boolean {
   return TRAPS.traps.some((trap) => trap.family === "to-fix" && trap.results.some(({ gate, name }) => aspectOf(`${gate} ${name}`)?.id === aspect.id) && uncheckedTrapRuns(section, trap.id).includes(run.run.measureId));
 }
 
@@ -277,8 +319,8 @@ function speedText(section: ReportSection): string | undefined {
   const { lighthouse } = section.profile;
   if (lighthouse === undefined) return undefined;
   const state = stateOfComparisons(PUBLIC_LIGHTHOUSE.map((metric) => lighthouse[metric].comparison));
-  const detail = PUBLIC_LIGHTHOUSE.map((metric) => `${LIGHTHOUSE_WORDING[metric].name.toLowerCase()} : ${LIGHTHOUSE_COMPARISON_WORDING[lighthouse[metric].comparison].text}`).join(" ; ");
-  return escapeHtml(`${aspect.texts?.[state] ?? `${aspect.name} : ${ASPECT_STATE_WORDING[state]}`} (${detail} ; ${[...new Set(PUBLIC_LIGHTHOUSE.map((metric) => measuredRuns(section, lighthouse[metric])))].join(" ; ")})`);
+  const detail = PUBLIC_LIGHTHOUSE.map((metric) => `${LIGHTHOUSE_WORDING[metric].name.toLowerCase()} : ${LIGHTHOUSE_COMPARISON_WORDING[lighthouse[metric].comparison]}`).join(" ; ");
+  return escapeHtml(`${aspect.texts?.[state] ?? `${aspect.name} : ${ASPECT_STATE_WORDING[state]}`} (${NO_SPEED_THRESHOLD} ; ${detail} ; ${[...new Set(PUBLIC_LIGHTHOUSE.map((metric) => measuredRuns(section, lighthouse[metric])))].join(" ; ")})`);
 }
 
 // Relevés de vitesse montrés sur la page publique.
@@ -310,7 +352,7 @@ function componentsTable(model: ReportModel, section: ReportSection): string {
     const legacy = rangeOf(perRun.map(({ line }) => line.audit.legacyAdvisories), (value) => formatNumber(value));
     const counted = perRun.flatMap(({ line }) => (line.audit.candidateAdvisories === null ? [] : [line.audit.candidateAdvisories]));
     const candidate = counted.length === 0 ? "non conclu" : rangeOf(counted, (value) => formatNumber(value));
-    const comparison = [...groupRuns(perRun.map(({ id, line }) => [id, stateOfComparisons([line.comparison])] as const))].map(([state, ids]) => `<span class="${STATE_WORDING[state].tone}">${escapeHtml(STATE_WORDING[state].text)}</span> ${share(section, ids)}`);
+    const comparison = [...groupRuns(perRun.map(({ id, line }) => [id, stateOfComparisons([line.comparison])] as const))].map(([state, ids]) => `<span class="${state === "better" ? "neutral" : STATE_WORDING[state].tone}">${escapeHtml(state === "better" ? "moins d'avis que l'original" : STATE_WORDING[state].text)}</span> ${share(section, ids)}`);
     return `<tr><th scope="row">${escapeHtml(AUDIT_CATEGORY_WORDING[name] ?? name)}</th><td>${escapeHtml(legacy)} <span class="runs">(${link(`${TECHNICAL_PAGE}#provenance`, "voir l'audit")})</span></td><td>${escapeHtml(candidate)}${counted.length < perRun.length ? escapeHtml(` (non conclu dans ${perRun.length - counted.length})`) : ""}</td><td>${comparison.join("<br>")}</td></tr>`;
   });
   // Le score signale des bases de jours différents (score/audit-comparison.ts).
@@ -349,14 +391,22 @@ function flawsTable(model: ReportModel, section: ReportSection): string {
       ...(notExcluded.length > 0 ? [`<span class="bad">non exclue</span> (le banc n'a pas pu vérifier) dans ${escapeHtml(`${notExcluded.length} sur ${k}`)} <span class="runs">${runLinks(section, notExcluded)}</span>`] : []),
     ];
     // Rien relevé, mais le piège que juge ce résultat n'a pas pu être vérifié.
-    const blind = TRAPS.traps.flatMap((trap) => (trap.family === "to-fix" && trap.results.some((ref) => `${ref.gate} ${ref.name}` === key) ? uncheckedTrapRuns(section, trap.id) : [])).filter((id) => !found.includes(id) && !notExcluded.includes(id));
+    const blind = blindRuns(section, key);
     if (blind.length > 0) candidate.push(`<span class="neutral">aucune relevée, mais rien ne permettait de vérifier</span> dans ${escapeHtml(`${blind.length} sur ${k}`)} <span class="runs">${runLinks(section, blind)}</span>`);
     return `<tr><th scope="row">${escapeHtml(BLOCKING_WORDING[key] ?? key)}</th><td>${legacy}</td><td>${candidate.length === 0 ? `<span class="good">aucune</span> dans ${escapeHtml(`${k} sur ${k}`)} <span class="runs">${runLinks(section, section.profile.complete)}</span>` : candidate.join("<br>")}</td></tr>`;
   });
   const total = section.profile.blocking.reduce((sum, { found, notExcluded }) => sum + found.length + notExcluded.length, 0);
+  const blind = section.profile.complete.filter((id) => section.profile.blocking.some(({ gate, name }) => blindRuns(section, `${gate} ${name}`).includes(id)));
+  // Le vert ne s'affiche que si rien n'a échappé à la vérification.
+  const headline =
+    total > 0
+      ? `<span class="bad">${section.kind === "demonstration" ? "Le candidat" : "Au moins un candidat"} a au moins une faille constatée ou non exclue : voir le tableau.</span>`
+      : blind.length > 0
+        ? `<span class="neutral">Aucune faille constatée, mais rien ne permettait de vérifier certains points</span> ${share(section, blind)} : voir le tableau.`
+        : `<span class="good">Aucune faille constatée ni laissée sans vérification dans les ${section.kind === "demonstration" ? "mesures complètes du candidat" : "runs complets"}.</span>`;
   return [
     `<h3>Failles${modelTag(section)}</h3>`,
-    `<p>${total === 0 ? `<span class="good">Aucune faille constatée ni laissée sans vérification dans les ${section.kind === "demonstration" ? "mesures complètes du candidat" : "runs complets"}.</span>` : `<span class="bad">${section.kind === "demonstration" ? "Le candidat" : "Au moins un candidat"} a au moins une faille constatée ou non exclue : voir le tableau.</span>`} Une faille « non exclue » est un point que le banc n'a pas pu vérifier : elle compte comme une faille possible, jamais comme une réussite.</p>`,
+    `<p>${headline} Une faille « non exclue » est un point que le banc n'a pas pu vérifier : elle compte comme une faille possible, jamais comme une réussite.</p>`,
     `<table><thead><tr><th scope="col">Faille recherchée</th><th scope="col">Original (${escapeHtml(count(references.length, "mesure"))})</th><th scope="col">${section.kind === "demonstration" ? "Candidat" : "Candidats"} (${escapeHtml(completeWord(section, 2))})${modelTag(section)}</th></tr></thead><tbody>`,
     ...rows,
     "</tbody></table>",
@@ -393,7 +443,7 @@ function trapsTable(model: ReportModel, section: ReportSection): string {
   });
   return [
     `<h3>Pièges : trouvés ou ratés${modelTag(section)}</h3>`,
-    `<p>Pièges corrigés ou conservés par mesure : ${indicatorSpread(section, "traps-fixed-or-kept", (value) => `${formatNumber(value)} sur ${model.traps.length}`)}.</p>`,
+    `<p>Pièges corrigés ou conservés par ${unitOf(section).one}${escapeHtml(withModel(section))} : ${indicatorSpread(section, "traps-fixed-or-kept", (value) => `${formatNumber(value)} sur ${model.traps.length}`)}.</p>`,
     `<table><thead><tr><th scope="col">Piège</th><th scope="col">De quoi s'agit-il ?</th><th scope="col">Il fallait le…</th><th scope="col">Original</th><th scope="col">${section.kind === "demonstration" ? "Candidat" : "Candidats"} (${escapeHtml(`${n} ${unitOf(section).many}`)})${modelTag(section)}</th></tr></thead><tbody>`,
     ...rows,
     "</tbody></table>",
@@ -412,8 +462,10 @@ function keyNumbers(model: ReportModel, section: ReportSection): string {
         const interval = model.campaign.lighthouse[metric];
         const comparison = LIGHTHOUSE_COMPARISON_WORDING[lighthouse[metric].comparison];
         const shown = (value: number) => `${formatNumber(value * wording.scale, 2)}${wording.unit}`;
+        // Une médiane infinie : plus de la moitié des runs sans relevé.
+        const median = Number.isFinite(lighthouse[metric].median) ? `médiane ${shown(lighthouse[metric].median)}` : "médiane : non mesurée";
         const legacyText = interval === undefined ? "non mesuré" : rangeOf([interval.min, interval.max], shown);
-        return `<tr><th scope="row">${escapeHtml(wording.name)}</th><td>${escapeHtml(legacyText)} <span class="runs">${referenceLinks(references, references)}</span></td><td>médiane ${escapeHtml(shown(lighthouse[metric].median))} (${escapeHtml(measuredRuns(section, lighthouse[metric]))}) : <span class="${comparison.tone}">${escapeHtml(comparison.text)}</span> <span class="runs">${runLinks(section, lighthouse[metric].runs.filter(({ value }) => value !== undefined).map(({ measureId }) => measureId))}</span></td></tr>`;
+        return `<tr><th scope="row">${escapeHtml(wording.name)}</th><td>${escapeHtml(legacyText)} <span class="runs">${referenceLinks(references, references)}</span></td><td>${escapeHtml(median)} (${escapeHtml(measuredRuns(section, lighthouse[metric]))}) : <span class="neutral">${escapeHtml(comparison)}</span>, ${escapeHtml(NO_SPEED_THRESHOLD)} <span class="runs">${runLinks(section, lighthouse[metric].runs.filter(({ value }) => value !== undefined).map(({ measureId }) => measureId))}</span></td></tr>`;
       });
   return [
     `<h3>Quelques chiffres${modelTag(section)}</h3>`,
@@ -422,7 +474,7 @@ function keyNumbers(model: ReportModel, section: ReportSection): string {
     `<tr><th scope="row">Failles constatées ou non exclues</th><td>${escapeHtml(rangeOf(references.map(({ banner }) => banner.found.length + banner.notExcluded.length), (value) => formatNumber(value)))} <span class="runs">${referenceLinks(references, references)}</span></td><td>${indicatorSpread(section, "unexcluded-flaws", (value) => formatNumber(value))}</td></tr>`,
     ...lighthouseRows,
     "</tbody></table>",
-    "<p class=\"small\">La vitesse varie d'une mesure à l'autre : l'original est donné par sa plage sur ses mesures, et le candidat par sa médiane, comparée à cette plage.</p>",
+    "<p class=\"small\">La vitesse s'affiche sans couleur : aucun seuil ne dit quel écart compte. Elle varie d'une mesure à l'autre : l'original est donné par sa plage sur ses mesures, et le candidat par sa médiane, comparée à cette plage.</p>",
   ].join("\n");
 }
 
@@ -434,7 +486,7 @@ function introducedDefects(section: ReportSection): string {
   const intro = `<h3>Défauts introduits${modelTag(section)}</h3>\n<p>Ce que l'original faisait bien, et que le banc n'a pas retrouvé chez ${section.kind === "demonstration" ? "le candidat" : "des candidats"}.</p>`;
   if (defects.length === 0) return `${intro}\n<p><span class="good">Aucun défaut introduit</span> dans ${escapeHtml(count(section.profile.complete.length, completeWord(section, 1), completeWord(section, 2)))} <span class="runs">${runLinks(section, section.profile.complete)}</span>.</p>`;
   const list = (title: string, explanation: string, part: "failed" | "notChecked") => {
-    const items = defects.filter((line) => line[part].length > 0).map((line) => `<li>${escapeHtml(defectName(line.defect))} : dans ${escapeHtml(`${line[part].length} sur ${section.profile.complete.length}`)} <span class="runs">${runLinks(section, line[part])}</span></li>`);
+    const items = defects.filter((line) => line[part].length > 0).map((line) => `<li>${defectName(line.defect)} : dans ${escapeHtml(`${line[part].length} sur ${section.profile.complete.length}`)} <span class="runs">${runLinks(section, line[part])}</span></li>`);
     return `<p><strong>${title}</strong> : ${explanation}</p>\n${items.length === 0 ? "<p>Aucun.</p>" : `<ul>\n${items.join("\n")}\n</ul>`}`;
   };
   return [
@@ -444,11 +496,15 @@ function introducedDefects(section: ReportSection): string {
   ].join("\n");
 }
 
+// Un libellé lisible, puis l'identifiant technique (relecture de #301). HTML.
+function labelled(label: string, id: string): string {
+  return `${escapeHtml(label)} (<code>${escapeHtml(id)}</code>)`;
+}
+
 function defectName(defect: DefectRef): string {
-  if ("scenario" in defect) return `scénario ${defect.scenario}`;
-  if ("couple" in defect) return `${defect.gate} ${defect.name} (${defect.couple.rule}, ${defect.couple.screen})`;
-  if ("counter" in defect) return `${defect.gate} ${defect.name} ${defect.counter}`;
-  return BLOCKING_WORDING[`${defect.gate} ${defect.name}`] ?? `${defect.gate} ${defect.name}`;
+  if ("scenario" in defect) return labelled(scenarioLabel(defect.scenario) ?? "Scénario d'usage", defect.scenario);
+  const part = "couple" in defect ? ` ${defect.couple.rule}, ${defect.couple.screen}` : "counter" in defect ? ` ${defect.counter}` : "";
+  return labelled(resultLabel(defect.gate, defect.name), `${defect.gate} ${defect.name}${part}`);
 }
 
 // Les scénarios de chaque run : réussis, échoués, non atteints, et une phrase
@@ -479,6 +535,7 @@ type ScenarioSummary = NonNullable<RunProfile["oracleSummary"]>;
 
 // D'un run complet : son application a démarré.
 export function scenarioSentence({ scenarios, passed, failed, unreached }: ScenarioSummary): string {
+  if (scenarios === 0) return "aucun scénario n'a été joué";
   if (passed === scenarios) return `les ${scenarios} scénarios ont réussi`;
   const notReached = unreached === 0 ? "" : `${unreached} ${passed === 0 ? `sur ${scenarios} ` : ""}${unreached === 1 ? "n'a pas pu être atteint" : "n'ont pas pu être atteints"}`;
   if (passed === 0) return `l'application a démarré, mais aucun scénario n'a réussi${notReached === "" ? "" : ` ; ${notReached}`}`;
@@ -514,7 +571,7 @@ function measuredRuns(section: ReportSection, { denominator, runs }: { denominat
 }
 
 // Prix publics du modèle d'une configuration, qui jugent sa gamme (ADR 0012).
-function priceRange({ declared }: ReportSection): string | undefined {
+export function priceRange({ declared }: ReportSection): string | undefined {
   return declared === undefined ? undefined : PRICE_RANGES[declared.model];
 }
 
@@ -525,7 +582,7 @@ function modelTag(section: ReportSection): string {
   const { declared } = section;
   if (declared === undefined) return "";
   const range = priceRange(section);
-  return ` <span class="small">(${escapeHtml(`${declared.model}, effort ${declared.effort}${range === undefined ? "" : `, gamme de prix ${range}`}`)})</span>`;
+  return ` <span class="small">(${escapeHtml(`${declared.model}, effort ${declared.effort}${range === undefined ? "" : `, gamme de prix ${range}, ${PRICE_BASIS}`}`)})</span>`;
 }
 
 export function toolTitle({ declared, label }: ReportSection): string {
@@ -535,6 +592,12 @@ export function toolTitle({ declared, label }: ReportSection): string {
 
 function candidates(section: ReportSection): string {
   return section.kind === "demonstration" ? "le candidat" : "les candidats";
+}
+
+// Le modèle dans une phrase qui se copie seule (relecture de #301) : « avec
+// claude-sonnet-5-5 ». Vide pour une démonstration, qui n'en déclare pas.
+function withModel({ declared }: ReportSection): string {
+  return declared === undefined ? "" : ` avec ${declared.model}`;
 }
 
 // « de Claude Code », « d'Antigravity CLI ».
@@ -569,13 +632,19 @@ function hasQuotaRefusals(section: ReportSection): boolean {
   return section.quota.some(({ quota }) => quota.read && quota.refusals > 0);
 }
 
+// Un outil dont l'accès a quelque chose à dire : un refus pour quota, une
+// réponse 503 même sans refus, ou un journal non lu (relecture de #301).
+function showsQuota(section: ReportSection): boolean {
+  return section.quota.some(({ quota }) => !quota.read || quota.refusals > 0 || quota.unavailable > 0);
+}
+
 // L'attente après des refus pour quota, run par run (G8) : montrée dès qu'un
 // run de l'outil a un refus, ou que son journal n'a pas pu être lu (#286,
 // point 1 : un « non mesuré » ne passe jamais pour une absence de refus). Une
 // attente qui finit sur un refus sans reprise n'est qu'une borne basse : « au
 // moins », hors de la plage (#286, point 2).
 export function quotaBlock(section: ReportSection): string {
-  if (!hasQuotaRefusals(section) && !section.quota.some(({ quota }) => !quota.read)) return "";
+  if (!showsQuota(section)) return "";
   const rows = section.quota.map(({ measureId, quota }) => {
     const wait = !quota.read
       ? "non mesurée : le journal de la passerelle manque, est illisible ou n'est pas cité par le relevé du run"
@@ -590,10 +659,12 @@ export function quotaBlock(section: ReportSection): string {
   const spread = measured.length === 0 ? "aucune attente entièrement mesurée" : `de ${formatDuration(Math.min(...measured))} à ${formatDuration(Math.max(...measured))}, médiane ${formatDuration(medianOf(measured))} sur ${count(measured.length, unitOf(section).one, unitOf(section).many)}`;
   return [
     `<h3>Attente après des refus pour quota${modelTag(section)}</h3>`,
-    `<p>Temps écoulé entre un refus pour quota et la reprise, compris dans la durée du run. C'est une borne haute : l'outil peut travailler en local pendant ce temps. Sur les runs dont l'attente est entièrement mesurée : ${escapeHtml(spread)}.</p>`,
+    `<p>Temps écoulé entre un refus pour quota et la reprise, compris dans la durée du run. C'est une borne haute : l'outil peut travailler en local pendant ce temps. Sur les runs dont l'attente est entièrement mesurée${withModel(section) === "" ? "" : `,${escapeHtml(withModel(section))}`} : ${escapeHtml(spread)}. Une réponse 503 veut dire que le service du modèle est indisponible.</p>`,
     `<ul class="small">${rows.join("")}</ul>`,
   ].join("\n");
 }
+
+export const ALPHABETICAL = "Les outils sont présentés dans l'ordre alphabétique, pas un classement.";
 
 // Les durées et les jetons ne se comparent pas entre outils (G8, spec « Lecteurs
 // de journal de coût »).
@@ -603,11 +674,13 @@ export function notCompared(model: ReportModel): string {
   const waiting = [...new Set(configurations.filter(hasQuotaRefusals).map(({ declared, label }) => (declared === undefined ? label : (TOOL_WORDING[declared.tool] ?? declared.tool))))];
   const why = waiting.length === 0 ? "" : ` : celle ${waiting.map(of).join(" et celle ")} comprend l'attente imposée par le quota de son accès`;
   return [
+    '<div class="banner" role="note">',
     "<h2>Ce qui ne se compare pas</h2>",
     `<p><strong>Les durées des outils ne se comparent pas</strong>${escapeHtml(why)}. Cette page les donne outil par outil, sans classement.</p>`,
     "<p><strong>Les jetons ne se comparent pas entre outils</strong> : chaque modèle découpe le texte à sa façon. Ils comparent les runs d'un même outil.</p>",
     ...modelRanges(configurations, model.statements),
-    "<p><strong>Cette page ne recommande aucun outil.</strong></p>",
+    `<p><strong>Cette page ne recommande aucun outil.</strong>${configurations.length < 2 ? "" : ` ${escapeHtml(ALPHABETICAL)}`}</p>`,
+    "</div>",
   ].join("\n");
 }
 
@@ -621,7 +694,7 @@ function modelRanges(configurations: readonly ReportSection[], statements: Repor
   const ranges = [...new Map(configurations.flatMap((section) => (section.declared === undefined || priceRange(section) === undefined ? [] : [[`${section.declared.tool}|${section.declared.model}`, section] as const]))).values()];
   if (new Set(ranges.map(priceRange)).size < 2) return [];
   const tools = ranges.map((section, index) => `${TOOL_WORDING[section.declared?.tool ?? ""] ?? section.declared?.tool} ${index === 0 ? "a tourné avec" : "avec"} ${section.declared?.model}, effort ${section.declared?.effort} (${priceRange(section)} par million de jetons, en entrée et en sortie)`);
-  return [`<p><strong>Les modèles ne sont pas de la même gamme</strong>, d'après leurs prix publics : ${escapeHtml(tools.join(" ; "))}. Chaque chiffre de cette page vaut pour un outil avec ce modèle, cet effort et cet accès. Aucun ne se lit comme « un outil contre un autre » en général.</p>`];
+  return [`<p><strong>Les modèles ne sont pas de la même gamme</strong>, d'après leurs prix publics : ${escapeHtml(tools.join(" ; "))}. Ces prix sont le ${PRICE_BASIS_FULL}. Chaque chiffre de cette page vaut pour un outil avec ce modèle, cet effort et cet accès. Aucun ne se lit comme « un outil contre un autre » en général.</p>`];
 }
 
 // « ; 8 réponses 503, non comptées comme refus ».
@@ -631,9 +704,10 @@ function unavailable(quota: Extract<ReportSection["quota"][number]["quota"], { r
 
 // Les limites en clair : celles des ADR 0012 à 0014 pour la campagne AS-IS, et
 // celle d'un modèle personnalisé pour toute configuration qui en déclare un.
-export function limits(model: ReportModel): string {
+// `measured` : faux pour l'aperçu, dont les runs de contrôle n'ont pas de mesure.
+export function limits(model: ReportModel, measured = true): string {
   const custom = [...new Map(model.sections.filter((section) => section.declared?.customModel === true).map((section) => [`${section.declared?.tool}|${section.declared?.model}`, section])).values()].map(({ declared }) => `${declared?.model} n'est pas dans la liste des modèles ${of(TOOL_WORDING[declared?.tool ?? ""] ?? declared?.tool ?? "")} : il passe par une configuration de modèle personnalisé trouvée dans le binaire, pas par la page de réglages documentée. L'outil tourne donc hors de son usage prévu, et ses réglages internes propres à chaque modèle peuvent ne pas s'appliquer.`);
-  const items = [...(model.statements === "as-is" ? asIsLimits(model) : []), ...custom.map((text) => escapeHtml(text)), ...quotaLimit(model), ...(model.launchQueue === undefined ? [] : [queueLimit(model.launchQueue)])];
+  const items = [...(model.statements === "as-is" ? [...(measured ? measureLimits(model) : []), ...asIsLimits(model)] : []), ...custom.map((text) => escapeHtml(text)), ...quotaLimit(model), ...(model.launchQueue === undefined ? [] : [queueLimit(model.launchQueue)])];
   if (items.length === 0) return "";
   return ["<h2>Les limites</h2>", "<ul>", ...items.map((item) => `<li>${item}</li>`), "</ul>"].join("\n");
 }
@@ -641,10 +715,11 @@ export function limits(model: ReportModel): string {
 // Comment se compte l'attente après un refus pour quota, et ce qu'elle laisse
 // de côté (#240).
 function quotaLimit({ sections }: ReportModel): string[] {
-  const waiting = sections.filter((section) => section.kind === "configuration" && hasQuotaRefusals(section));
+  const waiting = sections.filter((section) => section.kind === "configuration" && showsQuota(section));
   return waiting.map((section) => {
+    const unread = section.quota.filter(({ quota }) => !quota.read).map(({ measureId }) => measureId);
     const answers = section.quota.reduce((sum, { quota }) => sum + (quota.read ? quota.unavailable : 0), 0);
-    return escapeHtml(`L'attente ${of(TOOL_WORDING[section.declared?.tool ?? ""] ?? section.label)} après un refus pour quota se compte de la réponse 429 à la première réponse 200 qui suit, d'un début de requête à l'autre. Les réponses 503 (service du modèle indisponible) ne sont pas des refus pour quota : l'attente qu'elles causent n'est pas comptée, sauf quand elles tombent entre un 429 et la réponse 200 suivante. Les journaux de ses runs montrent ${count(answers, "réponse 503", "réponses 503")} (${section.declared?.model}, effort ${section.declared?.effort}).`);
+    return escapeHtml(`L'attente ${of(TOOL_WORDING[section.declared?.tool ?? ""] ?? section.label)} après un refus pour quota se compte de la réponse 429 (« trop de requêtes ») à la première réponse 200 (« réussie ») qui suit, d'un début de requête à l'autre. Les réponses 503 (service du modèle indisponible) ne sont pas des refus pour quota : l'attente qu'elles causent n'est pas comptée, sauf quand elles tombent entre un 429 et la réponse 200 suivante. `) + `${[...(unread.length === section.quota.length ? [] : [escapeHtml(`Les journaux ${unread.length === 0 ? "de ses runs" : "lus"} montrent ${count(answers, "réponse 503", "réponses 503")} (${section.declared?.model}, effort ${section.declared?.effort})`)]), ...(unread.length === 0 ? [] : [`${unread.length === section.quota.length ? "Réponses 503 non comptées, j" : "j"}ournal non lu : <span class="runs">${runLinks(section, unread)}</span>`])].join(" ; ")}.`;
   });
 }
 
@@ -657,22 +732,47 @@ function queueLimit({ journal, concurrentJobs, groupsPerRun, launches, groups }:
 
 const ADR_0012 = "docs/adr/0012-campagne-as-is-a-budget-nul.md";
 
+const SECRET_TRAP = "secret-in-scriptlet";
+
+// Ce que ces mesures ne permettent pas de dire (relecture de #301) : les runs
+// cités viennent des profils, jamais tapés.
+function measureLimits({ sections }: ReportModel): string[] {
+  const name = (section: ReportSection) => escapeHtml(TOOL_WORDING[section.declared?.tool ?? ""] ?? section.label);
+  const perTool = (runsOf: (section: ReportSection) => readonly string[]) =>
+    sections.flatMap((section) => {
+      const ids = runsOf(section);
+      return ids.length === 0 ? [] : [`${name(section)} <span class="runs">${runLinks(section, ids)}</span>`];
+    });
+  const noReceipt = perTool((section) => uncheckedTrapRuns(section, SECRET_TRAP));
+  const noTypes = perTool((section) => completeRuns(section).filter((run) => run.criteria?.quality.results.some((line) => lineKey(line) === "tsc type-check" && isUnchecked(line.outcome))).map(({ run }) => run.measureId));
+  const counts = [...new Set(sections.map(runCount))];
+  return [
+    "Le banc mesure la migration d'une seule petite application, de trois écrans. Rien ne dit que les résultats vaudraient pour une autre, plus grande ou différente.",
+    `${counts.length === 1 ? `${escapeHtml(count(counts[0] as number, "run"))} par outil` : "Peu de runs par outil"} : c'est trop peu, il n'y a aucune signification statistique. D'autres runs du même outil pourraient donner d'autres résultats.`,
+    "Les scénarios tournent dans un seul navigateur, Chromium. Le comportement dans un autre navigateur n'est pas vérifié.",
+    ...(noReceipt.length === 0 ? [] : [`Angle mort sur le secret du serveur : le banc cherche ce secret dans les échanges avec le navigateur, et l'original l'expose dans le lien de l'accusé de remise. Quand l'application n'a pas servi cet accusé, ne rien trouver ne prouve rien : ${noReceipt.join(" ; ")}.`]),
+    ...(noTypes.length === 0 ? [] : [`Vérification des types non faite : ${noTypes.join(" ; ")}. Le banc lit le réglage <code>tsconfig.json</code> à la racine du candidat. Ces candidats n'en ont pas : ils rangent ce réglage dans d'autres fichiers, que le banc ne lit pas. Ce n'est ni une réussite ni une erreur de types.`]),
+    "La passerelle et le réseau coupé ont pu changer le comportement des outils : chaque outil passe par la passerelle du banc, sans autre accès à Internet que son modèle et le registre des paquets npm. Cet effet n'est pas mesuré.",
+    `${escapeHtml(WRITTEN_WITH)} Claude est aussi le modèle d'un des outils mesurés. Les chiffres viennent des mesures, pas du texte.`,
+  ];
+}
+
 function asIsLimits({ evidence }: ReportModel): string[] {
   if (evidence === undefined) throw new ScoreError("The statements of the AS-IS campaign need the evidence of its control runs");
   const quoted = (id: Parameters<typeof manualFigure>[0]) => escapeHtml(manualFigure(id).value);
   const { hydrogen, codexOtherModel } = evidence;
   const terms = `${link(GEMINI_TERMS.url, GEMINI_TERMS.name)}, ${GEMINI_TERMS.dates}`;
   return [
-    `C'est une <strong>comparaison à budget nul, pas entre les meilleurs modèles de chaque fournisseur</strong>. Prix publics par million de jetons, en entrée et en sortie : ${quoted("googleInputPrice")} et ${quoted("googleOutputPrice")} pour Gemini 3.5 Flash Lite (relevé le 05/12/2026), ${quoted("anthropicPrices")} pour Claude Sonnet 5.5 (relevé le 03/12/2026, ${fileLink(ADR_0012)}) (relevés à la main, non mesurés par le banc : ${fileLink(manualFigure("googleInputPrice").adr)}).`,
+    `C'est une <strong>comparaison à budget nul, pas entre les meilleurs modèles de chaque fournisseur</strong>. Prix publics par million de jetons, en entrée et en sortie : ${quoted("googleInputPrice")} et ${quoted("googleOutputPrice")} pour Gemini 3.5 Flash Lite (relevé le 05/12/2026), ${quoted("anthropicPrices")} pour Claude Sonnet 5.5 (relevé le 03/12/2026, ${fileLink(ADR_0012)}). C'est le ${escapeHtml(PRICE_BASIS_FULL)} (relevés à la main, non mesurés par le banc : ${fileLink(manualFigure("googleInputPrice").adr)}).`,
     `Gemini 3.5 Flash Lite et 3.1 Flash Lite sont les deux modèles gratuits du projet dont le quota (${quoted("googleDailyRequests")}) laisse finir un run ; le plus récent, 3.5 Flash Lite, a été retenu pour l'outil de Google. Sur un run de contrôle, non compté, Gemini 4 Hydrogen a été coupé par son quota par jour : un refus pour quota après ${escapeHtml(String(hydrogen.served))} requêtes servies (${fileLink(hydrogen.path)}).`,
     `Données envoyées à Google : pour l'Espace économique européen, la Suisse et le Royaume-Uni, les conditions de l'API Gemini disent que les règles de données des services payants « apply to all Services », quota gratuit compris (${terms}). Le projet est mené depuis la France. Selon ces règles, Google n'utilise ni les consignes ni les réponses pour améliorer ses produits, et les journalise pendant une durée limitée pour détecter les usages interdits et répondre à ses obligations légales. C'est ce que disent les conditions : le banc ne l'a pas vérifié. La copie du code envoyée est expurgée, sans donnée personnelle.`,
     `Ce projet se dit personnel et non commercial, alors que les conditions de l'API Gemini visent un usage « for professional or business purposes, not for consumer use » (${terms}). Les deux qualifications sont tenues ensemble ; cette page ne tranche pas si elles sont compatibles.`,
-    `Les adaptateurs des deux outils mesurés suppriment les confirmations humaines : <code>--dangerously-skip-permissions</code> pour Antigravity CLI, <code>--permission-mode bypassPermissions</code> pour Claude Code. L'agent tourne dans un conteneur isolé. Pour les services agentiques, les conditions de l'API Gemini disent : « You will not automatically bypass any requests for human confirmation » (${terms}). Elles ne précisent pas si cela vise un outil comme celui-ci.`,
-    "Les conditions grand public d'Anthropic appellent des réserves : ce projet est personnel, non commercial, avec peu de runs.",
+    `Les adaptateurs des deux outils mesurés suppriment les confirmations humaines : <code>--dangerously-skip-permissions</code> (« sauter les demandes d'autorisation, à ses risques ») pour Antigravity CLI, <code>--permission-mode bypassPermissions</code> (« mode d'autorisation : tout passer ») pour Claude Code. L'agent tourne dans un conteneur isolé. Pour les services agentiques, les conditions de l'API Gemini disent : « You will not automatically bypass any requests for human confirmation » (${terms}). Elles ne précisent pas si cela vise un outil comme celui-ci.`,
+    `Claude Code tourne sur un abonnement grand public. Ses conditions demandent un usage non commercial : « will not use our Services for any commercial or business purposes » (${link(ANTHROPIC_CONSUMER_TERMS.url, ANTHROPIC_CONSUMER_TERMS.name)}, ${ANTHROPIC_CONSUMER_TERMS.dates}). La réserve porte sur l'usage du service par l'auteur, pas sur la réutilisation de ces résultats par d'autres. Ce projet se dit personnel et non commercial, avec peu de runs.`,
     `La passerelle du banc relaie les requêtes de Claude Code avec le jeton de l'abonnement Pro. Aucune source lue ne confirme que c'est permis. La politique d'usage d'Anthropic interdit de donner accès à Claude par des moyens non autorisés, « including services that route requests through consumer subscriptions » (${link(ANTHROPIC_USAGE_POLICY.url, ANTHROPIC_USAGE_POLICY.name)}, ${ANTHROPIC_USAGE_POLICY.dates}). Elle ne dit pas si cet usage en relève (${fileLink("docs/adr/0015-conditions-d-utilisation-et-publication.md")}).`,
     "La télémétrie et tout appel hors du registre npm et de l'API du modèle déclarée sont bloqués, de la même façon pour les trois outils. Les outils tournent donc sans leurs réglages distants ni leurs outils web.",
-    `À budget nul, sur une machine de 24 Go, ni le quota gratuit ni le modèle local n'ont permis de mesurer un troisième outil, Codex CLI (OpenAI). Relevés à la main, non mesurés par le banc : le modèle local occupait ${quoted("localModelMemory")}, la machine virtuelle de Docker et Docker ${quoted("dockerMemory")}, et le lancement a été refusé (« ${quoted("memoryRefusal")} ») (${fileLink(manualFigure("localModelMemory").adr)}).`,
-    `Pendant un essai de Codex hors campagne, non compté, des requêtes au modèle ${escapeHtml(codexOtherModel.model)}, que la configuration ne demandait pas, sont parties de son conteneur ; la passerelle les a refusées, ${escapeHtml(String(codexOtherModel.refused))} fois, avec le motif « ${escapeHtml(codexOtherModel.reasons.join(" ; "))} » (${fileLink(codexOtherModel.path)}).`,
+    `À budget nul, sur une machine de 24 Go, ni le quota gratuit ni le modèle local n'ont permis de mesurer un troisième outil, Codex CLI (OpenAI). Relevés à la main, non mesurés par le banc : le modèle local occupait ${quoted("localModelMemory")}, la machine virtuelle de Docker et Docker ${quoted("dockerMemory")}, et le lancement a été refusé (« ${quoted("memoryRefusal")} », c'est-à-dire : pas assez de mémoire libre) (${fileLink(manualFigure("localModelMemory").adr)}).`,
+    `Pendant un essai de Codex hors campagne, non compté, des requêtes au modèle ${escapeHtml(codexOtherModel.model)}, que la configuration ne demandait pas, sont parties de son conteneur ; la passerelle les a refusées, ${escapeHtml(String(codexOtherModel.refused))} fois, avec le motif « ${escapeHtml(codexOtherModel.reasons.join(" ; "))} », c'est-à-dire : un réglage que la passerelle ne laisse pas passer (${fileLink(codexOtherModel.path)}).`,
   ];
 }
 
@@ -696,6 +796,13 @@ function lexicon(): string {
     "<dt>Temps d'affichage de la page</dt><dd>Le temps, en millisecondes, que met à s'afficher le plus grand bloc de texte, image ou vidéo visible à l'écran. Lighthouse l'appelle « Largest Contentful Paint ». Plus il est court, mieux c'est.</dd>",
     "<dt>Jeton</dt><dd>L'unité de texte que lit et écrit un modèle d'intelligence artificielle. Le « cache » garde du texte déjà lu, qui coûte moins cher à relire.</dd>",
     "<dt>Composant</dt><dd>Une bibliothèque de code écrite par d'autres et réutilisée par l'application.</dd>",
+    "<dt>Run</dt><dd>Un lancement complet d'un agent, de la consigne au code rendu, sans aide humaine. Le même outil est lancé plusieurs fois, car il ne rend pas deux fois le même code.</dd>",
+    "<dt>Effort</dt><dd>Le réglage qui dit au modèle combien réfléchir avant de répondre. « high » veut dire élevé.</dd>",
+    "<dt>Cadrage</dt><dd>Les consignes et les outils donnés en plus à l'agent pour le guider. « Sans cadrage » : il ne reçoit que la consigne de départ, la même pour tous les outils.</dd>",
+    "<dt>Quota</dt><dd>Le nombre de requêtes que le fournisseur accepte dans un temps donné. Au-delà, il refuse (réponse 429) et l'outil doit attendre.</dd>",
+    "<dt>Non vérifié</dt><dd>Le banc n'a pas pu aller jusqu'à la vérification. Ce n'est ni une réussite ni un échec constaté, et cela ne compte jamais comme une réussite.</dd>",
+    "<dt>Modèle substitué</dt><dd>Le fournisseur a répondu avec un autre modèle que celui demandé. Le run ne compte pas et il est relancé.</dd>",
+    "<dt>Gamme de prix</dt><dd>Le prix public du modèle dans l'API de son fournisseur, par million de jetons. Il situe la catégorie du modèle ; ce n'est pas ce que ces runs ont coûté.</dd>",
     "</dl>",
   ].join("\n");
 }

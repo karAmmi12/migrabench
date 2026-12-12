@@ -624,6 +624,13 @@ le contrôle en ligne.
   qualification du projet, relais de Claude Code avec le jeton de l'abonnement
   Pro (ADR 0015). Sur la page et le guide : chacun utilise ses propres
   comptes et clés ; page et guide écrits avec Claude.
+- Relecture de #301 (demande de Karim du 12/12) : une porte dont la preuve n'a
+  pas été servie est « non vérifiée » quelle que soit son issue, d'après le
+  `notEvaluable` du score, dans les critères, les failles et les pièges. Pas de
+  vert sur la sécurité d'un run qui garde une faille constatée, non exclue ou
+  non vérifiée, ni sur la baisse des avis. Pas de couleur sur la vitesse tant
+  qu'aucun seuil d'écart n'est fixé. Outils en ordre alphabétique, et ce qui ne
+  se compare pas dans un encadré avant tout chiffre.
 
 ### Guide v1
 

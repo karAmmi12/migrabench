@@ -82,6 +82,27 @@ autres parties ont leur fiche : `240-scan-de-site-secrets.md` et
   contredisent ». Trouvé par la revue de Karim de la PR : le texte donne une
   règle générale et une exception pour l'EEE, la Suisse et le Royaume-Uni. La
   page dit l'exception, sa source et sa date ; l'ADR porte une correction datée.
+- **Un secret « mieux que l'original » jamais vérifié, encore une fois.** Pour le
+  run 04 d'Antigravity, l'accusé de remise a échoué au lieu de ne pas être
+  atteint : la première correction ne couvrait que le second cas, et son test
+  figeait l'erreur. Trouvé par la relecture de la PR. Le rapport suit maintenant
+  la marque `notEvaluable` du score, et un test compare les deux pour chaque
+  piège à corriger.
+- **Du vert là où il ne fallait pas.** Le chapeau des failles ignorait les points
+  non vérifiés, et la sécurité du run 05 était verte malgré trois failles, parce
+  que ses avis de dépendances baissent. Trouvé par la relecture. Le vert demande
+  maintenant qu'aucune faille ne reste constatée, non exclue ou non vérifiée.
+- **La vitesse était colorée sans seuil d'écart fixé.** Trouvé par la relecture ;
+  couleur neutre, et la phrase « aucun seuil d'écart fixé » à côté.
+- **Des zéros et des réussites de rien.** Zéro scénario joué donnait « les 0
+  scénarios ont réussi », un journal de passerelle non lu comptait 0 réponse
+  503, et des 503 sans 429 disparaissaient. Trouvé par la relecture ; chaque cas
+  a son test.
+- **`evidence.json` se lisait à travers un lien symbolique**, et un JSON non
+  objet donnait une erreur brute. Trouvé par la relecture ; refus par
+  `ScoreError`.
+- **L'ordre des outils venait de `report.json`** et pouvait se lire comme un
+  classement. Trouvé par la relecture ; ordre alphabétique, écrit sur la page.
 
 ## Leçons
 
@@ -95,6 +116,12 @@ autres parties ont leur fiche : `240-scan-de-site-secrets.md` et
 - **Une phrase tirée de conditions d'utilisation cite leur texte, leur lien et
   leur date de lecture** : la « contradiction » s'était transmise d'un ADR à la
   page sans que personne ne relise la source.
+- **Quand le score marque déjà un cas, le rapport le lit, il ne le redéduit
+  pas** : la règle refaite dans `report/` avait oublié l'accusé en échec.
+- **Une couleur est une conclusion** : le vert de la sécurité et celui de la
+  vitesse disaient plus que les mesures.
+- **Essayer chaque phrase avec zéro, rien et non lu** : trois phrases fausses
+  n'apparaissaient pas sur les données de cette campagne.
 
 ## Vérifier soi-même
 
@@ -113,8 +140,7 @@ tests qui demandent la pile n'ont pas été lancés ici.
 
 ## Pour aller plus loin
 
-- #242 : la lecture non technique. Les noms de scénarios et de portes restent
-  bruts dans la liste des défauts.
+- #242 : la lecture non technique, par une vraie personne.
 - Limite connue : la porte du secret réussit sans échange utile. La corriger
   toucherait `gates/`, gelé jusqu'à la fin de la campagne.
 - Limite connue : `npm run site:scan` demande `MIGRABENCH_CAMPAIGN_ACCOUNT` ;

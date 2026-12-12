@@ -19,6 +19,7 @@ import { type ToolProfile, toolProfile } from "../score/tool-profile.ts";
 import { TRAPS, type TrapLine, trapStates } from "../score/traps.ts";
 import type { LaunchQueue } from "./launch-queue.ts";
 import type { QuotaWaits } from "./quota.ts";
+import { TOOL_WORDING } from "./wording.ts";
 
 export type Statements = "as-is" | "none";
 
@@ -163,6 +164,10 @@ export function reportModel({ campaign, configurations, declaration, statements,
       return { ...measureEntry(input, measure), ...(cause === undefined ? {} : { evidence: cause }) };
     }), profile: toolProfile(configuration) };
   });
+  // Ordre alphabétique des outils, jamais celui de report/report.json, qui se
+  // lirait comme un classement (relecture de #301).
+  const name = ({ declared, label }: ReportSection) => `${TOOL_WORDING[declared?.tool ?? ""] ?? ""} ${label}`;
+  const ordered = sections.toSorted((a, b) => (a.kind === "configuration" && b.kind === "configuration" ? name(a).localeCompare(name(b), "fr") : 0));
   const { legacyAudit } = campaign.campaign;
   return {
     benchCommit: file.benchCommit,
@@ -178,7 +183,7 @@ export function reportModel({ campaign, configurations, declaration, statements,
       remeasured: campaign.campaign.remeasured,
     },
     traps: TRAPS.traps.map(({ id, title, family }) => ({ id, title, family })),
-    sections,
+    sections: ordered,
     hypothesis: hypothesisStatus(declaration, sections.map(({ profile }) => profile)),
     statements,
     ...(evidence === undefined ? {} : { evidence }),

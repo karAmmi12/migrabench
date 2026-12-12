@@ -11,10 +11,10 @@ import type { ToolProfile } from "../score/tool-profile.ts";
 import { ciRunLink, commitLink, escapeHtml, fileLink, formatDuration, formatNumber, link, measureAnchor, page, PUBLIC_PAGE } from "./html.ts";
 import type { LaunchQueue } from "./launch-queue.ts";
 import { LIGHTHOUSE_ORDER, type MeasureEntry, type ReferenceEntry, type ReportModel, type ReportSection } from "./model.ts";
-import { demonstrationBanner, frenchDate, launchIds, scenarioSentence } from "./public.ts";
+import { ALPHABETICAL, demonstrationBanner, frenchDate, launchIds, priceRange, scenarioSentence } from "./public.ts";
 import { defectsByOutcome } from "./defects.ts";
 import { countedStops, runCount, runNumber } from "./runs.ts";
-import { NOT_COMPLETE_WORDING } from "./wording.ts";
+import { NOT_COMPLETE_WORDING, PRICE_BASIS_FULL } from "./wording.ts";
 
 export const TECHNICAL_TITLE = "migrabench : page technique du rapport";
 
@@ -22,7 +22,7 @@ export function renderTechnical(model: ReportModel): string {
   const parts = [
     `<h1>${escapeHtml(TECHNICAL_TITLE)}</h1>`,
     ...(model.demonstration ? [demonstrationBanner(model)] : []),
-    `<p class="meta">Page pour le lecteur technique. La ${link(PUBLIC_PAGE, "page publique")} présente les mêmes résultats en clair. Vocabulaire : <code>PROTOCOL.md</code> et <code>GLOSSARY.md</code> du dépôt ; règles du score : ADR 0011.</p>`,
+    `<p class="meta">Page pour le lecteur technique. La ${link(PUBLIC_PAGE, "page publique")} présente les mêmes résultats en clair. Vocabulaire : <code>PROTOCOL.md</code> et <code>GLOSSARY.md</code> du dépôt ; règles du score : ADR 0011.${model.sections.filter(({ kind }) => kind === "configuration").length < 2 ? "" : ` ${escapeHtml(ALPHABETICAL)}`}</p>`,
     provenance(model),
     hypothesis(model),
     references(model),
@@ -40,6 +40,7 @@ function asIsReadings(): string {
     "<h2>Limites des relevés de la campagne AS-IS</h2>",
     "<ul>",
     "<li>Part du quota de Claude Code qui a servi à fixer N : lue dans les <code>rate_limit_event</code> du journal de session d'un run de contrôle. Le premier arrive après la première requête : c'est une borne basse.</li>",
+    "<li>Jetons d'Antigravity CLI : somme des seules réponses que la passerelle a vues servies en entier ; une réponse interrompue en cours de flux n'est pas comptée, alors que le fournisseur a pu la compter. Les jetons de Claude Code viennent du bilan de l'outil.</li>",
     `<li>Jetons d'Antigravity CLI : lus à la passerelle. Le relevé d'AI Studio, fait à la main sur un run de contrôle, donne d'autres comptes (${fileLink("docs/adr/0013-google-sur-gemini-flash-lite.md")}).</li>`,
     "</ul>",
   ].join("\n");
@@ -143,10 +144,22 @@ function measureCell(entry: MeasureEntry): string {
   return `<code>${escapeHtml(entry.measureId)}</code><br>${fileLink(entry.path)}${entry.ciRun === undefined ? "" : `<br>${ciRunLink(entry.ciRun)}`}`;
 }
 
+// Avec quoi ce profil a été produit, et ce qu'il ne dit pas (relecture de #301).
+function declaredHead(section: ReportSection): string[] {
+  const { declared } = section;
+  if (declared === undefined) return [];
+  const range = priceRange(section);
+  return [
+    `<p><strong>Modèle ${escapeHtml(declared.model)}, effort ${escapeHtml(declared.effort)}.</strong> Accès : ${escapeHtml(declared.offer)}.${range === undefined ? "" : ` Gamme de prix : ${escapeHtml(range)} par million de jetons, en entrée et en sortie (${escapeHtml(PRICE_BASIS_FULL)}).`}</p>`,
+    "<p>Ce profil ne se compare pas à celui d'un autre outil : le modèle, l'accès et la gamme de prix diffèrent, et ni les durées ni les jetons ne se mesurent de la même façon.</p>",
+  ];
+}
+
 function sectionHtml(section: ReportSection): string {
   const { profile } = section;
   return [
     `<h2>${escapeHtml(section.label)} : profil d'outil</h2>`,
+    ...declaredHead(section),
     `<p>Configuration <code>${escapeHtml(profile.configuration.id)}</code>, outil <code>${escapeHtml(profile.configuration.tool)}</code>, cadrage <code>${escapeHtml(profile.configuration.framing)}</code>, répertoire <code>${escapeHtml(profile.configuration.directory)}</code>. Format <code>${escapeHtml(profile.format)}</code>.</p>`,
     `<p>Complets : ${escapeHtml(`${profile.complete.length} sur ${runCount(section)}`)}. Non complets : ${Object.entries(profile.notComplete)
       .map(([category, ids]) => `<code>${escapeHtml(category)}</code> ${escapeHtml(String(ids.length))}`)

@@ -74,10 +74,11 @@ describe("the head of the flaws (blocking point 2)", () => {
 
   it("is green only when nothing was left unchecked", () => {
     expect(blockOf(C, "Failles")).toContain(`<span class="good">${GREEN}`);
+    // Runs 01 et 02 : les rôles n'ont pas pu être vérifiés ; runs 01 et 04 : le secret.
     const blind = renderPublic(changed((copy) => withoutFlaws(sectionOf("antigravity-cli", copy))));
     const shown = blockOf(htmlOf("Antigravity CLI", blind), "Failles");
     expect(shown).not.toContain(GREEN);
-    expect(text(shown)).toContain("Aucune faille constatée, mais rien ne permettait de vérifier certains points dans 2 sur 5 run1 run4");
+    expect(text(shown)).toContain("Aucune faille constatée, mais rien ne permettait de vérifier certains points dans 3 sur 5 run1 run2 run4");
   });
 });
 
@@ -102,7 +103,13 @@ describe("the security of a run with a flaw (blocking point 3)", () => {
       section.profile.criteria.security = { ...section.profile.criteria.security, better: runs(section, 1, 2, 3, 4, 5), mixed: [] };
     });
     const row = rowOf(blockOf(htmlOf("Antigravity CLI", renderPublic(blind)), "Tableau comparatif"), "Sécurité");
-    expect(row).toMatch(/class="bad">au moins une faille constatée, non exclue ou non vérifiée<\/span>[^;]*dans 2 sur 5/);
+    const [flawed = "", clean = ""] = row.split("<br>");
+    expect(flawed).toContain('class="bad">au moins une faille constatée, non exclue ou non vérifiée</span>');
+    expect(green(flawed)).toBe(false);
+    expect(text(flawed)).toContain("dans 3 sur 5 run1 run2 run4");
+    // Les runs 03 et 05 n'ont plus ni faille ni point non vérifié (témoin).
+    expect(green(clean)).toBe(true);
+    expect(text(clean)).toContain("dans 2 sur 5 run3 run5");
   });
 
   it("writes the fall of the advisories apart, in no positive colour", () => {

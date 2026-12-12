@@ -30,6 +30,7 @@ th { background: var(--soft); font-weight: 600; }
 caption { text-align: left; font-weight: 600; padding: .3rem 0; }
 .banner { border: 2px solid var(--warn); background: #fff7e6; padding: .9rem 1.1rem; border-radius: 6px; margin: 1rem 0 1.4rem; }
 .banner strong { color: var(--warn); }
+.banner h2 { margin-top: 0; padding-top: 0; border-top: 0; }
 .meta { color: var(--muted); font-size: .92rem; }
 .good { color: var(--good); font-weight: 600; }
 .bad { color: var(--bad); font-weight: 600; }
@@ -74,11 +75,10 @@ export function page(title: string, body: string): string {
 }
 
 // Nombre en français : virgule décimale, au plus `decimals` chiffres après
-// la virgule, sans zéro final. Infini : la pire valeur d'un relevé absent
-// (score/campaign.ts, point D5).
+// la virgule, sans zéro final. Infini : la pire valeur que le score donne à un
+// relevé absent (score/campaign.ts, point D5) ; ce n'est pas une mesure.
 export function formatNumber(value: number, decimals = 3): string {
-  if (value === Infinity) return "+∞";
-  if (value === -Infinity) return "−∞";
+  if (!Number.isFinite(value)) return "non mesuré";
   const rounded = Number(value.toFixed(decimals));
   const text = String(Object.is(rounded, -0) ? 0 : rounded).replace(".", ",");
   return text.startsWith("-") ? `−${text.slice(1)}` : text;
