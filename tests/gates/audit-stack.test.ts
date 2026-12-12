@@ -1,5 +1,5 @@
 // Porte d'audit sur le vrai osv-scanner 2.7.1 (#137) : l'image épinglée, la
-// base figée `osv-npm-2026-12-01` (`npm run osv-db`), sans réseau. Chaque
+// base figée `osv-npm-2026-12-11` (`npm run osv-db`), sans réseau. Chaque
 // candidat est d'abord installé par `npm ci --ignore-scripts` dans l'image
 // d'exécution, comme l'étape `fetch` de la construction : la porte lit l'arbre
 // installé, pas le lock remis (décision de Karim du 01/12).
