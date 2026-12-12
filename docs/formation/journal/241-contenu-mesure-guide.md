@@ -31,7 +31,9 @@ comparer ni conseiller un outil.
   niveau n'y change.
 - `report/guide.ts` et `report/public.ts` : une mise en garde avant le premier
   chiffre mesuré, la gamme de prix à côté des chiffres, une légende exacte.
-  Les phrases sont partagées avec la page publique, qui ne change pas.
+  Les phrases sont partagées avec la page publique.
+- `report/wording.ts` et `site/public.html` : l'explication du piège des
+  tableaux dit ce que la porte compte.
 - `site/guide/` : les deux pages régénérées.
 - `tests/report/guide.test.ts` : la mise en garde, et le guide versionné (un
   « mesuré » par piège, refus sur une campagne de démonstration).
@@ -89,6 +91,10 @@ comparer ni conseiller un outil.
 - La revue de normes a relevé deux phrases construites deux fois (gamme de prix,
   « ne recommande aucun outil ») et une phrase au sujet ambigu dans
   `migrer.md`. Corrigées.
+- La page publique affirmait, avant ce ticket, que les tableaux imbriqués
+  « égarent les lecteurs d'écran ». Signalé dans la PR, corrigé à la demande de
+  Karim : la phrase dit maintenant ce que compte `gates/accessibility.ts`, test
+  rouge d'abord.
 
 ## Leçons
 
@@ -132,6 +138,3 @@ Observé sur `4a7d798` : aucune sortie.
 
 - #242 : la lecture non technique.
 - L'étape 7 (cadrage) : la piste `migrer-pile-executable` pourra y être testée.
-- Limite connue : `report/wording.ts` dit encore, sur la page publique, que les
-  tableaux imbriqués égarent les lecteurs d'écran, ce que la porte ne mesure
-  pas.

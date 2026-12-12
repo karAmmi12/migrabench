@@ -94,7 +94,7 @@ export const TRAP_WORDING: Record<string, { name: string; explanation: string; m
   },
   "layout-tables": {
     name: "Mise en page faite avec des tableaux",
-    explanation: "L'original dispose ses écrans avec des tableaux imbriqués, ce qui égare les lecteurs d'écran. Une bonne migration utilise une vraie structure de page.",
+    explanation: "L'original dispose ses écrans avec des tableaux imbriqués. Le banc compte les tableaux de chaque écran, sauf ceux déclarés comme simple présentation : il en attend un seul sur la recherche, celui des résultats, aucun sur la fiche ni sur la remise, et aucun tableau dans un autre.",
     missed: "les tableaux de mise en page restent",
   },
   "validation-xml-rules": {

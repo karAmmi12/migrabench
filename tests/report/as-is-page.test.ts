@@ -331,7 +331,7 @@ describe("the terms of the providers", () => {
 // Demande de Karim sur #302 : la porte compte des tableaux dans le DOM
 // (gates/accessibility.ts), elle ne mesure aucun effet sur un lecteur d'écran.
 describe("the trap of the layout tables", () => {
-  const rows = renderPublic(model).split("<tr>").filter((row) => row.startsWith('<th scope="row">Mise en page faite avec des tableaux</th>'));
+  const rows = page.split("<tr>").filter((row) => row.startsWith('<th scope="row">Mise en page faite avec des tableaux</th>'));
 
   it("says what the gate counts on each screen, and no effect that it does not measure", () => {
     expect(rows).toHaveLength(2);
