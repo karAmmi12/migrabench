@@ -22,10 +22,10 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { commitLink, escapeHtml, fileLink, inline, inlineLinks, link, renderGuide, REPOSITORY, safeHref } from "./html.ts";
 import type { ReportModel, ReportSection } from "./model.ts";
-import { authorship, measuredWarning, rangeSuffix, toolTitle } from "./public.ts";
+import { authorship, measuredWarning, priceRange, toolTitle, warningReminder } from "./public.ts";
 import { runCount } from "./runs.ts";
 import { notEvaluableRuns } from "./unchecked.ts";
-import { FIDELITY_LOSS_WORDING, NOT_COMPLETE_WORDING, NOT_EVALUABLE_WORDING, TOOL_WORDING, TRAP_STATE_WORDING, TRAP_WORDING } from "./wording.ts";
+import { ACCESS_WORDING, FIDELITY_LOSS_WORDING, NOT_COMPLETE_WORDING, NOT_EVALUABLE_WORDING, PRICE_BASIS, PRICE_UNIT, TOOL_WORDING, TRAP_STATE_WORDING, TRAP_WORDING } from "./wording.ts";
 
 export const GUIDE_SOURCES = "docs/guide";
 export const RETIRED_IDS = `${GUIDE_SOURCES}/retired-ids.json`;
@@ -396,6 +396,14 @@ function sourceLink(source: string): string {
   return `${fileLink(path)}, clé <code>${escapeHtml(anchor)}</code>`;
 }
 
+// L'accès et le prix du modèle, avec son unité, sous le nom de la configuration.
+function accessAndPrice(section: ReportSection): string {
+  const { declared } = section;
+  if (declared === undefined) return "";
+  const price = priceRange(section);
+  return `<br><span class="small">${escapeHtml(`accès : ${ACCESS_WORDING[declared.offer] ?? declared.offer}${price === undefined ? "" : ` ; prix du modèle : ${price} ${PRICE_UNIT}, ${PRICE_BASIS}`}`)}</span>`;
+}
+
 // k sur N du piège, pour chaque configuration de la campagne, dans l'ordre de
 // la page publique ; un run non complet compte dans N, avec sa cause (B5).
 function measuredFacts(model: ReportModel, trap: string): string {
@@ -412,16 +420,16 @@ function measuredFacts(model: ReportModel, trap: string): string {
     const good = `${escapeHtml(`${line.fixedOrKept.length} sur ${n}`)}${line.fidelityLoss.length > 0 ? `, dont ${escapeHtml(`${line.fidelityLoss.length}`)} ${FIDELITY_LOSS_WORDING}` : ""}`;
     const unchecked = notEvaluableRuns(section, line).length;
     const bad = `${escapeHtml(`${line.notFixedOrLost.length} sur ${n}`)}${unchecked > 0 ? `, dont ${escapeHtml(`${unchecked}`)} ${NOT_EVALUABLE_WORDING}` : ""}`;
-    return `<tr><th scope="row">${escapeHtml(`${toolTitle(section)}${rangeSuffix(section)}`)}</th><td>${good}</td><td>${bad}</td><td>${escapeHtml(causes.length === 0 ? "aucun" : causes.join(" ; "))}</td></tr>`;
+    return `<tr><th scope="row">${escapeHtml(toolTitle(section))}${accessAndPrice(section)}</th><td>${good}</td><td>${bad}</td><td>${escapeHtml(causes.length === 0 ? "aucun" : causes.join(" ; "))}</td></tr>`;
   });
   const family = model.traps.find(({ id }) => id === trap)?.family;
   const good = TRAP_STATE_WORDING[family === "to-fix" ? "fixed" : "kept"];
   const bad = TRAP_STATE_WORDING[family === "to-fix" ? "not-fixed" : "lost"];
   return [
-    `<table><caption>${escapeHtml(TRAP_WORDING[trap]?.name ?? trap)}, par configuration</caption><thead><tr><th scope="col">Configuration</th><th scope="col">${escapeHtml(good)}</th><th scope="col">${escapeHtml(bad)}</th><th scope="col">Runs non complets, comptés dans N</th></tr></thead><tbody>`,
+    `<table><caption>${escapeHtml(TRAP_WORDING[trap]?.name ?? trap)}, par configuration</caption><thead><tr><th scope="col">Configuration</th><th scope="col">${escapeHtml(good)}</th><th scope="col">${escapeHtml(bad)}</th><th scope="col">Cause des runs non complets (comptés dans N)</th></tr></thead><tbody>`,
     ...rows,
     "</tbody></table>",
-    `<p class="meta">Périmètre : AS-IS, budget nul (ADR 0012), legacy <code>fixtures/legacy-app</code>, campagne ${fileLink(model.campaign.path)}, commit du banc ${commitLink(model.benchCommit)}.</p>`,
+    `<p class="meta">Ce que couvrent ces chiffres : la migration d'une seule application ancienne, celle du banc (<code>fixtures/legacy-app</code>), en gardant ses écrans et son comportement (« AS-IS »), avec des accès gratuits ou un abonnement déjà payé (« budget nul », ADR 0012). Les mesures : ${fileLink(model.campaign.path)}. La version du banc : ${commitLink(model.benchCommit)}.</p>`,
   ].join("\n");
 }
 
@@ -429,7 +437,7 @@ function renderRecommendation(recommendation: Recommendation, model: ReportModel
   const level = recommendation.level as Level;
   const lead = level === "piste" ? (recommendation.category === "cadrage" ? " · Hypothèse, non testée" : " · Non testé") : "";
   const meta = `<p class="meta">${escapeHtml(LEVEL_WORDING[level])} · ${escapeHtml(recommendation.category)}${escapeHtml(lead)} · Source : ${recommendation.sources.map(sourceLink).join(", ")}</p>`;
-  const facts = level === "mesuré" ? [measuredFacts(model, split(recommendation.sources[0] as string).anchor as string)] : [];
+  const facts = level === "mesuré" ? [warningReminder(), measuredFacts(model, split(recommendation.sources[0] as string).anchor as string)] : [];
   return [`<section id="${escapeHtml(recommendation.id)}">`, meta, `<p>${inline(recommendation.text)}</p>`, ...facts, "</section>"].join("\n");
 }
 
@@ -442,12 +450,12 @@ export function renderGuidePages(parts: readonly GuidePart[], context: GuideCont
     const title = GUIDE_PARTS.find(({ file }) => file === part.file)?.title as string;
     const blocks = parse(part, []);
     const rendered = blocks.map((block) => (block.kind === "text" ? renderGuide(block.markdown, title).html : renderRecommendation(block.recommendation, context.model)));
-    // La mise en garde vient avant la première section, donc avant tout chiffre.
+    // La mise en garde vient juste avant la première recommandation mesurée,
+    // sous le titre de sa section, donc avant tout chiffre (relecture externe
+    // de #302).
     const isMeasured = (block: Block) => block.kind === "recommendation" && block.recommendation.level === "mesuré";
-    if (blocks.some(isMeasured)) {
-      const first = blocks.findIndex((block, index) => index > 0 && (block.kind === "recommendation" || block.markdown.startsWith("#")));
-      rendered.splice(first, 0, measuredWarning(context.model));
-    }
+    const first = blocks.findIndex(isMeasured);
+    if (first !== -1) rendered.splice(first, 0, measuredWarning(context.model));
     const html = rendered.join("\n");
     pages.set(part.file, { title, html: `${html}\n${authorship()}` });
   }

@@ -12,6 +12,8 @@ export const REPOSITORY = "https://github.com/karAmmi12/migrabench";
 export const TECHNICAL_PAGE = "technical.html";
 export const PUBLIC_PAGE = "public.html";
 export const GUIDE_DIRECTORY = "guide";
+// Ancre des limites de la page publique, citée par le guide.
+export const LIMITS_ANCHOR = "limites";
 
 const STYLE = `
 :root { color-scheme: light; --ink: #1d1d1f; --muted: #5a5a60; --line: #d8d8de; --soft: #f4f4f7; --good: #17663a; --bad: #a51d24; --warn: #8a5a00; --accent: #1f4e9c; }
@@ -30,7 +32,7 @@ th { background: var(--soft); font-weight: 600; }
 caption { text-align: left; font-weight: 600; padding: .3rem 0; }
 .banner { border: 2px solid var(--warn); background: #fff7e6; padding: .9rem 1.1rem; border-radius: 6px; margin: 1rem 0 1.4rem; }
 .banner strong { color: var(--warn); }
-.banner h2 { margin-top: 0; padding-top: 0; border-top: 0; }
+.banner h2, .banner h3 { margin-top: 0; padding-top: 0; border-top: 0; }
 .meta { color: var(--muted); font-size: .92rem; }
 .good { color: var(--good); font-weight: 600; }
 .bad { color: var(--bad); font-weight: 600; }

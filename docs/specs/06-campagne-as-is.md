@@ -720,6 +720,10 @@ le contrôle en ligne.
   premier, une mise en garde écrite par le générateur : aucun outil
   recommandé, gamme et accès de chaque modèle, une seule application, peu de
   runs. La gamme est aussi à côté des chiffres de chaque configuration.
+  Après la relecture externe de #302 : la mise en garde est sous le titre de
+  la section mesurée, et chaque recommandation mesurée la rappelle par un
+  lien ; elle dit aussi la limite d'un modèle personnalisé et définit N, le
+  run non complet et le run non vérifié. L'accès est à côté des chiffres.
 
 ### Lecture non technique
 

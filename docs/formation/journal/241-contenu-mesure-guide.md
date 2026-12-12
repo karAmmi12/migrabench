@@ -30,7 +30,7 @@ comparer ni conseiller un outil.
 - `docs/guide/migrer.md` : l'introduction renvoie aux faits mesurés ; aucun
   niveau n'y change.
 - `report/guide.ts` et `report/public.ts` : une mise en garde avant le premier
-  chiffre mesuré, la gamme de prix à côté des chiffres, une légende exacte.
+  chiffre mesuré et son rappel, la gamme de prix à côté des chiffres, une légende exacte.
   Les phrases sont partagées avec la page publique.
 - `report/wording.ts` et `site/public.html` : l'explication du piège des
   tableaux dit ce que la porte compte.
@@ -95,6 +95,21 @@ comparer ni conseiller un outil.
   « égarent les lecteurs d'écran ». Signalé dans la PR, corrigé à la demande de
   Karim : la phrase dit maintenant ce que compte `gates/accessibility.ts`, test
   rouge d'abord.
+- La relecture externe de #302 (Gemini, sur `6224845`, aucun bloquant) a trouvé
+  les points suivants, corrigés, test rouge d'abord :
+  - la mise en garde était en haut de la page, loin des chiffres, et un lien
+    vers l'ancre d'un piège ne la montrait pas : elle est sous le titre de la
+    section mesurée, et chaque recommandation mesurée la rappelle par un lien ;
+  - la limite du modèle personnalisé manquait, et les lignes des tableaux
+    donnaient un prix sans unité et pas l'accès : ajoutés ;
+  - N, « run non complet » et « que le banc n'a pas pu vérifier » n'étaient pas
+    définis, et le périmètre était en jargon : définis, réécrit ;
+  - cinq phrases étaient imprécises (tableaux de données, accès direct par
+    adresse, blocage à la frappe, clavier, contrôle sans examen) : recalées sur
+    les portes, l'oracle et le lexique de la page publique ;
+  - la question du critère Accessibilité parlait de lecteur d'écran. Elle dit
+    ce que la porte vérifie. Les scénarios au clavier comptent dans
+    « Fidélité » (`score/profile.ts`), et la question le dit.
 
 ## Leçons
 
@@ -106,6 +121,8 @@ comparer ni conseiller un outil.
   synonyme l'avait franchi.
 - Un texte jamais affiché sur de vraies données peut être faux sans que rien
   échoue : la légende n'est apparue qu'avec le premier « mesuré ».
+- Une mise en garde se place là où le lecteur arrive, pas là où la page
+  commence : chaque recommandation a son ancre, donc son entrée directe.
 
 ## Vérifier soi-même
 

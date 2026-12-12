@@ -1,6 +1,6 @@
 # Migrer avec un agent
 
-Les runs de la campagne ont été mesurés ; leurs résultats sont dans la page publique. Aucune recommandation de cette partie ne s'appuie sur ces mesures ; les faits mesurés, piège par piège, sont dans la partie [Vérifier une migration faite par un agent](verifier.md). Le niveau de preuve de chaque recommandation est affiché à côté d'elle.
+Les runs de la campagne ont été mesurés ; leurs résultats sont dans [la page publique](../public.html). Aucune recommandation de cette partie ne s'appuie sur ces mesures ; les faits mesurés, piège par piège, sont dans la partie [Vérifier une migration faite par un agent](verifier.md). Le niveau de preuve de chaque recommandation est affiché à côté d'elle.
 
 ## Préparer ce que l'agent reçoit
 
