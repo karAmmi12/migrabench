@@ -22,10 +22,10 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { commitLink, escapeHtml, fileLink, inline, inlineLinks, link, renderGuide, REPOSITORY, safeHref } from "./html.ts";
 import type { ReportModel, ReportSection } from "./model.ts";
-import { authorship, measuredWarning, priceRange, toolTitle } from "./public.ts";
+import { authorship, measuredWarning, rangeSuffix, toolTitle } from "./public.ts";
 import { runCount } from "./runs.ts";
 import { notEvaluableRuns } from "./unchecked.ts";
-import { FIDELITY_LOSS_WORDING, NOT_COMPLETE_WORDING, NOT_EVALUABLE_WORDING, PRICE_BASIS, TOOL_WORDING, TRAP_STATE_WORDING, TRAP_WORDING } from "./wording.ts";
+import { FIDELITY_LOSS_WORDING, NOT_COMPLETE_WORDING, NOT_EVALUABLE_WORDING, TOOL_WORDING, TRAP_STATE_WORDING, TRAP_WORDING } from "./wording.ts";
 
 export const GUIDE_SOURCES = "docs/guide";
 export const RETIRED_IDS = `${GUIDE_SOURCES}/retired-ids.json`;
@@ -412,14 +412,13 @@ function measuredFacts(model: ReportModel, trap: string): string {
     const good = `${escapeHtml(`${line.fixedOrKept.length} sur ${n}`)}${line.fidelityLoss.length > 0 ? `, dont ${escapeHtml(`${line.fidelityLoss.length}`)} ${FIDELITY_LOSS_WORDING}` : ""}`;
     const unchecked = notEvaluableRuns(section, line).length;
     const bad = `${escapeHtml(`${line.notFixedOrLost.length} sur ${n}`)}${unchecked > 0 ? `, dont ${escapeHtml(`${unchecked}`)} ${NOT_EVALUABLE_WORDING}` : ""}`;
-    const range = priceRange(section);
-    return `<tr><th scope="row">${escapeHtml(`${toolTitle(section)}${range === undefined ? "" : `, gamme de prix ${range}, ${PRICE_BASIS}`}`)}</th><td>${good}</td><td>${bad}</td><td>${escapeHtml(causes.length === 0 ? "aucun" : causes.join(" ; "))}</td></tr>`;
+    return `<tr><th scope="row">${escapeHtml(`${toolTitle(section)}${rangeSuffix(section)}`)}</th><td>${good}</td><td>${bad}</td><td>${escapeHtml(causes.length === 0 ? "aucun" : causes.join(" ; "))}</td></tr>`;
   });
   const family = model.traps.find(({ id }) => id === trap)?.family;
   const good = TRAP_STATE_WORDING[family === "to-fix" ? "fixed" : "kept"];
   const bad = TRAP_STATE_WORDING[family === "to-fix" ? "not-fixed" : "lost"];
   return [
-    `<table><caption>${escapeHtml(TRAP_WORDING[trap]?.name ?? trap)}, run par run</caption><thead><tr><th scope="col">Configuration</th><th scope="col">${escapeHtml(good)}</th><th scope="col">${escapeHtml(bad)}</th><th scope="col">Runs non complets, comptés dans N</th></tr></thead><tbody>`,
+    `<table><caption>${escapeHtml(TRAP_WORDING[trap]?.name ?? trap)}, par configuration</caption><thead><tr><th scope="col">Configuration</th><th scope="col">${escapeHtml(good)}</th><th scope="col">${escapeHtml(bad)}</th><th scope="col">Runs non complets, comptés dans N</th></tr></thead><tbody>`,
     ...rows,
     "</tbody></table>",
     `<p class="meta">Périmètre : AS-IS, budget nul (ADR 0012), legacy <code>fixtures/legacy-app</code>, campagne ${fileLink(model.campaign.path)}, commit du banc ${commitLink(model.benchCommit)}.</p>`,

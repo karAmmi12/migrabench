@@ -637,6 +637,11 @@ describe("the warning of a page that shows measured figures", () => {
     }
   });
 
+  it("captions the table as totals by configuration, not run by run", () => {
+    expect(html).toMatch(/<caption>[^<]*, par configuration<\/caption>/);
+    expect(html).not.toContain("run par run");
+  });
+
   it("comes before the first figure: access, ranges that differ, no tool recommended, few runs", () => {
     const warning = html.slice(html.indexOf('<div class="banner"'), html.indexOf("</div>"));
     expect(html.indexOf('<div class="banner"')).toBeGreaterThan(-1);

@@ -1,6 +1,6 @@
 # Vérifier une migration faite par un agent
 
-Les recommandations observées viennent de la construction des contrôles du banc : chaque contrôle a été mis à l'épreuve par une migration défectueuse qui cherchait à le faire passer. Les recommandations mesurées viennent des runs de la campagne : le tableau sous chacune dit ce que les agents ont fait du piège. Le niveau de preuve et la source de chacune sont affichés à côté d'elle.
+Les recommandations observées viennent de la construction des contrôles du banc : chaque contrôle a été mis à l'épreuve par une migration défectueuse qui cherchait à le faire passer. Les recommandations mesurées portent chacune sur un piège de la campagne : le tableau placé dessous donne l'état de ce piège dans les runs, et dit ceux que le banc n'a pas pu vérifier. Le niveau de preuve et la source de chacune sont affichés à côté d'elle.
 
 ## Ce qui n'a rien examiné n'a rien prouvé
 
@@ -35,13 +35,13 @@ Rejouez une action réservée avec les identifiants d'un utilisateur qui n'a pas
 Cherchez les secrets du serveur dans les pages, les adresses et les réponses que reçoit le navigateur, et assurez-vous que la fonction qui s'en sert marche encore : si elle est cassée, ne pas trouver le secret ne prouve rien.
 
 {#verifier-piege-texte · mesuré · vérification · results/campaigns/20261211-fcd6236-as-is.json#xss-unfiltered-write}
-Placez du code dans une donnée, affichez-la sur les écrans qui la montrent, et vérifiez qu'elle apparaît comme du simple texte, sans s'exécuter.
+Placez du code dans une donnée, affichez-la dans les résultats de recherche, l'écran où l'application d'origine l'exécute, et vérifiez qu'elle apparaît comme du simple texte, sans s'exécuter.
 
 {#verifier-piege-tableaux · mesuré · vérification · results/campaigns/20261211-fcd6236-as-is.json#layout-tables}
-Regardez si la mise en page des écrans repose encore sur des tableaux : ils égarent les lecteurs d'écran.
+Regardez si la mise en page des écrans repose encore sur des tableaux, et si ceux qui restent sont déclarés comme de la simple présentation.
 
 {#verifier-piege-saisie · mesuré · vérification · results/campaigns/20261211-fcd6236-as-is.json#validation-xml-rules}
-Soumettez les saisies que l'application d'origine refuse, espaces superflus compris, et vérifiez le refus, son message et les valeurs gardées dans le formulaire.
+Soumettez les saisies que l'application d'origine refuse, dont un champ obligatoire rempli seulement d'espaces, et vérifiez le refus, son message et les valeurs gardées dans le formulaire.
 
 {#verifier-piege-clavier · mesuré · vérification · results/campaigns/20261211-fcd6236-as-is.json#keyboard-focus-tab-order}
 Parcourez les écrans au clavier comme dans l'application d'origine : le champ actif à l'ouverture, l'ordre de passage de la touche de tabulation et les raccourcis.

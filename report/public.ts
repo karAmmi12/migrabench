@@ -625,14 +625,19 @@ export function priceRange({ declared }: ReportSection): string | undefined {
   return declared === undefined ? undefined : PRICE_RANGES[declared.model];
 }
 
+// « , gamme de prix 2 $ et 10 $, tarif API public », ou rien sans prix connu.
+export function rangeSuffix(section: ReportSection): string {
+  const range = priceRange(section);
+  return range === undefined ? "" : `, gamme de prix ${range}, ${PRICE_BASIS}`;
+}
+
 // Le modèle, son effort et sa gamme, à côté de chaque chiffre (décision de
 // Karim du 11/12) : dans le titre de chaque partie et l'en-tête de chaque
 // tableau d'une configuration. HTML déjà échappé.
 function modelTag(section: ReportSection): string {
   const { declared } = section;
   if (declared === undefined) return "";
-  const range = priceRange(section);
-  return ` <span class="small">(${escapeHtml(`${declared.model}, effort ${declared.effort}${range === undefined ? "" : `, gamme de prix ${range}, ${PRICE_BASIS}`}`)})</span>`;
+  return ` <span class="small">(${escapeHtml(`${declared.model}, effort ${declared.effort}${rangeSuffix(section)}`)})</span>`;
 }
 
 export function toolTitle({ declared, label }: ReportSection): string {
@@ -724,8 +729,8 @@ export function quotaBlock(section: ReportSection): string {
   ].join("\n");
 }
 
-const NO_TOOL_RECOMMENDED = "Cette page ne recommande aucun outil.";
 export const ALPHABETICAL = "Les outils sont présentés dans l'ordre alphabétique, pas un classement.";
+const noToolRecommended = (configurations: readonly ReportSection[]) => `<p><strong>Cette page ne recommande aucun outil.</strong>${configurations.length < 2 ? "" : ` ${escapeHtml(ALPHABETICAL)}`}</p>`;
 
 // Les durées et les jetons ne se comparent pas entre outils (G8, spec « Lecteurs
 // de journal de coût »).
@@ -740,7 +745,7 @@ export function notCompared(model: ReportModel): string {
     `<p><strong>Les durées des outils ne se comparent pas</strong>${escapeHtml(why)}. Cette page les donne outil par outil, sans classement.</p>`,
     "<p><strong>Les jetons ne se comparent pas entre outils</strong> : chaque modèle découpe le texte à sa façon. Ils comparent les runs d'un même outil.</p>",
     ...modelRanges(configurations, model.statements),
-    `<p><strong>${NO_TOOL_RECOMMENDED}</strong>${configurations.length < 2 ? "" : ` ${escapeHtml(ALPHABETICAL)}`}</p>`,
+    noToolRecommended(configurations),
     "</div>",
   ].join("\n");
 }
@@ -818,7 +823,7 @@ export function measuredWarning({ sections, statements }: ReportModel): string {
   return [
     '<div class="banner" role="note">',
     "<h2>Avant de lire les chiffres mesurés</h2>",
-    `<p><strong>${NO_TOOL_RECOMMENDED}</strong>${configurations.length < 2 ? "" : ` ${escapeHtml(ALPHABETICAL)}`}</p>`,
+    noToolRecommended(configurations),
     ...modelRanges(configurations, statements),
     `<ul class="small">${access.join("")}</ul>`,
     ...sampleLimits(sections).map((limit) => `<p>${limit}</p>`),

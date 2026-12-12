@@ -713,7 +713,8 @@ le contrôle en ligne.
       résume la règle. ») ;
     - la relecture humaine du guide reste la dernière barrière.
 
-- **Contenu mesuré du 12/12/2026** (#241, après la phase D) : « Vérifier » a
+- **Contenu mesuré du 12/12/2026** (#241, après la phase D ; mise en
+  garde décidée seul dans la PR, d'après l'ADR 0015, décision 6) : « Vérifier » a
   une recommandation « mesurée » par piège de la campagne, chacune une action
   de vérification. Une page qui montre des chiffres mesurés porte, avant le
   premier, une mise en garde écrite par le générateur : aucun outil
