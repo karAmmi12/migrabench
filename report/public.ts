@@ -746,12 +746,13 @@ export function notCompared(model: ReportModel): string {
 
 // Les modèles des outils ne sont pas de la même gamme (décision de Karim du
 // 11/12) : jugée sur leurs prix publics (ADR 0012), et dite dès que deux
-// configurations n'ont pas les mêmes.
+// configurations n'ont pas les mêmes. Une configuration se nomme par son
+// outil, son modèle et son effort (#297, point 5).
 function modelRanges(configurations: readonly ReportSection[], statements: ReportModel["statements"]): string[] {
   // La page AS-IS dit la gamme de chaque modèle (spec 06) : jamais omise.
   const unknown = statements === "as-is" ? configurations.find((section) => priceRange(section) === undefined) : undefined;
   if (unknown !== undefined) throw new ScoreError(`No price range in report/wording.ts for model ${unknown.declared?.model} of ${unknown.label}`);
-  const ranges = [...new Map(configurations.flatMap((section) => (section.declared === undefined || priceRange(section) === undefined ? [] : [[`${section.declared.tool}|${section.declared.model}`, section] as const]))).values()];
+  const ranges = [...new Map(configurations.flatMap((section) => (section.declared === undefined || priceRange(section) === undefined ? [] : [[`${section.declared.tool}|${section.declared.model}|${section.declared.effort}`, section] as const]))).values()];
   if (new Set(ranges.map(priceRange)).size < 2) return [];
   const tools = ranges.map((section, index) => `${TOOL_WORDING[section.declared?.tool ?? ""] ?? section.declared?.tool} ${index === 0 ? "a tourné avec" : "avec"} ${section.declared?.model}, effort ${section.declared?.effort} (${priceRange(section)} par million de jetons, en entrée et en sortie)`);
   return [`<p><strong>Les modèles ne sont pas de la même gamme</strong>, d'après leurs prix publics : ${escapeHtml(tools.join(" ; "))}. Ces prix sont le ${PRICE_BASIS_FULL}. Chaque chiffre de cette page vaut pour un outil avec ce modèle, cet effort et cet accès. Aucun ne se lit comme « un outil contre un autre » en général.</p>`];
