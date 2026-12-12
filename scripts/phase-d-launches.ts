@@ -101,10 +101,12 @@ export function attemptStart(attempt: number, response: Json, earlier: readonly 
     return { attempt, jobCreatedAt, startedAt: null, note: `${MEASURING_JOB} never ran (${String(job.conclusion)})` };
   }
   const startedAt = job.started_at;
+  // Une tentative suivante démarre toujours plus tard : le même démarrage
+  // qu'une tentative précédente est celui d'un job repris, même sans `created_at`.
+  const ran = earlier.find((known) => known.attempt < attempt && known.startedAt !== null && Date.parse(known.startedAt) === Date.parse(startedAt));
+  if (ran !== undefined) return { attempt, jobCreatedAt: ran.jobCreatedAt, startedAt: ran.startedAt, note: `job taken over from attempt ${ran.attempt}` };
   if (jobCreatedAt !== null && Date.parse(startedAt) < Date.parse(jobCreatedAt)) {
-    const ran = earlier.find((known) => known.attempt < attempt && known.startedAt !== null && Date.parse(known.startedAt) === Date.parse(startedAt));
-    if (ran === undefined) return { attempt, jobCreatedAt, startedAt: null, note: `${MEASURING_JOB} started at ${startedAt}, before it was created, and no earlier attempt started then` };
-    return { attempt, jobCreatedAt: ran.jobCreatedAt, startedAt: ran.startedAt, note: `job taken over from attempt ${ran.attempt}` };
+    return { attempt, jobCreatedAt, startedAt: null, note: `${MEASURING_JOB} started at ${startedAt}, before it was created, and no earlier attempt started then` };
   }
   return { attempt, jobCreatedAt, startedAt };
 }
@@ -121,10 +123,12 @@ export function launchStarts(attempts: readonly (AttemptStart | "pending")[]): {
   return { ok: true, attempts: known };
 }
 
-// Journal lu par `starts` (#297, point 2) : jamais vide ; complet, soit les
-// `expected` lancements du kit, sauf avec `--partial`. `null` : à lire.
-export function startsScope(launches: number, expected: number, partial: boolean): string | null {
+// Journal lu par `starts` (#297, point 2) : jamais vide, jamais plus long
+// que le kit (`expected` lancements) ; complet, sauf avec `--partial`.
+// `null` : à lire ; sinon, la raison du refus.
+export function startsRefusal(launches: number, expected: number, partial: boolean): string | null {
   if (launches === 0) return "the journal holds no launch";
+  if (launches > expected) return `the journal holds ${launches} launches, more than the ${expected} of the kit`;
   if (launches < expected && !partial) return `the journal holds ${launches} launch${launches === 1 ? "" : "es"} of the ${expected} of the kit. To read the starts of a partial journal: node scripts/launch-phase-d.ts starts --partial <journal.json>`;
   return null;
 }

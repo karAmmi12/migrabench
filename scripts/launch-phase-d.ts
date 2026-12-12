@@ -32,8 +32,8 @@
 //     `measures / reference`, lus sur l'API ; un job repris par une relance
 //     partielle s'écrit avec ceux de la tentative où il a tourné. Refuse sans
 //     rien écrire tant qu'un de ces jobs n'a pas démarré, sur un journal vide,
-//     et sur un journal de moins de lancements que le kit, sauf avec
-//     `--partial` (#297, point 2).
+//     sur un journal de plus de lancements que le kit, et sur un journal de
+//     moins de lancements, sauf avec `--partial` (#297, point 2).
 //
 // `gh` et `git` sont appelés sans shell. Aucune valeur n'est interpolée dans
 // une commande.
@@ -60,7 +60,7 @@ import {
   resumePoint,
   runAttempts,
   SPACING_MS,
-  startsScope,
+  startsRefusal,
 } from "./phase-d-launches.ts";
 
 function fail(message: string): never {
@@ -152,6 +152,8 @@ function runsByConfiguration(): Map<string, string[]> {
   );
 }
 
+const readKit = () => checkKitCampaign(JSON.parse(readFileSync(join(ROOT, KIT_CAMPAIGN_PATH), "utf8")), KIT_CAMPAIGN_PATH);
+
 // Prérequis d'un départ, tous vérifiés avant tout lancement : l'arbre propre
 // au commit du banc, publié sur main ; les quinze candidats acceptés par la
 // validation du workflow ; aucune exécution de « Mesures » en cours ou en
@@ -165,8 +167,7 @@ function prerequisites(benchCommit: string, ours: ReadonlySet<number> = new Set(
   const porcelain = git(["status", "--porcelain"]);
   if (porcelain !== "") fail(`Refused: the worktree is not clean:\n${porcelain}`);
 
-  const kit = checkKitCampaign(JSON.parse(readFileSync(join(ROOT, KIT_CAMPAIGN_PATH), "utf8")), KIT_CAMPAIGN_PATH);
-  const plan = launchPlan(kit, runsByConfiguration());
+  const plan = launchPlan(readKit(), runsByConfiguration());
   for (const { candidate } of plan) {
     const result = checkCandidateInput(candidate, ROOT);
     if (!result.ok) fail(result.reason);
@@ -275,9 +276,8 @@ async function resume(journalArg: string): Promise<void> {
 function starts(journalArg: string, partial: boolean): void {
   const journalPath = resolve(journalArg);
   const journal = readJournal(journalPath);
-  const expected = checkKitCampaign(JSON.parse(readFileSync(join(ROOT, KIT_CAMPAIGN_PATH), "utf8")), KIT_CAMPAIGN_PATH).phaseD.length;
-  const scope = startsScope(journal.launches.length, expected, partial);
-  if (scope !== null) fail(`Nothing written: ${scope}`);
+  const refusal = startsRefusal(journal.launches.length, readKit().phaseD.length, partial);
+  if (refusal !== null) fail(`Nothing written: ${refusal}`);
   const problems: string[] = [];
   for (const entry of journal.launches) {
     if (entry.databaseId === null) {

@@ -171,12 +171,22 @@ describe("attemptStart", () => {
     expect(attemptStart(3, takenOver, [first, second])).toEqual({ ...second, attempt: 3 });
   });
 
+  // Revue de spec : un job repris sans `created_at` se reconnaît à son
+  // démarrage, celui d'une tentative précédente.
+  it("recognizes a job taken over that gives no created_at", () => {
+    const first = { attempt: 1, jobCreatedAt: "2026-12-10T16:53:57Z", startedAt: "2026-12-10T16:53:59Z" };
+    const noCreation = variant(takenOver, (copy) => {
+      for (const job of copy.jobs as Json[]) if (job.name === "measures / reference") job.created_at = null;
+    });
+    expect(attemptStart(2, noCreation, [first])).toEqual({ ...first, attempt: 2, note: "job taken over from attempt 1" });
+  });
+
   it("never writes a start earlier than the job when no attempt holds it", () => {
     expect(attemptStart(2, takenOver, [])).toEqual({ attempt: 2, jobCreatedAt: "2026-12-10T17:20:23Z", startedAt: null, note: "measures / reference started at 2026-12-10T16:53:59Z, before it was created, and no earlier attempt started then" });
   });
 
   it("is pending while no job exists yet", () => {
-    expect(attemptStart(1, { total_count: 0, jobs: [] })).toBe("pending");
+    expect(attemptStart(1, variant(jobs, (copy) => Object.assign(copy, { total_count: 0, jobs: [] })))).toBe("pending");
   });
 
   // #297, point 3 : `changes` réussi, la matrice pas encore créée.

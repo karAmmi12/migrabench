@@ -271,8 +271,9 @@ fichier de campagne.
    La commande n'écrit rien tant qu'un job est encore en file, ou si la
    dernière tentative d'un lancement n'a pas démarré.
 
-   Elle refuse aussi un journal vide, et un journal de moins de lancements
-   que le kit (15, `phaseD` de `prompts/as-is/campaign.json`). Pour lire les
+   Elle refuse aussi un journal vide, un journal de plus de lancements que
+   le kit, et un journal de moins de lancements que le kit (15, `phaseD` de
+   `prompts/as-is/campaign.json`). Pour lire les
    démarrages d'une phase D interrompue, ou d'un essai, l'option `--partial`
    accepte un journal incomplet, jamais un journal vide :
 

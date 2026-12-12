@@ -191,6 +191,19 @@ describe("launch-phase-d starts, against a fake gh", () => {
     expect(box.state().calls ?? []).toEqual([]);
   });
 
+  // Revue de spec : un journal de plus de lancements que le kit n'est pas
+  // celui du kit, même avec --partial.
+  it("refuses a journal of more launches than the kit, even with --partial", () => {
+    const box = sandbox({ runs: [] });
+    box.writeJournal(journalWith(...Array.from({ length: 16 }, (_, index) => index + 1)));
+    for (const args of [[box.journal], ["--partial", box.journal]]) {
+      const result = box.run("starts", ...args);
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain("Nothing written: the journal holds 16 launches, more than the 15 of the kit");
+    }
+    expect(box.state().calls ?? []).toEqual([]);
+  });
+
   it("refuses when the last attempt never started", () => {
     const box = sandbox({ runs: [run(1, 1)], jobs: { "1/1": refusedJobs } });
     box.writeJournal(journalWith(1));
