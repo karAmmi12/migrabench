@@ -283,6 +283,13 @@ export const GEMINI_TERMS = {
   dates: "en vigueur le 23/03/2026, lues le 11/12/2026",
 };
 
+// Citée en limite sur le relais de l'abonnement (ADR 0015, décision 10).
+export const ANTHROPIC_USAGE_POLICY = {
+  url: "https://www.anthropic.com/legal/aup",
+  name: "Usage Policy",
+  dates: "en vigueur le 08/12/2026, lue le 12/12/2026",
+};
+
 // Écrit par le générateur sur la page publique et sur chaque page du guide,
 // dont le texte d'auteur ne nomme aucun outil (report/guide.ts).
 export const OWN_ACCOUNTS = "Pour refaire ces essais, chacun utilise ses propres comptes et ses propres clés, sous les conditions que chacun a acceptées auprès de chaque fournisseur.";

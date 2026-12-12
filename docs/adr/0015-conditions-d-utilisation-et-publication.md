@@ -51,7 +51,7 @@ Dates affichées : Consumer Terms, 08/10/2025 ; Usage Policy d'Anthropic,
 09/11/2021 ; Google ToS, 30/07/2026 ; Prohibited Use Policy, 17/12/2024,
 remplacée le 05/01/2027. Les autres pages n'affichent pas de date.
 
-### Relevé en plus à la relecture du 12/12, non tranché
+### Relevé en plus à la relecture du 12/12
 
 La note ne cite pas ces deux passages. Ils touchent la passerelle du banc, qui
 garde le jeton `setup-token` et relaie les requêtes de Claude Code (#256) :
@@ -66,7 +66,7 @@ garde le jeton `setup-token` et relaie les requêtes de Claude Code (#256) :
 
 Lecture du projet : V. La passerelle ne donne accès à Claude à personne
 d'autre, elle relaie les requêtes de Karim avec son propre jeton. Mais aucun
-des deux textes ne dit si cet usage en est exclu.
+des deux textes ne dit si cet usage en est exclu. Décision 10.
 
 ## Décisions
 
@@ -97,6 +97,11 @@ des deux textes ne dit si cet usage en est exclu.
    de Google. **Les textes sont relus le jour de la mise en ligne** ; un
    changement qui touche à la publication l'arrête (spec 06, « GitHub Pages »,
    condition 4).
+10. **Le relais de l'abonnement est écrit en limite, sans demande à
+    Anthropic** (décision de Karim du 12/12/2026). La page dit que la
+    passerelle relaie Claude Code avec le jeton de l'abonnement Pro et
+    qu'aucune source lue ne confirme que c'est permis. Aucune demande n'a été
+    envoyée : c'est un choix assumé, le doute reste ouvert.
 
 ## Conséquences
 
@@ -104,6 +109,10 @@ des deux textes ne dit si cet usage en est exclu.
   date de lecture dans sa PR.
 - Si la mise en ligne n'a pas eu lieu avant le 05/01/2027, cette décision est à
   reprendre avec la nouvelle politique de Google.
+- Si Anthropic signale un problème, la partie concernée est retirée ou
+  corrigée, et une note datée le dit sur la page. Une mesure comptée
+  versionnée ne se retire pas pour autant (`CLAUDE.md`) : si la demande la
+  vise, Karim décide.
 - Dépublier ne retire ni les copies déjà faites ni l'historique public du
   dépôt (spec 06).
 
