@@ -630,10 +630,11 @@ describe("the warning of a page that shows measured figures", () => {
   const pages = renderGuidePages([migrer(), verifier(measured)], context());
   const html = pages.get("verifier.md")?.html ?? "";
 
-  it("gives the price range of the model next to the figures of each configuration", () => {
+  it("gives the access and the price, with its unit, next to the figures of each configuration", () => {
     for (const section of [antigravity, claude]) {
       const row = html.split("<tr>").slice(1).find((line) => line.includes(toolTitle(section))) ?? "";
-      expect(row).toContain(`gamme de prix ${priceRange(section)}, tarif API public`);
+      expect(row).toContain(`accès : ${section.declared?.offer}`);
+      expect(row).toContain(`prix du modèle : ${priceRange(section)} par million de jetons, en entrée et en sortie, tarif API public`);
     }
   });
 
@@ -653,6 +654,49 @@ describe("the warning of a page that shows measured figures", () => {
     expect(warning).toContain("une seule petite application");
   });
 
+  // Relecture externe de #302 (6224845), points 1 à 3.
+  it("stands right under the heading of the first measured section, not at the top of the page", () => {
+    const own = renderGuidePages([migrer(), verifier("## Ces pièges, mesurés", measured)], context()).get("verifier.md")?.html ?? "";
+    expect(own).toContain('<h2>Ces pièges, mesurés</h2>\n<div class="banner" role="note" id="mise_en_garde">');
+    expect(own.indexOf('id="verifier-audit"')).toBeLessThan(own.indexOf('id="mise_en_garde"'));
+  });
+
+  it("is recalled with a link inside each measured recommendation, before its table, and nowhere else", () => {
+    const second = measured.replace("#verifier-mesure ", "#verifier-autre ");
+    const own = renderGuidePages([migrer(), verifier(measured, second)], context()).get("verifier.md")?.html ?? "";
+    const sections = own.split("<section ").slice(1).map((section) => section.split("</section>")[0] as string);
+    expect(own.split('id="mise_en_garde"')).toHaveLength(2);
+    for (const section of sections) {
+      const isMeasured = section.includes("<table>");
+      expect(section.split("<table>")[0]?.includes('href="#mise_en_garde"')).toBe(isMeasured);
+    }
+    expect(sections.filter((section) => section.includes("<table>"))).toHaveLength(2);
+  });
+
+  it("gives the limit of a custom model, only for a configuration that declares one, and leads to the limits of the public page", () => {
+    const custom = { ...antigravity, declared: { ...antigravity.declared!, customModel: true } };
+    const own = renderGuidePages([migrer(), verifier(measured)], context({ ...counted, sections: [custom, claude] })).get("verifier.md")?.html ?? "";
+    expect(own).toContain("gemini-3.5-flash-lite n&#39;est pas dans la liste des modèles d&#39;Antigravity CLI (Google)");
+    expect(own).toContain("hors de son usage prévu");
+    expect(own).toContain('href="../public.html#limites"');
+    expect(html).not.toContain("hors de son usage prévu");
+  });
+
+  it("defines N, a run that is not complete and a run that the bench could not check", () => {
+    const warning = html.slice(html.indexOf('<div class="banner"'), html.indexOf("</div>"));
+    expect(warning).toContain("N est le nombre de runs comptés");
+    expect(warning).toContain("Run non complet");
+    expect(warning).toContain("que le banc n&#39;a pas pu vérifier");
+    expect(warning).toContain("ni une réussite ni un échec constaté");
+  });
+
+  it("says the perimeter in plain words", () => {
+    const perimeter = html.slice(html.indexOf("</table>"), html.indexOf("</section>", html.indexOf("</table>")));
+    expect(perimeter).toContain("Ce que couvrent ces chiffres");
+    expect(perimeter).toContain("une seule application ancienne");
+    expect(perimeter).not.toContain("Périmètre :");
+  });
+
   it("is absent from a page without any measured figure", () => {
     expect(pages.get("migrer.md")?.html).not.toContain('class="banner"');
   });
@@ -670,6 +714,31 @@ describe("the versioned guide", () => {
   it("measures each trap of the campaign once, in « Vérifier »", () => {
     const keys = [...verifierText.matchAll(/^\{#\S+ · mesuré · vérification · (\S+)#(\S+)\}$/gm)].map((match) => [match[1], match[2]]);
     expect(keys).toEqual(model.traps.map(({ id }) => [model.campaign.path, id]));
+  });
+
+  // Relecture externe de #302 (6224845) : chaque phrase dit ce que le banc
+  // vérifie (gates/role.ts, oracle/scenarios/), sans plus.
+  const sentence = (id: string) => verifierText.split(`{#${id} `)[1]?.split("\n")[1] ?? "";
+  it.each([
+    ["verifier-piege-tableaux", ["les tableaux de mise en page qui restent", "les tableaux de données gardent leur rôle"]],
+    ["verifier-piege-role", ["directement", "par son adresse"]],
+    ["verifier-piege-saisie", ["longueur maximale", "à la frappe"]],
+    ["verifier-piege-clavier", ["à l'ouverture de la recherche et de la fiche", "Tab", "Ctrl+S", "sur la fiche"]],
+    ["verifier-controle-sans-examen", ["ni une réussite ni un échec constaté", "ne le comptez jamais comme une réussite"]],
+  ])("says in %s what the bench checks", (id, expected) => {
+    for (const part of expected) expect(sentence(id)).toContain(part);
+  });
+
+  it("leads to the public page from both parts", () => {
+    const pages = renderGuidePages(parts, guideContext(ROOT, model));
+    for (const part of parts) expect(pages.get(part.file)?.html, part.file).toContain('<a href="../public.html">');
+  });
+
+  it("gives a short access next to the figures, read from the offer of the configuration", () => {
+    const html = renderGuidePages(parts, guideContext(ROOT, model)).get("verifier.md")?.html ?? "";
+    const rows = html.split('<th scope="row">').slice(1);
+    expect(rows.filter((row) => row.includes("accès : offre gratuite d&#39;AI Studio ;"))).toHaveLength(model.traps.length);
+    expect(rows.filter((row) => row.includes("accès : abonnement Claude Pro ;"))).toHaveLength(model.traps.length);
   });
 
   it("is refused on a demonstration campaign: its measured figures have no source there", () => {
