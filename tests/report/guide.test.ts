@@ -632,7 +632,7 @@ describe("the warning of a page that shows measured figures", () => {
 
   it("gives the price range of the model next to the figures of each configuration", () => {
     for (const section of [antigravity, claude]) {
-      const row = html.split("<tr>").find((line) => line.includes(toolTitle(section))) ?? "";
+      const row = html.split("<tr>").slice(1).find((line) => line.includes(toolTitle(section))) ?? "";
       expect(row).toContain(`gamme de prix ${priceRange(section)}, tarif API public`);
     }
   });

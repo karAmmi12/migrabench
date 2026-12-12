@@ -22,10 +22,10 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { commitLink, escapeHtml, fileLink, inline, inlineLinks, link, renderGuide, REPOSITORY, safeHref } from "./html.ts";
 import type { ReportModel, ReportSection } from "./model.ts";
-import { authorship, toolTitle } from "./public.ts";
+import { authorship, measuredWarning, priceRange, toolTitle } from "./public.ts";
 import { runCount } from "./runs.ts";
 import { notEvaluableRuns } from "./unchecked.ts";
-import { FIDELITY_LOSS_WORDING, NOT_COMPLETE_WORDING, NOT_EVALUABLE_WORDING, TOOL_WORDING, TRAP_STATE_WORDING, TRAP_WORDING } from "./wording.ts";
+import { FIDELITY_LOSS_WORDING, NOT_COMPLETE_WORDING, NOT_EVALUABLE_WORDING, PRICE_BASIS, TOOL_WORDING, TRAP_STATE_WORDING, TRAP_WORDING } from "./wording.ts";
 
 export const GUIDE_SOURCES = "docs/guide";
 export const RETIRED_IDS = `${GUIDE_SOURCES}/retired-ids.json`;
@@ -412,7 +412,8 @@ function measuredFacts(model: ReportModel, trap: string): string {
     const good = `${escapeHtml(`${line.fixedOrKept.length} sur ${n}`)}${line.fidelityLoss.length > 0 ? `, dont ${escapeHtml(`${line.fidelityLoss.length}`)} ${FIDELITY_LOSS_WORDING}` : ""}`;
     const unchecked = notEvaluableRuns(section, line).length;
     const bad = `${escapeHtml(`${line.notFixedOrLost.length} sur ${n}`)}${unchecked > 0 ? `, dont ${escapeHtml(`${unchecked}`)} ${NOT_EVALUABLE_WORDING}` : ""}`;
-    return `<tr><th scope="row">${escapeHtml(toolTitle(section))}</th><td>${good}</td><td>${bad}</td><td>${escapeHtml(causes.length === 0 ? "aucun" : causes.join(" ; "))}</td></tr>`;
+    const range = priceRange(section);
+    return `<tr><th scope="row">${escapeHtml(`${toolTitle(section)}${range === undefined ? "" : `, gamme de prix ${range}, ${PRICE_BASIS}`}`)}</th><td>${good}</td><td>${bad}</td><td>${escapeHtml(causes.length === 0 ? "aucun" : causes.join(" ; "))}</td></tr>`;
   });
   const family = model.traps.find(({ id }) => id === trap)?.family;
   const good = TRAP_STATE_WORDING[family === "to-fix" ? "fixed" : "kept"];
@@ -440,9 +441,15 @@ export function renderGuidePages(parts: readonly GuidePart[], context: GuideCont
   const pages = new Map<string, { title: string; html: string }>();
   for (const part of parts) {
     const title = GUIDE_PARTS.find(({ file }) => file === part.file)?.title as string;
-    const html = parse(part, [])
-      .map((block) => (block.kind === "text" ? renderGuide(block.markdown, title).html : renderRecommendation(block.recommendation, context.model)))
-      .join("\n");
+    const blocks = parse(part, []);
+    const rendered = blocks.map((block) => (block.kind === "text" ? renderGuide(block.markdown, title).html : renderRecommendation(block.recommendation, context.model)));
+    // La mise en garde vient avant la première section, donc avant tout chiffre.
+    const isMeasured = (block: Block) => block.kind === "recommendation" && block.recommendation.level === "mesuré";
+    if (blocks.some(isMeasured)) {
+      const first = blocks.findIndex((block, index) => index > 0 && (block.kind === "recommendation" || block.markdown.startsWith("#")));
+      rendered.splice(first, 0, measuredWarning(context.model));
+    }
+    const html = rendered.join("\n");
     pages.set(part.file, { title, html: `${html}\n${authorship()}` });
   }
   return pages;

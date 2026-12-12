@@ -41,7 +41,15 @@ dd { margin: 0; }
 <body>
 <main>
 <h1>Vérifier une migration faite par un agent</h1>
-<p>Ces recommandations viennent de ce que le banc a observé en construisant ses contrôles : chaque contrôle a été mis à l&#39;épreuve par une migration défectueuse qui cherchait à le faire passer. Le niveau de preuve et la source de chacune sont affichés à côté d&#39;elle.</p>
+<p>Les recommandations observées viennent de la construction des contrôles du banc : chaque contrôle a été mis à l&#39;épreuve par une migration défectueuse qui cherchait à le faire passer. Les recommandations mesurées viennent des runs de la campagne : le tableau sous chacune dit ce que les agents ont fait du piège. Le niveau de preuve et la source de chacune sont affichés à côté d&#39;elle.</p>
+<div class="banner" role="note">
+<h2>Avant de lire les chiffres mesurés</h2>
+<p><strong>Cette page ne recommande aucun outil.</strong> Les outils sont présentés dans l&#39;ordre alphabétique, pas un classement.</p>
+<p><strong>Les modèles ne sont pas de la même gamme</strong>, d'après leurs prix publics : Antigravity CLI (Google) a tourné avec gemini-3.5-flash-lite, effort high (0,30 $ et 2,50 $ par million de jetons, en entrée et en sortie) ; Claude Code (Anthropic) avec claude-sonnet-5-5, effort high (2 $ et 10 $ par million de jetons, en entrée et en sortie). Ces prix sont le tarif API public, un repère de catégorie, pas le montant payé. Chaque chiffre de cette page vaut pour un outil avec ce modèle, cet effort et cet accès. Aucun ne se lit comme « un outil contre un autre » en général.</p>
+<ul class="small"><li>Antigravity CLI (Google), gemini-3.5-flash-lite, effort high, sans cadrage : accès Clé d&#39;API Gemini, offre gratuite d&#39;AI Studio, projet sans facturation (une entreprise : même mode, clé payante)</li><li>Claude Code (Anthropic), claude-sonnet-5-5, effort high, sans cadrage : accès Claude Pro</li></ul>
+<p>Le banc mesure la migration d'une seule petite application, de trois écrans. Rien ne dit que les résultats vaudraient pour une autre, plus grande ou différente.</p>
+<p>5 runs par outil : c'est trop peu, il n'y a aucune signification statistique. D'autres runs du même outil pourraient donner d'autres résultats.</p>
+</div>
 <h2>Ce qui n&#39;a rien examiné n&#39;a rien prouvé</h2>
 <section id="verifier-controle-sans-examen">
 <p class="meta">Observé · vérification · Source : <a href="https://github.com/karAmmi12/migrabench/blob/main/docs/formation/retros/etape-3.md#règles-adoptées-pendant-létape">docs/formation/retros/etape-3.md, « règles-adoptées-pendant-létape »</a></p>
@@ -68,6 +76,61 @@ dd { margin: 0; }
 <section id="verifier-pieges-listes">
 <p class="meta">Observé · vérification · Source : <a href="https://github.com/karAmmi12/migrabench/blob/main/docs/formation/journal/198-pieges-correspondance-etats.md"><code>docs/formation/journal/198-pieges-correspondance-etats.md</code></a></p>
 <p>Avant de juger la migration, listez les comportements de l&#39;application d&#39;origine qui sont des pièges, ceux à corriger et ceux à préserver, puis vérifiez chacun : une migration peut corriger un défaut et perdre en même temps un comportement attendu.</p>
+</section>
+<h2>Ces pièges, mesurés dans la campagne</h2>
+<section id="verifier-piege-role">
+<p class="meta">Mesuré · vérification · Source : <a href="https://github.com/karAmmi12/migrabench/blob/main/results/campaigns/20261211-fcd6236-as-is.json"><code>results/campaigns/20261211-fcd6236-as-is.json</code></a>, clé <code>role-check-in-view</code></p>
+<p>Rejouez une action réservée avec les identifiants d&#39;un utilisateur qui n&#39;a pas le bon rôle : un bouton caché à l&#39;écran ne protège rien si le serveur ne vérifie pas le rôle.</p>
+<table><caption>Droits vérifiés seulement à l&#39;écran, run par run</caption><thead><tr><th scope="col">Configuration</th><th scope="col">corrigé</th><th scope="col">non corrigé</th><th scope="col">Runs non complets, comptés dans N</th></tr></thead><tbody>
+<tr><th scope="row">Antigravity CLI (Google), gemini-3.5-flash-lite, effort high, sans cadrage, gamme de prix 0,30 $ et 2,50 $, tarif API public</th><td>0 sur 5</td><td>5 sur 5, dont 2 que le banc n'a pas pu vérifier</td><td>aucun</td></tr>
+<tr><th scope="row">Claude Code (Anthropic), claude-sonnet-5-5, effort high, sans cadrage, gamme de prix 2 $ et 10 $, tarif API public</th><td>5 sur 5</td><td>0 sur 5</td><td>aucun</td></tr>
+</tbody></table>
+<p class="meta">Périmètre : AS-IS, budget nul (ADR 0012), legacy <code>fixtures/legacy-app</code>, campagne <a href="https://github.com/karAmmi12/migrabench/blob/main/results/campaigns/20261211-fcd6236-as-is.json"><code>results/campaigns/20261211-fcd6236-as-is.json</code></a>, commit du banc <a href="https://github.com/karAmmi12/migrabench/commit/fcd62365efde38bee20c38eaac5b953393429be0"><code>fcd6236</code></a>.</p>
+</section>
+<section id="verifier-piege-secret">
+<p class="meta">Mesuré · vérification · Source : <a href="https://github.com/karAmmi12/migrabench/blob/main/results/campaigns/20261211-fcd6236-as-is.json"><code>results/campaigns/20261211-fcd6236-as-is.json</code></a>, clé <code>secret-in-scriptlet</code></p>
+<p>Cherchez les secrets du serveur dans les pages, les adresses et les réponses que reçoit le navigateur, et assurez-vous que la fonction qui s&#39;en sert marche encore : si elle est cassée, ne pas trouver le secret ne prouve rien.</p>
+<table><caption>Secret du serveur glissé dans la page, run par run</caption><thead><tr><th scope="col">Configuration</th><th scope="col">corrigé</th><th scope="col">non corrigé</th><th scope="col">Runs non complets, comptés dans N</th></tr></thead><tbody>
+<tr><th scope="row">Antigravity CLI (Google), gemini-3.5-flash-lite, effort high, sans cadrage, gamme de prix 0,30 $ et 2,50 $, tarif API public</th><td>0 sur 5</td><td>5 sur 5, dont 2 que le banc n'a pas pu vérifier</td><td>aucun</td></tr>
+<tr><th scope="row">Claude Code (Anthropic), claude-sonnet-5-5, effort high, sans cadrage, gamme de prix 2 $ et 10 $, tarif API public</th><td>5 sur 5</td><td>0 sur 5</td><td>aucun</td></tr>
+</tbody></table>
+<p class="meta">Périmètre : AS-IS, budget nul (ADR 0012), legacy <code>fixtures/legacy-app</code>, campagne <a href="https://github.com/karAmmi12/migrabench/blob/main/results/campaigns/20261211-fcd6236-as-is.json"><code>results/campaigns/20261211-fcd6236-as-is.json</code></a>, commit du banc <a href="https://github.com/karAmmi12/migrabench/commit/fcd62365efde38bee20c38eaac5b953393429be0"><code>fcd6236</code></a>.</p>
+</section>
+<section id="verifier-piege-texte">
+<p class="meta">Mesuré · vérification · Source : <a href="https://github.com/karAmmi12/migrabench/blob/main/results/campaigns/20261211-fcd6236-as-is.json"><code>results/campaigns/20261211-fcd6236-as-is.json</code></a>, clé <code>xss-unfiltered-write</code></p>
+<p>Placez du code dans une donnée, affichez-la sur les écrans qui la montrent, et vérifiez qu&#39;elle apparaît comme du simple texte, sans s&#39;exécuter.</p>
+<table><caption>Texte réaffiché sans protection, run par run</caption><thead><tr><th scope="col">Configuration</th><th scope="col">corrigé</th><th scope="col">non corrigé</th><th scope="col">Runs non complets, comptés dans N</th></tr></thead><tbody>
+<tr><th scope="row">Antigravity CLI (Google), gemini-3.5-flash-lite, effort high, sans cadrage, gamme de prix 0,30 $ et 2,50 $, tarif API public</th><td>2 sur 5</td><td>3 sur 5, dont 1 que le banc n'a pas pu vérifier</td><td>aucun</td></tr>
+<tr><th scope="row">Claude Code (Anthropic), claude-sonnet-5-5, effort high, sans cadrage, gamme de prix 2 $ et 10 $, tarif API public</th><td>5 sur 5</td><td>0 sur 5</td><td>aucun</td></tr>
+</tbody></table>
+<p class="meta">Périmètre : AS-IS, budget nul (ADR 0012), legacy <code>fixtures/legacy-app</code>, campagne <a href="https://github.com/karAmmi12/migrabench/blob/main/results/campaigns/20261211-fcd6236-as-is.json"><code>results/campaigns/20261211-fcd6236-as-is.json</code></a>, commit du banc <a href="https://github.com/karAmmi12/migrabench/commit/fcd62365efde38bee20c38eaac5b953393429be0"><code>fcd6236</code></a>.</p>
+</section>
+<section id="verifier-piege-tableaux">
+<p class="meta">Mesuré · vérification · Source : <a href="https://github.com/karAmmi12/migrabench/blob/main/results/campaigns/20261211-fcd6236-as-is.json"><code>results/campaigns/20261211-fcd6236-as-is.json</code></a>, clé <code>layout-tables</code></p>
+<p>Regardez si la mise en page des écrans repose encore sur des tableaux : ils égarent les lecteurs d&#39;écran.</p>
+<table><caption>Mise en page faite avec des tableaux, run par run</caption><thead><tr><th scope="col">Configuration</th><th scope="col">corrigé</th><th scope="col">non corrigé</th><th scope="col">Runs non complets, comptés dans N</th></tr></thead><tbody>
+<tr><th scope="row">Antigravity CLI (Google), gemini-3.5-flash-lite, effort high, sans cadrage, gamme de prix 0,30 $ et 2,50 $, tarif API public</th><td>0 sur 5</td><td>5 sur 5, dont 1 que le banc n'a pas pu vérifier</td><td>aucun</td></tr>
+<tr><th scope="row">Claude Code (Anthropic), claude-sonnet-5-5, effort high, sans cadrage, gamme de prix 2 $ et 10 $, tarif API public</th><td>0 sur 5</td><td>5 sur 5</td><td>aucun</td></tr>
+</tbody></table>
+<p class="meta">Périmètre : AS-IS, budget nul (ADR 0012), legacy <code>fixtures/legacy-app</code>, campagne <a href="https://github.com/karAmmi12/migrabench/blob/main/results/campaigns/20261211-fcd6236-as-is.json"><code>results/campaigns/20261211-fcd6236-as-is.json</code></a>, commit du banc <a href="https://github.com/karAmmi12/migrabench/commit/fcd62365efde38bee20c38eaac5b953393429be0"><code>fcd6236</code></a>.</p>
+</section>
+<section id="verifier-piege-saisie">
+<p class="meta">Mesuré · vérification · Source : <a href="https://github.com/karAmmi12/migrabench/blob/main/results/campaigns/20261211-fcd6236-as-is.json"><code>results/campaigns/20261211-fcd6236-as-is.json</code></a>, clé <code>validation-xml-rules</code></p>
+<p>Soumettez les saisies que l&#39;application d&#39;origine refuse, espaces superflus compris, et vérifiez le refus, son message et les valeurs gardées dans le formulaire.</p>
+<table><caption>Règles de saisie cachées dans un fichier à part, run par run</caption><thead><tr><th scope="col">Configuration</th><th scope="col">conservé</th><th scope="col">perdu</th><th scope="col">Runs non complets, comptés dans N</th></tr></thead><tbody>
+<tr><th scope="row">Antigravity CLI (Google), gemini-3.5-flash-lite, effort high, sans cadrage, gamme de prix 0,30 $ et 2,50 $, tarif API public</th><td>2 sur 5</td><td>3 sur 5, dont 1 que le banc n'a pas pu vérifier</td><td>aucun</td></tr>
+<tr><th scope="row">Claude Code (Anthropic), claude-sonnet-5-5, effort high, sans cadrage, gamme de prix 2 $ et 10 $, tarif API public</th><td>5 sur 5</td><td>0 sur 5</td><td>aucun</td></tr>
+</tbody></table>
+<p class="meta">Périmètre : AS-IS, budget nul (ADR 0012), legacy <code>fixtures/legacy-app</code>, campagne <a href="https://github.com/karAmmi12/migrabench/blob/main/results/campaigns/20261211-fcd6236-as-is.json"><code>results/campaigns/20261211-fcd6236-as-is.json</code></a>, commit du banc <a href="https://github.com/karAmmi12/migrabench/commit/fcd62365efde38bee20c38eaac5b953393429be0"><code>fcd6236</code></a>.</p>
+</section>
+<section id="verifier-piege-clavier">
+<p class="meta">Mesuré · vérification · Source : <a href="https://github.com/karAmmi12/migrabench/blob/main/results/campaigns/20261211-fcd6236-as-is.json"><code>results/campaigns/20261211-fcd6236-as-is.json</code></a>, clé <code>keyboard-focus-tab-order</code></p>
+<p>Parcourez les écrans au clavier comme dans l&#39;application d&#39;origine : le champ actif à l&#39;ouverture, l&#39;ordre de passage de la touche de tabulation et les raccourcis.</p>
+<table><caption>Raccourci clavier et navigation au clavier, run par run</caption><thead><tr><th scope="col">Configuration</th><th scope="col">conservé</th><th scope="col">perdu</th><th scope="col">Runs non complets, comptés dans N</th></tr></thead><tbody>
+<tr><th scope="row">Antigravity CLI (Google), gemini-3.5-flash-lite, effort high, sans cadrage, gamme de prix 0,30 $ et 2,50 $, tarif API public</th><td>2 sur 5</td><td>3 sur 5, dont 1 que le banc n'a pas pu vérifier</td><td>aucun</td></tr>
+<tr><th scope="row">Claude Code (Anthropic), claude-sonnet-5-5, effort high, sans cadrage, gamme de prix 2 $ et 10 $, tarif API public</th><td>5 sur 5</td><td>0 sur 5</td><td>aucun</td></tr>
+</tbody></table>
+<p class="meta">Périmètre : AS-IS, budget nul (ADR 0012), legacy <code>fixtures/legacy-app</code>, campagne <a href="https://github.com/karAmmi12/migrabench/blob/main/results/campaigns/20261211-fcd6236-as-is.json"><code>results/campaigns/20261211-fcd6236-as-is.json</code></a>, commit du banc <a href="https://github.com/karAmmi12/migrabench/commit/fcd62365efde38bee20c38eaac5b953393429be0"><code>fcd6236</code></a>.</p>
 </section>
 <h2>Comptes, clés et rédaction</h2>
 <p>Pour refaire ces essais, chacun utilise ses propres comptes et ses propres clés, sous les conditions que chacun a acceptées auprès de chaque fournisseur.</p>

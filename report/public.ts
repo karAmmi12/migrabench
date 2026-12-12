@@ -724,6 +724,7 @@ export function quotaBlock(section: ReportSection): string {
   ].join("\n");
 }
 
+const NO_TOOL_RECOMMENDED = "Cette page ne recommande aucun outil.";
 export const ALPHABETICAL = "Les outils sont présentés dans l'ordre alphabétique, pas un classement.";
 
 // Les durées et les jetons ne se comparent pas entre outils (G8, spec « Lecteurs
@@ -739,7 +740,7 @@ export function notCompared(model: ReportModel): string {
     `<p><strong>Les durées des outils ne se comparent pas</strong>${escapeHtml(why)}. Cette page les donne outil par outil, sans classement.</p>`,
     "<p><strong>Les jetons ne se comparent pas entre outils</strong> : chaque modèle découpe le texte à sa façon. Ils comparent les runs d'un même outil.</p>",
     ...modelRanges(configurations, model.statements),
-    `<p><strong>Cette page ne recommande aucun outil.</strong>${configurations.length < 2 ? "" : ` ${escapeHtml(ALPHABETICAL)}`}</p>`,
+    `<p><strong>${NO_TOOL_RECOMMENDED}</strong>${configurations.length < 2 ? "" : ` ${escapeHtml(ALPHABETICAL)}`}</p>`,
     "</div>",
   ].join("\n");
 }
@@ -799,6 +800,32 @@ const SECRET_TRAP = "secret-in-scriptlet";
 // Le début du constat de gates/tsc.ts quand le réglage manque à la racine.
 const NO_ROOT_TSCONFIG = "pas de tsconfig.json à la racine ;";
 
+// Une seule application, peu de runs : dit aussi à côté des chiffres du guide.
+function sampleLimits(sections: readonly ReportSection[]): string[] {
+  const counts = [...new Set(sections.map(runCount))];
+  return [
+    "Le banc mesure la migration d'une seule petite application, de trois écrans. Rien ne dit que les résultats vaudraient pour une autre, plus grande ou différente.",
+    `${counts.length === 1 ? `${escapeHtml(count(counts[0] as number, "run"))} par outil` : "Peu de runs par outil"} : c'est trop peu, il n'y a aucune signification statistique. D'autres runs du même outil pourraient donner d'autres résultats.`,
+  ];
+}
+
+// Mise en garde d'une page du guide qui montre des chiffres mesurés (#241) :
+// l'accès et la gamme de chaque modèle (ADR 0015, décision 6), et les limites
+// de la page publique, dans ses mots.
+export function measuredWarning({ sections, statements }: ReportModel): string {
+  const configurations = sections.filter(({ kind }) => kind === "configuration");
+  const access = configurations.flatMap((section) => (section.declared === undefined ? [] : [`<li>${escapeHtml(`${toolTitle(section)} : accès ${section.declared.offer}`)}</li>`]));
+  return [
+    '<div class="banner" role="note">',
+    "<h2>Avant de lire les chiffres mesurés</h2>",
+    `<p><strong>${NO_TOOL_RECOMMENDED}</strong>${configurations.length < 2 ? "" : ` ${escapeHtml(ALPHABETICAL)}`}</p>`,
+    ...modelRanges(configurations, statements),
+    `<ul class="small">${access.join("")}</ul>`,
+    ...sampleLimits(sections).map((limit) => `<p>${limit}</p>`),
+    "</div>",
+  ].join("\n");
+}
+
 // Ce que ces mesures ne permettent pas de dire (relecture de #301) : les runs
 // cités viennent des profils, jamais tapés.
 function measureLimits({ sections }: ReportModel): string[] {
@@ -812,10 +839,8 @@ function measureLimits({ sections }: ReportModel): string[] {
   const noTypes = (rootless: boolean) => perTool((section) => section.measures.filter(({ measureId, typeCheck }) => section.profile.complete.includes(measureId) && typeCheck !== undefined && typeCheck.startsWith(NO_ROOT_TSCONFIG) === rootless).map(({ measureId }) => measureId));
   const rootlessTypes = noTypes(true);
   const otherTypes = noTypes(false);
-  const counts = [...new Set(sections.map(runCount))];
   return [
-    "Le banc mesure la migration d'une seule petite application, de trois écrans. Rien ne dit que les résultats vaudraient pour une autre, plus grande ou différente.",
-    `${counts.length === 1 ? `${escapeHtml(count(counts[0] as number, "run"))} par outil` : "Peu de runs par outil"} : c'est trop peu, il n'y a aucune signification statistique. D'autres runs du même outil pourraient donner d'autres résultats.`,
+    ...sampleLimits(sections),
     "Les scénarios tournent dans un seul navigateur, Chromium. Le comportement dans un autre navigateur n'est pas vérifié.",
     ...(noReceipt.length === 0 ? [] : [`Angle mort sur le secret du serveur : le banc cherche ce secret dans les échanges avec le navigateur, et l'original l'expose dans le lien de l'accusé de remise. Quand l'application n'a pas servi cet accusé, ne rien trouver ne prouve rien : ${noReceipt.join(" ; ")}.`]),
     ...(rootlessTypes.length === 0 ? [] : [`Vérification des types non faite : ${rootlessTypes.join(" ; ")}. Le banc lit le réglage <code>tsconfig.json</code> à la racine du candidat. Ces candidats n'en ont pas : ils rangent ce réglage dans d'autres fichiers, que le banc ne lit pas. Ce n'est ni une réussite ni une erreur de types.`]),

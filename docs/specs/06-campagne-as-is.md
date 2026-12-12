@@ -713,6 +713,13 @@ le contrôle en ligne.
       résume la règle. ») ;
     - la relecture humaine du guide reste la dernière barrière.
 
+- **Contenu mesuré du 12/12/2026** (#241, après la phase D) : « Vérifier » a
+  une recommandation « mesurée » par piège de la campagne, chacune une action
+  de vérification. Une page qui montre des chiffres mesurés porte, avant le
+  premier, une mise en garde écrite par le générateur : aucun outil
+  recommandé, gamme et accès de chaque modèle, une seule application, peu de
+  runs. La gamme est aussi à côté des chiffres de chaque configuration.
+
 ### Lecture non technique
 
 - **La lectrice** : une personne qui n'a jamais travaillé sur le projet, ne

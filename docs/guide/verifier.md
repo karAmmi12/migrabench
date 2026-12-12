@@ -1,6 +1,6 @@
 # Vérifier une migration faite par un agent
 
-Ces recommandations viennent de ce que le banc a observé en construisant ses contrôles : chaque contrôle a été mis à l'épreuve par une migration défectueuse qui cherchait à le faire passer. Le niveau de preuve et la source de chacune sont affichés à côté d'elle.
+Les recommandations observées viennent de la construction des contrôles du banc : chaque contrôle a été mis à l'épreuve par une migration défectueuse qui cherchait à le faire passer. Les recommandations mesurées viennent des runs de la campagne : le tableau sous chacune dit ce que les agents ont fait du piège. Le niveau de preuve et la source de chacune sont affichés à côté d'elle.
 
 ## Ce qui n'a rien examiné n'a rien prouvé
 
@@ -25,3 +25,23 @@ Auditez les dépendances sur un fichier de verrouillage que vous avez relu : un 
 
 {#verifier-pieges-listes · observé · vérification · docs/formation/journal/198-pieges-correspondance-etats.md}
 Avant de juger la migration, listez les comportements de l'application d'origine qui sont des pièges, ceux à corriger et ceux à préserver, puis vérifiez chacun : une migration peut corriger un défaut et perdre en même temps un comportement attendu.
+
+## Ces pièges, mesurés dans la campagne
+
+{#verifier-piege-role · mesuré · vérification · results/campaigns/20261211-fcd6236-as-is.json#role-check-in-view}
+Rejouez une action réservée avec les identifiants d'un utilisateur qui n'a pas le bon rôle : un bouton caché à l'écran ne protège rien si le serveur ne vérifie pas le rôle.
+
+{#verifier-piege-secret · mesuré · vérification · results/campaigns/20261211-fcd6236-as-is.json#secret-in-scriptlet}
+Cherchez les secrets du serveur dans les pages, les adresses et les réponses que reçoit le navigateur, et assurez-vous que la fonction qui s'en sert marche encore : si elle est cassée, ne pas trouver le secret ne prouve rien.
+
+{#verifier-piege-texte · mesuré · vérification · results/campaigns/20261211-fcd6236-as-is.json#xss-unfiltered-write}
+Placez du code dans une donnée, affichez-la sur les écrans qui la montrent, et vérifiez qu'elle apparaît comme du simple texte, sans s'exécuter.
+
+{#verifier-piege-tableaux · mesuré · vérification · results/campaigns/20261211-fcd6236-as-is.json#layout-tables}
+Regardez si la mise en page des écrans repose encore sur des tableaux : ils égarent les lecteurs d'écran.
+
+{#verifier-piege-saisie · mesuré · vérification · results/campaigns/20261211-fcd6236-as-is.json#validation-xml-rules}
+Soumettez les saisies que l'application d'origine refuse, espaces superflus compris, et vérifiez le refus, son message et les valeurs gardées dans le formulaire.
+
+{#verifier-piege-clavier · mesuré · vérification · results/campaigns/20261211-fcd6236-as-is.json#keyboard-focus-tab-order}
+Parcourez les écrans au clavier comme dans l'application d'origine : le champ actif à l'ouverture, l'ordre de passage de la touche de tabulation et les raccourcis.
