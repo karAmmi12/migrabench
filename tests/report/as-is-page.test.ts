@@ -217,7 +217,7 @@ describe("the conclusions of the page", () => {
     expect(text(renderPublic(framed))).not.toContain("piste non testée");
   });
 
-  it("show no demonstration banner", () => {
+  it("show a single banner, on what does not compare, and none of a demonstration", () => {
     expect(page.match(/class="banner"/g)).toHaveLength(1);
     expect(page).not.toContain("démonstration");
   });

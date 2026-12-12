@@ -289,10 +289,10 @@ describe("what was not played or not read (point 11)", () => {
     }
   });
 
-  it.each([["null", "null"], ["a list", "[]"], ["a text", '"x"'], ["no JSON", "{ not json"]])("refuses a record that is %s", (_name, content) => {
+  it.each([["null", "null", "is not a JSON object"], ["a list", "[]", "is not a JSON object"], ["a text", '"x"', "is not a JSON object"], ["no JSON", "{ not json", "is not JSON"]])("refuses a record that is %s", (_name, content, message) => {
     const directory = mkdtempSync(join(root, "bad-"));
     writeFileSync(join(directory, "evidence.json"), content);
-    expect(() => measureEvidence(directory, ".", id)).toThrow(ScoreError);
+    expect(() => measureEvidence(directory, ".", id)).toThrow(new ScoreError(`evidence.json ${message}`));
   });
 
   it("reads a plain record (witness)", () => {
@@ -323,5 +323,70 @@ describe("the remarks (point 13)", () => {
 
   it("says in the technical page that the tokens of an interrupted stream are not counted", () => {
     expect(text(technical)).toContain("une réponse interrompue en cours de flux n'est pas comptée");
+  });
+});
+
+// Revues normes et spec du lot (1e70173).
+describe("the reviews of this batch", () => {
+  it("says that the quota counts requests or tokens: 47 of the 48 refusals are on tokens", () => {
+    const refused = antigravity.profile.profiles.map((_run, index) => readFileSync(join(ROOT, `candidates/antigravity-cli-without-framing/run-0${index + 1}/provenance/tool.log`), "utf8"));
+    const matches = (pattern: RegExp) => refused.reduce((total, log) => total + (log.match(pattern)?.length ?? 0), 0);
+    expect([matches(/free_tier_input_token_count[^0-9]{0,30}limit: /g), matches(/free_tier_requests[^0-9]{0,30}limit: /g)]).toEqual([47, 1]);
+    expect(text(htmlOf("Lexique"))).toContain("Le nombre de requêtes ou de jetons que le fournisseur accepte");
+  });
+
+  it("does not say that the durations are measured in two ways: what differs is the quota wait", () => {
+    expect(text(technical)).not.toContain("ni les durées ni les jetons ne se mesurent");
+    expect(text(technical)).toContain("la durée d'un outil peut comprendre une attente de quota");
+  });
+
+  it("does not say that every figure comes from a measure, where the same list gives figures read by hand", () => {
+    expect(text(limits(model))).not.toContain("Les chiffres viennent des mesures, pas du texte");
+    expect(text(limits(model))).toContain("sauf ceux que cette page dit relevés à la main");
+  });
+
+  it("does not count the missing fields of run 02: the sheet reads more of them than the record names", () => {
+    const shown = text(blockOf(A, "Scénarios d&#39;usage, run par run"));
+    expect(shown).not.toContain("trois informations");
+    expect(shown).toContain("attend des informations que le serveur ne lui envoie pas");
+  });
+
+  it("defines a substituted model like the glossary: main model, side model or effort", () => {
+    const entry = text(htmlOf("Lexique").split("<dt>Modèle substitué</dt>")[1]?.split("</dd>")[0] as string);
+    for (const word of ["autre modèle", "modèle annexe", "autre effort"]) expect(entry).toContain(word);
+  });
+
+  it("gives no comparison of a median that is not measured", () => {
+    const infinite = changed((copy) => {
+      const { lcp } = sectionOf("antigravity-cli", copy).profile.lighthouse!;
+      Object.assign(lcp, { median: Infinity, comparison: "worse", runs: lcp.runs.map((run, index) => (index < 3 ? { measureId: run.measureId } : run)) });
+    });
+    const html = htmlOf("Antigravity CLI", renderPublic(infinite));
+    const row = text(rowOf(blockOf(html, "Quelques chiffres"), "Temps d&#39;affichage de la page"));
+    expect(row).not.toMatch(/moins bien|mieux/);
+    const cell = text(rowOf(blockOf(html, "Tableau comparatif"), "Performance"));
+    expect(cell).toContain("temps d'affichage de la page : non mesuré");
+    expect(cell).not.toMatch(/plus lente|plus rapide/);
+  });
+
+  it("says beside the number of flaws which runs had an unchecked point", () => {
+    const row = (html: string) => text(rowOf(blockOf(html, "Quelques chiffres"), "Failles constatées ou non exclues"));
+    expect(row(A)).toContain("sans compter ce que rien ne permettait de vérifier : run1 run4");
+    expect(row(C)).not.toContain("sans compter");
+  });
+
+  it("gives the cause of unchecked types only for the runs whose measure says it", () => {
+    const other = changed((copy) => {
+      (sectionOf("claude-code", copy).measures[0] as { typeCheck?: string }).typeCheck = "tsc s'est arrêté";
+    });
+    const item = text(limits(other).split("<li>").find((entry) => entry.includes("tsconfig.json")) ?? "");
+    expect(item).toContain("run2 run3 run4");
+    expect(item).not.toContain("run1");
+    expect(text(limits(other))).toMatch(/pour une autre cause, donnée par la mesure : Claude Code \(Anthropic\) run1/);
+  });
+
+  it("labels the blank applicant as the oracle fills it, and the framing with the prompt and the brief", () => {
+    expect(scenarioLabel("sheet.spec.ts › sheet-applicant-required")).toBe("Fiche refusée : demandeur rempli d'espaces");
+    expect(text(htmlOf("Lexique"))).toContain("la consigne de départ et le brief technique");
   });
 });
