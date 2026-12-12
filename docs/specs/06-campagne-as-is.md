@@ -42,7 +42,9 @@ comprend sans explication orale.
 - Quatre **phases** : préparatifs, contrôle (qui se termine par le gel des
   déclarations et des critères), runs des agents, mesure.
 - Le **jalon 6 bis** : licence, page publique v1, guide v1, lecture non
-  technique, puis GitHub Pages sur confirmation de Karim.
+  technique, puis GitHub Pages sur confirmation de Karim. Depuis le
+  12/12/2026, la lecture peut suivre la mise en ligne (« Lecture non
+  technique »).
 
 ## User stories
 
@@ -757,6 +759,19 @@ le contrôle en ligne.
   les écarts reformulés, pas ses mots.
 - **Trace** : questions, réponses, écarts et corrections dans la fiche du
   ticket, cités par la rétro.
+- **Modification du 12/12/2026** (demande de Karim, #242) : aucun lecteur non
+  technique n'est disponible. La mise en ligne (#243) peut se faire **avant**
+  la lecture, à une condition : la page publique et chaque page du guide
+  disent, sous leur titre, qu'elles n'ont pas encore été relues par une
+  personne non technique ; la page publique le dit aussi dans ses limites.
+  - #242 reste ouverte. La lecture se fait après la mise en ligne, avec le
+    même déroulé et le même critère ; questions et réponses attendues sont
+    toujours versionnées avant elle.
+  - Après la lecture, les pages sont corrigées si besoin, et une note datée
+    dit que la lecture a eu lieu et ce qu'elle a fait corriger. La limite
+    disparaît d'une page seulement quand cette page a été lue : la lecture
+    prévue porte sur la page publique, le guide garde donc la sienne tant
+    qu'il n'a pas été lu aussi.
 
 ### Licence
 
@@ -776,7 +791,9 @@ Google pour AI Studio, la licence de gpt-oss), relevées avant la phase C.
   1. la licence de #206 est fusionnée ;
   2. les pages sont générées sur la vraie campagne AS-IS, sans bandeau de
      démonstration, l'hypothèse annoncée comme non testée ;
-  3. le critère de la lecture non technique est rempli ;
+  3. le critère de la lecture non technique est rempli, **ou**, depuis le
+     12/12/2026, la lecture n'a pas encore eu lieu, la page publique et
+     chaque page du guide le disent, et #242 est ouverte ;
   4. les conditions des trois fournisseurs sont relues à la date de
      publication ; un changement qui touche à la publication arrête la mise
      en ligne ;
@@ -814,7 +831,7 @@ conception (`CLAUDE.md`, « Façon de travailler »).
 | #240 S8 | Page publique v1 : phrases de l'ADR 0012, compteurs, scan des secrets et des données personnelles | complet | oui | S1 (code), S7 (critère) |
 | #241 S9 | Guide v1 : niveaux, identifiants, chiffres lus par le générateur, test | complet | oui | S8 |
 | #242 S10 | Lecture non technique : questions et réponses attendues versionnées, lecture, corrections | allégé | non | S8, S9 |
-| #243 S11 | GitHub Pages : workflow, dépublication écrite, cinq vérifications, confirmation de Karim | allégé | non | S10, #206 |
+| #243 S11 | GitHub Pages : workflow, dépublication écrite, cinq vérifications, confirmation de Karim | allégé | non | S8, S9, #206 (S10 jusqu'au 12/12/2026) |
 
 - S1 bloque tout : il fixe ce que lisent `agent-run` et le score.
 - S3 et S4 se font en parallèle après S2.

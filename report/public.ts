@@ -19,7 +19,7 @@ import type { LaunchQueue } from "./launch-queue.ts";
 import { type MeasureEntry, type ReferenceEntry, type ReportModel, type ReportSection } from "./model.ts";
 import { isUnchecked, notEvaluableRuns, resultUnproven, uncheckedTrapRuns } from "./unchecked.ts";
 import { countedStops, runCount, runNumber, runOrder } from "./runs.ts";
-import { ALSO_MEASURED, ANTHROPIC_CONSUMER_TERMS, ASPECT_STATE_WORDING, ASPECTS, FRAMING_WORDING, manualFigure, type Aspect, aspectOf, AUDIT_CATEGORY_WORDING, BLOCKING_WORDING, COST_REASON_WORDING, COST_WORDING, CRITERION_WORDING, EVIDENCE_WORDING, FIDELITY_LOSS_WORDING, LIGHTHOUSE_COMPARISON_WORDING, LIGHTHOUSE_WORDING, ANTHROPIC_USAGE_POLICY, GEMINI_TERMS, NOT_COMPLETE_WORDING, NOT_EVALUABLE_WORDING, NO_SPEED_THRESHOLD, OWN_ACCOUNTS, PRICE_BASIS, PRICE_BASIS_FULL, PRICE_UNIT, PRICE_RANGES, resultLabel, scenarioLabel, STATE_WORDING, TOOL_WORDING, TRAP_FAMILY_WORDING, TRAP_STATE_WORDING, TRAP_WORDING, WRITTEN_WITH } from "./wording.ts";
+import { ALSO_MEASURED, ANTHROPIC_CONSUMER_TERMS, ASPECT_STATE_WORDING, ASPECTS, FRAMING_WORDING, manualFigure, type Aspect, aspectOf, AUDIT_CATEGORY_WORDING, BLOCKING_WORDING, COST_REASON_WORDING, COST_WORDING, CRITERION_WORDING, EVIDENCE_WORDING, FIDELITY_LOSS_WORDING, LIGHTHOUSE_COMPARISON_WORDING, LIGHTHOUSE_WORDING, ANTHROPIC_USAGE_POLICY, GEMINI_TERMS, NOT_COMPLETE_WORDING, NOT_EVALUABLE_WORDING, NOT_READ_YET, NO_SPEED_THRESHOLD, OWN_ACCOUNTS, PRICE_BASIS, PRICE_BASIS_FULL, PRICE_UNIT, PRICE_RANGES, resultLabel, scenarioLabel, STATE_WORDING, TOOL_WORDING, TRAP_FAMILY_WORDING, TRAP_STATE_WORDING, TRAP_WORDING, WRITTEN_WITH } from "./wording.ts";
 
 export const PUBLIC_TITLE = "migrabench : des agents IA face à la migration d'une application ancienne";
 
@@ -27,6 +27,7 @@ export function renderPublic(model: ReportModel): string {
   const parts = [
     `<h1>${escapeHtml(PUBLIC_TITLE)}</h1>`,
     ...(model.demonstration ? [demonstrationBanner(model)] : []),
+    notReadYet(),
     // Avant tout chiffre (relecture de #301).
     notCompared(model),
     introduction(model),
@@ -38,6 +39,11 @@ export function renderPublic(model: ReportModel): string {
     traceability(model),
   ];
   return page(PUBLIC_TITLE, parts.filter((part) => part !== "").join("\n"));
+}
+
+// Sous le titre de la page publique et de chaque page du guide (#242).
+export function notReadYet(): string {
+  return `<p><strong>Limite :</strong> ${escapeHtml(NOT_READ_YET)}</p>`;
 }
 
 export function demonstrationBanner(model: ReportModel): string {
@@ -870,6 +876,7 @@ function measureLimits({ sections }: ReportModel): string[] {
   const rootlessTypes = noTypes(true);
   const otherTypes = noTypes(false);
   return [
+    escapeHtml(NOT_READ_YET),
     ...sampleLimits(sections),
     "Les scénarios tournent dans un seul navigateur, Chromium. Le comportement dans un autre navigateur n'est pas vérifié.",
     ...(noReceipt.length === 0 ? [] : [`Angle mort sur le secret du serveur : le banc cherche ce secret dans les échanges avec le navigateur, et l'original l'expose dans le lien de l'accusé de remise. Quand l'application n'a pas servi cet accusé, ne rien trouver ne prouve rien : ${noReceipt.join(" ; ")}.`]),

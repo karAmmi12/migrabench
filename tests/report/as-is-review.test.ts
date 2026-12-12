@@ -165,7 +165,8 @@ describe("the order of the tools and what does not compare (point 6)", () => {
   it("is in a banner before any figure of the page", () => {
     const body = page.slice(page.indexOf("</h1>") + "</h1>".length);
     const banner = body.indexOf('<div class="banner"');
-    expect(body.slice(0, banner)).not.toMatch(/\d/);
+    // Le texte affiché : l'entité d'une apostrophe (&#39;) n'est pas un chiffre.
+    expect(text(body.slice(0, banner))).not.toMatch(/\d/);
     expect(body.slice(banner, body.indexOf("</div>"))).toContain("Ce qui ne se compare pas");
   });
 });

@@ -22,7 +22,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { commitLink, escapeHtml, fileLink, inline, inlineLinks, link, renderGuide, REPOSITORY, safeHref } from "./html.ts";
 import type { ReportModel, ReportSection } from "./model.ts";
-import { authorship, measuredWarning, priceRange, toolTitle, warningReminder } from "./public.ts";
+import { authorship, measuredWarning, notReadYet, priceRange, toolTitle, warningReminder } from "./public.ts";
 import { runCount } from "./runs.ts";
 import { notEvaluableRuns } from "./unchecked.ts";
 import { ACCESS_WORDING, FIDELITY_LOSS_WORDING, NOT_COMPLETE_WORDING, NOT_EVALUABLE_WORDING, PRICE_BASIS, PRICE_UNIT, TOOL_WORDING, TRAP_STATE_WORDING, TRAP_WORDING } from "./wording.ts";
@@ -456,6 +456,8 @@ export function renderGuidePages(parts: readonly GuidePart[], context: GuideCont
     const isMeasured = (block: Block) => block.kind === "recommendation" && block.recommendation.level === "mesuré";
     const first = blocks.findIndex(isMeasured);
     if (first !== -1) rendered.splice(first, 0, measuredWarning(context.model));
+    // Sous le titre, premier bloc de toute partie (guideProblems).
+    rendered.splice(1, 0, notReadYet());
     const html = rendered.join("\n");
     pages.set(part.file, { title, html: `${html}\n${authorship()}` });
   }
