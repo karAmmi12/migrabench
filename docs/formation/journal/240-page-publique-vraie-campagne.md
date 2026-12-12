@@ -94,10 +94,30 @@ autres parties ont leur fiche : `240-scan-de-site-secrets.md` et
   maintenant qu'aucune faille ne reste constatée, non exclue ou non vérifiée.
 - **La vitesse était colorée sans seuil d'écart fixé.** Trouvé par la relecture ;
   couleur neutre, et la phrase « aucun seuil d'écart fixé » à côté.
-- **Des zéros et des réussites de rien.** Zéro scénario joué donnait « les 0
-  scénarios ont réussi », un journal de passerelle non lu comptait 0 réponse
-  503, et des 503 sans 429 disparaissaient. Trouvé par la relecture ; chaque cas
-  a son test.
+- **Zéro scénario joué donnait « les 0 scénarios ont réussi ».** Trouvé par la
+  relecture ; la phrase dit « aucun scénario n'a été joué ».
+- **Un journal de passerelle non lu comptait 0 réponse 503.** Trouvé par la
+  relecture ; il s'écrit « non lu », avec son run.
+- **Des réponses 503 sans 429 disparaissaient.** Trouvé par la relecture ;
+  elles s'affichent même sans refus pour quota.
+- **Une médiane pouvait s'afficher « +∞ ».** Trouvé par la relecture ; elle
+  s'écrit « non mesurée ». La revue de ce correctif a vu qu'un verdict restait
+  à côté : il n'y en a plus.
+- **Les conditions d'Anthropic étaient évoquées sans texte ni date.** Trouvé par
+  la relecture ; citation, lien et dates, comme pour Google.
+- **Des limites manquaient** : petite application, peu de runs, un seul
+  navigateur, accusé non servi, types non vérifiés, effet de la passerelle.
+  Trouvé par la relecture ; les runs cités viennent des mesures.
+- **Cinq phrases du correctif étaient fausses ou trop étroites**, trouvées par
+  la revue spec : le quota « en requêtes » (47 refus sur 48 portent sur les
+  jetons), les durées « mesurées autrement », tous les chiffres « issus des
+  mesures », « trois » informations manquantes au run 02, et un modèle substitué
+  sans l'effort ni le modèle annexe. Chacune corrigée d'après les journaux, le
+  relevé ou le glossaire.
+- **La cause des types non vérifiés était écrite en dur**, trouvé par la revue
+  normes : elle vient maintenant du constat de chaque mesure.
+- **Deux tests d'`evidence.json` passaient sans le correctif**, trouvé par la
+  revue normes : ils vérifient le message exact.
 - **`evidence.json` se lisait à travers un lien symbolique**, et un JSON non
   objet donnait une erreur brute. Trouvé par la relecture ; refus par
   `ScoreError`.
@@ -120,6 +140,8 @@ autres parties ont leur fiche : `240-scan-de-site-secrets.md` et
   pas** : la règle refaite dans `report/` avait oublié l'accusé en échec.
 - **Une couleur est une conclusion** : le vert de la sécurité et celui de la
   vitesse disaient plus que les mesures.
+- **Une phrase de lexique est une affirmation** : celle du quota paraissait
+  évidente, et les journaux disaient autre chose.
 - **Essayer chaque phrase avec zéro, rien et non lu** : trois phrases fausses
   n'apparaissaient pas sur les données de cette campagne.
 

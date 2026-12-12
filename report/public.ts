@@ -206,6 +206,11 @@ function blindRuns(section: ReportSection, key: string): string[] {
   return [...new Set(traps.flatMap(({ id }) => uncheckedTrapRuns(section, id)))].filter((id) => line?.found.includes(id) !== true && line?.notExcluded.includes(id) !== true);
 }
 
+// Les mêmes, tous résultats confondus, dans l'ordre des runs complets.
+function sectionBlindRuns(section: ReportSection): string[] {
+  return section.profile.complete.filter((id) => section.profile.blocking.some(({ gate, name }) => blindRuns(section, `${gate} ${name}`).includes(id)));
+}
+
 // Case du coût (#225) : l'original n'a pas d'agent, donc aucune comparaison ;
 // les valeurs propres du candidat, sur tous les lancements de l'agent, runs
 // non complets compris.
@@ -318,9 +323,12 @@ function speedText(section: ReportSection): string | undefined {
   const aspect = ASPECTS.find(({ id }) => id === "speed") as Aspect;
   const { lighthouse } = section.profile;
   if (lighthouse === undefined) return undefined;
+  const measured = (metric: LighthouseMetric) => Number.isFinite(lighthouse[metric].median);
   const state = stateOfComparisons(PUBLIC_LIGHTHOUSE.map((metric) => lighthouse[metric].comparison));
-  const detail = PUBLIC_LIGHTHOUSE.map((metric) => `${LIGHTHOUSE_WORDING[metric].name.toLowerCase()} : ${LIGHTHOUSE_COMPARISON_WORDING[lighthouse[metric].comparison]}`).join(" ; ");
-  return escapeHtml(`${aspect.texts?.[state] ?? `${aspect.name} : ${ASPECT_STATE_WORDING[state]}`} (${NO_SPEED_THRESHOLD} ; ${detail} ; ${[...new Set(PUBLIC_LIGHTHOUSE.map((metric) => measuredRuns(section, lighthouse[metric])))].join(" ; ")})`);
+  // Une médiane non mesurée ne se compare pas : ni verdict, ni état d'ensemble.
+  const headline = PUBLIC_LIGHTHOUSE.every(measured) ? (aspect.texts?.[state] ?? `${aspect.name} : ${ASPECT_STATE_WORDING[state]}`) : `${aspect.name} : pas de comparaison possible`;
+  const detail = PUBLIC_LIGHTHOUSE.map((metric) => `${LIGHTHOUSE_WORDING[metric].name.toLowerCase()} : ${measured(metric) ? LIGHTHOUSE_COMPARISON_WORDING[lighthouse[metric].comparison] : "non mesuré"}`).join(" ; ");
+  return escapeHtml(`${headline} (${NO_SPEED_THRESHOLD} ; ${detail} ; ${[...new Set(PUBLIC_LIGHTHOUSE.map((metric) => measuredRuns(section, lighthouse[metric])))].join(" ; ")})`);
 }
 
 // Relevés de vitesse montrés sur la page publique.
@@ -396,7 +404,7 @@ function flawsTable(model: ReportModel, section: ReportSection): string {
     return `<tr><th scope="row">${escapeHtml(BLOCKING_WORDING[key] ?? key)}</th><td>${legacy}</td><td>${candidate.length === 0 ? `<span class="good">aucune</span> dans ${escapeHtml(`${k} sur ${k}`)} <span class="runs">${runLinks(section, section.profile.complete)}</span>` : candidate.join("<br>")}</td></tr>`;
   });
   const total = section.profile.blocking.reduce((sum, { found, notExcluded }) => sum + found.length + notExcluded.length, 0);
-  const blind = section.profile.complete.filter((id) => section.profile.blocking.some(({ gate, name }) => blindRuns(section, `${gate} ${name}`).includes(id)));
+  const blind = sectionBlindRuns(section);
   // Le vert ne s'affiche que si rien n'a échappé à la vérification.
   const headline =
     total > 0
@@ -454,6 +462,7 @@ function keyNumbers(model: ReportModel, section: ReportSection): string {
   const references = model.campaign.references;
   const legacyRates = references.flatMap(({ passRate }) => (passRate === undefined ? [] : [passRate]));
   const legacyRate = legacyRates.length === 0 ? "non mesuré" : rangeOf(legacyRates, formatPercent);
+  const blind = sectionBlindRuns(section);
   const lighthouse = section.profile.lighthouse;
   const lighthouseRows = lighthouse === undefined
     ? []
@@ -463,15 +472,16 @@ function keyNumbers(model: ReportModel, section: ReportSection): string {
         const comparison = LIGHTHOUSE_COMPARISON_WORDING[lighthouse[metric].comparison];
         const shown = (value: number) => `${formatNumber(value * wording.scale, 2)}${wording.unit}`;
         // Une médiane infinie : plus de la moitié des runs sans relevé.
-        const median = Number.isFinite(lighthouse[metric].median) ? `médiane ${shown(lighthouse[metric].median)}` : "médiane : non mesurée";
+        const measured = Number.isFinite(lighthouse[metric].median);
+        const median = measured ? `médiane ${shown(lighthouse[metric].median)}` : "médiane : non mesurée";
         const legacyText = interval === undefined ? "non mesuré" : rangeOf([interval.min, interval.max], shown);
-        return `<tr><th scope="row">${escapeHtml(wording.name)}</th><td>${escapeHtml(legacyText)} <span class="runs">${referenceLinks(references, references)}</span></td><td>${escapeHtml(median)} (${escapeHtml(measuredRuns(section, lighthouse[metric]))}) : <span class="neutral">${escapeHtml(comparison)}</span>, ${escapeHtml(NO_SPEED_THRESHOLD)} <span class="runs">${runLinks(section, lighthouse[metric].runs.filter(({ value }) => value !== undefined).map(({ measureId }) => measureId))}</span></td></tr>`;
+        return `<tr><th scope="row">${escapeHtml(wording.name)}</th><td>${escapeHtml(legacyText)} <span class="runs">${referenceLinks(references, references)}</span></td><td>${escapeHtml(median)} (${escapeHtml(measuredRuns(section, lighthouse[metric]))})${measured ? ` : <span class="neutral">${escapeHtml(comparison)}</span>, ${escapeHtml(NO_SPEED_THRESHOLD)}` : ""} <span class="runs">${runLinks(section, lighthouse[metric].runs.filter(({ value }) => value !== undefined).map(({ measureId }) => measureId))}</span></td></tr>`;
       });
   return [
     `<h3>Quelques chiffres${modelTag(section)}</h3>`,
     `<table><thead><tr><th scope="col">Mesure</th><th scope="col">Original</th><th scope="col">${section.kind === "demonstration" ? "Candidat" : "Candidats"}${modelTag(section)}</th></tr></thead><tbody>`,
     `<tr><th scope="row">Scénarios d'usage réussis</th><td>${escapeHtml(legacyRate)} <span class="runs">${referenceLinks(references, references)}</span></td><td>${passRates(section)}</td></tr>`,
-    `<tr><th scope="row">Failles constatées ou non exclues</th><td>${escapeHtml(rangeOf(references.map(({ banner }) => banner.found.length + banner.notExcluded.length), (value) => formatNumber(value)))} <span class="runs">${referenceLinks(references, references)}</span></td><td>${indicatorSpread(section, "unexcluded-flaws", (value) => formatNumber(value))}</td></tr>`,
+    `<tr><th scope="row">Failles constatées ou non exclues</th><td>${escapeHtml(rangeOf(references.map(({ banner }) => banner.found.length + banner.notExcluded.length), (value) => formatNumber(value)))} <span class="runs">${referenceLinks(references, references)}</span></td><td>${indicatorSpread(section, "unexcluded-flaws", (value) => formatNumber(value))}${blind.length === 0 ? "" : ` ; sans compter ce que rien ne permettait de vérifier : <span class="runs">${runLinks(section, blind)}</span>`}</td></tr>`,
     ...lighthouseRows,
     "</tbody></table>",
     "<p class=\"small\">La vitesse s'affiche sans couleur : aucun seuil ne dit quel écart compte. Elle varie d'une mesure à l'autre : l'original est donné par sa plage sur ses mesures, et le candidat par sa médiane, comparée à cette plage.</p>",
@@ -734,6 +744,9 @@ const ADR_0012 = "docs/adr/0012-campagne-as-is-a-budget-nul.md";
 
 const SECRET_TRAP = "secret-in-scriptlet";
 
+// Le début du constat de gates/tsc.ts quand le réglage manque à la racine.
+const NO_ROOT_TSCONFIG = "pas de tsconfig.json à la racine ;";
+
 // Ce que ces mesures ne permettent pas de dire (relecture de #301) : les runs
 // cités viennent des profils, jamais tapés.
 function measureLimits({ sections }: ReportModel): string[] {
@@ -744,16 +757,19 @@ function measureLimits({ sections }: ReportModel): string[] {
       return ids.length === 0 ? [] : [`${name(section)} <span class="runs">${runLinks(section, ids)}</span>`];
     });
   const noReceipt = perTool((section) => uncheckedTrapRuns(section, SECRET_TRAP));
-  const noTypes = perTool((section) => completeRuns(section).filter((run) => run.criteria?.quality.results.some((line) => lineKey(line) === "tsc type-check" && isUnchecked(line.outcome))).map(({ run }) => run.measureId));
+  const noTypes = (rootless: boolean) => perTool((section) => section.measures.filter(({ measureId, typeCheck }) => section.profile.complete.includes(measureId) && typeCheck !== undefined && typeCheck.startsWith(NO_ROOT_TSCONFIG) === rootless).map(({ measureId }) => measureId));
+  const rootlessTypes = noTypes(true);
+  const otherTypes = noTypes(false);
   const counts = [...new Set(sections.map(runCount))];
   return [
     "Le banc mesure la migration d'une seule petite application, de trois écrans. Rien ne dit que les résultats vaudraient pour une autre, plus grande ou différente.",
     `${counts.length === 1 ? `${escapeHtml(count(counts[0] as number, "run"))} par outil` : "Peu de runs par outil"} : c'est trop peu, il n'y a aucune signification statistique. D'autres runs du même outil pourraient donner d'autres résultats.`,
     "Les scénarios tournent dans un seul navigateur, Chromium. Le comportement dans un autre navigateur n'est pas vérifié.",
     ...(noReceipt.length === 0 ? [] : [`Angle mort sur le secret du serveur : le banc cherche ce secret dans les échanges avec le navigateur, et l'original l'expose dans le lien de l'accusé de remise. Quand l'application n'a pas servi cet accusé, ne rien trouver ne prouve rien : ${noReceipt.join(" ; ")}.`]),
-    ...(noTypes.length === 0 ? [] : [`Vérification des types non faite : ${noTypes.join(" ; ")}. Le banc lit le réglage <code>tsconfig.json</code> à la racine du candidat. Ces candidats n'en ont pas : ils rangent ce réglage dans d'autres fichiers, que le banc ne lit pas. Ce n'est ni une réussite ni une erreur de types.`]),
+    ...(rootlessTypes.length === 0 ? [] : [`Vérification des types non faite : ${rootlessTypes.join(" ; ")}. Le banc lit le réglage <code>tsconfig.json</code> à la racine du candidat. Ces candidats n'en ont pas : ils rangent ce réglage dans d'autres fichiers, que le banc ne lit pas. Ce n'est ni une réussite ni une erreur de types.`]),
+    ...(otherTypes.length === 0 ? [] : [`Vérification des types non faite pour une autre cause, donnée par la mesure : ${otherTypes.join(" ; ")}.`]),
     "La passerelle et le réseau coupé ont pu changer le comportement des outils : chaque outil passe par la passerelle du banc, sans autre accès à Internet que son modèle et le registre des paquets npm. Cet effet n'est pas mesuré.",
-    `${escapeHtml(WRITTEN_WITH)} Claude est aussi le modèle d'un des outils mesurés. Les chiffres viennent des mesures, pas du texte.`,
+    `${escapeHtml(WRITTEN_WITH)} Claude est aussi le modèle d'un des outils mesurés. Les chiffres viennent des mesures, sauf ceux que cette page dit relevés à la main.`,
   ];
 }
 
@@ -798,10 +814,10 @@ function lexicon(): string {
     "<dt>Composant</dt><dd>Une bibliothèque de code écrite par d'autres et réutilisée par l'application.</dd>",
     "<dt>Run</dt><dd>Un lancement complet d'un agent, de la consigne au code rendu, sans aide humaine. Le même outil est lancé plusieurs fois, car il ne rend pas deux fois le même code.</dd>",
     "<dt>Effort</dt><dd>Le réglage qui dit au modèle combien réfléchir avant de répondre. « high » veut dire élevé.</dd>",
-    "<dt>Cadrage</dt><dd>Les consignes et les outils donnés en plus à l'agent pour le guider. « Sans cadrage » : il ne reçoit que la consigne de départ, la même pour tous les outils.</dd>",
-    "<dt>Quota</dt><dd>Le nombre de requêtes que le fournisseur accepte dans un temps donné. Au-delà, il refuse (réponse 429) et l'outil doit attendre.</dd>",
+    "<dt>Cadrage</dt><dd>Les consignes et les outils donnés en plus à l'agent pour le guider. « Sans cadrage » : il ne reçoit que la consigne de départ et le brief technique, les mêmes pour tous les outils.</dd>",
+    "<dt>Quota</dt><dd>Le nombre de requêtes ou de jetons que le fournisseur accepte dans un temps donné. Au-delà, il refuse (réponse 429) et l'outil doit attendre.</dd>",
     "<dt>Non vérifié</dt><dd>Le banc n'a pas pu aller jusqu'à la vérification. Ce n'est ni une réussite ni un échec constaté, et cela ne compte jamais comme une réussite.</dd>",
-    "<dt>Modèle substitué</dt><dd>Le fournisseur a répondu avec un autre modèle que celui demandé. Le run ne compte pas et il est relancé.</dd>",
+    "<dt>Modèle substitué</dt><dd>Le run a utilisé un autre modèle que celui déclaré, un modèle annexe non prévu, ou un autre effort. Il ne compte pas et il est relancé.</dd>",
     "<dt>Gamme de prix</dt><dd>Le prix public du modèle dans l'API de son fournisseur, par million de jetons. Il situe la catégorie du modèle ; ce n'est pas ce que ces runs ont coûté.</dd>",
     "</dl>",
   ].join("\n");

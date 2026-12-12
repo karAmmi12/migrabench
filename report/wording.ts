@@ -278,7 +278,7 @@ export const EVIDENCE_WORDING: Record<string, { shows: string; text: string }> =
   },
   "20261211T172531Z-fcd6236-antigravity-cli-without-framing-run-02-candidate-ci48835757206.1-1": {
     shows: "Le lien « Remise » est introuvable : la fiche lit statusLabel, editable et submissionLinked, que la réponse de l'API ne contient pas. Une recherche sans critère n'envoie aucune requête de recherche.",
-    text: "La fiche d'un dossier attend trois informations que le serveur ne lui envoie pas, dont celle qui affiche le lien vers la remise : le lien « Remise » ne s'affiche pas. Et une recherche sans critère n'envoie aucune demande au serveur. Cela explique les scénarios de remise, non atteints, et une partie des échecs, pas tous.",
+    text: "La fiche d'un dossier attend des informations que le serveur ne lui envoie pas, dont celle qui affiche le lien vers la remise : le lien « Remise » ne s'affiche pas. Et une recherche sans critère n'envoie aucune demande au serveur. Cela explique les scénarios de remise, non atteints, et une partie des échecs, pas tous.",
   },
 };
 
@@ -339,7 +339,7 @@ const SCENARIO_WORDING: Record<string, string> = {
   "sheet-ctrl-s": "Fiche : enregistrer avec Ctrl+S",
   "sheet-ctrl-s-remis": "Fiche : Ctrl+S sur un dossier déjà remis ne change rien",
   "sheet-remise-link": "Fiche : le lien vers la remise s'affiche selon l'état du dossier",
-  "sheet-applicant-required": "Fiche refusée : demandeur vide",
+  "sheet-applicant-required": "Fiche refusée : demandeur rempli d'espaces",
   "sheet-subject-required": "Fiche refusée : objet vide",
   "sheet-applicant-maxlength": "Fiche : longueur maximale du demandeur",
   "sheet-subject-maxlength": "Fiche : longueur maximale de l'objet",

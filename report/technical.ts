@@ -41,7 +41,7 @@ function asIsReadings(): string {
     "<ul>",
     "<li>Part du quota de Claude Code qui a servi à fixer N : lue dans les <code>rate_limit_event</code> du journal de session d'un run de contrôle. Le premier arrive après la première requête : c'est une borne basse.</li>",
     "<li>Jetons d'Antigravity CLI : somme des seules réponses que la passerelle a vues servies en entier ; une réponse interrompue en cours de flux n'est pas comptée, alors que le fournisseur a pu la compter. Les jetons de Claude Code viennent du bilan de l'outil.</li>",
-    `<li>Jetons d'Antigravity CLI : lus à la passerelle. Le relevé d'AI Studio, fait à la main sur un run de contrôle, donne d'autres comptes (${fileLink("docs/adr/0013-google-sur-gemini-flash-lite.md")}).</li>`,
+    `<li>Le relevé d'AI Studio, fait à la main sur un run de contrôle d'Antigravity CLI, donne d'autres comptes de jetons (${fileLink("docs/adr/0013-google-sur-gemini-flash-lite.md")}).</li>`,
     "</ul>",
   ].join("\n");
 }
@@ -151,7 +151,7 @@ function declaredHead(section: ReportSection): string[] {
   const range = priceRange(section);
   return [
     `<p><strong>Modèle ${escapeHtml(declared.model)}, effort ${escapeHtml(declared.effort)}.</strong> Accès : ${escapeHtml(declared.offer)}.${range === undefined ? "" : ` Gamme de prix : ${escapeHtml(range)} par million de jetons, en entrée et en sortie (${escapeHtml(PRICE_BASIS_FULL)}).`}</p>`,
-    "<p>Ce profil ne se compare pas à celui d'un autre outil : le modèle, l'accès et la gamme de prix diffèrent, et ni les durées ni les jetons ne se mesurent de la même façon.</p>",
+    "<p>Ce profil ne se compare pas à celui d'un autre outil : le modèle, l'accès et la gamme de prix diffèrent, la durée d'un outil peut comprendre une attente de quota, et chaque modèle découpe ses jetons à sa façon.</p>",
   ];
 }
 

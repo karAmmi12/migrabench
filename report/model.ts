@@ -19,6 +19,7 @@ import { type ToolProfile, toolProfile } from "../score/tool-profile.ts";
 import { TRAPS, type TrapLine, trapStates } from "../score/traps.ts";
 import type { LaunchQueue } from "./launch-queue.ts";
 import type { QuotaWaits } from "./quota.ts";
+import { isUnchecked } from "./unchecked.ts";
 import { TOOL_WORDING } from "./wording.ts";
 
 export type Statements = "as-is" | "none";
@@ -77,6 +78,8 @@ export interface MeasureEntry {
   path: string;
   ciRun?: string;
   evidence?: MeasureEvidence;
+  // Pourquoi les types n'ont pas été vérifiés, tel que la mesure l'écrit.
+  typeCheck?: string;
 }
 
 // Ce que montrent les journaux de CI d'une mesure, relevé à côté d'elle
@@ -213,7 +216,9 @@ function measureEntry({ measure }: ScoreInput, path: string): MeasureEntry {
   const runId = ciRunId(measure);
   // Vérifie au passage que la mesure cite son commit.
   benchCommit(measure);
-  return { measureId: measure.measureId, path, ...(runId === undefined ? {} : { ciRun: runId }) };
+  const types = measure.gates?.find(({ gate, name }) => gate === "tsc" && name === "type-check");
+  const typeCheck = types !== undefined && isUnchecked(types.outcome) ? types.findings.join(" ; ") : undefined;
+  return { measureId: measure.measureId, path, ...(runId === undefined ? {} : { ciRun: runId }), ...(typeCheck === undefined ? {} : { typeCheck }) };
 }
 
 // Métriques Lighthouse, dans l'ordre de score/campaign.ts.
