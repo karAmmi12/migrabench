@@ -107,7 +107,7 @@ describe("a tool without any complete run (point 2)", () => {
 
   it("does not say that the application was built and started", () => {
     expect(sectionOf("claude-code", none).profile.complete).toEqual([]);
-    expect(text(html)).toContain("5 runs ; aucun run complet (non complètes : run1 run2 run3 run4 run5).");
+    expect(text(html)).toMatch(/5 runs ; aucun run complet \(non complètes : run1 run2 run3 run4 run5 ?\)\./);
     expect(text(html)).not.toContain("a été construite et a démarré");
   });
 

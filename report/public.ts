@@ -128,7 +128,7 @@ function sectionHtml(model: ReportModel, section: ReportSection): string {
     `<h2>${escapeHtml(toolTitle(section))}</h2>`,
     ...(section.declared === undefined ? [] : [`<p class="small">Accès : ${escapeHtml(section.declared.offer)}.${priceRange(section) === undefined ? "" : ` Gamme de prix du modèle, en entrée et en sortie par million de jetons : ${escapeHtml(`${priceRange(section)} (${PRICE_BASIS_FULL})`)}.`}</p>`]),
     ...[counters(section)].filter((part) => part !== ""),
-    `<p>${escapeHtml(count(n, unit.one, unit.many))} ; ${escapeHtml(profile.complete.length === 0 ? noComplete(section) : `${count(profile.complete.length, completeWord(section, 1), completeWord(section, 2))} : l'application a été construite et a démarré. Cela ne dit pas que ses scénarios ont pu être joués : voir « Scénarios d'usage, run par run »`)}${notComplete.length === 0 ? "" : ` (non complètes : ${runLinks(section, notComplete)})`}.</p>`,
+    `<p>${escapeHtml(count(n, unit.one, unit.many))} ; ${profile.complete.length === 0 ? noComplete(section) : `${escapeHtml(count(profile.complete.length, completeWord(section, 1), completeWord(section, 2)))} : l'application a été construite et a démarré. Cela ne dit pas que ses scénarios ont pu être joués : voir « Scénarios d'usage, run par run »`}${notComplete.length === 0 ? "" : ` (non complètes : ${runLinks(section, notComplete)})`}.</p>`,
     scenariosTable(section),
     comparisonTable(section),
     ...[quotaBlock(section)].filter((part) => part !== ""),
