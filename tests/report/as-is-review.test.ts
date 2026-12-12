@@ -32,8 +32,15 @@ const changed = (change: (copy: ReportModel) => void): ReportModel => {
   change(copy);
   return copy;
 };
+// Sans faille, et sans piège laissé sans vérification hors du secret : une porte
+// non évaluable est « non exclue » dans le score, jamais ni l'un ni l'autre.
 const withoutFlaws = (section: ReportSection) => {
   for (const line of section.profile.blocking) Object.assign(line, { found: [], notExcluded: [] });
+  for (const line of section.profile.profiles.flatMap(({ traps }) => traps ?? [])) {
+    if (line.trap === SECRET || line.family !== "to-fix") continue;
+    Object.assign(line, { state: "fixed", causes: [] });
+    delete line.notEvaluable;
+  }
 };
 const A = htmlOf("Antigravity CLI");
 const C = htmlOf("Claude Code");
@@ -74,11 +81,11 @@ describe("the head of the flaws (blocking point 2)", () => {
 
   it("is green only when nothing was left unchecked", () => {
     expect(blockOf(C, "Failles")).toContain(`<span class="good">${GREEN}`);
-    // Runs 01 et 02 : les rôles n'ont pas pu être vérifiés ; runs 01 et 04 : le secret.
+    // Runs 01 et 04 : le secret.
     const blind = renderPublic(changed((copy) => withoutFlaws(sectionOf("antigravity-cli", copy))));
     const shown = blockOf(htmlOf("Antigravity CLI", blind), "Failles");
     expect(shown).not.toContain(GREEN);
-    expect(text(shown)).toContain("Aucune faille constatée, mais rien ne permettait de vérifier certains points dans 3 sur 5 run1 run2 run4");
+    expect(text(shown)).toContain("Aucune faille constatée, mais rien ne permettait de vérifier certains points dans 2 sur 5 run1 run4");
   });
 });
 
@@ -106,10 +113,10 @@ describe("the security of a run with a flaw (blocking point 3)", () => {
     const [flawed = "", clean = ""] = row.split("<br>");
     expect(flawed).toContain('class="bad">au moins une faille constatée, non exclue ou non vérifiée</span>');
     expect(green(flawed)).toBe(false);
-    expect(text(flawed)).toContain("dans 3 sur 5 run1 run2 run4");
-    // Les runs 03 et 05 n'ont plus ni faille ni point non vérifié (témoin).
+    expect(text(flawed)).toContain("dans 2 sur 5 run1 run4");
+    // Les runs 02, 03 et 05 n'ont plus ni faille ni point non vérifié (témoin).
     expect(green(clean)).toBe(true);
-    expect(text(clean)).toContain("dans 2 sur 5 run3 run5");
+    expect(text(clean)).toContain("dans 3 sur 5 run2 run3 run5");
   });
 
   it("writes the fall of the advisories apart, in no positive colour", () => {

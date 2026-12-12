@@ -233,7 +233,9 @@ describe("what the bench could not check", () => {
     // Run 01 : 38 échanges, tous « GET / 404 » (evidence.json) ; aucun secret ne
     // pouvait y passer. Run 04 : l'accusé de remise n'est pas servi non plus.
     expect(table).toMatch(/secret du serveur : non vérifié dans 2 sur 5 run1 run4/);
-    expect(table).toMatch(/tableaux de mise en page : comme l'original ; non vérifié, en tout ou partie : run1 run2/);
+    // Run 01 : aucun écran atteint. Run 02 : des tableaux constatés sur deux
+    // écrans, le troisième non atteint.
+    expect(table).toMatch(/tableaux de mise en page : non vérifié dans 1 sur 5 run1 ; tableaux de mise en page : comme l'original dans 4 sur 5 run2 run3 run4 run5 ; non vérifié, en tout ou partie : run2/);
     expect(table).not.toContain("compte comme « moins bien »");
     expect(table).toContain("ne compte jamais comme une réussite");
   });
