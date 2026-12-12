@@ -32,7 +32,12 @@ import { CALIBRATION, campaignCalibration, INPUTS_DIGEST } from "../score/calibr
 // Les pages versionnées (campagne AS-IS, #239), et celles de la démonstration.
 const versioned = generatePages(ROOT);
 const model = reportModel(demonstrationInputs());
-const pages = generatePages(ROOT, model);
+// Les deux pages du rapport seulement : le guide cite la campagne AS-IS, et
+// refuse celle de la démonstration (#241, tests/report/guide.test.ts).
+const pages = new Map([
+  [`${SITE}/technical.html`, renderTechnical(model)],
+  [`${SITE}/public.html`, renderPublic(model)],
+]);
 const BANNER = "Campagne de démonstration : mesures de diagnostic, aucune conclusion.";
 
 describe("the versioned pages", () => {

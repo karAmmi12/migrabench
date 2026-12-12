@@ -5,8 +5,9 @@
 // d'outil à tout niveau, un cadrage hors « piste », et un nom d'outil, de
 // modèle ou de configuration ou un verbe de préférence dans le texte rendu.
 //
-// La campagne comptée n'a pas tourné : comme pour la page publique (#240), le
-// « mesuré » est testé sur le modèle de la démonstration versionnée
+// Les règles d'un « mesuré » sont testées sur un modèle qui a un run
+// interrompu, ce que la campagne AS-IS n'a pas : comme pour la page publique
+// (#240), le « mesuré » est testé sur le modèle de la démonstration versionnée
 // (results/campaigns/20261203-25755f0-reference.json), déclaré non
 // démonstration en mémoire, avec deux sections de configuration bâties sur la
 // section du candidat d'essai, et un run interrompu ajouté à la seconde.
@@ -17,8 +18,9 @@ import { afterAll, describe, expect, it } from "vitest";
 import { ROOT } from "../../shared/root.ts";
 import { guideContext, type GuideContext, guideNames, type GuidePart, guideProblems, readGuideParts, readRetiredIds, renderGuidePages } from "../../report/guide.ts";
 import { inline } from "../../report/html.ts";
+import { loadReportInputs } from "../../report/load.ts";
 import { type ReportModel, type ReportSection, reportModel } from "../../report/model.ts";
-import { toolTitle } from "../../report/public.ts";
+import { priceRange, toolTitle } from "../../report/public.ts";
 import { runOrder } from "../../report/runs.ts";
 import { runCountOf } from "../../score/tool-profile.ts";
 import { demonstrationInputs } from "./demonstration.ts";
@@ -617,6 +619,56 @@ describe("the temporary roots of the tests above", () => {
   it("are removed once their tests have run", () => {
     expect(temporaryRoots.length).toBeGreaterThan(0);
     expect(temporaryRoots.filter((directory) => existsSync(directory))).toEqual([]);
+  });
+});
+
+// Contenu mesuré (#241, après la phase D) : les chiffres d'une page du guide
+// portent la même mise en garde que ceux de la page publique (spec 06, « Page
+// publique v1 » ; ADR 0015, décision 6).
+describe("the warning of a page that shows measured figures", () => {
+  const measured = `{#verifier-mesure · mesuré · vérification · ${base.campaign.path}#${trap}}\nRelisez ce piège.`;
+  const pages = renderGuidePages([migrer(), verifier(measured)], context());
+  const html = pages.get("verifier.md")?.html ?? "";
+
+  it("gives the price range of the model next to the figures of each configuration", () => {
+    for (const section of [antigravity, claude]) {
+      const row = html.split("<tr>").find((line) => line.includes(toolTitle(section))) ?? "";
+      expect(row).toContain(`gamme de prix ${priceRange(section)}, tarif API public`);
+    }
+  });
+
+  it("comes before the first figure: access, ranges that differ, no tool recommended, few runs", () => {
+    const warning = html.slice(html.indexOf('<div class="banner"'), html.indexOf("</div>"));
+    expect(html.indexOf('<div class="banner"')).toBeGreaterThan(-1);
+    expect(html.indexOf("</div>")).toBeLessThan(html.indexOf("<table>"));
+    for (const section of [antigravity, claude]) expect(warning).toContain(`${toolTitle(section)} : accès ${section.declared?.offer}`);
+    expect(warning).toContain("Les modèles ne sont pas de la même gamme");
+    expect(warning).toContain("Cette page ne recommande aucun outil.");
+    expect(warning).toContain("aucune signification statistique");
+    expect(warning).toContain("une seule petite application");
+  });
+
+  it("is absent from a page without any measured figure", () => {
+    expect(pages.get("migrer.md")?.html).not.toContain('class="banner"');
+  });
+});
+
+describe("the versioned guide", () => {
+  const model = reportModel(loadReportInputs(ROOT));
+  const parts = readGuideParts(ROOT);
+  const verifierText = parts.find(({ file }) => file === "verifier.md")?.markdown ?? "";
+
+  it("passes its own rules on the campaign of the report", () => {
+    expect(guideProblems(parts, guideContext(ROOT, model))).toEqual([]);
+  });
+
+  it("measures each trap of the campaign once, in « Vérifier »", () => {
+    const keys = [...verifierText.matchAll(/^\{#\S+ · mesuré · vérification · (\S+)#(\S+)\}$/gm)].map((match) => [match[1], match[2]]);
+    expect(keys).toEqual(model.traps.map(({ id }) => [model.campaign.path, id]));
+  });
+
+  it("is refused on a demonstration campaign: its measured figures have no source there", () => {
+    expect(() => renderGuidePages(parts, guideContext(ROOT, base))).toThrow(/demonstration/i);
   });
 });
 
