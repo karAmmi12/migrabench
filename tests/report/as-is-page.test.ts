@@ -298,6 +298,17 @@ describe("the terms of the providers", () => {
     expect(shown).toContain("ne précisent pas si cela vise un outil comme celui-ci");
   });
 
+  // Décision de Karim du 12/12 (ADR 0015) : la limite, sans demande à Anthropic.
+  it("say that the gateway relays Claude Code with the subscription token, and that no source confirms it is allowed", () => {
+    const item = html.split("<li>").find((entry) => entry.includes("jeton de l'abonnement Pro")) ?? "";
+    expect(text(item)).toContain("La passerelle du banc relaie les requêtes de Claude Code avec le jeton de l'abonnement Pro");
+    expect(text(item)).toContain("Aucune source lue ne confirme que c'est permis");
+    expect(text(item)).toContain("« including services that route requests through consumer subscriptions »");
+    expect(item).toContain('href="https://www.anthropic.com/legal/aup"');
+    expect(text(item)).toContain("en vigueur le 08/12/2026, lue le 12/12/2026");
+    expect(item).toContain("0015-conditions-d-utilisation-et-publication.md");
+  });
+
   it("give the two qualifications of the project together, as a limit", () => {
     expect(shown).toContain("personnel et non commercial");
     expect(shown).toContain("« for professional or business purposes, not for consumer use »");
