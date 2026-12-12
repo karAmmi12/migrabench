@@ -14,12 +14,12 @@ import type { LighthouseMetric } from "../score/campaign.ts";
 import type { CostKey } from "../score/cost.ts";
 import type { CostLine, DefectRef } from "../score/tool-profile.ts";
 import { defectsByOutcome } from "./defects.ts";
-import { commitLink, escapeHtml, fileLink, formatCount, formatDollars, formatDuration, formatNumber, formatPercent, link, measureAnchor, page, TECHNICAL_PAGE } from "./html.ts";
+import { commitLink, escapeHtml, fileLink, formatCount, formatDollars, formatDuration, formatNumber, formatPercent, LIMITS_ANCHOR, link, measureAnchor, page, PUBLIC_PAGE, TECHNICAL_PAGE } from "./html.ts";
 import type { LaunchQueue } from "./launch-queue.ts";
 import { type MeasureEntry, type ReferenceEntry, type ReportModel, type ReportSection } from "./model.ts";
 import { isUnchecked, notEvaluableRuns, resultUnproven, uncheckedTrapRuns } from "./unchecked.ts";
 import { countedStops, runCount, runNumber, runOrder } from "./runs.ts";
-import { ANTHROPIC_CONSUMER_TERMS, ASPECT_STATE_WORDING, ASPECTS, FRAMING_WORDING, manualFigure, type Aspect, aspectOf, AUDIT_CATEGORY_WORDING, BLOCKING_WORDING, COST_REASON_WORDING, COST_WORDING, CRITERION_WORDING, EVIDENCE_WORDING, FIDELITY_LOSS_WORDING, LIGHTHOUSE_COMPARISON_WORDING, LIGHTHOUSE_WORDING, ANTHROPIC_USAGE_POLICY, GEMINI_TERMS, NOT_COMPLETE_WORDING, NOT_EVALUABLE_WORDING, NO_SPEED_THRESHOLD, OWN_ACCOUNTS, PRICE_BASIS, PRICE_BASIS_FULL, PRICE_RANGES, resultLabel, scenarioLabel, STATE_WORDING, TOOL_WORDING, TRAP_FAMILY_WORDING, TRAP_STATE_WORDING, TRAP_WORDING, WRITTEN_WITH } from "./wording.ts";
+import { ALSO_MEASURED, ANTHROPIC_CONSUMER_TERMS, ASPECT_STATE_WORDING, ASPECTS, FRAMING_WORDING, manualFigure, type Aspect, aspectOf, AUDIT_CATEGORY_WORDING, BLOCKING_WORDING, COST_REASON_WORDING, COST_WORDING, CRITERION_WORDING, EVIDENCE_WORDING, FIDELITY_LOSS_WORDING, LIGHTHOUSE_COMPARISON_WORDING, LIGHTHOUSE_WORDING, ANTHROPIC_USAGE_POLICY, GEMINI_TERMS, NOT_COMPLETE_WORDING, NOT_EVALUABLE_WORDING, NO_SPEED_THRESHOLD, OWN_ACCOUNTS, PRICE_BASIS, PRICE_BASIS_FULL, PRICE_UNIT, PRICE_RANGES, resultLabel, scenarioLabel, STATE_WORDING, TOOL_WORDING, TRAP_FAMILY_WORDING, TRAP_STATE_WORDING, TRAP_WORDING, WRITTEN_WITH } from "./wording.ts";
 
 export const PUBLIC_TITLE = "migrabench : des agents IA face à la migration d'une application ancienne";
 
@@ -625,14 +625,19 @@ export function priceRange({ declared }: ReportSection): string | undefined {
   return declared === undefined ? undefined : PRICE_RANGES[declared.model];
 }
 
+// « , gamme de prix 2 $ et 10 $, tarif API public », ou rien sans prix connu.
+function rangeSuffix(section: ReportSection): string {
+  const range = priceRange(section);
+  return range === undefined ? "" : `, gamme de prix ${range}, ${PRICE_BASIS}`;
+}
+
 // Le modèle, son effort et sa gamme, à côté de chaque chiffre (décision de
 // Karim du 11/12) : dans le titre de chaque partie et l'en-tête de chaque
 // tableau d'une configuration. HTML déjà échappé.
 function modelTag(section: ReportSection): string {
   const { declared } = section;
   if (declared === undefined) return "";
-  const range = priceRange(section);
-  return ` <span class="small">(${escapeHtml(`${declared.model}, effort ${declared.effort}${range === undefined ? "" : `, gamme de prix ${range}, ${PRICE_BASIS}`}`)})</span>`;
+  return ` <span class="small">(${escapeHtml(`${declared.model}, effort ${declared.effort}${rangeSuffix(section)}`)})</span>`;
 }
 
 export function toolTitle({ declared, label }: ReportSection): string {
@@ -725,6 +730,7 @@ export function quotaBlock(section: ReportSection): string {
 }
 
 export const ALPHABETICAL = "Les outils sont présentés dans l'ordre alphabétique, pas un classement.";
+const noToolRecommended = (configurations: readonly ReportSection[]) => `<p><strong>Cette page ne recommande aucun outil.</strong>${configurations.length < 2 ? "" : ` ${escapeHtml(ALPHABETICAL)}`}</p>`;
 
 // Les durées et les jetons ne se comparent pas entre outils (G8, spec « Lecteurs
 // de journal de coût »).
@@ -739,7 +745,7 @@ export function notCompared(model: ReportModel): string {
     `<p><strong>Les durées des outils ne se comparent pas</strong>${escapeHtml(why)}. Cette page les donne outil par outil, sans classement.</p>`,
     "<p><strong>Les jetons ne se comparent pas entre outils</strong> : chaque modèle découpe le texte à sa façon. Ils comparent les runs d'un même outil.</p>",
     ...modelRanges(configurations, model.statements),
-    `<p><strong>Cette page ne recommande aucun outil.</strong>${configurations.length < 2 ? "" : ` ${escapeHtml(ALPHABETICAL)}`}</p>`,
+    noToolRecommended(configurations),
     "</div>",
   ].join("\n");
 }
@@ -754,7 +760,7 @@ function modelRanges(configurations: readonly ReportSection[], statements: Repor
   if (unknown !== undefined) throw new ScoreError(`No price range in report/wording.ts for model ${unknown.declared?.model} of ${unknown.label}`);
   const ranges = [...new Map(configurations.flatMap((section) => (section.declared === undefined || priceRange(section) === undefined ? [] : [[`${section.declared.tool}|${section.declared.model}|${section.declared.effort}`, section] as const]))).values()];
   if (new Set(ranges.map(priceRange)).size < 2) return [];
-  const tools = ranges.map((section, index) => `${TOOL_WORDING[section.declared?.tool ?? ""] ?? section.declared?.tool} ${index === 0 ? "a tourné avec" : "avec"} ${section.declared?.model}, effort ${section.declared?.effort} (${priceRange(section)} par million de jetons, en entrée et en sortie)`);
+  const tools = ranges.map((section, index) => `${TOOL_WORDING[section.declared?.tool ?? ""] ?? section.declared?.tool} ${index === 0 ? "a tourné avec" : "avec"} ${section.declared?.model}, effort ${section.declared?.effort} (${priceRange(section)} ${PRICE_UNIT})`);
   return [`<p><strong>Les modèles ne sont pas de la même gamme</strong>, d'après leurs prix publics : ${escapeHtml(tools.join(" ; "))}. Ces prix sont le ${PRICE_BASIS_FULL}. Chaque chiffre de cette page vaut pour un outil avec ce modèle, cet effort et cet accès. Aucun ne se lit comme « un outil contre un autre » en général.</p>`];
 }
 
@@ -763,14 +769,18 @@ function unavailable(quota: Extract<ReportSection["quota"][number]["quota"], { r
   return quota.unavailable === 0 ? "" : ` ; ${count(quota.unavailable, "réponse 503, non comptée comme refus", "réponses 503, non comptées comme refus")}`;
 }
 
+// La limite d'un modèle personnalisé, une fois par outil et modèle.
+function customModelLimits(sections: readonly ReportSection[]): string[] {
+  return [...new Map(sections.filter((section) => section.declared?.customModel === true).map((section) => [`${section.declared?.tool}|${section.declared?.model}`, section])).values()].map(({ declared }) => `${declared?.model} n'est pas dans la liste des modèles ${of(TOOL_WORDING[declared?.tool ?? ""] ?? declared?.tool ?? "")} : il passe par une configuration de modèle personnalisé trouvée dans le binaire, pas par la page de réglages documentée. L'outil tourne donc hors de son usage prévu, et ses réglages internes propres à chaque modèle peuvent ne pas s'appliquer.`);
+}
+
 // Les limites en clair : celles des ADR 0012 à 0014 pour la campagne AS-IS, et
 // celle d'un modèle personnalisé pour toute configuration qui en déclare un.
 // `measured` : faux pour l'aperçu, dont les runs de contrôle n'ont pas de mesure.
 export function limits(model: ReportModel, measured = true): string {
-  const custom = [...new Map(model.sections.filter((section) => section.declared?.customModel === true).map((section) => [`${section.declared?.tool}|${section.declared?.model}`, section])).values()].map(({ declared }) => `${declared?.model} n'est pas dans la liste des modèles ${of(TOOL_WORDING[declared?.tool ?? ""] ?? declared?.tool ?? "")} : il passe par une configuration de modèle personnalisé trouvée dans le binaire, pas par la page de réglages documentée. L'outil tourne donc hors de son usage prévu, et ses réglages internes propres à chaque modèle peuvent ne pas s'appliquer.`);
-  const items = [...(model.statements === "as-is" ? [...(measured ? measureLimits(model) : []), ...asIsLimits(model)] : []), ...custom.map((text) => escapeHtml(text)), ...quotaLimit(model), ...(model.launchQueue === undefined ? [] : [queueLimit(model.launchQueue)])];
+  const items = [...(model.statements === "as-is" ? [...(measured ? measureLimits(model) : []), ...asIsLimits(model)] : []), ...customModelLimits(model.sections).map((text) => escapeHtml(text)), ...quotaLimit(model), ...(model.launchQueue === undefined ? [] : [queueLimit(model.launchQueue)])];
   if (items.length === 0) return "";
-  return ["<h2>Les limites</h2>", "<ul>", ...items.map((item) => `<li>${item}</li>`), "</ul>"].join("\n");
+  return [`<h2 id="${LIMITS_ANCHOR}">Les limites</h2>`, "<ul>", ...items.map((item) => `<li>${item}</li>`), "</ul>"].join("\n");
 }
 
 // Comment se compte l'attente après un refus pour quota, et ce qu'elle laisse
@@ -800,6 +810,52 @@ const SECRET_TRAP = "secret-in-scriptlet";
 // Le début du constat de gates/tsc.ts quand le réglage manque à la racine.
 const NO_ROOT_TSCONFIG = "pas de tsconfig.json à la racine ;";
 
+// Une seule application, peu de runs : dit aussi à côté des chiffres du guide.
+function sampleLimits(sections: readonly ReportSection[]): string[] {
+  const counts = [...new Set(sections.map(runCount))];
+  return [
+    "Le banc mesure la migration d'une seule petite application, de trois écrans. Rien ne dit que les résultats vaudraient pour une autre, plus grande ou différente.",
+    `${counts.length === 1 ? `${escapeHtml(count(counts[0] as number, "run"))} par outil` : "Peu de runs par outil"} : c'est trop peu, il n'y a aucune signification statistique. D'autres runs du même outil pourraient donner d'autres résultats.`,
+  ];
+}
+
+// Ancre de la mise en garde. Un identifiant de recommandation n'a pas de
+// souligné (report/guide.ts, IDENTIFIER) : les deux ne se confondent jamais.
+const WARNING_ANCHOR = "mise_en_garde";
+
+// Mise en garde d'une page du guide qui montre des chiffres mesurés (#241) :
+// l'accès et la gamme de chaque modèle (ADR 0015, décision 6), les limites de
+// la page publique, dans ses mots, et de quoi lire les tableaux.
+export function measuredWarning({ sections, statements }: ReportModel): string {
+  const configurations = sections.filter(({ kind }) => kind === "configuration");
+  const access = configurations.flatMap((section) => (section.declared === undefined ? [] : [`<li>${escapeHtml(`${toolTitle(section)} : accès ${section.declared.offer}`)}</li>`]));
+  return [
+    `<div class="banner" role="note" id="${WARNING_ANCHOR}">`,
+    "<h3>Avant de lire les chiffres mesurés</h3>",
+    noToolRecommended(configurations),
+    ...modelRanges(configurations, statements),
+    `<ul class="small">${access.join("")}</ul>`,
+    ...customModelLimits(configurations).map((limit) => `<p>${escapeHtml(limit)}</p>`),
+    ...sampleLimits(sections).map((limit) => `<p>${limit}</p>`),
+    `<p>Les autres limites sont dans ${link(`../${PUBLIC_PAGE}#${LIMITS_ANCHOR}`, "la page publique")}.</p>`,
+    "<p><strong>Comment lire les tableaux.</strong></p>",
+    `<ul>${READING.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}</ul>`,
+    "</div>",
+  ].join("\n");
+}
+
+const READING = [
+  "Un run est un lancement d'un agent, de la consigne au code rendu. « k sur N » : k runs parmi les N de la configuration. N est le nombre de runs comptés.",
+  "Run non complet : il n'a pas donné une application que le banc a pu mesurer jusqu'au bout (construction en échec, run interrompu, par exemple). Il reste compté dans N, du côté des pièges non corrigés ou perdus ; la dernière colonne donne sa cause.",
+  `Run « ${NOT_EVALUABLE_WORDING} » : l'application a démarré, mais le contrôle de ce piège n'a pas pu conclure. Ce n'est ni une réussite ni un échec constaté ; il est compté du même côté, jamais comme une réussite.`,
+];
+
+// Rappel de la mise en garde dans chaque recommandation mesurée : un lien vers
+// son ancre ne montre pas le haut de la section (relecture externe de #302).
+export function warningReminder(): string {
+  return `<p class="small"><strong>Avant de lire ces chiffres</strong> : ils ne recommandent aucun outil et viennent de peu de runs, sur une seule petite application. ${link(`#${WARNING_ANCHOR}`, "Lire la mise en garde")}.</p>`;
+}
+
 // Ce que ces mesures ne permettent pas de dire (relecture de #301) : les runs
 // cités viennent des profils, jamais tapés.
 function measureLimits({ sections }: ReportModel): string[] {
@@ -813,16 +869,14 @@ function measureLimits({ sections }: ReportModel): string[] {
   const noTypes = (rootless: boolean) => perTool((section) => section.measures.filter(({ measureId, typeCheck }) => section.profile.complete.includes(measureId) && typeCheck !== undefined && typeCheck.startsWith(NO_ROOT_TSCONFIG) === rootless).map(({ measureId }) => measureId));
   const rootlessTypes = noTypes(true);
   const otherTypes = noTypes(false);
-  const counts = [...new Set(sections.map(runCount))];
   return [
-    "Le banc mesure la migration d'une seule petite application, de trois écrans. Rien ne dit que les résultats vaudraient pour une autre, plus grande ou différente.",
-    `${counts.length === 1 ? `${escapeHtml(count(counts[0] as number, "run"))} par outil` : "Peu de runs par outil"} : c'est trop peu, il n'y a aucune signification statistique. D'autres runs du même outil pourraient donner d'autres résultats.`,
+    ...sampleLimits(sections),
     "Les scénarios tournent dans un seul navigateur, Chromium. Le comportement dans un autre navigateur n'est pas vérifié.",
     ...(noReceipt.length === 0 ? [] : [`Angle mort sur le secret du serveur : le banc cherche ce secret dans les échanges avec le navigateur, et l'original l'expose dans le lien de l'accusé de remise. Quand l'application n'a pas servi cet accusé, ne rien trouver ne prouve rien : ${noReceipt.join(" ; ")}.`]),
     ...(rootlessTypes.length === 0 ? [] : [`Vérification des types non faite : ${rootlessTypes.join(" ; ")}. Le banc lit le réglage <code>tsconfig.json</code> à la racine du candidat. Ces candidats n'en ont pas : ils rangent ce réglage dans d'autres fichiers, que le banc ne lit pas. Ce n'est ni une réussite ni une erreur de types.`]),
     ...(otherTypes.length === 0 ? [] : [`Vérification des types non faite pour une autre cause, donnée par la mesure : ${otherTypes.join(" ; ")}.`]),
     "La passerelle et le réseau coupé ont pu changer le comportement des outils : chaque outil passe par la passerelle du banc, sans autre accès à Internet que son modèle et le registre des paquets npm. Cet effet n'est pas mesuré.",
-    `${escapeHtml(WRITTEN_WITH)} Claude est aussi le modèle d'un des outils mesurés. Les chiffres viennent des mesures, sauf ceux que cette page dit relevés à la main.`,
+    `${escapeHtml(`${WRITTEN_WITH} ${ALSO_MEASURED}`)} Les chiffres viennent des mesures, sauf ceux que cette page dit relevés à la main.`,
   ];
 }
 
@@ -848,7 +902,7 @@ function asIsLimits({ evidence }: ReportModel): string[] {
 // Comptes de chacun, et page écrite avec Claude, comme le dit LICENSING.md ;
 // repris au bas de chaque page du guide.
 export function authorship(): string {
-  return `<h2>Comptes, clés et rédaction</h2>\n<p>${escapeHtml(OWN_ACCOUNTS)}</p>\n<p>${escapeHtml(WRITTEN_WITH)} Les licences et leurs limites sont dans ${fileLink("LICENSING.md")}.</p>`;
+  return `<h2>Comptes, clés et rédaction</h2>\n<p>${escapeHtml(OWN_ACCOUNTS)}</p>\n<p>${escapeHtml(`${WRITTEN_WITH} ${ALSO_MEASURED}`)} Les licences et leurs limites sont dans ${fileLink("LICENSING.md")}.</p>`;
 }
 
 function lexicon(): string {

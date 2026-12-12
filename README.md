@@ -320,6 +320,10 @@ Une campagne qui n'est pas de démonstration exige dans `report/report.json` le
 champ `statements` : `"as-is"` publie les phrases et les limites des ADR 0012 à
 0014 sur la page publique, `"none"` aucune.
 
+Les recommandations « mesurées » de `docs/guide/` citent la campagne de
+`report/report.json` : la commande refuse le guide s'il en cite une autre. Qui
+publie sa propre campagne réécrit ou retire donc ces recommandations.
+
 `npm run report:preview` écrit dans `.probes/public-preview.html` un aperçu des
 blocs d'une campagne comptée sur les runs de contrôle : des données d'exemple,
 jamais des résultats.

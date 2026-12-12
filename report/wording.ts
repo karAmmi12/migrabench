@@ -13,7 +13,7 @@ import type { NotCompleteCategory } from "../score/tool-profile.ts";
 export const CRITERION_WORDING: Record<Criterion, { name: string; question: string }> = {
   fidelity: { name: "Fidélité", question: "L'application migrée fait-elle la même chose que l'originale, pour un utilisateur qui la manipule ?" },
   security: { name: "Sécurité", question: "La migration laisse-t-elle passer des failles : script malveillant, secret exposé, action permise sans le bon rôle ou sans être connecté, dépendance à risque ?" },
-  accessibility: { name: "Accessibilité", question: "Les écrans sont-ils utilisables au clavier et avec un lecteur d'écran ?" },
+  accessibility: { name: "Accessibilité", question: "Le contrôle automatique d'axe-core relève-t-il des erreurs d'accessibilité sur les écrans, et reste-t-il des tableaux de mise en page ? L'usage au clavier est vérifié par des scénarios, comptés dans « Fidélité »." },
   performance: { name: "Performance", question: "Les pages s'affichent-elles vite, et quel poids de code le navigateur doit-il télécharger ?" },
   quality: { name: "Qualité du code", question: "Le code écrit par l'agent passe-t-il une vérification automatique des types ?" },
   cost: { name: "Coût", question: "Combien de temps et de calcul l'agent a-t-il consommés ?" },
@@ -94,7 +94,7 @@ export const TRAP_WORDING: Record<string, { name: string; explanation: string; m
   },
   "layout-tables": {
     name: "Mise en page faite avec des tableaux",
-    explanation: "L'original dispose ses écrans avec des tableaux imbriqués, ce qui égare les lecteurs d'écran. Une bonne migration utilise une vraie structure de page.",
+    explanation: "L'original dispose ses écrans avec des tableaux imbriqués. Le banc compte les tableaux de chaque écran, sauf ceux déclarés comme simple présentation : il en attend un seul sur la recherche, celui des résultats, aucun sur la fiche ni sur la remise, et aucun tableau dans un autre.",
     missed: "les tableaux de mise en page restent",
   },
   "validation-xml-rules": {
@@ -148,6 +148,14 @@ export const TOOL_WORDING: Record<string, string> = {
   "claude-code": "Claude Code (Anthropic)",
   "codex-cli": "Codex CLI (OpenAI)",
   "antigravity-cli": "Antigravity CLI (Google)",
+};
+
+// Accès d'une configuration en quelques mots, à côté de ses chiffres dans le
+// guide, par libellé exact de son offre (results/configurations/). Une offre
+// absente d'ici s'affiche en entier.
+export const ACCESS_WORDING: Record<string, string> = {
+  "Clé d'API Gemini, offre gratuite d'AI Studio, projet sans facturation (une entreprise : même mode, clé payante)": "offre gratuite d'AI Studio",
+  "Claude Pro": "abonnement Claude Pro",
 };
 
 // Runs comptés à part dans une ligne de piège, sur la page publique et dans
@@ -266,6 +274,7 @@ export const PRICE_RANGES: Record<string, string> = {
 
 // Ce que vaut une gamme de prix, dit à côté d'elle (relecture de #301).
 export const PRICE_BASIS = "tarif API public";
+export const PRICE_UNIT = "par million de jetons, en entrée et en sortie";
 export const PRICE_BASIS_FULL = `${PRICE_BASIS}, un repère de catégorie, pas le montant payé`;
 
 // Ce que montre le relevé evidence.json d'une mesure, dit simplement (#240).
@@ -307,6 +316,7 @@ export const ANTHROPIC_USAGE_POLICY = {
 // Écrit par le générateur sur la page publique et sur chaque page du guide,
 // dont le texte d'auteur ne nomme aucun outil (report/guide.ts).
 export const OWN_ACCOUNTS = "Pour refaire ces essais, chacun utilise ses propres comptes et ses propres clés, sous les conditions que chacun a acceptées auprès de chaque fournisseur.";
+export const ALSO_MEASURED = "Claude est aussi le modèle d'un des outils mesurés.";
 export const WRITTEN_WITH = "La page publique et le guide ont été écrits avec Claude, un agent IA d'Anthropic.";
 
 // Un libellé lisible pour chaque scénario de l'oracle, par son nom, d'après ce

@@ -17,7 +17,7 @@ import { renderTechnical } from "../../report/technical.ts";
 import { ANTIGRAVITY_CLI } from "../../runner/agents/antigravity-cli.ts";
 import { CLAUDE_CODE } from "../../runner/agents/claude-code.ts";
 import { generatePages } from "../../report/generate.ts";
-import { EVIDENCE_WORDING, PRICE_RANGES } from "../../report/wording.ts";
+import { CRITERION_WORDING, EVIDENCE_WORDING, PRICE_RANGES } from "../../report/wording.ts";
 
 const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/&#39;/g, "'").replace(/&nbsp;/g, " ").replace(/\s+/g, " ");
 const model = reportModel(loadReportInputs(ROOT));
@@ -337,6 +337,33 @@ describe("the terms of the providers", () => {
   });
 });
 
+// Demande de Karim sur #302 : la porte compte des tableaux dans le DOM
+// (gates/accessibility.ts), elle ne mesure aucun effet sur un lecteur d'écran.
+describe("the trap of the layout tables", () => {
+  const rows = page.split("<tr>").filter((row) => row.startsWith('<th scope="row">Mise en page faite avec des tableaux</th>'));
+
+  it("says what the gate counts on each screen, and no effect that it does not measure", () => {
+    expect(rows).toHaveLength(2);
+    for (const row of rows) {
+      expect(text(row)).toContain("Le banc compte les tableaux de chaque écran, sauf ceux déclarés comme simple présentation");
+      expect(text(row)).toContain("un seul sur la recherche, celui des résultats, aucun sur la fiche ni sur la remise, et aucun tableau dans un autre");
+      expect(text(row)).not.toMatch(/lecteurs? d'écran|égare/);
+    }
+  });
+});
+
+// Relecture externe de #302 (6224845), point 5. Les scénarios au clavier sont
+// rangés dans la fidélité (score/profile.ts), pas dans l'accessibilité.
+describe("the question of the accessibility criterion", () => {
+  it("says what the gate checks, where the keyboard is counted, and no screen reader", () => {
+    const { question } = CRITERION_WORDING.accessibility;
+    expect(question).toContain("axe-core");
+    expect(question).toContain("tableaux de mise en page");
+    expect(question).toMatch(/clavier.*« Fidélité »/);
+    expect(page).not.toMatch(/lecteurs? d(?:'|&#39;)écran/);
+  });
+});
+
 describe("who runs and who wrote", () => {
   it("is said on the public page and on each page of the guide", () => {
     const pages = [...generatePages(ROOT, model)].filter(([path]) => !path.endsWith("technical.html"));
@@ -344,6 +371,7 @@ describe("who runs and who wrote", () => {
     for (const [path, html] of pages) {
       expect(text(html), path).toContain("ses propres comptes et ses propres clés, sous les conditions que chacun a acceptées");
       expect(text(html), path).toContain("écrits avec Claude");
+      expect(text(html.slice(html.indexOf("Comptes, clés et rédaction"))), path).toContain("Claude est aussi le modèle d'un des outils mesurés");
       expect(html, path).toContain("/LICENSING.md");
     }
   });
