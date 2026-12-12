@@ -362,7 +362,7 @@ describe("the page helpers", () => {
     expect(formatNumber(168.64055, 2)).toBe("168,64");
     expect(formatNumber(1)).toBe("1");
     expect(formatNumber(-0.5)).toBe("−0,5");
-    expect(formatNumber(Infinity)).toBe("+∞");
+    expect(formatNumber(Infinity)).toBe("non mesuré");
     expect(formatPercent(0.9737)).toBe("97 %");
   });
 

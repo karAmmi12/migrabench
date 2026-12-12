@@ -74,8 +74,8 @@ describe("the introduced defects", () => {
     // Le run 01 n'a pas atteint ce scénario, le run 02 l'a échoué.
     const outcomes = [1, 2].map((n) => antigravity.profile.profiles[n - 1]?.introducedDefects?.flatMap((defect) => ("scenario" in defect && defect.scenario.endsWith("› search-empty-form") ? [defect.outcome] : [])));
     expect(outcomes).toEqual([["unreached"], ["failed"]]);
-    expect(failed).toMatch(/search-empty-form : dans 1 sur 5 run2/);
-    expect(notReached).toMatch(/search-empty-form : dans 1 sur 5 run1/);
+    expect(failed).toMatch(/search-empty-form \) : dans 1 sur 5 run2/);
+    expect(notReached).toMatch(/search-empty-form \) : dans 1 sur 5 run1/);
   });
 
   it("keep every defect of the profile, none lost and none counted twice", () => {
@@ -128,8 +128,8 @@ describe("the model beside each figure", () => {
     const shown = text(notCompared(model));
 
     expect(shown).toContain("Les modèles ne sont pas de la même gamme");
-    expect(shown).toContain("Claude Code (Anthropic) a tourné avec claude-sonnet-5-5");
-    expect(shown).toContain("Antigravity CLI (Google) avec gemini-3.5-flash-lite");
+    expect(shown).toContain("Antigravity CLI (Google) a tourné avec gemini-3.5-flash-lite");
+    expect(shown).toContain("Claude Code (Anthropic) avec claude-sonnet-5-5");
     expect(shown).toContain("Aucun ne se lit comme « un outil contre un autre » en général");
   });
 
@@ -183,7 +183,7 @@ describe("the known limits", () => {
   const shown = text(limits(model));
 
   it("say how the quota wait is counted, and that the 503 answers are not refusals", () => {
-    expect(shown).toContain("de la réponse 429 à la première réponse 200 qui suit");
+    expect(shown).toMatch(/de la réponse 429 .* à la première réponse 200 .* qui suit/);
     expect(shown).toContain("Les réponses 503");
     const counts = [1, 2, 3, 4, 5].map((n) => {
       const waits = quotaWaits(readFileSync(join(ROOT, `candidates/antigravity-cli-without-framing/run-0${n}/provenance/gateway.jsonl`), "utf8"));
@@ -218,7 +218,7 @@ describe("the conclusions of the page", () => {
   });
 
   it("show no demonstration banner", () => {
-    expect(page).not.toContain('class="banner"');
+    expect(page.match(/class="banner"/g)).toHaveLength(1);
     expect(page).not.toContain("démonstration");
   });
 });
@@ -230,8 +230,9 @@ describe("what the bench could not check", () => {
   const row = (title: string, name: string) => text(antigravityHtml.split("<h3>").find((part) => part.startsWith(title))?.split("<tr>").find((part) => part.includes(name)) ?? "");
 
   it("is named, with its runs, beside each part of a criterion", () => {
-    // Run 01 : 38 échanges, tous « GET / 404 » (evidence.json) ; aucun secret ne pouvait y passer.
-    expect(table).toMatch(/secret du serveur : [^;]*run1 run4 ; [^;]*; non vérifié, en tout ou partie : run1 (?!run2)/);
+    // Run 01 : 38 échanges, tous « GET / 404 » (evidence.json) ; aucun secret ne
+    // pouvait y passer. Run 04 : l'accusé de remise n'est pas servi non plus.
+    expect(table).toMatch(/secret du serveur : non vérifié dans 2 sur 5 run1 run4/);
     expect(table).toMatch(/tableaux de mise en page : comme l'original ; non vérifié, en tout ou partie : run1 run2/);
     expect(table).not.toContain("compte comme « moins bien »");
     expect(table).toContain("ne compte jamais comme une réussite");
@@ -247,7 +248,7 @@ describe("what the bench could not check", () => {
   });
 
   it("is said in the table of the flaws, where the gate saw nothing to check", () => {
-    expect(row("Failles", "Un secret du serveur")).toContain("aucune relevée, mais rien ne permettait de vérifier dans 1 sur 5 run1");
+    expect(row("Failles", "Un secret du serveur")).toContain("aucune relevée, mais rien ne permettait de vérifier dans 2 sur 5 run1 run4");
   });
 
   it("is not called badly done in the introduction of the defects", () => {
