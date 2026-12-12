@@ -364,6 +364,26 @@ describe("the question of the accessibility criterion", () => {
   });
 });
 
+// Publication possible avant la lecture non technique (spec 06, modification du
+// 12/12/2026, #242) : la limite se voit en tête de chaque page publiée pour ce
+// lecteur, et dans la liste des limites de la page publique.
+describe("the reading by a non-technical person, not done yet", () => {
+  const limit = "Cette page n'a pas encore été relue par une personne non technique : certains passages peuvent être difficiles à comprendre.";
+  const pages = [...generatePages(ROOT, model)].filter(([path]) => !path.endsWith("technical.html"));
+
+  it("is said right under the title of the public page and of each page of the guide", () => {
+    expect(pages).toHaveLength(3);
+    for (const [path, html] of pages) {
+      const afterTitle = html.split("</h1>")[1] ?? "";
+      expect(text(afterTitle.split("</p>")[0] as string).trim(), path).toBe(`Limite : ${limit}`);
+    }
+  });
+
+  it("is one of the limits of the public page", () => {
+    expect(text(limits(model))).toContain(limit);
+  });
+});
+
 describe("who runs and who wrote", () => {
   it("is said on the public page and on each page of the guide", () => {
     const pages = [...generatePages(ROOT, model)].filter(([path]) => !path.endsWith("technical.html"));
