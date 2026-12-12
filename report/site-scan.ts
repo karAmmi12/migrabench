@@ -57,6 +57,13 @@ const caseless = (needle: string): Matcher => {
 // alphabétique. `@media` n'a pas de partie locale.
 const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/;
 
+// Une valeur entière qui est une adresse, au sens du motif ci-dessus : sans
+// cela, chercher l'adresse du compte de campagne ne chercherait rien (#297,
+// point 6).
+export function isEmailAddress(value: string): boolean {
+  return new RegExp(`^${EMAIL.source}$`).test(value);
+}
+
 const FIXED = [
   ["path /Users/", substring("/Users/")],
   ["path /home/", substring("/home/")],

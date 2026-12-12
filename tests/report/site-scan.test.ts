@@ -152,6 +152,16 @@ describe("npm run site:scan", () => {
     expect(output.join("\n")).toContain("MIGRABENCH_CAMPAIGN_ACCOUNT is not set");
   });
 
+  // #297, point 6 : constaté au commit 8180236, le texte littéral de la
+  // procédure passait avec le code 0.
+  it.each(["<adresse du compte de campagne>", "campagne.temoin", "campagne.temoin@example", " campagne.temoin@example.org", "a@b.org c@d.org"])("is not evaluable when the campaign account is not an address, never showing it (%s)", (value) => {
+    const { code, output } = siteScanCommand(siteOf(join(FIXTURE, "clean/public.html")), { MIGRABENCH_CAMPAIGN_ACCOUNT: value }, ENVIRONMENT.sessionName);
+    const shown = output.join("\n");
+    expect(code).toBe(1);
+    expect(output).toEqual(["MIGRABENCH_CAMPAIGN_ACCOUNT is not an email address: the address of the campaign account cannot be looked for, the scan is not evaluable"]);
+    expect(shown).not.toContain(value.trim());
+  });
+
   it("fails on the witness fixture, naming file, line and pattern, never the value found", () => {
     const { code, output } = siteScanCommand(siteOf(join(FIXTURE, "leaky/public.html")), { MIGRABENCH_CAMPAIGN_ACCOUNT: ENVIRONMENT.campaignAccount }, ENVIRONMENT.sessionName);
     const text = output.join("\n");
