@@ -265,6 +265,7 @@ function blockingTable(section: ReportSection): string {
 
 function defectsTable(section: ReportSection): string {
   const defects = defectsByOutcome(section);
+  if (section.profile.complete.length === 0) return "<p>Défauts introduits : aucun run complet.</p>";
   if (defects.length === 0) return "<p>Défauts introduits : aucun.</p>";
   const rows = defects.map(({ defect, failed, notChecked }) => `<tr><td><code>${escapeHtml(JSON.stringify(defect))}</code></td><td>${idsLinks(section, failed)}</td><td>${idsLinks(section, notChecked)}</td></tr>`);
   return ['<table><caption>Défauts introduits</caption><thead><tr><th scope="col">Défaut</th><th scope="col">Échec constaté</th><th scope="col">Non atteint ou non vérifié</th></tr></thead><tbody>', ...rows, "</tbody></table>"].join("\n");
@@ -315,7 +316,7 @@ function oracleText({ category, oracleSummary: summary }: RunProfile): string {
   if (summary === undefined) return "—";
   const counted = (value: number, one: string) => `${value} ${value > 1 ? `${one}s` : one}`;
   const rate = (value: number | null) => (value === null ? "non mesuré" : formatNumber(value, 4));
-  return `${counted(summary.passed, "réussi")}, ${counted(summary.failed, "échoué")}, ${summary.unreached} ${summary.unreached > 1 ? "non atteints" : "non atteint"}, sur ${summary.scenarios} ; ${summary.passed === 0 ? `${category === "complete" ? scenarioSentence(summary) : "aucun scénario n'a réussi"}` : `part réussie ${rate(summary.passRate)}, parmi les atteints ${rate(summary.reachedPassRate)}`} ; clavier ${summary.keyboard.passed} sur ${summary.keyboard.total}`;
+  return `${counted(summary.passed, "réussi")}, ${counted(summary.failed, "échoué")}, ${summary.unreached} ${summary.unreached > 1 ? "non atteints" : "non atteint"}, sur ${summary.scenarios} ; ${summary.passed === 0 ? `${category === "complete" || summary.scenarios === 0 ? scenarioSentence(summary) : "aucun scénario n'a réussi"}` : `part réussie ${rate(summary.passRate)}, parmi les atteints ${rate(summary.reachedPassRate)}`} ; clavier ${summary.keyboard.passed} sur ${summary.keyboard.total}`;
 }
 
 function criterionHtml(criterion: string, profile: CriterionProfile): string {

@@ -169,7 +169,7 @@ export function reportModel({ campaign, configurations, declaration, statements,
   });
   // Ordre alphabétique des outils, jamais celui de report/report.json, qui se
   // lirait comme un classement (relecture de #301).
-  const name = ({ declared, label }: ReportSection) => `${TOOL_WORDING[declared?.tool ?? ""] ?? ""} ${label}`;
+  const name = ({ declared, label }: ReportSection) => (declared === undefined ? label : `${TOOL_WORDING[declared.tool] ?? declared.tool} ${label}`);
   const ordered = sections.toSorted((a, b) => (a.kind === "configuration" && b.kind === "configuration" ? name(a).localeCompare(name(b), "fr") : 0));
   const { legacyAudit } = campaign.campaign;
   return {

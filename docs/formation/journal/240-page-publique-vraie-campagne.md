@@ -123,6 +123,25 @@ autres parties ont leur fiche : `240-scan-de-site-secrets.md` et
   `ScoreError`.
 - **L'ordre des outils venait de `report.json`** et pouvait se lire comme un
   classement. Trouvé par la relecture ; ordre alphabétique, écrit sur la page.
+- **Un piège non vérifié dit « comme l'original »**, pour les tableaux de mise
+  en page du run 01 d'Antigravity, où aucun écran n'a été atteint. Trouvé par la
+  dernière relecture ; le premier correctif ne couvrait que le cas du secret. Il
+  est « non vérifié » pour tous les pièges à corriger, et une recherche vide ne
+  donne plus « mieux ».
+- **Un outil sans aucun run complet avait « aucune » faille et aucun défaut, en
+  vert.** Trouvé par la dernière relecture ; la page écrit « aucun run complet ».
+  La table des composants accusait, elle, l'audit de l'original : corrigé aussi.
+- **Un résultat réussi héritait du doute de son voisin.** Quand seul l'accès par
+  adresse n'était pas évaluable, la requête rejouée, réussie, était dite non
+  vérifiable, et « non comptée » alors qu'elle l'était. Trouvé par la dernière
+  relecture ; le doute suit maintenant la cause citée par le score. Un test le
+  masquait : il vidait les failles d'un run en gardant ses portes non évaluables,
+  un état que le score ne produit pas.
+- **Un outil sans nom lisible passait en tête du tri**, à cause d'une espace.
+  Trouvé par la dernière relecture.
+- **Un titre « refus pour quota » et une attente de 0 s sans aucun refus**, et
+  « aucun scénario n'a réussi » quand aucun n'a été joué. Trouvé par la dernière
+  relecture.
 
 ## Leçons
 
@@ -142,6 +161,10 @@ autres parties ont leur fiche : `240-scan-de-site-secrets.md` et
   vitesse disaient plus que les mesures.
 - **Une phrase de lexique est une affirmation** : celle du quota paraissait
   évidente, et les journaux disaient autre chose.
+- **Corriger la règle, pas le cas signalé** : le secret corrigé, le même défaut
+  restait sur les tableaux et les rôles.
+- **Un cas fabriqué part d'une vraie mesure et repasse par le score** : modifié
+  à la main après le score, le modèle de test décrivait un état impossible.
 - **Essayer chaque phrase avec zéro, rien et non lu** : trois phrases fausses
   n'apparaissaient pas sur les données de cette campagne.
 

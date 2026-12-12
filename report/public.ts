@@ -8,7 +8,7 @@ import { CRITERIA, type Criterion } from "../score/criteria.ts";
 import { type AuditLine, type CriterionState, type ProfileLine, type RunProfile, stateOfComparisons } from "../score/profile.ts";
 import type { IndicatorId } from "../score/tool-profile.ts";
 import { ScoreError } from "../score/input.ts";
-import { TRAPS, trapCriteria } from "../score/traps.ts";
+import { type TrapToFix, TRAPS, trapCriteria } from "../score/traps.ts";
 import { medianOf } from "../score/campaign.ts";
 import type { LighthouseMetric } from "../score/campaign.ts";
 import type { CostKey } from "../score/cost.ts";
@@ -17,7 +17,7 @@ import { defectsByOutcome } from "./defects.ts";
 import { commitLink, escapeHtml, fileLink, formatCount, formatDollars, formatDuration, formatNumber, formatPercent, link, measureAnchor, page, TECHNICAL_PAGE } from "./html.ts";
 import type { LaunchQueue } from "./launch-queue.ts";
 import { type MeasureEntry, type ReferenceEntry, type ReportModel, type ReportSection } from "./model.ts";
-import { isUnchecked, notEvaluableRuns, uncheckedTrapRuns } from "./unchecked.ts";
+import { isUnchecked, notEvaluableRuns, resultUnproven, uncheckedTrapRuns } from "./unchecked.ts";
 import { countedStops, runCount, runNumber, runOrder } from "./runs.ts";
 import { ANTHROPIC_CONSUMER_TERMS, ASPECT_STATE_WORDING, ASPECTS, FRAMING_WORDING, manualFigure, type Aspect, aspectOf, AUDIT_CATEGORY_WORDING, BLOCKING_WORDING, COST_REASON_WORDING, COST_WORDING, CRITERION_WORDING, EVIDENCE_WORDING, FIDELITY_LOSS_WORDING, LIGHTHOUSE_COMPARISON_WORDING, LIGHTHOUSE_WORDING, ANTHROPIC_USAGE_POLICY, GEMINI_TERMS, NOT_COMPLETE_WORDING, NOT_EVALUABLE_WORDING, NO_SPEED_THRESHOLD, OWN_ACCOUNTS, PRICE_BASIS, PRICE_BASIS_FULL, PRICE_RANGES, resultLabel, scenarioLabel, STATE_WORDING, TOOL_WORDING, TRAP_FAMILY_WORDING, TRAP_STATE_WORDING, TRAP_WORDING, WRITTEN_WITH } from "./wording.ts";
 
@@ -128,7 +128,7 @@ function sectionHtml(model: ReportModel, section: ReportSection): string {
     `<h2>${escapeHtml(toolTitle(section))}</h2>`,
     ...(section.declared === undefined ? [] : [`<p class="small">Accès : ${escapeHtml(section.declared.offer)}.${priceRange(section) === undefined ? "" : ` Gamme de prix du modèle, en entrée et en sortie par million de jetons : ${escapeHtml(`${priceRange(section)} (${PRICE_BASIS_FULL})`)}.`}</p>`]),
     ...[counters(section)].filter((part) => part !== ""),
-    `<p>${escapeHtml(count(n, unit.one, unit.many))} ; ${escapeHtml(count(profile.complete.length, completeWord(section, 1), completeWord(section, 2)))} : l'application a été construite et a démarré. Cela ne dit pas que ses scénarios ont pu être joués : voir « Scénarios d'usage, run par run »${notComplete.length === 0 ? "" : ` (non complètes : ${runLinks(section, notComplete)})`}.</p>`,
+    `<p>${escapeHtml(count(n, unit.one, unit.many))} ; ${escapeHtml(profile.complete.length === 0 ? noComplete(section) : `${count(profile.complete.length, completeWord(section, 1), completeWord(section, 2))} : l'application a été construite et a démarré. Cela ne dit pas que ses scénarios ont pu être joués : voir « Scénarios d'usage, run par run »`)}${notComplete.length === 0 ? "" : ` (non complètes : ${runLinks(section, notComplete)})`}.</p>`,
     scenariosTable(section),
     comparisonTable(section),
     ...[quotaBlock(section)].filter((part) => part !== ""),
@@ -162,7 +162,7 @@ function criterionCell(section: ReportSection, criterion: Criterion): string {
   if (criterion === "cost") return costCell(section);
   const { profile } = section;
   const completes = completeRuns(section);
-  if (completes.length === 0) return '<span class="neutral">aucune mesure complète</span>';
+  if (completes.length === 0) return `<span class="neutral">${noComplete(section)}</span>`;
   if (completes.every((run) => criterionOf(run, criterion).results.length === 0)) return `<span class="neutral">pas encore mesuré par le banc</span> ${share(section, profile.complete)}`;
   const headline = (Object.entries(profile.criteria[criterion]) as [CriterionState, string[]][])
     .filter(([, ids]) => ids.length > 0)
@@ -171,17 +171,25 @@ function criterionCell(section: ReportSection, criterion: Criterion): string {
       // n'a permis de vérifier (relecture de #301) : l'état du score reste
       // affiché, sans couleur.
       const flawed = criterion === "security" ? ids.filter((id) => flawedRuns(section).has(id)) : [];
+      // Un état qui repose en partie sur un piège non vérifié ne se dit pas non
+      // plus, sauf « moins bien » (dernière relecture de #301).
+      const unproven = criterion === "security" || state === "worse" ? [] : ids.filter((id) => unprovenTraps(section, criterion, id).length > 0);
       return [
-        { state, ids: flawed, flaw: true },
-        { state, ids: ids.filter((id) => !flawed.includes(id)), flaw: false },
+        { state, ids: flawed, kind: "flaw" },
+        { state, ids: unproven, kind: "unproven" },
+        { state, ids: ids.filter((id) => !flawed.includes(id) && !unproven.includes(id)), kind: "state" },
       ].filter((group) => group.ids.length > 0);
     })
-    .map(({ state, ids, flaw }) => {
+    .map(({ state, ids, kind }) => {
+      if (kind === "unproven") {
+        const names = [...new Set(ids.flatMap((id) => unprovenTraps(section, criterion, id)))].map((trap) => (TRAP_WORDING[trap]?.name ?? trap).toLowerCase());
+        return `<span class="neutral">${escapeHtml(`non vérifié, en tout ou partie (${names.join(" ; ")}) : pas d'état d'ensemble`)}</span> ${share(section, ids)}`;
+      }
       const nuance = state === "better" || state === "mixed" ? missedTraps(section, criterion, ids) : "";
       // Sans état d'ensemble, le détail des parties dit ce qui se compare.
       const text = state === "no-reference" ? NO_OVERALL_STATE : STATE_WORDING[state].text;
       const after = `${nuance === "" ? "" : escapeHtml(`, ${nuance},`)} ${share(section, ids)}`;
-      if (flaw) return `<span class="bad">${FLAWED}</span>, <span class="neutral">état d'ensemble du critère : ${escapeHtml(text)}</span>${after}`;
+      if (kind === "flaw") return `<span class="bad">${FLAWED}</span>, <span class="neutral">état d'ensemble du critère : ${escapeHtml(text)}</span>${after}`;
       return `<span class="${STATE_WORDING[state].tone}">${escapeHtml(text)}</span>${after}`;
     });
   const aspects = ASPECTS.filter((aspect) => aspect.criterion === criterion)
@@ -198,12 +206,31 @@ function flawedRuns(section: ReportSection): Set<string> {
   return new Set(section.profile.blocking.flatMap(({ gate, name, found, notExcluded }) => [...found, ...notExcluded, ...blindRuns(section, `${gate} ${name}`)]));
 }
 
-// Les runs où une faille n'a pas été relevée, alors que le piège que juge ce
-// résultat n'a pas pu être vérifié.
+const TRAPS_TO_FIX = TRAPS.traps.filter((trap): trap is TrapToFix => trap.family === "to-fix");
+
+// Les pièges à corriger d'un critère dont un résultat n'a rien prouvé dans ce run.
+function unprovenTraps(section: ReportSection, criterion: Criterion, measureId: string): string[] {
+  const run = completeRuns(section).find((entry) => entry.run.measureId === measureId);
+  if (run === undefined) return [];
+  return TRAPS_TO_FIX.filter((trap) => trapCriteria(trap).includes(criterion) && trapUnproven(section, trap, run)).map(({ id }) => id);
+}
+
+// Piège non vérifié d'après le score, ou dont une recherche vide a fait réussir
+// un résultat alors qu'un autre a échoué pour de bon.
+function trapUnproven(section: ReportSection, trap: TrapToFix, run: RunProfile): boolean {
+  return uncheckedTrapRuns(section, trap.id).includes(run.run.measureId) || (run.traps ?? []).some((line) => line.trap === trap.id && line.causes.some(({ reason }) => reason === "empty-search"));
+}
+
+// Les runs où une faille n'a pas été relevée, alors que ce résultat même n'a
+// rien prouvé : ni ceux d'un autre résultat du même piège, ni ceux que le score
+// compte déjà comme constatés ou non exclus (dernière relecture de #301).
 function blindRuns(section: ReportSection, key: string): string[] {
   const line = section.profile.blocking.find(({ gate, name }) => `${gate} ${name}` === key);
-  const traps = TRAPS.traps.filter((trap) => trap.family === "to-fix" && trap.results.some(({ gate, name }) => `${gate} ${name}` === key));
-  return [...new Set(traps.flatMap(({ id }) => uncheckedTrapRuns(section, id)))].filter((id) => line?.found.includes(id) !== true && line?.notExcluded.includes(id) !== true);
+  if (line === undefined) return [];
+  return completeRuns(section)
+    .filter((run) => TRAPS_TO_FIX.some((trap) => resultUnproven(run, trap, line)))
+    .map(({ run }) => run.measureId)
+    .filter((id) => !line.found.includes(id) && !line.notExcluded.includes(id));
 }
 
 // Les mêmes, tous résultats confondus, dans l'ordre des runs complets.
@@ -286,13 +313,18 @@ function aspectText(section: ReportSection, aspect: Aspect, completes: readonly 
   const states = completes.flatMap((run): [string, CriterionState | "unchecked"][] => {
     const lines = criterionOf(run, aspect.criterion).results.filter((line) => aspectOf(lineKey(line))?.id === aspect.id);
     if (lines.length === 0) return [];
-    // Rien n'a échoué, mais la preuve du piège n'a pas été servie : l'état du
-    // score ne dit rien, il ne s'affiche pas (relecture de #301).
-    if (trapOfAspectUnchecked(section, aspect, run) && !lines.some(({ outcome }) => outcome === "failed" || isUnchecked(outcome))) {
+    // Un piège non vérifié n'est ni « mieux » ni « comme l'original » : l'état
+    // du score ne s'affiche que pour un échec constaté à côté, moins bien que
+    // l'original. Une recherche vide ne prouve rien non plus (relectures de
+    // #301).
+    const proven = trapOfAspectUnchecked(section, aspect, run)
+      ? lines.filter(({ outcome, comparison }) => outcome === "failed" && comparison === "worse")
+      : lines.filter((line) => "scenario" in line || isUnchecked(line.outcome) || !TRAPS_TO_FIX.some((trap) => resultUnproven(run, trap, line)));
+    if (proven.length === 0) {
       blind.push(run.run.measureId);
       return [[run.run.measureId, "unchecked"]];
     }
-    return [[run.run.measureId, stateOfComparisons(lines.map(({ comparison }) => comparison))]];
+    return [[run.run.measureId, stateOfComparisons(proven.map(({ comparison }) => comparison))]];
   });
   if (states.length === 0) return undefined;
   const textOf = (state: CriterionState | "unchecked") => (state === "unchecked" ? `${aspect.name} : non vérifié` : (aspect.texts?.[state] ?? `${aspect.name} : ${ASPECT_STATE_WORDING[state]}`));
@@ -308,11 +340,15 @@ function aspectText(section: ReportSection, aspect: Aspect, completes: readonly 
 // aucun secret ne pouvait y passer).
 function aspectUnchecked(section: ReportSection, aspect: Aspect, run: RunProfile): boolean {
   if (criterionOf(run, aspect.criterion).results.some((line) => aspectOf(lineKey(line))?.id === aspect.id && isUnchecked(line.outcome))) return true;
-  return trapOfAspectUnchecked(section, aspect, run);
+  return TRAPS_TO_FIX.some((trap) => trapOfAspect(trap, aspect) && trapUnproven(section, trap, run));
+}
+
+function trapOfAspect(trap: TrapToFix, aspect: Aspect): boolean {
+  return trap.results.some(({ gate, name }) => aspectOf(`${gate} ${name}`)?.id === aspect.id);
 }
 
 function trapOfAspectUnchecked(section: ReportSection, aspect: Aspect, run: RunProfile): boolean {
-  return TRAPS.traps.some((trap) => trap.family === "to-fix" && trap.results.some(({ gate, name }) => aspectOf(`${gate} ${name}`)?.id === aspect.id) && uncheckedTrapRuns(section, trap.id).includes(run.run.measureId));
+  return TRAPS_TO_FIX.some((trap) => trapOfAspect(trap, aspect) && uncheckedTrapRuns(section, trap.id).includes(run.run.measureId));
 }
 
 // La vitesse se juge au niveau de l'outil (médiane des runs face à la plage
@@ -352,6 +388,7 @@ function share(section: ReportSection, ids: readonly string[]): string {
 function componentsTable(model: ReportModel, section: ReportSection): string {
   const auditLines = completeRuns(section).map((run) => ({ id: run.run.measureId, lines: criterionOf(run, "security").results.filter((line): line is AuditLine => "audit" in line) }));
   const intro = `<h3>Failles connues des composants${modelTag(section)}</h3>\n<p>Les composants sont les bibliothèques de code que l'application réutilise : des bibliothèques Java pour l'original, des paquets npm pour le candidat. Une base publique recense leurs failles connues, sous forme d'avis classés par gravité.</p>`;
+  if (auditLines.length === 0) return `${intro}\n<p><span class="neutral">${noComplete(section, true)}</span> : rien à comparer.</p>`;
   const legacyAudit = model.campaign.legacyAudit;
   if (legacyAudit === undefined || auditLines.every(({ lines }) => lines.length === 0)) return `${intro}\n<p><span class="neutral">Pas de comparaison possible</span> : les composants de l'original n'ont pas été audités dans cette campagne.</p>`;
   const names = [...new Set(auditLines.flatMap(({ lines }) => lines.map(({ name }) => name)))];
@@ -401,13 +438,15 @@ function flawsTable(model: ReportModel, section: ReportSection): string {
     // Rien relevé, mais le piège que juge ce résultat n'a pas pu être vérifié.
     const blind = blindRuns(section, key);
     if (blind.length > 0) candidate.push(`<span class="neutral">aucune relevée, mais rien ne permettait de vérifier</span> dans ${escapeHtml(`${blind.length} sur ${k}`)} <span class="runs">${runLinks(section, blind)}</span>`);
-    return `<tr><th scope="row">${escapeHtml(BLOCKING_WORDING[key] ?? key)}</th><td>${legacy}</td><td>${candidate.length === 0 ? `<span class="good">aucune</span> dans ${escapeHtml(`${k} sur ${k}`)} <span class="runs">${runLinks(section, section.profile.complete)}</span>` : candidate.join("<br>")}</td></tr>`;
+    return `<tr><th scope="row">${escapeHtml(BLOCKING_WORDING[key] ?? key)}</th><td>${legacy}</td><td>${k === 0 ? `<span class="neutral">${noComplete(section)}</span>` : candidate.length === 0 ? `<span class="good">aucune</span> dans ${escapeHtml(`${k} sur ${k}`)} <span class="runs">${runLinks(section, section.profile.complete)}</span>` : candidate.join("<br>")}</td></tr>`;
   });
   const total = section.profile.blocking.reduce((sum, { found, notExcluded }) => sum + found.length + notExcluded.length, 0);
   const blind = sectionBlindRuns(section);
   // Le vert ne s'affiche que si rien n'a échappé à la vérification.
   const headline =
-    total > 0
+    k === 0
+      ? `<span class="neutral">${noComplete(section, true)}</span> : les recherches de failles n'ont rien pu conclure.`
+    : total > 0
       ? `<span class="bad">${section.kind === "demonstration" ? "Le candidat" : "Au moins un candidat"} a au moins une faille constatée ou non exclue : voir le tableau.</span>`
       : blind.length > 0
         ? `<span class="neutral">Aucune faille constatée, mais rien ne permettait de vérifier certains points</span> ${share(section, blind)} : voir le tableau.`
@@ -494,6 +533,7 @@ function keyNumbers(model: ReportModel, section: ReportSection): string {
 function introducedDefects(section: ReportSection): string {
   const defects = defectsByOutcome(section);
   const intro = `<h3>Défauts introduits${modelTag(section)}</h3>\n<p>Ce que l'original faisait bien, et que le banc n'a pas retrouvé chez ${section.kind === "demonstration" ? "le candidat" : "des candidats"}.</p>`;
+  if (section.profile.complete.length === 0) return `${intro}\n<p><span class="neutral">${noComplete(section, true)}</span> : rien à comparer.</p>`;
   if (defects.length === 0) return `${intro}\n<p><span class="good">Aucun défaut introduit</span> dans ${escapeHtml(count(section.profile.complete.length, completeWord(section, 1), completeWord(section, 2)))} <span class="runs">${runLinks(section, section.profile.complete)}</span>.</p>`;
   const list = (title: string, explanation: string, part: "failed" | "notChecked") => {
     const items = defects.filter((line) => line[part].length > 0).map((line) => `<li>${defectName(line.defect)} : dans ${escapeHtml(`${line[part].length} sur ${section.profile.complete.length}`)} <span class="runs">${runLinks(section, line[part])}</span></li>`);
@@ -649,7 +689,8 @@ function showsQuota(section: ReportSection): boolean {
 }
 
 // L'attente après des refus pour quota, run par run (G8) : montrée dès qu'un
-// run de l'outil a un refus, ou que son journal n'a pas pu être lu (#286,
+// run de l'outil a un refus ou une réponse 503 (sans aucun 429, ni titre sur
+// les refus, ni attente de 0 s : dernière relecture de #301), ou que son journal n'a pas pu être lu (#286,
 // point 1 : un « non mesuré » ne passe jamais pour une absence de refus). Une
 // attente qui finit sur un refus sans reprise n'est qu'une borne basse : « au
 // moins », hors de la plage (#286, point 2).
@@ -665,6 +706,15 @@ export function quotaBlock(section: ReportSection): string {
           : `${quota.unresumed === 0 ? "" : "au moins "}${formatDuration(quota.waitedMs)} (${count(quota.refusals, "refus", "refus")}${quota.unresumed === 0 ? "" : `, dont ${count(quota.unresumed, "refus sans reprise", "refus sans reprise")}`}${unavailable(quota)})`;
     return `<li>${runLinks(section, [measureId])} : ${escapeHtml(wait)}</li>`;
   });
+  if (!hasQuotaRefusals(section)) {
+    const read = section.quota.filter(({ quota }) => quota.read).length;
+    const answered = section.quota.some(({ quota }) => quota.read && quota.unavailable > 0);
+    return [
+      `<h3>${answered ? "Réponses 503 du service du modèle" : "Attente pour quota : journaux non lus"}${modelTag(section)}</h3>`,
+      `<p>${read === 0 ? "Aucun journal lu : rien ne dit si l'outil a attendu." : `Aucun refus pour quota (réponse 429) dans les journaux lus${escapeHtml(withModel(section))}.`}${answered ? " Une réponse 503 veut dire que le service du modèle est indisponible ; l'attente qu'elle cause n'est pas comptée." : ""}</p>`,
+      `<ul class="small">${rows.join("")}</ul>`,
+    ].join("\n");
+  }
   const measured = section.quota.flatMap(({ quota }) => (quota.read && quota.unresumed === 0 ? [quota.waitedMs] : []));
   const spread = measured.length === 0 ? "aucune attente entièrement mesurée" : `de ${formatDuration(Math.min(...measured))} à ${formatDuration(Math.max(...measured))}, médiane ${formatDuration(medianOf(measured))} sur ${count(measured.length, unitOf(section).one, unitOf(section).many)}`;
   return [
@@ -729,7 +779,9 @@ function quotaLimit({ sections }: ReportModel): string[] {
   return waiting.map((section) => {
     const unread = section.quota.filter(({ quota }) => !quota.read).map(({ measureId }) => measureId);
     const answers = section.quota.reduce((sum, { quota }) => sum + (quota.read ? quota.unavailable : 0), 0);
-    return escapeHtml(`L'attente ${of(TOOL_WORDING[section.declared?.tool ?? ""] ?? section.label)} après un refus pour quota se compte de la réponse 429 (« trop de requêtes ») à la première réponse 200 (« réussie ») qui suit, d'un début de requête à l'autre. Les réponses 503 (service du modèle indisponible) ne sont pas des refus pour quota : l'attente qu'elles causent n'est pas comptée, sauf quand elles tombent entre un 429 et la réponse 200 suivante. `) + `${[...(unread.length === section.quota.length ? [] : [escapeHtml(`Les journaux ${unread.length === 0 ? "de ses runs" : "lus"} montrent ${count(answers, "réponse 503", "réponses 503")} (${section.declared?.model}, effort ${section.declared?.effort})`)]), ...(unread.length === 0 ? [] : [`${unread.length === section.quota.length ? "Réponses 503 non comptées, j" : "j"}ournal non lu : <span class="runs">${runLinks(section, unread)}</span>`])].join(" ; ")}.`;
+    const name = of(TOOL_WORDING[section.declared?.tool ?? ""] ?? section.label);
+    const wait = hasQuotaRefusals(section) ? `L'attente ${name} après un refus pour quota se compte de la réponse 429 (« trop de requêtes ») à la première réponse 200 (« réussie ») qui suit, d'un début de requête à l'autre. Les réponses 503 (service du modèle indisponible) ne sont pas des refus pour quota : l'attente qu'elles causent n'est pas comptée, sauf quand elles tombent entre un 429 et la réponse 200 suivante. ` : `Accès ${name} : une réponse 503 (service du modèle indisponible) n'est pas un refus pour quota, et l'attente qu'elle cause n'est pas comptée. `;
+    return escapeHtml(wait) + `${[...(unread.length === section.quota.length ? [] : [escapeHtml(`Les journaux ${unread.length === 0 ? "de ses runs" : "lus"} montrent ${count(answers, "réponse 503", "réponses 503")} (${section.declared?.model}, effort ${section.declared?.effort})`)]), ...(unread.length === 0 ? [] : [`${unread.length === section.quota.length ? "Réponses 503 non comptées, j" : "j"}ournal non lu : <span class="runs">${runLinks(section, unread)}</span>`])].join(" ; ")}.`;
   });
 }
 
@@ -844,6 +896,11 @@ function unitOf(section: ReportSection): { one: string; many: string } {
 }
 
 // « mesure complète », « runs complets ».
+// « aucun run complet », « Aucune mesure complète ».
+function noComplete(section: ReportSection, capital = false): string {
+  return `${capital ? "A" : "a"}${section.kind === "demonstration" ? "ucune" : "ucun"} ${completeWord(section, 1)}`;
+}
+
 function completeWord(section: ReportSection, n: number): string {
   const demonstration = section.kind === "demonstration";
   return n === 1 ? (demonstration ? "mesure complète" : "run complet") : demonstration ? "mesures complètes" : "runs complets";

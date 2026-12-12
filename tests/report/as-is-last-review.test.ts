@@ -17,6 +17,9 @@ const blockOf = (html: string, title: string) => html.split("<h3>").find((part) 
 const rowOf = (html: string, name: string) => html.split("<tr>").find((part) => part.startsWith(`<th scope="row">${name}`))?.split("</tr>")[0] ?? "";
 const criterion = (html: string, name: string) => rowOf(blockOf(html, "Tableau comparatif"), name);
 const part = (html: string, name: string) => text(html.split("<li>").find((item) => item.startsWith(name)) ?? "");
+// Les états d'une partie qui citent ce run (le run 05 de Claude Code est
+// vraiment « mieux » sur les tableaux imbriqués).
+const ofRun = (shown: string, run: string) => shown.split(" ; ").filter((entry) => entry.includes(run)).join(" ; ");
 const green = (html: string) => html.includes('class="good"');
 const changed = (change: (copy: ReportModel) => void): ReportModel => {
   const copy = structuredClone(model);
@@ -57,7 +60,7 @@ describe("a trap that could not be checked (point 1)", () => {
     const row = criterion(htmlOf("Claude Code", made), "Accessibilité");
     const shown = part(row, "tableaux de mise en page");
     expect(shown).toContain("non vérifié dans 1 sur 5 run3");
-    expect(shown).not.toContain("mieux que l'original");
+    expect(ofRun(shown, "run3")).not.toMatch(/mieux|comme l'original/);
     // L'état d'ensemble du run repose en partie sur ce piège : ni « mieux », ni vert.
     const line = row.split("<br>").find((entry) => text(entry).includes("run3")) ?? "";
     expect(text(line)).toContain("non vérifié, en tout ou partie (mise en page faite avec des tableaux)");
@@ -69,7 +72,7 @@ describe("a trap that could not be checked (point 1)", () => {
     const made = rescored("claude-code", 3, tables(EMPTY, { outcome: "failed" }));
     const row = criterion(htmlOf("Claude Code", made), "Accessibilité");
     const shown = part(row, "tableaux de mise en page");
-    expect(shown).not.toContain("mieux");
+    expect(ofRun(shown, "run3")).not.toContain("mieux");
     expect(shown).toContain("non vérifié, en tout ou partie : run3");
   });
 
@@ -93,23 +96,20 @@ describe("a trap that could not be checked (point 1)", () => {
 });
 
 describe("a tool without any complete run (point 2)", () => {
-  const none = changed((copy) => {
-    const section = sectionOf("claude-code", copy);
-    const { profile } = section;
-    const ids = section.measures.map(({ measureId }) => measureId);
-    profile.complete = [];
-    profile.notComplete["build-or-start"] = ids;
-    for (const run of profile.profiles) {
-      run.category = "build-or-start";
-      delete run.criteria;
-      delete run.introducedDefects;
-      delete run.traps;
-    }
-    for (const line of profile.blocking) Object.assign(line, { found: [], notExcluded: [] });
-    for (const groups of Object.values(profile.criteria)) for (const state of Object.keys(groups)) Object.assign(groups, { [state]: [] });
-    for (const line of profile.traps) Object.assign(line, { fixedOrKept: [], fidelityLoss: [], notFixedOrLost: ids, notEvaluable: [], notComplete: ids });
+  // Les mêmes mesures, en échec de construction : le score ne les dit plus complètes.
+  const configurations = inputs.configurations.map((entry) => {
+    if (entry.declared?.tool !== "claude-code") return entry;
+    const runs = entry.configuration.runs.map((one) => ({ ...one, input: { ...one.input, measure: { ...one.input.measure, verdict: { category: "candidate-failure", reason: "build-failed" } } } }));
+    return { ...entry, configuration: { ...entry.configuration, runs } };
   });
+  const none = reportModel({ ...inputs, configurations } as typeof inputs);
   const html = htmlOf("Claude Code", none);
+
+  it("does not say that the application was built and started", () => {
+    expect(sectionOf("claude-code", none).profile.complete).toEqual([]);
+    expect(text(html)).toContain("5 runs ; aucun run complet (non complètes : run1 run2 run3 run4 run5).");
+    expect(text(html)).not.toContain("a été construite et a démarré");
+  });
 
   it("has no flaw said absent, and no green", () => {
     const flaws = blockOf(html, "Failles ");
