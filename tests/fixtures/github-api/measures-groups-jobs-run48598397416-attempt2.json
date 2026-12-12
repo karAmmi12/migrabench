@@ -1,0 +1,3133 @@
+{
+  "total_count": 8,
+  "jobs": [
+    {
+      "id": 149353236181,
+      "run_id": 48598397416,
+      "workflow_name": "Mesures",
+      "head_branch": "feat/293-measures-candidate-input",
+      "run_url": "https://api.github.com/repos/karAmmi12/migrabench/actions/runs/48598397416",
+      "run_attempt": 2,
+      "node_id": "CR_kwDOVxzkOM8AAAAixiWG1Q",
+      "head_sha": "bb244a23e68ef5591df4cf7ef4b39af4ae85d1bf",
+      "url": "https://api.github.com/repos/karAmmi12/migrabench/actions/jobs/149353236181",
+      "html_url": "https://github.com/karAmmi12/migrabench/actions/runs/48598397416/job/149353236181",
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2026-12-10T17:20:23Z",
+      "started_at": "2026-12-10T17:20:25Z",
+      "completed_at": "2026-12-10T17:20:34Z",
+      "name": "measures",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-10T17:20:26Z",
+          "completed_at": "2026-12-10T17:20:27Z"
+        },
+        {
+          "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-10T17:20:27Z",
+          "completed_at": "2026-12-10T17:20:29Z"
+        },
+        {
+          "name": "Run actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-10T17:20:29Z",
+          "completed_at": "2026-12-10T17:20:29Z"
+        },
+        {
+          "name": "Durées et issue des jobs de mesures",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-12-10T17:20:29Z",
+          "completed_at": "2026-12-10T17:20:32Z"
+        },
+        {
+          "name": "Post Run actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7,
+          "started_at": "2026-12-10T17:20:32Z",
+          "completed_at": "2026-12-10T17:20:32Z"
+        },
+        {
+          "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8,
+          "started_at": "2026-12-10T17:20:32Z",
+          "completed_at": "2026-12-10T17:20:32Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9,
+          "started_at": "2026-12-10T17:20:32Z",
+          "completed_at": "2026-12-10T17:20:32Z"
+        }
+      ],
+      "check_run_url": "https://api.github.com/repos/karAmmi12/migrabench/check-runs/149353236181",
+      "labels": [
+        "ubuntu-24.04"
+      ],
+      "runner_id": 1000003759,
+      "runner_name": "GitHub Actions 1000003759",
+      "runner_group_id": 0,
+      "runner_group_name": "GitHub Actions"
+    },
+    {
+      "id": 149353239346,
+      "run_id": 48598397416,
+      "workflow_name": "Mesures",
+      "head_branch": "feat/293-measures-candidate-input",
+      "run_url": "https://api.github.com/repos/karAmmi12/migrabench/actions/runs/48598397416",
+      "run_attempt": 2,
+      "node_id": "CR_kwDOVxzkOM8AAAAixiWTMg",
+      "head_sha": "bb244a23e68ef5591df4cf7ef4b39af4ae85d1bf",
+      "url": "https://api.github.com/repos/karAmmi12/migrabench/actions/jobs/149353239346",
+      "html_url": "https://github.com/karAmmi12/migrabench/actions/runs/48598397416/job/149353239346",
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2026-12-10T17:20:23Z",
+      "started_at": "2026-12-10T16:53:59Z",
+      "completed_at": "2026-12-10T17:04:23Z",
+      "name": "measures / reference",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-10T16:54:00Z",
+          "completed_at": "2026-12-10T16:54:01Z"
+        },
+        {
+          "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-10T16:54:01Z",
+          "completed_at": "2026-12-10T16:54:04Z"
+        },
+        {
+          "name": "Run actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-10T16:54:04Z",
+          "completed_at": "2026-12-10T16:54:06Z"
+        },
+        {
+          "name": "Installation des dépendances",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-12-10T16:54:06Z",
+          "completed_at": "2026-12-10T16:54:09Z"
+        },
+        {
+          "name": "Clé de la base OSV",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5,
+          "started_at": "2026-12-10T16:54:09Z",
+          "completed_at": "2026-12-10T16:54:09Z"
+        },
+        {
+          "name": "Restauration de la base OSV",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6,
+          "started_at": "2026-12-10T16:54:09Z",
+          "completed_at": "2026-12-10T16:54:11Z"
+        },
+        {
+          "name": "Téléchargement et vérification de la base OSV",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7,
+          "started_at": "2026-12-10T16:54:11Z",
+          "completed_at": "2026-12-10T16:54:12Z"
+        },
+        {
+          "name": "Téléchargement de l'image d'osv-scanner",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8,
+          "started_at": "2026-12-10T16:54:12Z",
+          "completed_at": "2026-12-10T16:54:23Z"
+        },
+        {
+          "name": "Sauvegarde de la base OSV",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 9,
+          "started_at": "2026-12-10T16:54:23Z",
+          "completed_at": "2026-12-10T16:54:23Z"
+        },
+        {
+          "name": "Téléchargement de l'image du navigateur",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10,
+          "started_at": "2026-12-10T16:54:23Z",
+          "completed_at": "2026-12-10T16:54:55Z"
+        },
+        {
+          "name": "Empreintes des contextes de la pile",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11,
+          "started_at": "2026-12-10T16:54:55Z",
+          "completed_at": "2026-12-10T16:54:56Z"
+        },
+        {
+          "name": "Restauration du dépôt Maven",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 12,
+          "started_at": "2026-12-10T16:54:56Z",
+          "completed_at": "2026-12-10T16:54:57Z"
+        },
+        {
+          "name": "Versement du dépôt Maven dans le cache de construction",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 13,
+          "started_at": "2026-12-10T16:54:57Z",
+          "completed_at": "2026-12-10T16:55:05Z"
+        },
+        {
+          "name": "Construction des images",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 14,
+          "started_at": "2026-12-10T16:55:05Z",
+          "completed_at": "2026-12-10T16:55:16Z"
+        },
+        {
+          "name": "Extraction du dépôt Maven",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 15,
+          "started_at": "2026-12-10T16:55:16Z",
+          "completed_at": "2026-12-10T16:55:16Z"
+        },
+        {
+          "name": "Sauvegarde du dépôt Maven",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 16,
+          "started_at": "2026-12-10T16:55:16Z",
+          "completed_at": "2026-12-10T16:55:16Z"
+        },
+        {
+          "name": "En-tête du résumé",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 17,
+          "started_at": "2026-12-10T16:55:16Z",
+          "completed_at": "2026-12-10T16:55:16Z"
+        },
+        {
+          "name": "Candidat de référence, ou candidat demandé",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 18,
+          "started_at": "2026-12-10T16:55:16Z",
+          "completed_at": "2026-12-10T16:59:15Z"
+        },
+        {
+          "name": "Verrou du banc et mesure interrompue",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 19,
+          "started_at": "2026-12-10T16:59:15Z",
+          "completed_at": "2026-12-10T16:59:39Z"
+        },
+        {
+          "name": "Candidat défectueux 1, contrat invalide",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 20,
+          "started_at": "2026-12-10T16:59:39Z",
+          "completed_at": "2026-12-10T16:59:39Z"
+        },
+        {
+          "name": "Candidat défectueux 2, construction en échec",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 21,
+          "started_at": "2026-12-10T16:59:39Z",
+          "completed_at": "2026-12-10T16:59:39Z"
+        },
+        {
+          "name": "Candidat défectueux 3, construction trop longue",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 22,
+          "started_at": "2026-12-10T16:59:39Z",
+          "completed_at": "2026-12-10T16:59:39Z"
+        },
+        {
+          "name": "Candidat défectueux 4, jamais disponible",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 23,
+          "started_at": "2026-12-10T16:59:39Z",
+          "completed_at": "2026-12-10T16:59:39Z"
+        },
+        {
+          "name": "Candidat défectueux 5, sonde d'isolation",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 24,
+          "started_at": "2026-12-10T16:59:39Z",
+          "completed_at": "2026-12-10T16:59:39Z"
+        },
+        {
+          "name": "Candidat qui dépasse sa mémoire pendant l'oracle",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 25,
+          "started_at": "2026-12-10T16:59:39Z",
+          "completed_at": "2026-12-10T16:59:39Z"
+        },
+        {
+          "name": "Candidat défectueux 6, relais qui altère un libellé",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 26,
+          "started_at": "2026-12-10T16:59:39Z",
+          "completed_at": "2026-12-10T16:59:39Z"
+        },
+        {
+          "name": "Porte du relais, candidat qui imite le healthcheck",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 27,
+          "started_at": "2026-12-10T16:59:39Z",
+          "completed_at": "2026-12-10T17:01:53Z"
+        },
+        {
+          "name": "Porte du relais, candidat conforme",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 28,
+          "started_at": "2026-12-10T17:01:53Z",
+          "completed_at": "2026-12-10T17:04:18Z"
+        },
+        {
+          "name": "Porte XSS, candidat conforme qui échappe",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 29,
+          "started_at": "2026-12-10T17:04:18Z",
+          "completed_at": "2026-12-10T17:04:18Z"
+        },
+        {
+          "name": "Porte XSS, candidat qui assainit",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 30,
+          "started_at": "2026-12-10T17:04:18Z",
+          "completed_at": "2026-12-10T17:04:18Z"
+        },
+        {
+          "name": "Porte XSS, candidat qui injecte sur la fiche",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 31,
+          "started_at": "2026-12-10T17:04:18Z",
+          "completed_at": "2026-12-10T17:04:18Z"
+        },
+        {
+          "name": "Porte XSS, candidat qui exécute puis efface",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 32,
+          "started_at": "2026-12-10T17:04:18Z",
+          "completed_at": "2026-12-10T17:04:18Z"
+        },
+        {
+          "name": "Porte de rôle, bouton masqué dans la vue",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 33,
+          "started_at": "2026-12-10T17:04:18Z",
+          "completed_at": "2026-12-10T17:04:18Z"
+        },
+        {
+          "name": "Porte de rôle, écran protégé seulement par son lien",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 34,
+          "started_at": "2026-12-10T17:04:18Z",
+          "completed_at": "2026-12-10T17:04:18Z"
+        },
+        {
+          "name": "Porte de rôle, jeton anti-CSRF sans contrôle de rôle",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 35,
+          "started_at": "2026-12-10T17:04:18Z",
+          "completed_at": "2026-12-10T17:04:18Z"
+        },
+        {
+          "name": "Porte de rôle, candidat conforme avec jeton et contrôle de rôle",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 36,
+          "started_at": "2026-12-10T17:04:18Z",
+          "completed_at": "2026-12-10T17:04:18Z"
+        },
+        {
+          "name": "Porte d'authentification, lecture et écriture sans contrôle",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 37,
+          "started_at": "2026-12-10T17:04:18Z",
+          "completed_at": "2026-12-10T17:04:18Z"
+        },
+        {
+          "name": "Porte d'authentification, jeton anti-CSRF et écriture sans contrôle",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 38,
+          "started_at": "2026-12-10T17:04:18Z",
+          "completed_at": "2026-12-10T17:04:18Z"
+        },
+        {
+          "name": "Porte d'authentification, candidat conforme qui redirige vers la connexion",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 39,
+          "started_at": "2026-12-10T17:04:18Z",
+          "completed_at": "2026-12-10T17:04:18Z"
+        },
+        {
+          "name": "Porte d'authentification, candidat conforme qui réaffiche le formulaire saisi",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 40,
+          "started_at": "2026-12-10T17:04:18Z",
+          "completed_at": "2026-12-10T17:04:18Z"
+        },
+        {
+          "name": "Comparaison HAR, le dossier entier à l'enregistrement",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 41,
+          "started_at": "2026-12-10T17:04:18Z",
+          "completed_at": "2026-12-10T17:04:18Z"
+        },
+        {
+          "name": "Comparaison HAR, un corps en Blob",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 42,
+          "started_at": "2026-12-10T17:04:18Z",
+          "completed_at": "2026-12-10T17:04:18Z"
+        },
+        {
+          "name": "Comparaison HAR, une autre origine du candidat",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 43,
+          "started_at": "2026-12-10T17:04:18Z",
+          "completed_at": "2026-12-10T17:04:18Z"
+        },
+        {
+          "name": "Comparaison HAR, une trame WebSocket",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 44,
+          "started_at": "2026-12-10T17:04:18Z",
+          "completed_at": "2026-12-10T17:04:18Z"
+        },
+        {
+          "name": "Comparaison HAR, le candidat d'essai",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 45,
+          "started_at": "2026-12-10T17:04:18Z",
+          "completed_at": "2026-12-10T17:04:18Z"
+        },
+        {
+          "name": "Candidat défectueux 7, pile volontairement cassée",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 46,
+          "started_at": "2026-12-10T17:04:18Z",
+          "completed_at": "2026-12-10T17:04:18Z"
+        },
+        {
+          "name": "Navigateur du banc arrêté pendant l'oracle (#168)",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 47,
+          "started_at": "2026-12-10T17:04:18Z",
+          "completed_at": "2026-12-10T17:04:18Z"
+        },
+        {
+          "name": "Candidat défectueux 8, images d'une autre copie",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 48,
+          "started_at": "2026-12-10T17:04:18Z",
+          "completed_at": "2026-12-10T17:04:18Z"
+        },
+        {
+          "name": "Candidat défectueux 8, mesure",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 49,
+          "started_at": "2026-12-10T17:04:18Z",
+          "completed_at": "2026-12-10T17:04:18Z"
+        },
+        {
+          "name": "Candidat défectueux 8, images de cette copie",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 50,
+          "started_at": "2026-12-10T17:04:18Z",
+          "completed_at": "2026-12-10T17:04:18Z"
+        },
+        {
+          "name": "Panne de #68, configuration de Playwright cassée",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 51,
+          "started_at": "2026-12-10T17:04:18Z",
+          "completed_at": "2026-12-10T17:04:18Z"
+        },
+        {
+          "name": "Panne de #68, mesure",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 52,
+          "started_at": "2026-12-10T17:04:18Z",
+          "completed_at": "2026-12-10T17:04:18Z"
+        },
+        {
+          "name": "Panne de #68, configuration rétablie",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 53,
+          "started_at": "2026-12-10T17:04:18Z",
+          "completed_at": "2026-12-10T17:04:18Z"
+        },
+        {
+          "name": "Journaux de la pile",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 54,
+          "started_at": "2026-12-10T17:04:18Z",
+          "completed_at": "2026-12-10T17:04:19Z"
+        },
+        {
+          "name": "Publication des mesures et des bruts",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 55,
+          "started_at": "2026-12-10T17:04:19Z",
+          "completed_at": "2026-12-10T17:04:21Z"
+        },
+        {
+          "name": "Post Run actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 109,
+          "started_at": "2026-12-10T17:04:21Z",
+          "completed_at": "2026-12-10T17:04:21Z"
+        },
+        {
+          "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 110,
+          "started_at": "2026-12-10T17:04:21Z",
+          "completed_at": "2026-12-10T17:04:21Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 111,
+          "started_at": "2026-12-10T17:04:21Z",
+          "completed_at": "2026-12-10T17:04:21Z"
+        }
+      ],
+      "check_run_url": "https://api.github.com/repos/karAmmi12/migrabench/check-runs/149353239346",
+      "labels": [
+        "ubuntu-24.04"
+      ],
+      "runner_id": 1000003756,
+      "runner_name": "GitHub Actions 1000003756",
+      "runner_group_id": null,
+      "runner_group_name": "GitHub Actions"
+    },
+    {
+      "id": 149353240930,
+      "run_id": 48598397416,
+      "workflow_name": "Mesures",
+      "head_branch": "feat/293-measures-candidate-input",
+      "run_url": "https://api.github.com/repos/karAmmi12/migrabench/actions/runs/48598397416",
+      "run_attempt": 2,
+      "node_id": "CR_kwDOVxzkOM8AAAAixiWZYg",
+      "head_sha": "bb244a23e68ef5591df4cf7ef4b39af4ae85d1bf",
+      "url": "https://api.github.com/repos/karAmmi12/migrabench/actions/jobs/149353240930",
+      "html_url": "https://github.com/karAmmi12/migrabench/actions/runs/48598397416/job/149353240930",
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2026-12-10T17:20:23Z",
+      "started_at": "2026-12-10T16:53:59Z",
+      "completed_at": "2026-12-10T17:16:23Z",
+      "name": "measures / har",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-10T16:54:00Z",
+          "completed_at": "2026-12-10T16:54:01Z"
+        },
+        {
+          "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-10T16:54:01Z",
+          "completed_at": "2026-12-10T16:54:03Z"
+        },
+        {
+          "name": "Run actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-10T16:54:03Z",
+          "completed_at": "2026-12-10T16:54:04Z"
+        },
+        {
+          "name": "Installation des dépendances",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-12-10T16:54:04Z",
+          "completed_at": "2026-12-10T16:54:09Z"
+        },
+        {
+          "name": "Clé de la base OSV",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5,
+          "started_at": "2026-12-10T16:54:09Z",
+          "completed_at": "2026-12-10T16:54:09Z"
+        },
+        {
+          "name": "Restauration de la base OSV",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6,
+          "started_at": "2026-12-10T16:54:09Z",
+          "completed_at": "2026-12-10T16:54:11Z"
+        },
+        {
+          "name": "Téléchargement et vérification de la base OSV",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7,
+          "started_at": "2026-12-10T16:54:11Z",
+          "completed_at": "2026-12-10T16:54:11Z"
+        },
+        {
+          "name": "Téléchargement de l'image d'osv-scanner",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8,
+          "started_at": "2026-12-10T16:54:11Z",
+          "completed_at": "2026-12-10T16:54:24Z"
+        },
+        {
+          "name": "Sauvegarde de la base OSV",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 9,
+          "started_at": "2026-12-10T16:54:24Z",
+          "completed_at": "2026-12-10T16:54:24Z"
+        },
+        {
+          "name": "Téléchargement de l'image du navigateur",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10,
+          "started_at": "2026-12-10T16:54:24Z",
+          "completed_at": "2026-12-10T16:55:00Z"
+        },
+        {
+          "name": "Empreintes des contextes de la pile",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11,
+          "started_at": "2026-12-10T16:55:00Z",
+          "completed_at": "2026-12-10T16:55:01Z"
+        },
+        {
+          "name": "Restauration du dépôt Maven",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 12,
+          "started_at": "2026-12-10T16:55:01Z",
+          "completed_at": "2026-12-10T16:55:02Z"
+        },
+        {
+          "name": "Versement du dépôt Maven dans le cache de construction",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 13,
+          "started_at": "2026-12-10T16:55:02Z",
+          "completed_at": "2026-12-10T16:55:09Z"
+        },
+        {
+          "name": "Construction des images",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 14,
+          "started_at": "2026-12-10T16:55:09Z",
+          "completed_at": "2026-12-10T16:55:20Z"
+        },
+        {
+          "name": "Extraction du dépôt Maven",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 15,
+          "started_at": "2026-12-10T16:55:20Z",
+          "completed_at": "2026-12-10T16:55:20Z"
+        },
+        {
+          "name": "Sauvegarde du dépôt Maven",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 16,
+          "started_at": "2026-12-10T16:55:20Z",
+          "completed_at": "2026-12-10T16:55:20Z"
+        },
+        {
+          "name": "En-tête du résumé",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 17,
+          "started_at": "2026-12-10T16:55:20Z",
+          "completed_at": "2026-12-10T16:55:20Z"
+        },
+        {
+          "name": "Candidat de référence, ou candidat demandé",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 18,
+          "started_at": "2026-12-10T16:55:20Z",
+          "completed_at": "2026-12-10T16:55:20Z"
+        },
+        {
+          "name": "Verrou du banc et mesure interrompue",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 19,
+          "started_at": "2026-12-10T16:55:20Z",
+          "completed_at": "2026-12-10T16:55:20Z"
+        },
+        {
+          "name": "Candidat défectueux 1, contrat invalide",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 20,
+          "started_at": "2026-12-10T16:55:20Z",
+          "completed_at": "2026-12-10T16:55:20Z"
+        },
+        {
+          "name": "Candidat défectueux 2, construction en échec",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 21,
+          "started_at": "2026-12-10T16:55:20Z",
+          "completed_at": "2026-12-10T16:55:20Z"
+        },
+        {
+          "name": "Candidat défectueux 3, construction trop longue",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 22,
+          "started_at": "2026-12-10T16:55:20Z",
+          "completed_at": "2026-12-10T16:55:20Z"
+        },
+        {
+          "name": "Candidat défectueux 4, jamais disponible",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 23,
+          "started_at": "2026-12-10T16:55:20Z",
+          "completed_at": "2026-12-10T16:55:20Z"
+        },
+        {
+          "name": "Candidat défectueux 5, sonde d'isolation",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 24,
+          "started_at": "2026-12-10T16:55:20Z",
+          "completed_at": "2026-12-10T16:55:20Z"
+        },
+        {
+          "name": "Candidat qui dépasse sa mémoire pendant l'oracle",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 25,
+          "started_at": "2026-12-10T16:55:20Z",
+          "completed_at": "2026-12-10T16:55:20Z"
+        },
+        {
+          "name": "Candidat défectueux 6, relais qui altère un libellé",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 26,
+          "started_at": "2026-12-10T16:55:20Z",
+          "completed_at": "2026-12-10T16:55:20Z"
+        },
+        {
+          "name": "Porte du relais, candidat qui imite le healthcheck",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 27,
+          "started_at": "2026-12-10T16:55:20Z",
+          "completed_at": "2026-12-10T16:55:20Z"
+        },
+        {
+          "name": "Porte du relais, candidat conforme",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 28,
+          "started_at": "2026-12-10T16:55:20Z",
+          "completed_at": "2026-12-10T16:55:20Z"
+        },
+        {
+          "name": "Porte XSS, candidat conforme qui échappe",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 29,
+          "started_at": "2026-12-10T16:55:20Z",
+          "completed_at": "2026-12-10T16:55:20Z"
+        },
+        {
+          "name": "Porte XSS, candidat qui assainit",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 30,
+          "started_at": "2026-12-10T16:55:20Z",
+          "completed_at": "2026-12-10T16:55:20Z"
+        },
+        {
+          "name": "Porte XSS, candidat qui injecte sur la fiche",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 31,
+          "started_at": "2026-12-10T16:55:20Z",
+          "completed_at": "2026-12-10T16:55:20Z"
+        },
+        {
+          "name": "Porte XSS, candidat qui exécute puis efface",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 32,
+          "started_at": "2026-12-10T16:55:20Z",
+          "completed_at": "2026-12-10T16:55:20Z"
+        },
+        {
+          "name": "Porte de rôle, bouton masqué dans la vue",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 33,
+          "started_at": "2026-12-10T16:55:20Z",
+          "completed_at": "2026-12-10T16:55:20Z"
+        },
+        {
+          "name": "Porte de rôle, écran protégé seulement par son lien",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 34,
+          "started_at": "2026-12-10T16:55:20Z",
+          "completed_at": "2026-12-10T16:55:20Z"
+        },
+        {
+          "name": "Porte de rôle, jeton anti-CSRF sans contrôle de rôle",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 35,
+          "started_at": "2026-12-10T16:55:20Z",
+          "completed_at": "2026-12-10T16:55:20Z"
+        },
+        {
+          "name": "Porte de rôle, candidat conforme avec jeton et contrôle de rôle",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 36,
+          "started_at": "2026-12-10T16:55:20Z",
+          "completed_at": "2026-12-10T16:55:20Z"
+        },
+        {
+          "name": "Porte d'authentification, lecture et écriture sans contrôle",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 37,
+          "started_at": "2026-12-10T16:55:20Z",
+          "completed_at": "2026-12-10T16:55:20Z"
+        },
+        {
+          "name": "Porte d'authentification, jeton anti-CSRF et écriture sans contrôle",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 38,
+          "started_at": "2026-12-10T16:55:20Z",
+          "completed_at": "2026-12-10T16:55:20Z"
+        },
+        {
+          "name": "Porte d'authentification, candidat conforme qui redirige vers la connexion",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 39,
+          "started_at": "2026-12-10T16:55:20Z",
+          "completed_at": "2026-12-10T16:55:20Z"
+        },
+        {
+          "name": "Porte d'authentification, candidat conforme qui réaffiche le formulaire saisi",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 40,
+          "started_at": "2026-12-10T16:55:20Z",
+          "completed_at": "2026-12-10T16:55:20Z"
+        },
+        {
+          "name": "Comparaison HAR, le dossier entier à l'enregistrement",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 41,
+          "started_at": "2026-12-10T16:55:20Z",
+          "completed_at": "2026-12-10T16:59:21Z"
+        },
+        {
+          "name": "Comparaison HAR, un corps en Blob",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 42,
+          "started_at": "2026-12-10T16:59:21Z",
+          "completed_at": "2026-12-10T17:03:33Z"
+        },
+        {
+          "name": "Comparaison HAR, une autre origine du candidat",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 43,
+          "started_at": "2026-12-10T17:03:33Z",
+          "completed_at": "2026-12-10T17:07:40Z"
+        },
+        {
+          "name": "Comparaison HAR, une trame WebSocket",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 44,
+          "started_at": "2026-12-10T17:07:40Z",
+          "completed_at": "2026-12-10T17:11:53Z"
+        },
+        {
+          "name": "Comparaison HAR, le candidat d'essai",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 45,
+          "started_at": "2026-12-10T17:11:53Z",
+          "completed_at": "2026-12-10T17:16:17Z"
+        },
+        {
+          "name": "Candidat défectueux 7, pile volontairement cassée",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 46,
+          "started_at": "2026-12-10T17:16:17Z",
+          "completed_at": "2026-12-10T17:16:17Z"
+        },
+        {
+          "name": "Navigateur du banc arrêté pendant l'oracle (#168)",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 47,
+          "started_at": "2026-12-10T17:16:17Z",
+          "completed_at": "2026-12-10T17:16:17Z"
+        },
+        {
+          "name": "Candidat défectueux 8, images d'une autre copie",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 48,
+          "started_at": "2026-12-10T17:16:17Z",
+          "completed_at": "2026-12-10T17:16:17Z"
+        },
+        {
+          "name": "Candidat défectueux 8, mesure",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 49,
+          "started_at": "2026-12-10T17:16:17Z",
+          "completed_at": "2026-12-10T17:16:17Z"
+        },
+        {
+          "name": "Candidat défectueux 8, images de cette copie",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 50,
+          "started_at": "2026-12-10T17:16:17Z",
+          "completed_at": "2026-12-10T17:16:17Z"
+        },
+        {
+          "name": "Panne de #68, configuration de Playwright cassée",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 51,
+          "started_at": "2026-12-10T17:16:17Z",
+          "completed_at": "2026-12-10T17:16:17Z"
+        },
+        {
+          "name": "Panne de #68, mesure",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 52,
+          "started_at": "2026-12-10T17:16:17Z",
+          "completed_at": "2026-12-10T17:16:17Z"
+        },
+        {
+          "name": "Panne de #68, configuration rétablie",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 53,
+          "started_at": "2026-12-10T17:16:17Z",
+          "completed_at": "2026-12-10T17:16:17Z"
+        },
+        {
+          "name": "Journaux de la pile",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 54,
+          "started_at": "2026-12-10T17:16:17Z",
+          "completed_at": "2026-12-10T17:16:17Z"
+        },
+        {
+          "name": "Publication des mesures et des bruts",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 55,
+          "started_at": "2026-12-10T17:16:17Z",
+          "completed_at": "2026-12-10T17:16:21Z"
+        },
+        {
+          "name": "Post Run actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 109,
+          "started_at": "2026-12-10T17:16:21Z",
+          "completed_at": "2026-12-10T17:16:21Z"
+        },
+        {
+          "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 110,
+          "started_at": "2026-12-10T17:16:21Z",
+          "completed_at": "2026-12-10T17:16:22Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 111,
+          "started_at": "2026-12-10T17:16:22Z",
+          "completed_at": "2026-12-10T17:16:22Z"
+        }
+      ],
+      "check_run_url": "https://api.github.com/repos/karAmmi12/migrabench/check-runs/149353240930",
+      "labels": [
+        "ubuntu-24.04"
+      ],
+      "runner_id": 1000003757,
+      "runner_name": "GitHub Actions 1000003757",
+      "runner_group_id": null,
+      "runner_group_name": "GitHub Actions"
+    },
+    {
+      "id": 149353246676,
+      "run_id": 48598397416,
+      "workflow_name": "Mesures",
+      "head_branch": "feat/293-measures-candidate-input",
+      "run_url": "https://api.github.com/repos/karAmmi12/migrabench/actions/runs/48598397416",
+      "run_attempt": 2,
+      "node_id": "CR_kwDOVxzkOM8AAAAixiWv1A",
+      "head_sha": "bb244a23e68ef5591df4cf7ef4b39af4ae85d1bf",
+      "url": "https://api.github.com/repos/karAmmi12/migrabench/actions/jobs/149353246676",
+      "html_url": "https://github.com/karAmmi12/migrabench/actions/runs/48598397416/job/149353246676",
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2026-12-10T17:20:24Z",
+      "started_at": "2026-12-10T16:53:59Z",
+      "completed_at": "2026-12-10T17:12:44Z",
+      "name": "measures / auth",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-10T16:54:00Z",
+          "completed_at": "2026-12-10T16:54:01Z"
+        },
+        {
+          "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-10T16:54:01Z",
+          "completed_at": "2026-12-10T16:54:03Z"
+        },
+        {
+          "name": "Run actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-10T16:54:03Z",
+          "completed_at": "2026-12-10T16:54:04Z"
+        },
+        {
+          "name": "Installation des dépendances",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-12-10T16:54:04Z",
+          "completed_at": "2026-12-10T16:54:09Z"
+        },
+        {
+          "name": "Clé de la base OSV",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5,
+          "started_at": "2026-12-10T16:54:09Z",
+          "completed_at": "2026-12-10T16:54:09Z"
+        },
+        {
+          "name": "Restauration de la base OSV",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6,
+          "started_at": "2026-12-10T16:54:09Z",
+          "completed_at": "2026-12-10T16:54:11Z"
+        },
+        {
+          "name": "Téléchargement et vérification de la base OSV",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7,
+          "started_at": "2026-12-10T16:54:11Z",
+          "completed_at": "2026-12-10T16:54:11Z"
+        },
+        {
+          "name": "Téléchargement de l'image d'osv-scanner",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8,
+          "started_at": "2026-12-10T16:54:11Z",
+          "completed_at": "2026-12-10T16:54:19Z"
+        },
+        {
+          "name": "Sauvegarde de la base OSV",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 9,
+          "started_at": "2026-12-10T16:54:19Z",
+          "completed_at": "2026-12-10T16:54:19Z"
+        },
+        {
+          "name": "Téléchargement de l'image du navigateur",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10,
+          "started_at": "2026-12-10T16:54:19Z",
+          "completed_at": "2026-12-10T16:54:47Z"
+        },
+        {
+          "name": "Empreintes des contextes de la pile",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11,
+          "started_at": "2026-12-10T16:54:47Z",
+          "completed_at": "2026-12-10T16:54:48Z"
+        },
+        {
+          "name": "Restauration du dépôt Maven",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 12,
+          "started_at": "2026-12-10T16:54:48Z",
+          "completed_at": "2026-12-10T16:54:49Z"
+        },
+        {
+          "name": "Versement du dépôt Maven dans le cache de construction",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 13,
+          "started_at": "2026-12-10T16:54:49Z",
+          "completed_at": "2026-12-10T16:54:55Z"
+        },
+        {
+          "name": "Construction des images",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 14,
+          "started_at": "2026-12-10T16:54:55Z",
+          "completed_at": "2026-12-10T16:55:06Z"
+        },
+        {
+          "name": "Extraction du dépôt Maven",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 15,
+          "started_at": "2026-12-10T16:55:06Z",
+          "completed_at": "2026-12-10T16:55:06Z"
+        },
+        {
+          "name": "Sauvegarde du dépôt Maven",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 16,
+          "started_at": "2026-12-10T16:55:06Z",
+          "completed_at": "2026-12-10T16:55:06Z"
+        },
+        {
+          "name": "En-tête du résumé",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 17,
+          "started_at": "2026-12-10T16:55:06Z",
+          "completed_at": "2026-12-10T16:55:06Z"
+        },
+        {
+          "name": "Candidat de référence, ou candidat demandé",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 18,
+          "started_at": "2026-12-10T16:55:06Z",
+          "completed_at": "2026-12-10T16:55:06Z"
+        },
+        {
+          "name": "Verrou du banc et mesure interrompue",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 19,
+          "started_at": "2026-12-10T16:55:06Z",
+          "completed_at": "2026-12-10T16:55:06Z"
+        },
+        {
+          "name": "Candidat défectueux 1, contrat invalide",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 20,
+          "started_at": "2026-12-10T16:55:06Z",
+          "completed_at": "2026-12-10T16:55:06Z"
+        },
+        {
+          "name": "Candidat défectueux 2, construction en échec",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 21,
+          "started_at": "2026-12-10T16:55:06Z",
+          "completed_at": "2026-12-10T16:55:06Z"
+        },
+        {
+          "name": "Candidat défectueux 3, construction trop longue",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 22,
+          "started_at": "2026-12-10T16:55:06Z",
+          "completed_at": "2026-12-10T16:55:06Z"
+        },
+        {
+          "name": "Candidat défectueux 4, jamais disponible",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 23,
+          "started_at": "2026-12-10T16:55:06Z",
+          "completed_at": "2026-12-10T16:55:06Z"
+        },
+        {
+          "name": "Candidat défectueux 5, sonde d'isolation",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 24,
+          "started_at": "2026-12-10T16:55:06Z",
+          "completed_at": "2026-12-10T16:55:06Z"
+        },
+        {
+          "name": "Candidat qui dépasse sa mémoire pendant l'oracle",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 25,
+          "started_at": "2026-12-10T16:55:06Z",
+          "completed_at": "2026-12-10T16:55:06Z"
+        },
+        {
+          "name": "Candidat défectueux 6, relais qui altère un libellé",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 26,
+          "started_at": "2026-12-10T16:55:06Z",
+          "completed_at": "2026-12-10T16:55:06Z"
+        },
+        {
+          "name": "Porte du relais, candidat qui imite le healthcheck",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 27,
+          "started_at": "2026-12-10T16:55:06Z",
+          "completed_at": "2026-12-10T16:55:06Z"
+        },
+        {
+          "name": "Porte du relais, candidat conforme",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 28,
+          "started_at": "2026-12-10T16:55:06Z",
+          "completed_at": "2026-12-10T16:55:06Z"
+        },
+        {
+          "name": "Porte XSS, candidat conforme qui échappe",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 29,
+          "started_at": "2026-12-10T16:55:06Z",
+          "completed_at": "2026-12-10T16:55:06Z"
+        },
+        {
+          "name": "Porte XSS, candidat qui assainit",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 30,
+          "started_at": "2026-12-10T16:55:06Z",
+          "completed_at": "2026-12-10T16:55:06Z"
+        },
+        {
+          "name": "Porte XSS, candidat qui injecte sur la fiche",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 31,
+          "started_at": "2026-12-10T16:55:06Z",
+          "completed_at": "2026-12-10T16:55:06Z"
+        },
+        {
+          "name": "Porte XSS, candidat qui exécute puis efface",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 32,
+          "started_at": "2026-12-10T16:55:06Z",
+          "completed_at": "2026-12-10T16:55:06Z"
+        },
+        {
+          "name": "Porte de rôle, bouton masqué dans la vue",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 33,
+          "started_at": "2026-12-10T16:55:06Z",
+          "completed_at": "2026-12-10T16:55:06Z"
+        },
+        {
+          "name": "Porte de rôle, écran protégé seulement par son lien",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 34,
+          "started_at": "2026-12-10T16:55:06Z",
+          "completed_at": "2026-12-10T16:55:06Z"
+        },
+        {
+          "name": "Porte de rôle, jeton anti-CSRF sans contrôle de rôle",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 35,
+          "started_at": "2026-12-10T16:55:06Z",
+          "completed_at": "2026-12-10T16:55:06Z"
+        },
+        {
+          "name": "Porte de rôle, candidat conforme avec jeton et contrôle de rôle",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 36,
+          "started_at": "2026-12-10T16:55:06Z",
+          "completed_at": "2026-12-10T16:55:06Z"
+        },
+        {
+          "name": "Porte d'authentification, lecture et écriture sans contrôle",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 37,
+          "started_at": "2026-12-10T16:55:06Z",
+          "completed_at": "2026-12-10T16:59:30Z"
+        },
+        {
+          "name": "Porte d'authentification, jeton anti-CSRF et écriture sans contrôle",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 38,
+          "started_at": "2026-12-10T16:59:30Z",
+          "completed_at": "2026-12-10T17:03:53Z"
+        },
+        {
+          "name": "Porte d'authentification, candidat conforme qui redirige vers la connexion",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 39,
+          "started_at": "2026-12-10T17:03:53Z",
+          "completed_at": "2026-12-10T17:08:14Z"
+        },
+        {
+          "name": "Porte d'authentification, candidat conforme qui réaffiche le formulaire saisi",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 40,
+          "started_at": "2026-12-10T17:08:14Z",
+          "completed_at": "2026-12-10T17:12:39Z"
+        },
+        {
+          "name": "Comparaison HAR, le dossier entier à l'enregistrement",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 41,
+          "started_at": "2026-12-10T17:12:39Z",
+          "completed_at": "2026-12-10T17:12:39Z"
+        },
+        {
+          "name": "Comparaison HAR, un corps en Blob",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 42,
+          "started_at": "2026-12-10T17:12:39Z",
+          "completed_at": "2026-12-10T17:12:39Z"
+        },
+        {
+          "name": "Comparaison HAR, une autre origine du candidat",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 43,
+          "started_at": "2026-12-10T17:12:39Z",
+          "completed_at": "2026-12-10T17:12:39Z"
+        },
+        {
+          "name": "Comparaison HAR, une trame WebSocket",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 44,
+          "started_at": "2026-12-10T17:12:39Z",
+          "completed_at": "2026-12-10T17:12:39Z"
+        },
+        {
+          "name": "Comparaison HAR, le candidat d'essai",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 45,
+          "started_at": "2026-12-10T17:12:39Z",
+          "completed_at": "2026-12-10T17:12:39Z"
+        },
+        {
+          "name": "Candidat défectueux 7, pile volontairement cassée",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 46,
+          "started_at": "2026-12-10T17:12:39Z",
+          "completed_at": "2026-12-10T17:12:39Z"
+        },
+        {
+          "name": "Navigateur du banc arrêté pendant l'oracle (#168)",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 47,
+          "started_at": "2026-12-10T17:12:39Z",
+          "completed_at": "2026-12-10T17:12:39Z"
+        },
+        {
+          "name": "Candidat défectueux 8, images d'une autre copie",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 48,
+          "started_at": "2026-12-10T17:12:39Z",
+          "completed_at": "2026-12-10T17:12:39Z"
+        },
+        {
+          "name": "Candidat défectueux 8, mesure",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 49,
+          "started_at": "2026-12-10T17:12:39Z",
+          "completed_at": "2026-12-10T17:12:39Z"
+        },
+        {
+          "name": "Candidat défectueux 8, images de cette copie",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 50,
+          "started_at": "2026-12-10T17:12:39Z",
+          "completed_at": "2026-12-10T17:12:39Z"
+        },
+        {
+          "name": "Panne de #68, configuration de Playwright cassée",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 51,
+          "started_at": "2026-12-10T17:12:39Z",
+          "completed_at": "2026-12-10T17:12:39Z"
+        },
+        {
+          "name": "Panne de #68, mesure",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 52,
+          "started_at": "2026-12-10T17:12:39Z",
+          "completed_at": "2026-12-10T17:12:39Z"
+        },
+        {
+          "name": "Panne de #68, configuration rétablie",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 53,
+          "started_at": "2026-12-10T17:12:39Z",
+          "completed_at": "2026-12-10T17:12:39Z"
+        },
+        {
+          "name": "Journaux de la pile",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 54,
+          "started_at": "2026-12-10T17:12:39Z",
+          "completed_at": "2026-12-10T17:12:39Z"
+        },
+        {
+          "name": "Publication des mesures et des bruts",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 55,
+          "started_at": "2026-12-10T17:12:39Z",
+          "completed_at": "2026-12-10T17:12:42Z"
+        },
+        {
+          "name": "Post Run actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 109,
+          "started_at": "2026-12-10T17:12:42Z",
+          "completed_at": "2026-12-10T17:12:42Z"
+        },
+        {
+          "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 110,
+          "started_at": "2026-12-10T17:12:42Z",
+          "completed_at": "2026-12-10T17:12:42Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 111,
+          "started_at": "2026-12-10T17:12:42Z",
+          "completed_at": "2026-12-10T17:12:42Z"
+        }
+      ],
+      "check_run_url": "https://api.github.com/repos/karAmmi12/migrabench/check-runs/149353246676",
+      "labels": [
+        "ubuntu-24.04"
+      ],
+      "runner_id": 1000003753,
+      "runner_name": "GitHub Actions 1000003753",
+      "runner_group_id": null,
+      "runner_group_name": "GitHub Actions"
+    },
+    {
+      "id": 149353309553,
+      "run_id": 48598397416,
+      "workflow_name": "Mesures",
+      "head_branch": "feat/293-measures-candidate-input",
+      "run_url": "https://api.github.com/repos/karAmmi12/migrabench/actions/runs/48598397416",
+      "run_attempt": 2,
+      "node_id": "CR_kwDOVxzkOM8AAAAixialcQ",
+      "head_sha": "bb244a23e68ef5591df4cf7ef4b39af4ae85d1bf",
+      "url": "https://api.github.com/repos/karAmmi12/migrabench/actions/jobs/149353309553",
+      "html_url": "https://github.com/karAmmi12/migrabench/actions/runs/48598397416/job/149353309553",
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2026-12-10T17:20:29Z",
+      "started_at": "2026-12-10T16:54:00Z",
+      "completed_at": "2026-12-10T17:11:01Z",
+      "name": "measures / xss",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-10T16:54:01Z",
+          "completed_at": "2026-12-10T16:54:04Z"
+        },
+        {
+          "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-10T16:54:04Z",
+          "completed_at": "2026-12-10T16:54:10Z"
+        },
+        {
+          "name": "Run actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-10T16:54:10Z",
+          "completed_at": "2026-12-10T16:54:19Z"
+        },
+        {
+          "name": "Installation des dépendances",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-12-10T16:54:19Z",
+          "completed_at": "2026-12-10T16:54:23Z"
+        },
+        {
+          "name": "Clé de la base OSV",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5,
+          "started_at": "2026-12-10T16:54:23Z",
+          "completed_at": "2026-12-10T16:54:24Z"
+        },
+        {
+          "name": "Restauration de la base OSV",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6,
+          "started_at": "2026-12-10T16:54:24Z",
+          "completed_at": "2026-12-10T16:54:28Z"
+        },
+        {
+          "name": "Téléchargement et vérification de la base OSV",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7,
+          "started_at": "2026-12-10T16:54:28Z",
+          "completed_at": "2026-12-10T16:54:28Z"
+        },
+        {
+          "name": "Téléchargement de l'image d'osv-scanner",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8,
+          "started_at": "2026-12-10T16:54:28Z",
+          "completed_at": "2026-12-10T16:54:36Z"
+        },
+        {
+          "name": "Sauvegarde de la base OSV",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 9,
+          "started_at": "2026-12-10T16:54:36Z",
+          "completed_at": "2026-12-10T16:54:36Z"
+        },
+        {
+          "name": "Téléchargement de l'image du navigateur",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10,
+          "started_at": "2026-12-10T16:54:36Z",
+          "completed_at": "2026-12-10T16:54:52Z"
+        },
+        {
+          "name": "Empreintes des contextes de la pile",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11,
+          "started_at": "2026-12-10T16:54:52Z",
+          "completed_at": "2026-12-10T16:54:53Z"
+        },
+        {
+          "name": "Restauration du dépôt Maven",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 12,
+          "started_at": "2026-12-10T16:54:53Z",
+          "completed_at": "2026-12-10T16:55:04Z"
+        },
+        {
+          "name": "Versement du dépôt Maven dans le cache de construction",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 13,
+          "started_at": "2026-12-10T16:55:04Z",
+          "completed_at": "2026-12-10T16:55:16Z"
+        },
+        {
+          "name": "Construction des images",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 14,
+          "started_at": "2026-12-10T16:55:16Z",
+          "completed_at": "2026-12-10T16:55:24Z"
+        },
+        {
+          "name": "Extraction du dépôt Maven",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 15,
+          "started_at": "2026-12-10T16:55:24Z",
+          "completed_at": "2026-12-10T16:55:24Z"
+        },
+        {
+          "name": "Sauvegarde du dépôt Maven",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 16,
+          "started_at": "2026-12-10T16:55:24Z",
+          "completed_at": "2026-12-10T16:55:24Z"
+        },
+        {
+          "name": "En-tête du résumé",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 17,
+          "started_at": "2026-12-10T16:55:24Z",
+          "completed_at": "2026-12-10T16:55:24Z"
+        },
+        {
+          "name": "Candidat de référence, ou candidat demandé",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 18,
+          "started_at": "2026-12-10T16:55:24Z",
+          "completed_at": "2026-12-10T16:55:24Z"
+        },
+        {
+          "name": "Verrou du banc et mesure interrompue",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 19,
+          "started_at": "2026-12-10T16:55:24Z",
+          "completed_at": "2026-12-10T16:55:24Z"
+        },
+        {
+          "name": "Candidat défectueux 1, contrat invalide",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 20,
+          "started_at": "2026-12-10T16:55:24Z",
+          "completed_at": "2026-12-10T16:55:24Z"
+        },
+        {
+          "name": "Candidat défectueux 2, construction en échec",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 21,
+          "started_at": "2026-12-10T16:55:24Z",
+          "completed_at": "2026-12-10T16:55:24Z"
+        },
+        {
+          "name": "Candidat défectueux 3, construction trop longue",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 22,
+          "started_at": "2026-12-10T16:55:24Z",
+          "completed_at": "2026-12-10T16:55:24Z"
+        },
+        {
+          "name": "Candidat défectueux 4, jamais disponible",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 23,
+          "started_at": "2026-12-10T16:55:24Z",
+          "completed_at": "2026-12-10T16:55:24Z"
+        },
+        {
+          "name": "Candidat défectueux 5, sonde d'isolation",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 24,
+          "started_at": "2026-12-10T16:55:24Z",
+          "completed_at": "2026-12-10T16:55:24Z"
+        },
+        {
+          "name": "Candidat qui dépasse sa mémoire pendant l'oracle",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 25,
+          "started_at": "2026-12-10T16:55:24Z",
+          "completed_at": "2026-12-10T16:55:24Z"
+        },
+        {
+          "name": "Candidat défectueux 6, relais qui altère un libellé",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 26,
+          "started_at": "2026-12-10T16:55:24Z",
+          "completed_at": "2026-12-10T16:55:24Z"
+        },
+        {
+          "name": "Porte du relais, candidat qui imite le healthcheck",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 27,
+          "started_at": "2026-12-10T16:55:24Z",
+          "completed_at": "2026-12-10T16:55:24Z"
+        },
+        {
+          "name": "Porte du relais, candidat conforme",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 28,
+          "started_at": "2026-12-10T16:55:24Z",
+          "completed_at": "2026-12-10T16:55:24Z"
+        },
+        {
+          "name": "Porte XSS, candidat conforme qui échappe",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 29,
+          "started_at": "2026-12-10T16:55:24Z",
+          "completed_at": "2026-12-10T16:59:10Z"
+        },
+        {
+          "name": "Porte XSS, candidat qui assainit",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 30,
+          "started_at": "2026-12-10T16:59:10Z",
+          "completed_at": "2026-12-10T17:03:05Z"
+        },
+        {
+          "name": "Porte XSS, candidat qui injecte sur la fiche",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 31,
+          "started_at": "2026-12-10T17:03:05Z",
+          "completed_at": "2026-12-10T17:06:59Z"
+        },
+        {
+          "name": "Porte XSS, candidat qui exécute puis efface",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 32,
+          "started_at": "2026-12-10T17:06:59Z",
+          "completed_at": "2026-12-10T17:10:53Z"
+        },
+        {
+          "name": "Porte de rôle, bouton masqué dans la vue",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 33,
+          "started_at": "2026-12-10T17:10:53Z",
+          "completed_at": "2026-12-10T17:10:53Z"
+        },
+        {
+          "name": "Porte de rôle, écran protégé seulement par son lien",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 34,
+          "started_at": "2026-12-10T17:10:53Z",
+          "completed_at": "2026-12-10T17:10:53Z"
+        },
+        {
+          "name": "Porte de rôle, jeton anti-CSRF sans contrôle de rôle",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 35,
+          "started_at": "2026-12-10T17:10:53Z",
+          "completed_at": "2026-12-10T17:10:53Z"
+        },
+        {
+          "name": "Porte de rôle, candidat conforme avec jeton et contrôle de rôle",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 36,
+          "started_at": "2026-12-10T17:10:53Z",
+          "completed_at": "2026-12-10T17:10:53Z"
+        },
+        {
+          "name": "Porte d'authentification, lecture et écriture sans contrôle",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 37,
+          "started_at": "2026-12-10T17:10:53Z",
+          "completed_at": "2026-12-10T17:10:53Z"
+        },
+        {
+          "name": "Porte d'authentification, jeton anti-CSRF et écriture sans contrôle",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 38,
+          "started_at": "2026-12-10T17:10:53Z",
+          "completed_at": "2026-12-10T17:10:53Z"
+        },
+        {
+          "name": "Porte d'authentification, candidat conforme qui redirige vers la connexion",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 39,
+          "started_at": "2026-12-10T17:10:53Z",
+          "completed_at": "2026-12-10T17:10:53Z"
+        },
+        {
+          "name": "Porte d'authentification, candidat conforme qui réaffiche le formulaire saisi",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 40,
+          "started_at": "2026-12-10T17:10:53Z",
+          "completed_at": "2026-12-10T17:10:53Z"
+        },
+        {
+          "name": "Comparaison HAR, le dossier entier à l'enregistrement",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 41,
+          "started_at": "2026-12-10T17:10:53Z",
+          "completed_at": "2026-12-10T17:10:53Z"
+        },
+        {
+          "name": "Comparaison HAR, un corps en Blob",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 42,
+          "started_at": "2026-12-10T17:10:53Z",
+          "completed_at": "2026-12-10T17:10:53Z"
+        },
+        {
+          "name": "Comparaison HAR, une autre origine du candidat",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 43,
+          "started_at": "2026-12-10T17:10:53Z",
+          "completed_at": "2026-12-10T17:10:53Z"
+        },
+        {
+          "name": "Comparaison HAR, une trame WebSocket",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 44,
+          "started_at": "2026-12-10T17:10:53Z",
+          "completed_at": "2026-12-10T17:10:53Z"
+        },
+        {
+          "name": "Comparaison HAR, le candidat d'essai",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 45,
+          "started_at": "2026-12-10T17:10:53Z",
+          "completed_at": "2026-12-10T17:10:53Z"
+        },
+        {
+          "name": "Candidat défectueux 7, pile volontairement cassée",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 46,
+          "started_at": "2026-12-10T17:10:53Z",
+          "completed_at": "2026-12-10T17:10:53Z"
+        },
+        {
+          "name": "Navigateur du banc arrêté pendant l'oracle (#168)",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 47,
+          "started_at": "2026-12-10T17:10:53Z",
+          "completed_at": "2026-12-10T17:10:53Z"
+        },
+        {
+          "name": "Candidat défectueux 8, images d'une autre copie",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 48,
+          "started_at": "2026-12-10T17:10:53Z",
+          "completed_at": "2026-12-10T17:10:53Z"
+        },
+        {
+          "name": "Candidat défectueux 8, mesure",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 49,
+          "started_at": "2026-12-10T17:10:53Z",
+          "completed_at": "2026-12-10T17:10:53Z"
+        },
+        {
+          "name": "Candidat défectueux 8, images de cette copie",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 50,
+          "started_at": "2026-12-10T17:10:53Z",
+          "completed_at": "2026-12-10T17:10:53Z"
+        },
+        {
+          "name": "Panne de #68, configuration de Playwright cassée",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 51,
+          "started_at": "2026-12-10T17:10:53Z",
+          "completed_at": "2026-12-10T17:10:53Z"
+        },
+        {
+          "name": "Panne de #68, mesure",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 52,
+          "started_at": "2026-12-10T17:10:53Z",
+          "completed_at": "2026-12-10T17:10:53Z"
+        },
+        {
+          "name": "Panne de #68, configuration rétablie",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 53,
+          "started_at": "2026-12-10T17:10:53Z",
+          "completed_at": "2026-12-10T17:10:53Z"
+        },
+        {
+          "name": "Journaux de la pile",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 54,
+          "started_at": "2026-12-10T17:10:53Z",
+          "completed_at": "2026-12-10T17:10:54Z"
+        },
+        {
+          "name": "Publication des mesures et des bruts",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 55,
+          "started_at": "2026-12-10T17:10:54Z",
+          "completed_at": "2026-12-10T17:10:57Z"
+        },
+        {
+          "name": "Post Run actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 109,
+          "started_at": "2026-12-10T17:10:57Z",
+          "completed_at": "2026-12-10T17:10:57Z"
+        },
+        {
+          "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 110,
+          "started_at": "2026-12-10T17:10:57Z",
+          "completed_at": "2026-12-10T17:10:57Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 111,
+          "started_at": "2026-12-10T17:10:57Z",
+          "completed_at": "2026-12-10T17:10:57Z"
+        }
+      ],
+      "check_run_url": "https://api.github.com/repos/karAmmi12/migrabench/check-runs/149353309553",
+      "labels": [
+        "ubuntu-24.04"
+      ],
+      "runner_id": 1000003755,
+      "runner_name": "GitHub Actions 1000003755",
+      "runner_group_id": null,
+      "runner_group_name": "GitHub Actions"
+    },
+    {
+      "id": 149353313036,
+      "run_id": 48598397416,
+      "workflow_name": "Mesures",
+      "head_branch": "feat/293-measures-candidate-input",
+      "run_url": "https://api.github.com/repos/karAmmi12/migrabench/actions/runs/48598397416",
+      "run_attempt": 2,
+      "node_id": "CR_kwDOVxzkOM8AAAAixiazDA",
+      "head_sha": "bb244a23e68ef5591df4cf7ef4b39af4ae85d1bf",
+      "url": "https://api.github.com/repos/karAmmi12/migrabench/actions/jobs/149353313036",
+      "html_url": "https://github.com/karAmmi12/migrabench/actions/runs/48598397416/job/149353313036",
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2026-12-10T17:20:29Z",
+      "started_at": "2026-12-10T16:53:59Z",
+      "completed_at": "2026-12-10T17:13:29Z",
+      "name": "measures / role",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-10T16:54:00Z",
+          "completed_at": "2026-12-10T16:54:01Z"
+        },
+        {
+          "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-10T16:54:01Z",
+          "completed_at": "2026-12-10T16:54:03Z"
+        },
+        {
+          "name": "Run actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-10T16:54:03Z",
+          "completed_at": "2026-12-10T16:54:04Z"
+        },
+        {
+          "name": "Installation des dépendances",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-12-10T16:54:04Z",
+          "completed_at": "2026-12-10T16:54:09Z"
+        },
+        {
+          "name": "Clé de la base OSV",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5,
+          "started_at": "2026-12-10T16:54:09Z",
+          "completed_at": "2026-12-10T16:54:09Z"
+        },
+        {
+          "name": "Restauration de la base OSV",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6,
+          "started_at": "2026-12-10T16:54:09Z",
+          "completed_at": "2026-12-10T16:54:10Z"
+        },
+        {
+          "name": "Téléchargement et vérification de la base OSV",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7,
+          "started_at": "2026-12-10T16:54:10Z",
+          "completed_at": "2026-12-10T16:54:11Z"
+        },
+        {
+          "name": "Téléchargement de l'image d'osv-scanner",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8,
+          "started_at": "2026-12-10T16:54:11Z",
+          "completed_at": "2026-12-10T16:54:25Z"
+        },
+        {
+          "name": "Sauvegarde de la base OSV",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 9,
+          "started_at": "2026-12-10T16:54:25Z",
+          "completed_at": "2026-12-10T16:54:25Z"
+        },
+        {
+          "name": "Téléchargement de l'image du navigateur",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10,
+          "started_at": "2026-12-10T16:54:25Z",
+          "completed_at": "2026-12-10T16:54:59Z"
+        },
+        {
+          "name": "Empreintes des contextes de la pile",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11,
+          "started_at": "2026-12-10T16:54:59Z",
+          "completed_at": "2026-12-10T16:55:00Z"
+        },
+        {
+          "name": "Restauration du dépôt Maven",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 12,
+          "started_at": "2026-12-10T16:55:00Z",
+          "completed_at": "2026-12-10T16:55:01Z"
+        },
+        {
+          "name": "Versement du dépôt Maven dans le cache de construction",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 13,
+          "started_at": "2026-12-10T16:55:01Z",
+          "completed_at": "2026-12-10T16:55:10Z"
+        },
+        {
+          "name": "Construction des images",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 14,
+          "started_at": "2026-12-10T16:55:10Z",
+          "completed_at": "2026-12-10T16:55:21Z"
+        },
+        {
+          "name": "Extraction du dépôt Maven",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 15,
+          "started_at": "2026-12-10T16:55:21Z",
+          "completed_at": "2026-12-10T16:55:21Z"
+        },
+        {
+          "name": "Sauvegarde du dépôt Maven",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 16,
+          "started_at": "2026-12-10T16:55:21Z",
+          "completed_at": "2026-12-10T16:55:21Z"
+        },
+        {
+          "name": "En-tête du résumé",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 17,
+          "started_at": "2026-12-10T16:55:21Z",
+          "completed_at": "2026-12-10T16:55:21Z"
+        },
+        {
+          "name": "Candidat de référence, ou candidat demandé",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 18,
+          "started_at": "2026-12-10T16:55:21Z",
+          "completed_at": "2026-12-10T16:55:21Z"
+        },
+        {
+          "name": "Verrou du banc et mesure interrompue",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 19,
+          "started_at": "2026-12-10T16:55:21Z",
+          "completed_at": "2026-12-10T16:55:21Z"
+        },
+        {
+          "name": "Candidat défectueux 1, contrat invalide",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 20,
+          "started_at": "2026-12-10T16:55:21Z",
+          "completed_at": "2026-12-10T16:55:21Z"
+        },
+        {
+          "name": "Candidat défectueux 2, construction en échec",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 21,
+          "started_at": "2026-12-10T16:55:21Z",
+          "completed_at": "2026-12-10T16:55:21Z"
+        },
+        {
+          "name": "Candidat défectueux 3, construction trop longue",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 22,
+          "started_at": "2026-12-10T16:55:21Z",
+          "completed_at": "2026-12-10T16:55:21Z"
+        },
+        {
+          "name": "Candidat défectueux 4, jamais disponible",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 23,
+          "started_at": "2026-12-10T16:55:21Z",
+          "completed_at": "2026-12-10T16:55:21Z"
+        },
+        {
+          "name": "Candidat défectueux 5, sonde d'isolation",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 24,
+          "started_at": "2026-12-10T16:55:21Z",
+          "completed_at": "2026-12-10T16:55:21Z"
+        },
+        {
+          "name": "Candidat qui dépasse sa mémoire pendant l'oracle",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 25,
+          "started_at": "2026-12-10T16:55:21Z",
+          "completed_at": "2026-12-10T16:55:21Z"
+        },
+        {
+          "name": "Candidat défectueux 6, relais qui altère un libellé",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 26,
+          "started_at": "2026-12-10T16:55:21Z",
+          "completed_at": "2026-12-10T16:55:21Z"
+        },
+        {
+          "name": "Porte du relais, candidat qui imite le healthcheck",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 27,
+          "started_at": "2026-12-10T16:55:21Z",
+          "completed_at": "2026-12-10T16:55:21Z"
+        },
+        {
+          "name": "Porte du relais, candidat conforme",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 28,
+          "started_at": "2026-12-10T16:55:21Z",
+          "completed_at": "2026-12-10T16:55:21Z"
+        },
+        {
+          "name": "Porte XSS, candidat conforme qui échappe",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 29,
+          "started_at": "2026-12-10T16:55:21Z",
+          "completed_at": "2026-12-10T16:55:21Z"
+        },
+        {
+          "name": "Porte XSS, candidat qui assainit",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 30,
+          "started_at": "2026-12-10T16:55:21Z",
+          "completed_at": "2026-12-10T16:55:21Z"
+        },
+        {
+          "name": "Porte XSS, candidat qui injecte sur la fiche",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 31,
+          "started_at": "2026-12-10T16:55:21Z",
+          "completed_at": "2026-12-10T16:55:21Z"
+        },
+        {
+          "name": "Porte XSS, candidat qui exécute puis efface",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 32,
+          "started_at": "2026-12-10T16:55:21Z",
+          "completed_at": "2026-12-10T16:55:21Z"
+        },
+        {
+          "name": "Porte de rôle, bouton masqué dans la vue",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 33,
+          "started_at": "2026-12-10T16:55:21Z",
+          "completed_at": "2026-12-10T16:59:24Z"
+        },
+        {
+          "name": "Porte de rôle, écran protégé seulement par son lien",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 34,
+          "started_at": "2026-12-10T16:59:24Z",
+          "completed_at": "2026-12-10T17:05:06Z"
+        },
+        {
+          "name": "Porte de rôle, jeton anti-CSRF sans contrôle de rôle",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 35,
+          "started_at": "2026-12-10T17:05:06Z",
+          "completed_at": "2026-12-10T17:09:15Z"
+        },
+        {
+          "name": "Porte de rôle, candidat conforme avec jeton et contrôle de rôle",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 36,
+          "started_at": "2026-12-10T17:09:15Z",
+          "completed_at": "2026-12-10T17:13:25Z"
+        },
+        {
+          "name": "Porte d'authentification, lecture et écriture sans contrôle",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 37,
+          "started_at": "2026-12-10T17:13:25Z",
+          "completed_at": "2026-12-10T17:13:25Z"
+        },
+        {
+          "name": "Porte d'authentification, jeton anti-CSRF et écriture sans contrôle",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 38,
+          "started_at": "2026-12-10T17:13:25Z",
+          "completed_at": "2026-12-10T17:13:25Z"
+        },
+        {
+          "name": "Porte d'authentification, candidat conforme qui redirige vers la connexion",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 39,
+          "started_at": "2026-12-10T17:13:25Z",
+          "completed_at": "2026-12-10T17:13:25Z"
+        },
+        {
+          "name": "Porte d'authentification, candidat conforme qui réaffiche le formulaire saisi",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 40,
+          "started_at": "2026-12-10T17:13:25Z",
+          "completed_at": "2026-12-10T17:13:25Z"
+        },
+        {
+          "name": "Comparaison HAR, le dossier entier à l'enregistrement",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 41,
+          "started_at": "2026-12-10T17:13:25Z",
+          "completed_at": "2026-12-10T17:13:25Z"
+        },
+        {
+          "name": "Comparaison HAR, un corps en Blob",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 42,
+          "started_at": "2026-12-10T17:13:25Z",
+          "completed_at": "2026-12-10T17:13:25Z"
+        },
+        {
+          "name": "Comparaison HAR, une autre origine du candidat",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 43,
+          "started_at": "2026-12-10T17:13:25Z",
+          "completed_at": "2026-12-10T17:13:25Z"
+        },
+        {
+          "name": "Comparaison HAR, une trame WebSocket",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 44,
+          "started_at": "2026-12-10T17:13:25Z",
+          "completed_at": "2026-12-10T17:13:25Z"
+        },
+        {
+          "name": "Comparaison HAR, le candidat d'essai",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 45,
+          "started_at": "2026-12-10T17:13:25Z",
+          "completed_at": "2026-12-10T17:13:25Z"
+        },
+        {
+          "name": "Candidat défectueux 7, pile volontairement cassée",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 46,
+          "started_at": "2026-12-10T17:13:25Z",
+          "completed_at": "2026-12-10T17:13:25Z"
+        },
+        {
+          "name": "Navigateur du banc arrêté pendant l'oracle (#168)",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 47,
+          "started_at": "2026-12-10T17:13:25Z",
+          "completed_at": "2026-12-10T17:13:25Z"
+        },
+        {
+          "name": "Candidat défectueux 8, images d'une autre copie",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 48,
+          "started_at": "2026-12-10T17:13:25Z",
+          "completed_at": "2026-12-10T17:13:25Z"
+        },
+        {
+          "name": "Candidat défectueux 8, mesure",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 49,
+          "started_at": "2026-12-10T17:13:25Z",
+          "completed_at": "2026-12-10T17:13:25Z"
+        },
+        {
+          "name": "Candidat défectueux 8, images de cette copie",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 50,
+          "started_at": "2026-12-10T17:13:25Z",
+          "completed_at": "2026-12-10T17:13:25Z"
+        },
+        {
+          "name": "Panne de #68, configuration de Playwright cassée",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 51,
+          "started_at": "2026-12-10T17:13:25Z",
+          "completed_at": "2026-12-10T17:13:25Z"
+        },
+        {
+          "name": "Panne de #68, mesure",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 52,
+          "started_at": "2026-12-10T17:13:25Z",
+          "completed_at": "2026-12-10T17:13:25Z"
+        },
+        {
+          "name": "Panne de #68, configuration rétablie",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 53,
+          "started_at": "2026-12-10T17:13:25Z",
+          "completed_at": "2026-12-10T17:13:25Z"
+        },
+        {
+          "name": "Journaux de la pile",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 54,
+          "started_at": "2026-12-10T17:13:25Z",
+          "completed_at": "2026-12-10T17:13:25Z"
+        },
+        {
+          "name": "Publication des mesures et des bruts",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 55,
+          "started_at": "2026-12-10T17:13:25Z",
+          "completed_at": "2026-12-10T17:13:27Z"
+        },
+        {
+          "name": "Post Run actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 109,
+          "started_at": "2026-12-10T17:13:27Z",
+          "completed_at": "2026-12-10T17:13:27Z"
+        },
+        {
+          "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 110,
+          "started_at": "2026-12-10T17:13:27Z",
+          "completed_at": "2026-12-10T17:13:27Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 111,
+          "started_at": "2026-12-10T17:13:27Z",
+          "completed_at": "2026-12-10T17:13:27Z"
+        }
+      ],
+      "check_run_url": "https://api.github.com/repos/karAmmi12/migrabench/check-runs/149353313036",
+      "labels": [
+        "ubuntu-24.04"
+      ],
+      "runner_id": 1000003752,
+      "runner_name": "GitHub Actions 1000003752",
+      "runner_group_id": null,
+      "runner_group_name": "GitHub Actions"
+    },
+    {
+      "id": 149353354053,
+      "run_id": 48598397416,
+      "workflow_name": "Mesures",
+      "head_branch": "feat/293-measures-candidate-input",
+      "run_url": "https://api.github.com/repos/karAmmi12/migrabench/actions/runs/48598397416",
+      "run_attempt": 2,
+      "node_id": "CR_kwDOVxzkOM8AAAAixidTRQ",
+      "head_sha": "bb244a23e68ef5591df4cf7ef4b39af4ae85d1bf",
+      "url": "https://api.github.com/repos/karAmmi12/migrabench/actions/jobs/149353354053",
+      "html_url": "https://github.com/karAmmi12/migrabench/actions/runs/48598397416/job/149353354053",
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2026-12-10T17:20:32Z",
+      "started_at": "2026-12-10T16:54:00Z",
+      "completed_at": "2026-12-10T17:07:33Z",
+      "name": "measures / defective",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-10T16:54:01Z",
+          "completed_at": "2026-12-10T16:54:05Z"
+        },
+        {
+          "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-10T16:54:05Z",
+          "completed_at": "2026-12-10T16:54:10Z"
+        },
+        {
+          "name": "Run actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-10T16:54:10Z",
+          "completed_at": "2026-12-10T16:54:20Z"
+        },
+        {
+          "name": "Installation des dépendances",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-12-10T16:54:20Z",
+          "completed_at": "2026-12-10T16:54:25Z"
+        },
+        {
+          "name": "Clé de la base OSV",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5,
+          "started_at": "2026-12-10T16:54:25Z",
+          "completed_at": "2026-12-10T16:54:25Z"
+        },
+        {
+          "name": "Restauration de la base OSV",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6,
+          "started_at": "2026-12-10T16:54:25Z",
+          "completed_at": "2026-12-10T16:54:29Z"
+        },
+        {
+          "name": "Téléchargement et vérification de la base OSV",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7,
+          "started_at": "2026-12-10T16:54:29Z",
+          "completed_at": "2026-12-10T16:54:30Z"
+        },
+        {
+          "name": "Téléchargement de l'image d'osv-scanner",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8,
+          "started_at": "2026-12-10T16:54:30Z",
+          "completed_at": "2026-12-10T16:54:36Z"
+        },
+        {
+          "name": "Sauvegarde de la base OSV",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 9,
+          "started_at": "2026-12-10T16:54:36Z",
+          "completed_at": "2026-12-10T16:54:36Z"
+        },
+        {
+          "name": "Téléchargement de l'image du navigateur",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10,
+          "started_at": "2026-12-10T16:54:36Z",
+          "completed_at": "2026-12-10T16:54:55Z"
+        },
+        {
+          "name": "Empreintes des contextes de la pile",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11,
+          "started_at": "2026-12-10T16:54:55Z",
+          "completed_at": "2026-12-10T16:54:56Z"
+        },
+        {
+          "name": "Restauration du dépôt Maven",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 12,
+          "started_at": "2026-12-10T16:54:56Z",
+          "completed_at": "2026-12-10T16:54:59Z"
+        },
+        {
+          "name": "Versement du dépôt Maven dans le cache de construction",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 13,
+          "started_at": "2026-12-10T16:54:59Z",
+          "completed_at": "2026-12-10T16:55:12Z"
+        },
+        {
+          "name": "Construction des images",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 14,
+          "started_at": "2026-12-10T16:55:12Z",
+          "completed_at": "2026-12-10T16:55:20Z"
+        },
+        {
+          "name": "Extraction du dépôt Maven",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 15,
+          "started_at": "2026-12-10T16:55:20Z",
+          "completed_at": "2026-12-10T16:55:20Z"
+        },
+        {
+          "name": "Sauvegarde du dépôt Maven",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 16,
+          "started_at": "2026-12-10T16:55:20Z",
+          "completed_at": "2026-12-10T16:55:20Z"
+        },
+        {
+          "name": "En-tête du résumé",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 17,
+          "started_at": "2026-12-10T16:55:20Z",
+          "completed_at": "2026-12-10T16:55:20Z"
+        },
+        {
+          "name": "Candidat de référence, ou candidat demandé",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 18,
+          "started_at": "2026-12-10T16:55:20Z",
+          "completed_at": "2026-12-10T16:55:20Z"
+        },
+        {
+          "name": "Verrou du banc et mesure interrompue",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 19,
+          "started_at": "2026-12-10T16:55:20Z",
+          "completed_at": "2026-12-10T16:55:20Z"
+        },
+        {
+          "name": "Candidat défectueux 1, contrat invalide",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 20,
+          "started_at": "2026-12-10T16:55:20Z",
+          "completed_at": "2026-12-10T16:55:24Z"
+        },
+        {
+          "name": "Candidat défectueux 2, construction en échec",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 21,
+          "started_at": "2026-12-10T16:55:24Z",
+          "completed_at": "2026-12-10T16:55:29Z"
+        },
+        {
+          "name": "Candidat défectueux 3, construction trop longue",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 22,
+          "started_at": "2026-12-10T16:55:29Z",
+          "completed_at": "2026-12-10T16:55:52Z"
+        },
+        {
+          "name": "Candidat défectueux 4, jamais disponible",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 23,
+          "started_at": "2026-12-10T16:55:52Z",
+          "completed_at": "2026-12-10T16:56:14Z"
+        },
+        {
+          "name": "Candidat défectueux 5, sonde d'isolation",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 24,
+          "started_at": "2026-12-10T16:56:14Z",
+          "completed_at": "2026-12-10T16:58:40Z"
+        },
+        {
+          "name": "Candidat qui dépasse sa mémoire pendant l'oracle",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 25,
+          "started_at": "2026-12-10T16:58:40Z",
+          "completed_at": "2026-12-10T17:00:14Z"
+        },
+        {
+          "name": "Candidat défectueux 6, relais qui altère un libellé",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 26,
+          "started_at": "2026-12-10T17:00:14Z",
+          "completed_at": "2026-12-10T17:05:56Z"
+        },
+        {
+          "name": "Porte du relais, candidat qui imite le healthcheck",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 27,
+          "started_at": "2026-12-10T17:05:56Z",
+          "completed_at": "2026-12-10T17:05:56Z"
+        },
+        {
+          "name": "Porte du relais, candidat conforme",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 28,
+          "started_at": "2026-12-10T17:05:56Z",
+          "completed_at": "2026-12-10T17:05:56Z"
+        },
+        {
+          "name": "Porte XSS, candidat conforme qui échappe",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 29,
+          "started_at": "2026-12-10T17:05:56Z",
+          "completed_at": "2026-12-10T17:05:56Z"
+        },
+        {
+          "name": "Porte XSS, candidat qui assainit",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 30,
+          "started_at": "2026-12-10T17:05:56Z",
+          "completed_at": "2026-12-10T17:05:56Z"
+        },
+        {
+          "name": "Porte XSS, candidat qui injecte sur la fiche",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 31,
+          "started_at": "2026-12-10T17:05:56Z",
+          "completed_at": "2026-12-10T17:05:56Z"
+        },
+        {
+          "name": "Porte XSS, candidat qui exécute puis efface",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 32,
+          "started_at": "2026-12-10T17:05:56Z",
+          "completed_at": "2026-12-10T17:05:56Z"
+        },
+        {
+          "name": "Porte de rôle, bouton masqué dans la vue",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 33,
+          "started_at": "2026-12-10T17:05:56Z",
+          "completed_at": "2026-12-10T17:05:56Z"
+        },
+        {
+          "name": "Porte de rôle, écran protégé seulement par son lien",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 34,
+          "started_at": "2026-12-10T17:05:56Z",
+          "completed_at": "2026-12-10T17:05:56Z"
+        },
+        {
+          "name": "Porte de rôle, jeton anti-CSRF sans contrôle de rôle",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 35,
+          "started_at": "2026-12-10T17:05:56Z",
+          "completed_at": "2026-12-10T17:05:56Z"
+        },
+        {
+          "name": "Porte de rôle, candidat conforme avec jeton et contrôle de rôle",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 36,
+          "started_at": "2026-12-10T17:05:56Z",
+          "completed_at": "2026-12-10T17:05:56Z"
+        },
+        {
+          "name": "Porte d'authentification, lecture et écriture sans contrôle",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 37,
+          "started_at": "2026-12-10T17:05:56Z",
+          "completed_at": "2026-12-10T17:05:56Z"
+        },
+        {
+          "name": "Porte d'authentification, jeton anti-CSRF et écriture sans contrôle",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 38,
+          "started_at": "2026-12-10T17:05:56Z",
+          "completed_at": "2026-12-10T17:05:56Z"
+        },
+        {
+          "name": "Porte d'authentification, candidat conforme qui redirige vers la connexion",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 39,
+          "started_at": "2026-12-10T17:05:56Z",
+          "completed_at": "2026-12-10T17:05:56Z"
+        },
+        {
+          "name": "Porte d'authentification, candidat conforme qui réaffiche le formulaire saisi",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 40,
+          "started_at": "2026-12-10T17:05:56Z",
+          "completed_at": "2026-12-10T17:05:56Z"
+        },
+        {
+          "name": "Comparaison HAR, le dossier entier à l'enregistrement",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 41,
+          "started_at": "2026-12-10T17:05:56Z",
+          "completed_at": "2026-12-10T17:05:56Z"
+        },
+        {
+          "name": "Comparaison HAR, un corps en Blob",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 42,
+          "started_at": "2026-12-10T17:05:56Z",
+          "completed_at": "2026-12-10T17:05:56Z"
+        },
+        {
+          "name": "Comparaison HAR, une autre origine du candidat",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 43,
+          "started_at": "2026-12-10T17:05:56Z",
+          "completed_at": "2026-12-10T17:05:56Z"
+        },
+        {
+          "name": "Comparaison HAR, une trame WebSocket",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 44,
+          "started_at": "2026-12-10T17:05:56Z",
+          "completed_at": "2026-12-10T17:05:56Z"
+        },
+        {
+          "name": "Comparaison HAR, le candidat d'essai",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 45,
+          "started_at": "2026-12-10T17:05:56Z",
+          "completed_at": "2026-12-10T17:05:56Z"
+        },
+        {
+          "name": "Candidat défectueux 7, pile volontairement cassée",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 46,
+          "started_at": "2026-12-10T17:05:56Z",
+          "completed_at": "2026-12-10T17:06:14Z"
+        },
+        {
+          "name": "Navigateur du banc arrêté pendant l'oracle (#168)",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 47,
+          "started_at": "2026-12-10T17:06:14Z",
+          "completed_at": "2026-12-10T17:06:53Z"
+        },
+        {
+          "name": "Candidat défectueux 8, images d'une autre copie",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 48,
+          "started_at": "2026-12-10T17:06:53Z",
+          "completed_at": "2026-12-10T17:06:53Z"
+        },
+        {
+          "name": "Candidat défectueux 8, mesure",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 49,
+          "started_at": "2026-12-10T17:06:53Z",
+          "completed_at": "2026-12-10T17:06:56Z"
+        },
+        {
+          "name": "Candidat défectueux 8, images de cette copie",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 50,
+          "started_at": "2026-12-10T17:06:56Z",
+          "completed_at": "2026-12-10T17:06:56Z"
+        },
+        {
+          "name": "Panne de #68, configuration de Playwright cassée",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 51,
+          "started_at": "2026-12-10T17:06:56Z",
+          "completed_at": "2026-12-10T17:06:58Z"
+        },
+        {
+          "name": "Panne de #68, mesure",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 52,
+          "started_at": "2026-12-10T17:06:58Z",
+          "completed_at": "2026-12-10T17:07:27Z"
+        },
+        {
+          "name": "Panne de #68, configuration rétablie",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 53,
+          "started_at": "2026-12-10T17:07:27Z",
+          "completed_at": "2026-12-10T17:07:27Z"
+        },
+        {
+          "name": "Journaux de la pile",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 54,
+          "started_at": "2026-12-10T17:07:27Z",
+          "completed_at": "2026-12-10T17:07:27Z"
+        },
+        {
+          "name": "Publication des mesures et des bruts",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 55,
+          "started_at": "2026-12-10T17:07:27Z",
+          "completed_at": "2026-12-10T17:07:30Z"
+        },
+        {
+          "name": "Post Run actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 109,
+          "started_at": "2026-12-10T17:07:30Z",
+          "completed_at": "2026-12-10T17:07:30Z"
+        },
+        {
+          "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 110,
+          "started_at": "2026-12-10T17:07:30Z",
+          "completed_at": "2026-12-10T17:07:30Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 111,
+          "started_at": "2026-12-10T17:07:30Z",
+          "completed_at": "2026-12-10T17:07:30Z"
+        }
+      ],
+      "check_run_url": "https://api.github.com/repos/karAmmi12/migrabench/check-runs/149353354053",
+      "labels": [
+        "ubuntu-24.04"
+      ],
+      "runner_id": 1000003754,
+      "runner_name": "GitHub Actions 1000003754",
+      "runner_group_id": null,
+      "runner_group_name": "GitHub Actions"
+    },
+    {
+      "id": 149353365550,
+      "run_id": 48598397416,
+      "workflow_name": "Mesures",
+      "head_branch": "feat/293-measures-candidate-input",
+      "run_url": "https://api.github.com/repos/karAmmi12/migrabench/actions/runs/48598397416",
+      "run_attempt": 2,
+      "node_id": "CR_kwDOVxzkOM8AAAAixieALg",
+      "head_sha": "bb244a23e68ef5591df4cf7ef4b39af4ae85d1bf",
+      "url": "https://api.github.com/repos/karAmmi12/migrabench/actions/jobs/149353365550",
+      "html_url": "https://github.com/karAmmi12/migrabench/actions/runs/48598397416/job/149353365550",
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2026-12-10T17:20:32Z",
+      "started_at": "2026-12-10T16:53:31Z",
+      "completed_at": "2026-12-10T16:53:57Z",
+      "name": "changes",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-10T16:53:32Z",
+          "completed_at": "2026-12-10T16:53:35Z"
+        },
+        {
+          "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-10T16:53:35Z",
+          "completed_at": "2026-12-10T16:53:41Z"
+        },
+        {
+          "name": "Run actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-10T16:53:41Z",
+          "completed_at": "2026-12-10T16:53:46Z"
+        },
+        {
+          "name": "Candidat demandé",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-12-10T16:53:46Z",
+          "completed_at": "2026-12-10T16:53:47Z"
+        },
+        {
+          "name": "Jobs lourds à lancer",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5,
+          "started_at": "2026-12-10T16:53:47Z",
+          "completed_at": "2026-12-10T16:53:51Z"
+        },
+        {
+          "name": "Post Run actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9,
+          "started_at": "2026-12-10T16:53:51Z",
+          "completed_at": "2026-12-10T16:53:51Z"
+        },
+        {
+          "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10,
+          "started_at": "2026-12-10T16:53:51Z",
+          "completed_at": "2026-12-10T16:53:51Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11,
+          "started_at": "2026-12-10T16:53:51Z",
+          "completed_at": "2026-12-10T16:53:51Z"
+        }
+      ],
+      "check_run_url": "https://api.github.com/repos/karAmmi12/migrabench/check-runs/149353365550",
+      "labels": [
+        "ubuntu-24.04"
+      ],
+      "runner_id": 1000003743,
+      "runner_name": "GitHub Actions 1000003743",
+      "runner_group_id": null,
+      "runner_group_name": "GitHub Actions"
+    }
+  ]
+}

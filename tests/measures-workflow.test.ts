@@ -5,6 +5,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { GATES_PHASE_TIMEOUT_MS } from "../gates/registry.ts";
+import { relayGate } from "../gates/relay.ts";
 import { SCENARIOS } from "../oracle/proof.ts";
 import { SAFETY_CAP } from "../runner/limits.ts";
 import { DOCKER_TIMEOUTS } from "../shared/docker-timeouts.ts";
@@ -111,7 +112,11 @@ describe("measures workflow, timeout of the reference group", () => {
   });
 
   it("falls after every internal timeout of the measure, with a margin", () => {
-    const measure = buildMs + readyMs + SCENARIOS * 2 * PLAYWRIGHT_TEST_TIMEOUT_MS + GATES_PHASE_TIMEOUT_MS + DOCKER_TIMEOUTS.logs;
+    // La porte du relais se joue dans la clôture, hors de
+    // GATES_PHASE_TIMEOUT_MS, et `usage.end` lance un `docker inspect` borné
+    // par DOCKER_TIMEOUTS.command (#297, point 4).
+    const closing = relayGate.timeoutMs + DOCKER_TIMEOUTS.command;
+    const measure = buildMs + readyMs + SCENARIOS * 2 * PLAYWRIGHT_TEST_TIMEOUT_MS + GATES_PHASE_TIMEOUT_MS + DOCKER_TIMEOUTS.logs + closing;
     const timeout = /\n {10}- group: reference\n(?: {12}#.*\n)* {12}timeout: (\d+)\n/.exec(workflow)?.[1];
     expect(timeout).toBeDefined();
     expect(Number(timeout) * MINUTE).toBeGreaterThanOrEqual(OUTSIDE_THE_MEASURE_MS + measure + MARGIN_MS);

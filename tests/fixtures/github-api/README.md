@@ -133,3 +133,17 @@ enregistrée. Les tests la reconstruisent à partir de celle-ci, avec
 gh api "repos/karAmmi12/migrabench/actions/runs/48598397416/attempts/1/jobs?per_page=100" \
   | jq "$redact" > measures-groups-jobs-run48598397416.json
 ```
+
+Enregistré le 2026-12-12 à 15:35 UTC pour `starts` (#297, point 1) :
+`measures-groups-jobs-run48598397416-attempt2.json`, les jobs de la tentative
+2 de la même exécution, relancée par `gh run rerun --failed`. Ses 8 jobs
+portent `run_attempt: 2` et de nouveaux `id`, mais ceux qui avaient réussi à
+la tentative 1 sont repris : `measures / reference` est créé à
+2026-12-10T17:20:23Z et démarré à 16:53:59Z, sur le même `runner_id`
+(1000003756) qu'à la tentative 1, où il est créé à 16:53:57Z. Seul `measures`
+a tourné de nouveau.
+
+```sh
+gh api "repos/karAmmi12/migrabench/actions/runs/48598397416/attempts/2/jobs?per_page=100" \
+  | jq "$redact" > measures-groups-jobs-run48598397416-attempt2.json
+```

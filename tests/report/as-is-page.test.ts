@@ -133,6 +133,15 @@ describe("the model beside each figure", () => {
     expect(shown).toContain("Aucun ne se lit comme « un outil contre un autre » en général");
   });
 
+  // #297, point 5 : deux configurations du même outil et du même modèle,
+  // avec deux efforts, sont deux configurations.
+  it("names every effort of a tool and a model run with two efforts", () => {
+    const low = { ...claude, label: `${claude.label} low`, declared: { ...claude.declared!, effort: "low" } };
+    const shown = text(notCompared({ ...model, sections: [...model.sections, low] }));
+    expect(shown).toContain("claude-sonnet-5-5, effort high");
+    expect(shown).toContain("claude-sonnet-5-5, effort low");
+  });
+
   it("does not speak of two ranges for a single model (witness)", () => {
     expect(text(notCompared({ ...model, sections: [claude] }))).not.toContain("même gamme");
   });
