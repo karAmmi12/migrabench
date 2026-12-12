@@ -9,6 +9,7 @@ chiffré : fidélité aux usages, sécurité, accessibilité, performance, coût
 - Protocole expérimental : [PROTOCOL.md](PROTOCOL.md)
 - Plan de construction : [docs/PLAN.md](docs/PLAN.md)
 - Règles de travail avec l'agent : [CLAUDE.md](CLAUDE.md)
+- Mise en ligne du site et dépublication : [CONTRIBUTING.md](CONTRIBUTING.md)
 
 État : étape 1 livrée (application legacy de test) ; étape 2 (oracle) en cours.
 

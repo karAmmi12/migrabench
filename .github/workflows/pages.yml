@@ -1,0 +1,46 @@
+# Mise en ligne de site/ par GitHub Pages (#243 ; spec de l'étape 6, « GitHub
+# Pages »). Jamais déclenché par une pull request : aucune branche ne peut
+# publier. Tant que Pages n'est pas activé dans les réglages, ce workflow ne
+# publie rien : l'activation est le geste de Karim.
+# Mettre en ligne et dépublier : CONTRIBUTING.md.
+name: Publication
+
+on:
+  push:
+    branches: [main]
+    paths: ["site/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Même règle que les autres workflows (#76). Hors PR, chaque exécution a son
+# propre groupe et n'est jamais annulée.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  deploy:
+    # workflow_dispatch peut viser n'importe quelle branche : seule main publie.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}public.html
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Les pages versionnées, sans génération : le test de régénération les a
+      # comparées à la sortie du générateur avant la fusion.
+      - name: Envoi de site/, et de rien d'autre
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: site
+
+      - name: Mise en ligne
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
