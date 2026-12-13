@@ -315,7 +315,8 @@ runs lancés, mesurés dans une campagne. Décrite par un fichier de
 runs listés, jamais le nombre de mesures trouvées (#202). Ses déclarations
 (outil, modèle, modèles annexes permis, effort, mode d'accès, kit) ne
 changent plus après son premier run, contrôlé dans l'historique Git (#233). Un autre modèle ou
-un autre mode d'accès fait une autre configuration. Son profil sur N runs est
+un autre mode d'accès fait une autre configuration. Une configuration peut
+appartenir à deux campagnes : ses runs sont alors remesurés (ADR 0016). Son profil sur N runs est
 le **profil d'outil**.
 _Éviter_ : setup, variante d'outil
 
@@ -359,6 +360,43 @@ prompt, du brief et de la copie ; le relevé d'`agent-run` de chaque run les
 répète, et le score refuse un écart (#233).
 _Éviter_ : prompt seul, consignes
 
+**Cadrage** :
+Ce qu'on donne à l'agent en plus du kit pour guider sa migration. À l'étape 7,
+c'est un seul lot, le **kit de cadrage** : deux skills et la pile fournie. Une
+configuration est avec ou sans cadrage, sans degré (ADR 0016, spec 07).
+_Éviter_ : harnais, framing, contexte
+
+**Kit de cadrage** :
+Les deux skills, la notice et la pile fournie, identiques pour toutes les
+configurations avec cadrage et figés par le second gel. Il s'ajoute au kit,
+sans le modifier.
+_Éviter_ : kit AS-IS cadré, kit 2
+
+**Agent auteur** :
+Agent isolé qui écrit les skills du kit de cadrage sans voir le legacy, le
+banc, les pièges ni les résultats. Son modèle et sa consigne sont versionnés.
+Ce n'est pas un run.
+_Éviter_ : agent de cadrage, rédacteur
+
+**Pile fournie** :
+Legacy et service d'archivage en marche, donnés à l'agent d'un run avec
+cadrage pour observer et essayer. Construite depuis la copie expurgée, neuve à
+chaque run, sans lien avec la pile de mesure. Si elle tombe pendant l'agent, le
+run compte, avec la mention « pile perdue ».
+_Éviter_ : pile de l'agent, pile d'essai, legacy de test
+
+**Pile de mesure** :
+La pile du banc, contre laquelle l'oracle et les portes mesurent un candidat.
+Aucun agent ne la joint jamais.
+_Éviter_ : vraie pile (sauf dans « preuve sur la vraie pile »), prod
+
+**Contrôle des conditions** :
+Comparaison, avant chaque run avec cadrage, des conditions du moment à celles
+des runs sans cadrage réutilisés : outil, image, kit, VM, Docker Desktop,
+modèle servi. Son résultat est versionné. Un écart arrête la campagne ; une
+condition illisible n'est jamais conforme (ADR 0016).
+_Éviter_ : vérification d'environnement, prérequis
+
 **Modèle annexe** :
 Modèle qu'un outil emploie de lui-même hors du fil principal (sous-agent,
 tâche annexe). La configuration liste les modèles annexes permis, relevés
@@ -378,7 +416,9 @@ Commit, antérieur au premier run compté, qui fige le kit, les
 configurations et `score/hypothesis.json`. Après lui, `gates/`, `oracle/` et
 `score/` ne changent plus que par une **correction admise**, listée par le
 fichier de campagne ; le legacy et le kit ne changent plus du tout. Seules
-les deux bases d'avis se refigent en phase D (#233).
+les deux bases d'avis se refigent en phase D (#233). Une campagne qui réutilise
+des runs en a deux : **G1**, le gel de ces runs, et **G2**, antérieur au
+premier run des configurations ajoutées (ADR 0016).
 _Éviter_ : verrou, figeage
 
 **Adaptateur d'outil** :
