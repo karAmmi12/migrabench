@@ -775,6 +775,11 @@ le contrôle en ligne.
     disparaît d'une page seulement quand cette page a été lue : la lecture
     prévue porte sur la page publique, le guide garde donc la sienne tant
     qu'il n'a pas été lu aussi.
+- **Modification du 13/12/2026** (#242) : les questions posées sont celles de
+  [`questions.md`](../lecture-non-technique/questions.md). Trois sont
+  reformulées : b précise « des deux outils » ; e porte sur ce qui est envoyé à
+  Google, Codex n'étant pas mesuré (ADR 0014) ; f demande le sens de « non
+  vérifié », le mot de la page, qui n'écrit jamais « non évaluable ».
 
 ### Licence
 
