@@ -92,14 +92,17 @@ Section « Les limites » :
 
 - envoyé : le code de la vieille application, ou une copie de ce code. Citer
   aussi les consignes convient ;
-- pas envoyé : des données personnelles.
+- pas envoyé : des données personnelles. Citer aussi la télémétrie (les
+  statistiques d'usage de l'outil) convient, mais ne suffit pas.
 
 **Faux si** : rien n'a été envoyé ; des données personnelles ont été envoyées ;
 ou si la réponse dit que le banc a vérifié ce que Google fait de ces données.
 
-Section « Les limites », paragraphe « Données envoyées à Google » :
+Section « Les limites », surtout le paragraphe « Données envoyées à Google » :
 
 > La copie du code envoyée est expurgée, sans donnée personnelle.
+
+> La télémétrie et tout appel hors du registre npm et de l'API du modèle déclarée sont bloqués
 
 > Selon ces règles, Google n'utilise ni les consignes ni les réponses pour améliorer ses produits
 
