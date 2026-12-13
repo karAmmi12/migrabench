@@ -625,7 +625,10 @@ le contrôle en ligne.
   l'EEE, confirmations humaines supprimées par les deux adaptateurs,
   qualification du projet, relais de Claude Code avec le jeton de l'abonnement
   Pro (ADR 0015). Sur la page et le guide : chacun utilise ses propres
-  comptes et clés ; page et guide écrits avec Claude.
+  comptes et clés ; page et guide écrits avec Claude ; projet personnel et
+  indépendant, sans lien, soutien ni parrainage d'Anthropic ni de Google, noms
+  cités pour décrire ce qui a été mesuré, aucun logo (demande de Karim du
+  13/12, #243).
 - Relecture de #301 (demande de Karim du 12/12) : une porte dont la preuve n'a
   pas été servie est « non vérifiée » quelle que soit son issue, d'après le
   `notEvaluable` du score, dans les critères, les failles et les pièges. Pas de

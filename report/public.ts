@@ -19,7 +19,7 @@ import type { LaunchQueue } from "./launch-queue.ts";
 import { type MeasureEntry, type ReferenceEntry, type ReportModel, type ReportSection } from "./model.ts";
 import { isUnchecked, notEvaluableRuns, resultUnproven, uncheckedTrapRuns } from "./unchecked.ts";
 import { countedStops, runCount, runNumber, runOrder } from "./runs.ts";
-import { ALSO_MEASURED, ANTHROPIC_CONSUMER_TERMS, ASPECT_STATE_WORDING, ASPECTS, FRAMING_WORDING, manualFigure, type Aspect, aspectOf, AUDIT_CATEGORY_WORDING, BLOCKING_WORDING, COST_REASON_WORDING, COST_WORDING, CRITERION_WORDING, EVIDENCE_WORDING, FIDELITY_LOSS_WORDING, LIGHTHOUSE_COMPARISON_WORDING, LIGHTHOUSE_WORDING, ANTHROPIC_USAGE_POLICY, GEMINI_TERMS, NOT_COMPLETE_WORDING, NOT_EVALUABLE_WORDING, NOT_READ_YET, NO_SPEED_THRESHOLD, OWN_ACCOUNTS, PRICE_BASIS, PRICE_BASIS_FULL, PRICE_UNIT, PRICE_RANGES, resultLabel, scenarioLabel, STATE_WORDING, TOOL_WORDING, TRAP_FAMILY_WORDING, TRAP_STATE_WORDING, TRAP_WORDING, WRITTEN_WITH } from "./wording.ts";
+import { ALSO_MEASURED, ANTHROPIC_CONSUMER_TERMS, ASPECT_STATE_WORDING, ASPECTS, FRAMING_WORDING, manualFigure, type Aspect, aspectOf, AUDIT_CATEGORY_WORDING, BLOCKING_WORDING, COST_REASON_WORDING, COST_WORDING, CRITERION_WORDING, EVIDENCE_WORDING, FIDELITY_LOSS_WORDING, LIGHTHOUSE_COMPARISON_WORDING, LIGHTHOUSE_WORDING, ANTHROPIC_USAGE_POLICY, GEMINI_TERMS, INDEPENDENT, NOT_COMPLETE_WORDING, NOT_EVALUABLE_WORDING, NOT_READ_YET, NO_SPEED_THRESHOLD, OWN_ACCOUNTS, PRICE_BASIS, PRICE_BASIS_FULL, PRICE_UNIT, PRICE_RANGES, resultLabel, scenarioLabel, STATE_WORDING, TOOL_WORDING, TRAP_FAMILY_WORDING, TRAP_STATE_WORDING, TRAP_WORDING, WRITTEN_WITH } from "./wording.ts";
 
 export const PUBLIC_TITLE = "migrabench : des agents IA face à la migration d'une application ancienne";
 
@@ -906,10 +906,10 @@ function asIsLimits({ evidence }: ReportModel): string[] {
   ];
 }
 
-// Comptes de chacun, et page écrite avec Claude, comme le dit LICENSING.md ;
+// Indépendance du projet, comptes de chacun, et page écrite avec Claude, comme le dit LICENSING.md ;
 // repris au bas de chaque page du guide.
 export function authorship(): string {
-  return `<h2>Comptes, clés et rédaction</h2>\n<p>${escapeHtml(OWN_ACCOUNTS)}</p>\n<p>${escapeHtml(`${WRITTEN_WITH} ${ALSO_MEASURED}`)} Les licences et leurs limites sont dans ${fileLink("LICENSING.md")}.</p>`;
+  return `<h2>Projet indépendant</h2>\n<p>${escapeHtml(INDEPENDENT)}</p>\n<h2>Comptes, clés et rédaction</h2>\n<p>${escapeHtml(OWN_ACCOUNTS)}</p>\n<p>${escapeHtml(`${WRITTEN_WITH} ${ALSO_MEASURED}`)} Les licences et leurs limites sont dans ${fileLink("LICENSING.md")}.</p>`;
 }
 
 function lexicon(): string {

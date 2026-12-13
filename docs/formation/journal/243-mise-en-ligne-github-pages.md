@@ -30,6 +30,11 @@ spec de l'étape 6. L'activation de Pages reste le geste de Karim.
   la main.
 - `CONTRIBUTING.md` : mise en ligne, dépublication, et ce que la dépublication
   ne retire pas. `README.md` y renvoie.
+- `report/wording.ts` et `report/public.ts` : la section « Projet indépendant »,
+  au bas de la page publique et de chaque page du guide, avec son test dans
+  `tests/report/as-is-page.test.ts` ; `site/` est régénéré.
+- `docs/adr/0015-conditions-d-utilisation-et-publication.md` : la clause sur les
+  noms d'Anthropic et la décision 11.
 - `tests/pages-workflow.test.ts` : déclencheurs, permissions, dossier envoyé,
   refus des autres branches, et présence de la procédure.
 
@@ -47,6 +52,9 @@ spec de l'étape 6. L'activation de Pages reste le geste de Karim.
 - **Arrêter le workflow avant de dépublier** : la spec ne cite que les
   réglages, mais la prochaine fusion qui change `site/` remettrait le site en
   ligne.
+- **Publier les noms des outils et des fournisseurs, avec le doute écrit**
+  (décision de Karim) : ils désignent ce qui a été mesuré. Écarté : demander
+  d'abord l'accord d'Anthropic, ce qui suspendait la mise en ligne.
 - **Pas de page d'accueil** : la spec n'en prévoit pas. L'adresse nue du site
   répondra 404, et `CONTRIBUTING.md` donne `public.html`.
 
@@ -68,7 +76,8 @@ spec de l'étape 6. L'activation de Pages reste le geste de Karim.
   Consumer Terms le montre.
 - Relire les citations déjà relevées ne suffit pas : la page « Legal and
   compliance » contient, depuis au moins le 08/12/2026, une clause sur les noms
-  d'Anthropic que l'ADR 0015 ne cite pas.
+  d'Anthropic que l'ADR 0015 ne
+  citait pas. Elle y est maintenant, avec la décision 11.
 
 ## Vérifier soi-même
 
