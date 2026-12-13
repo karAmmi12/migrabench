@@ -371,8 +371,8 @@ describe("the reading by a non-technical person, not done yet", () => {
   const limit = "Cette page n'a pas encore été relue par une personne non technique : certains passages peuvent être difficiles à comprendre.";
   const pages = [...generatePages(ROOT, model)].filter(([path]) => !path.endsWith("technical.html"));
 
-  it("is said right under the title of the public page and of each page of the guide", () => {
-    expect(pages).toHaveLength(3);
+  it("is said right under the title of the home page, of the public page and of each page of the guide", () => {
+    expect(pages).toHaveLength(4);
     for (const [path, html] of pages) {
       const afterTitle = html.split("</h1>")[1] ?? "";
       expect(text(afterTitle.split("</p>")[0] as string).trim(), path).toBe(`Limite : ${limit}`);
@@ -386,9 +386,9 @@ describe("the reading by a non-technical person, not done yet", () => {
 
 // Demande de Karim du 13/12/2026 (#243, ADR 0015, décision 11).
 describe("the independence of the project", () => {
-  it("is said on the public page and on each page of the guide, under its own title", () => {
+  it("is said on the home page, on the public page and on each page of the guide, under its own title", () => {
     const pages = [...generatePages(ROOT, model)].filter(([path]) => !path.endsWith("technical.html"));
-    expect(pages).toHaveLength(3);
+    expect(pages).toHaveLength(4);
     for (const [path, html] of pages) {
       const section = text(html.split("<h2>Projet indépendant</h2>")[1]?.split("<h2>")[0] ?? "");
       expect(section, path).toContain("projet personnel et indépendant, sans lien avec Anthropic ni avec Google, et sans leur soutien ni leur parrainage");
@@ -400,9 +400,9 @@ describe("the independence of the project", () => {
 });
 
 describe("who runs and who wrote", () => {
-  it("is said on the public page and on each page of the guide", () => {
+  it("is said on the home page, on the public page and on each page of the guide", () => {
     const pages = [...generatePages(ROOT, model)].filter(([path]) => !path.endsWith("technical.html"));
-    expect(pages).toHaveLength(3);
+    expect(pages).toHaveLength(4);
     for (const [path, html] of pages) {
       expect(text(html), path).toContain("ses propres comptes et ses propres clés, sous les conditions que chacun a acceptées");
       expect(text(html), path).toContain("écrits avec Claude");
