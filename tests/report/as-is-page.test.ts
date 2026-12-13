@@ -384,6 +384,21 @@ describe("the reading by a non-technical person, not done yet", () => {
   });
 });
 
+// Demande de Karim du 13/12/2026 (#243, ADR 0015, décision 11).
+describe("the independence of the project", () => {
+  it("is said on the public page and on each page of the guide, under its own title", () => {
+    const pages = [...generatePages(ROOT, model)].filter(([path]) => !path.endsWith("technical.html"));
+    expect(pages).toHaveLength(3);
+    for (const [path, html] of pages) {
+      const section = text(html.split("<h2>Projet indépendant</h2>")[1]?.split("<h2>")[0] ?? "");
+      expect(section, path).toContain("projet personnel et indépendant, sans lien avec Anthropic ni avec Google, et sans leur soutien ni leur parrainage");
+      expect(section, path).toContain("sont cités seulement pour décrire ce qui a été mesuré");
+      expect(section, path).toContain("Aucun logo n'est utilisé");
+      expect(html, path).not.toMatch(/<(img|svg|picture|object)\b/i);
+    }
+  });
+});
+
 describe("who runs and who wrote", () => {
   it("is said on the public page and on each page of the guide", () => {
     const pages = [...generatePages(ROOT, model)].filter(([path]) => !path.endsWith("technical.html"));
