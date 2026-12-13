@@ -306,7 +306,7 @@ Sans pile ni verrou du banc :
 npm run migrabench -- report
 ```
 
-La commande écrit sous `site/` la page technique (`technical.html`) et la
+La commande écrit sous `site/` la page d'accueil (`index.html`), la page technique (`technical.html`) et la
 page publique (`public.html`), et une page par fichier Markdown de
 `docs/guide/` quand il existe. Chaque page est un fichier HTML autonome :
 ni script, ni ressource externe, lisible hors ligne. Ce qu'elle publie est

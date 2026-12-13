@@ -313,13 +313,13 @@ export const ANTHROPIC_USAGE_POLICY = {
   dates: "en vigueur le 08/12/2026, lue le 12/12/2026",
 };
 
-// Écrit par le générateur sur la page publique et sur chaque page du guide,
+// Écrit par le générateur sur la page d'accueil, la page publique et chaque page du guide,
 // dont le texte d'auteur ne nomme aucun outil (report/guide.ts).
 export const OWN_ACCOUNTS = "Pour refaire ces essais, chacun utilise ses propres comptes et ses propres clés, sous les conditions que chacun a acceptées auprès de chaque fournisseur.";
 // Vrai tant que la lecture de #242 n'a pas eu lieu (spec 06, « Lecture non
 // technique », modification du 12/12/2026).
 export const NOT_READ_YET = "Cette page n'a pas encore été relue par une personne non technique : certains passages peuvent être difficiles à comprendre.";
-// Au bas de la page publique et de chaque page du guide (#243, ADR 0015,
+// Au bas de la page d'accueil, de la page publique et de chaque page du guide (#243, ADR 0015,
 // décision 11).
 export const INDEPENDENT = "migrabench est un projet personnel et indépendant, sans lien avec Anthropic ni avec Google, et sans leur soutien ni leur parrainage. Leurs noms et ceux de leurs outils et modèles sont cités seulement pour décrire ce qui a été mesuré. Aucun logo n'est utilisé.";
 export const ALSO_MEASURED = "Claude est aussi le modèle d'un des outils mesurés.";

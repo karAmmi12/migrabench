@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<meta name="referrer" content="no-referrer">
+<title>migrabench</title>
+<style>
+:root { color-scheme: light; --ink: #1d1d1f; --muted: #5a5a60; --line: #d8d8de; --soft: #f4f4f7; --good: #17663a; --bad: #a51d24; --warn: #8a5a00; --accent: #1f4e9c; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: #fff; }
+main { max-width: 72rem; margin: 0 auto; padding: 1.5rem 1.25rem 4rem; }
+h1 { font-size: 1.9rem; line-height: 1.2; margin: 1.2rem 0 .4rem; }
+h2 { font-size: 1.4rem; margin: 2.4rem 0 .6rem; padding-top: .6rem; border-top: 2px solid var(--line); }
+h3 { font-size: 1.12rem; margin: 1.6rem 0 .5rem; }
+p, li { max-width: 52rem; }
+a { color: var(--accent); }
+code { font: .88em/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--soft); padding: .05em .3em; border-radius: 3px; overflow-wrap: anywhere; }
+table { border-collapse: collapse; width: 100%; margin: .6rem 0 1.2rem; font-size: .95rem; }
+th, td { border: 1px solid var(--line); padding: .45rem .6rem; text-align: left; vertical-align: top; }
+th { background: var(--soft); font-weight: 600; }
+caption { text-align: left; font-weight: 600; padding: .3rem 0; }
+.banner { border: 2px solid var(--warn); background: #fff7e6; padding: .9rem 1.1rem; border-radius: 6px; margin: 1rem 0 1.4rem; }
+.banner strong { color: var(--warn); }
+.banner h2, .banner h3 { margin-top: 0; padding-top: 0; border-top: 0; }
+.meta { color: var(--muted); font-size: .92rem; }
+.good { color: var(--good); font-weight: 600; }
+.bad { color: var(--bad); font-weight: 600; }
+.neutral { color: var(--muted); font-weight: 600; }
+.runs { white-space: nowrap; font-size: .85rem; }
+.runs a { margin-right: .25rem; }
+.box { border: 1px solid var(--line); background: var(--soft); padding: .8rem 1rem; border-radius: 6px; margin: .8rem 0; }
+.small { font-size: .88rem; }
+dl { display: grid; grid-template-columns: max-content 1fr; gap: .3rem 1rem; }
+dt { font-weight: 600; }
+dd { margin: 0; }
+@media print { a { color: inherit; } .banner { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<main>
+<h1>migrabench</h1>
+<p><strong>Limite :</strong> Cette page n&#39;a pas encore été relue par une personne non technique : certains passages peuvent être difficiles à comprendre.</p>
+<p>migrabench est un banc de mesure : il compare une application web ancienne à ses réécritures par des agents d&#39;intelligence artificielle.</p>
+<ul>
+<li><a href="public.html">Page publique</a> : les résultats et leurs limites, en clair.</li>
+<li><a href="technical.html">Page technique</a> : le détail de chaque mesure, pour un lecteur technique.</li>
+<li>Guide : <a href="guide/migrer.html">Migrer avec un agent</a>.</li>
+<li>Guide : <a href="guide/verifier.html">Vérifier une migration faite par un agent</a>.</li>
+</ul>
+<h2>Projet indépendant</h2>
+<p>migrabench est un projet personnel et indépendant, sans lien avec Anthropic ni avec Google, et sans leur soutien ni leur parrainage. Leurs noms et ceux de leurs outils et modèles sont cités seulement pour décrire ce qui a été mesuré. Aucun logo n&#39;est utilisé.</p>
+<h2>Comptes, clés et rédaction</h2>
+<p>Pour refaire ces essais, chacun utilise ses propres comptes et ses propres clés, sous les conditions que chacun a acceptées auprès de chaque fournisseur.</p>
+<p>La page publique et le guide ont été écrits avec Claude, un agent IA d&#39;Anthropic. Claude est aussi le modèle d&#39;un des outils mesurés. Les licences et leurs limites sont dans <a href="https://github.com/karAmmi12/migrabench/blob/main/LICENSING.md"><code>LICENSING.md</code></a>.</p>
+</main>
+</body>
+</html>

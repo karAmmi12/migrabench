@@ -41,7 +41,7 @@ export function renderPublic(model: ReportModel): string {
   return page(PUBLIC_TITLE, parts.filter((part) => part !== "").join("\n"));
 }
 
-// Sous le titre de la page publique et de chaque page du guide (#242).
+// Sous le titre de la page d'accueil, de la page publique et de chaque page du guide (#242).
 export function notReadYet(): string {
   return `<p><strong>Limite :</strong> ${escapeHtml(NOT_READ_YET)}</p>`;
 }

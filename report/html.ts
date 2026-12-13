@@ -11,6 +11,7 @@ export const REPOSITORY = "https://github.com/karAmmi12/migrabench";
 // Pages produites, relatives au dossier de sortie.
 export const TECHNICAL_PAGE = "technical.html";
 export const PUBLIC_PAGE = "public.html";
+export const HOME_PAGE = "index.html";
 export const GUIDE_DIRECTORY = "guide";
 // Ancre des limites de la page publique, citée par le guide.
 export const LIMITS_ANCHOR = "limites";
