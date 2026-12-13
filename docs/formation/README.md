@@ -76,6 +76,29 @@ connaître, ce qui a été construit et comment le vérifier soi-même.
 - [#202 · Étape 5 · S6. Profil d'outil et hypothèse](journal/202-profil-outil-hypothese.md) : agréger les runs d'une configuration en profil d'outil, calculer les trois indicateurs principaux run par run et trancher l'hypothèse à partir d'une déclaration figée par un commit avant les runs.
 - [#203 · Étape 5 · S7. migrabench report : pages technique et publique](journal/203-migrabench-report-pages.md) : générer depuis les seuls résultats versionnés une page technique et une page publique, prouvées sur une campagne de démonstration annoncée comme telle.
 
+### Étape 6 · Campagne AS-IS et publication
+
+- [#89 · Étalonnage : répartir les relevés sur plusieurs jobs de CI et garder le maximum](journal/89-etalonnage-releves-plusieurs-jobs.md) : faire les relevés d'un étalonnage sur cinq jobs de CI, donc plusieurs machines, et les assembler en un résultat qui garde le maximum, ou refuse.
+- [#206 · Licence du dépôt, avant le jalon 6 bis](journal/206-licence-du-depot.md) : choisir la licence du code et de la documentation après un inventaire des dépendances, des contenus tiers redistribués et des conditions des fournisseurs sur la propriété des sorties.
+- [#233 · Étape 6 · S1. Configuration 2, modèle substitué, run interrompu, fichier de campagne](journal/233-configuration-2-modele-substitue.md) : fixer les formats que lisent `agent-run` et le score : `configuration/2`, les relevés d'un run et d'une interruption, et le fichier de campagne `campaign/2` avec le gel des critères.
+- [#234 · Étape 6 · S2. migrabench agent-run et adaptateur de Claude Code](journal/234-agent-run-adaptateur-claude-code.md) : écrire la seule commande qui lance un agent, qui impose le nom du run, isole l'agent dans un conteneur sous plafond et versionne toujours une issue, avec l'adaptateur de Claude Code.
+- [#235 · Étape 6 · S3. Adaptateur d'Antigravity CLI, run de contrôle et lecteur de coût](journal/235-adaptateur-antigravity-cli.md) : brancher Antigravity CLI sur `agent-run`, puis lire ses jetons dans le journal de la passerelle, par une correction admise après le gel.
+- [#236 · Étape 6 · S4. Adaptateur de Codex CLI avec Ollama, run de contrôle et lecteur de coût](journal/236-adaptateur-codex-passerelle-banc.md) : brancher Codex CLI avec un modèle local derrière une passerelle du banc qui ne laisse passer que ce qui est déclaré, jusqu'au refus de mémoire qui le laisse non mesuré.
+- [#249 · Étape 6 · S4 bis. Toutes les exécutions d'étalonnage dans le fichier de campagne](journal/249-liste-executions-etalonnage.md) : faire lister au fichier de campagne toutes les tentatives d'étalonnage depuis le gel, sans trou, et désigner par une règle celle qu'il retient.
+- [#250 · Étape 6 · S4 ter. Contrôles de campagne indépendants du verdict de l'hypothèse](journal/250-controles-campagne-independants-verdict.md) : faire tourner les contrôles de campagne sur toute campagne, avec un seul budget de relance par configuration et la VM de Docker figée dans le kit.
+- [#256 · Étape 6 · S4 quater. La passerelle du banc pour Claude Code et Antigravity](journal/256-passerelle-claude-code-antigravity.md) : mettre les trois outils derrière la passerelle du banc, qui devient la source de vérité du modèle et de l'effort.
+- [#262 · Étape 6 · S4 quinquies. Kit prompts/as-is avant les runs de contrôle](journal/262-kit-as-is-runs-controle.md) : mettre le kit de la campagne sur `main` avant les runs de contrôle, pour que le plafond se calcule sur des runs faits dans les conditions de la campagne.
+- [#237 · Gel de fin de phase B](journal/237-gel-fin-phase-b.md) : figer le plafond, N, l'ordre de la phase D, les configurations et la déclaration d'hypothèse, chacun recalculé depuis les runs de contrôle versionnés.
+- [#238 · Étape 6 · S6. Phase C : les runs des agents](journal/238-phase-c-runs-agents.md) : produire les dix candidats de la campagne, lancés par tours, chacun versionné par sa PR fusionnée en merge commit.
+- [#239 · Étape 6 · S7. Phase D : la mesure de la campagne](journal/239-phase-d-mesure-campagne.md) : mesurer les dix runs au même commit que cinq références, dans l'ordre du kit, puis les réunir dans un fichier de campagne que le score recontrôle.
+- [#240 · Étape 6 · S8. Page publique v1 (partie : scan de `site/`)](journal/240-scan-de-site-secrets.md) : faire refuser la publication de `site/` quand un scan y trouve une donnée personnelle ou un secret, prouvé sur une fixture témoin.
+- [#240 · Étape 6 · S8. Page publique v1 (partie : la page d'une campagne comptée)](journal/240-page-publique-v1.md) : faire dire à la page publique d'une campagne comptée ses conditions, ce qui ne se compare pas et ce qu'elle ne permet pas de conclure, construite sur les runs de contrôle.
+- [#240 · Étape 6 · S8. Page publique v1 (partie : la vraie campagne)](journal/240-page-publique-vraie-campagne.md) : faire dire à la page ce que chaque run de la campagne montre, avec quel modèle et pourquoi, en séparant l'échec constaté de ce qui n'a pas été vérifié.
+- [#241 · Étape 6 · S9. Guide v1](journal/241-guide-v1.md) : faire contrôler et rendre le guide par le générateur : un niveau et une source par recommandation, aucun nombre écrit à la main, aucun choix d'outil.
+- [#241 · Étape 6 · S9. Guide v1 (partie : le contenu mesuré)](journal/241-contenu-mesure-guide.md) : relire chaque recommandation face à la campagne et écrire ce qu'elle permet de mesurer, sans comparer ni conseiller un outil.
+- [#242 · Étape 6 · S10. Lecture non technique de la page publique](journal/242-questions-lecture-non-technique.md) : versionner avant la lecture les questions, les réponses attendues et le mode d'emploi de la lecture non technique de la page publique.
+- [#243 · Étape 6 · S11. Mise en ligne par GitHub Pages](journal/243-mise-en-ligne-github-pages.md) : publier `site/` depuis `main` par un workflow, écrire comment dépublier avant de publier, et vérifier les cinq conditions de la spec.
+
 ### Hors étape
 
 - [#10 · CI : figer l'environnement d'exécution](journal/10-ci-figer-environnement-execution.md) : figer le runner et les actions de la CI pour qu'elle parte du même état à chaque exécution.
@@ -101,6 +124,7 @@ connaître, ce qui a été construit et comment le vérifier soi-même.
 - [#112 · Délai de construction : le client docker run peut rester bloqué après le délai](journal/112-client-docker-run-bloque.md) : faire tuer par le banc le client `docker run` qui ne rend pas la main après le délai de construction, et garder dans les bruts chaque essai de `docker kill`.
 - [#113 · Validité d'un étalonnage jugée sur le contenu, pas sur l'identifiant d'image](journal/113-validite-etalonnage-contenu.md) : juger un étalonnage encore valable sur l'empreinte de ses entrées, et non sur l'identifiant d'image qui change à chaque construction, pour qu'un étalonnage périmé ne fixe pas une limite trop basse.
 - [#115 · Convertir les fixtures écrites à la main en copies de vrais fichiers produits](journal/115-fixtures-copiees-de-vrais-fichiers.md) : remplacer les quatorze fixtures écrites de mémoire par des copies de vrais fichiers produits par le banc, avec leur provenance, avant l'expiration des artefacts de CI.
+- [#118 · Construction : docker inspect et docker rm --force sans limite de temps si le démon Docker bloque](journal/118-delai-commandes-docker.md) : donner un délai à chaque commande Docker du runner, pour qu'un démon muet rende la mesure invalide avec une cause nommée au lieu de la bloquer sans fin.
 - [#149 · CI · Cache du dépôt Maven pour la construction du legacy](journal/149-cache-depot-maven.md) : garder le dépôt Maven d'une exécution de CI à l'autre sous l'empreinte du `pom.xml`, pour que la construction du legacy ne dépende plus de Maven Central.
 - [#156 · Exclure .claude/ du contexte de construction de la pile](journal/156-exclure-claude-contexte-pile.md) : exclure `.claude/` de `.dockerignore`, pour qu'un fichier d'état de Claude Code ne change plus l'empreinte de la pile et ne fasse plus refuser les mesures.
 - [#163 · CI : mesures en jobs parallèles, et Vitest seulement sous le verrou du banc](journal/163-mesures-paralleles-vitest-verrou.md) : découper le job des mesures en jobs parallèles plutôt que relever son délai, et faire refuser à Vitest de démarrer hors de `npm test`, donc sans le verrou du banc.
@@ -117,6 +141,13 @@ connaître, ce qui a été construit et comment le vérifier soi-même.
 - [#216 · auth-read : toute valeur de la requête rejouée est un reflet, pas seulement le numéro](journal/216-valeur-requete-reflet.md) : étendre le reflet à toute valeur de la requête rejouée, pour qu'une page de refus qui réaffiche le formulaire saisi ne fasse pas échouer `auth-read`.
 - [#217 · measureId non unique entre deux exécutions de CI lancées dans la même seconde](journal/217-measureid-unique-en-ci.md) : rendre unique l'identifiant d'une mesure de CI, en y mettant l'exécution, pour que deux mesures lancées dans la même seconde au même commit ne portent plus le même nom.
 - [#225 · Coût d'un run (durée, tokens) dans les mesures, depuis le journal de l'agent](journal/225-cout-run-journal-agent.md) : relever le coût d'un run dans le journal de l'agent versionné avec le candidat, l'agréger sur les runs et l'afficher dans le rapport, comme un résultat relevé sans verdict.
+- [#275 · kit-as-is : la déclaration d'une configuration, pas ses runs (bloque les PR de run de la phase C)](journal/275-kit-as-is-declaration-configuration.md) : faire comparer au test du kit la seule déclaration d'une configuration, sans rien supposer de ses listes de runs qui grandissent.
+- [#279 · CLAUDE.md : ne jamais supprimer un worktree](journal/279-jamais-supprimer-un-worktree.md) : interdire à un agent de supprimer un worktree, et lui donner la commande exacte pour le remettre sur `origin/main`.
+- [#281 · report/quota.ts : partager le prédicat des routes de score/model-routes.ts](journal/281-quota-predicat-routes-partage.md) : faire lire au calcul de l'attente après un refus pour quota le même prédicat des routes que le coût et le contrôle du modèle.
+- [#286 · Page publique : corrections de la revue de #271 et N des arrêts comptés](journal/286-revue-page-publique-arrets.md) : corriger les points de la revue de Gemini de la page publique v1, et compter les arrêts comptés dans N partout.
+- [#293 · Phase D · paramètre candidate du workflow Mesures](journal/293-parametre-candidate-workflow-mesures.md) : donner au workflow « Mesures » une entrée qui mesure un run en compté, jamais interpolée dans un shell, et écrire le lanceur des quinze mesures de la phase D.
+- [#294 · Guide v1 : corrections de la revue externe de #284](journal/294-guide-revue-externe-284.md) : faire lire au contrôle du guide le texte tel que la page l'affiche, et fermer les contournements trouvés par la revue externe.
+- [#297 · Lanceur phase D : corrections de starts après les lancements](journal/297-corrections-starts-lanceur-phase-d.md) : faire écrire à `starts` le vrai démarrage d'un job repris par une relance partielle, et refuser un journal vide ou incomplet.
 
 ## Parcours de lecture
 
@@ -476,6 +507,96 @@ les lire après l'étape 3.
    introduit le flux `stream-json` de Claude Code, `usage` et `modelUsage`,
    JSON Lines et `maxBuffer`, et reprend le journal de l'agent du candidat
    d'essai (#126).
+4. **[#118](journal/118-delai-commandes-docker.md).** Elle reprend le délai de
+   construction de #112 et la panne du banc. Elle introduit
+   `docker exec`, `docker version` comme question posée au seul démon,
+   `SIGSTOP` et l'événement `close` de `spawn`.
+
+### Étape 6 · Campagne AS-IS et publication
+
+1. **[#89](journal/89-etalonnage-releves-plusieurs-jobs.md) puis [#206](journal/206-licence-du-depot.md), la phase A.**
+   #89 reprend l'étalonnage (#72, #113) et introduit la matrice de
+   jobs, `!cancelled()`, les relances et tentatives, les artefacts d'une
+   matrice et `docker run --cpus`. #206 reprend les bases OSV figées et
+   introduit les licences MIT, CC BY 4.0 et MPL-2.0, et celles des avis OSV.
+2. **[#233](journal/233-configuration-2-modele-substitue.md), seule et avant les
+   adaptateurs.** Elle fixe ce que lisent `agent-run` et le score. Elle
+   introduit l'ascendance Git, la lignée principale et les fusions dans
+   `git log`, le flux `stream-json` de Claude Code, le fil principal et les
+   sous-agents.
+3. **[#249](journal/249-liste-executions-etalonnage.md).** Elle prolonge #89. Elle introduit le numéro et la
+   tentative d'une exécution, la rétention de GitHub Actions, l'API des
+   exécutions et le journal de sécurité du compte.
+4. **[#234](journal/234-agent-run-adaptateur-claude-code.md) puis
+   [#250](journal/250-controles-campagne-independants-verdict.md), ensemble.** #234
+   lit les formats de #233. Elle introduit les limites et l'arrêt
+   d'un conteneur, Claude Code sans interface et le journal de veille de
+   macOS. #250 en tire le budget unique de relance, et introduit la mémoire
+   de la VM de Docker Desktop et la plateforme du serveur Docker.
+5. **[#236](journal/236-adaptateur-codex-passerelle-banc.md) puis
+   [#256](journal/256-passerelle-claude-code-antigravity.md), ensemble.** #236 crée
+   la passerelle du banc pour Codex. Elle introduit le réseau Docker
+   interne, l'API Responses d'Ollama, le contexte d'un modèle local, les
+   accès et la configuration de Codex. #256 y fait passer les deux autres
+   outils, et introduit le tunnel `CONNECT`, la passerelle d'API de modèle,
+   les événements envoyés par le serveur et l'effort.
+6. **[#235](journal/235-adaptateur-antigravity-cli.md).** Elle se lit après #256,
+   dont elle lit le journal. Elle introduit Antigravity CLI sans interface,
+   l'accès par clé d'API, la mise à jour automatique, le quota de l'API
+   Gemini, l'usage d'une réponse Gemini, le zéro omis en proto3 et la
+   correction admise après le gel. Elle va jusqu'au lecteur de coût, écrit
+   après #237.
+7. **[#262](journal/262-kit-as-is-runs-controle.md) puis
+   [#237](journal/237-gel-fin-phase-b.md), ensemble.** #262 introduit le kit, le run
+   de contrôle et l'empreinte sha256. #237 fige le kit : elle introduit le
+   plafond de durée, le quota par minute et le quota quotidien,
+   `rate_limit_event`, et reprend le merge commit (ADR 0010).
+8. **[#240](journal/240-scan-de-site-secrets.md) puis
+   [#240](journal/240-page-publique-v1.md).** Les deux parties de la page publique
+   faites avant la campagne. La première reprend le non évaluable et
+   introduit les références de caractères HTML, le schéma d'authentification
+   HTTP, les domaines réservés aux exemples et la protection des push de
+   GitHub. La seconde reprend le rapport et introduit le 429 et le
+   journal de la passerelle.
+9. **[#281](journal/281-quota-predicat-routes-partage.md) puis
+   [#286](journal/286-revue-page-publique-arrets.md), ensemble (hors étape).** Elles
+   corrigent la page de #240 : un motif des routes partagé avec le score
+   (#281), puis la revue de Gemini et N des arrêts comptés (#286). #281
+   introduit l'ancrage d'une alternative dans une expression régulière et les
+   chemins gelés ; #286, l'arrêt compté et le relevé `agent-run.json`.
+10. **[#275](journal/275-kit-as-is-declaration-configuration.md) (hors étape) puis
+    [#238](journal/238-phase-c-runs-agents.md), ensemble.** #275 débloque les PR de
+    run : le test du kit compare la seule déclaration d'une configuration.
+    #238 raconte la phase C. Elle introduit le run compté, l'ordre par
+    tours et le hors budget, et reprend le merge commit et le journal de la
+    passerelle.
+11. **[#279](journal/279-jamais-supprimer-un-worktree.md) (hors étape).** Une règle de
+    `CLAUDE.md`, venue des worktrees de la phase C. Elle introduit le
+    worktree Git et `git switch --detach`.
+12. **[#241](journal/241-guide-v1.md) puis [#294](journal/294-guide-revue-externe-284.md)
+    (hors étape), ensemble.** #241 introduit les niveaux de preuve du guide,
+    k sur N d'un piège, les classes Unicode des expressions régulières,
+    `in` et `Object.hasOwn`, et les ancres des titres de GitHub. #294 ferme
+    les contournements de sa revue externe : normalisation NFC, catégorie
+    `Cf`, adresses `javascript:`.
+13. **[#293](journal/293-parametre-candidate-workflow-mesures.md) (hors étape),
+    [#239](journal/239-phase-d-mesure-campagne.md) puis
+    [#297](journal/297-corrections-starts-lanceur-phase-d.md) (hors étape),
+    ensemble.** La phase D. #293 reprend la provenance des mesures comptées
+    (#97) et introduit les entrées d'un `workflow_dispatch`, l'injection de script et les jobs d'une exécution
+    dans l'API. #239 reprend l'étalonnage de #249 et introduit le fichier
+    `campaign/2`, la limite de jobs simultanés, `created_at` et `started_at`
+    d'un job. #297 introduit le job repris d'une tentative à l'autre.
+14. **[#240](journal/240-page-publique-vraie-campagne.md) puis
+    [#241](journal/241-contenu-mesure-guide.md), ensemble.** La page et le guide sur
+    la vraie campagne. #240 introduit le scénario non atteint, le 503 et la
+    gamme d'un modèle, et reprend le non évaluable. #241 introduit la clé
+    d'un « mesuré » et le piège non vérifié.
+15. **[#243](journal/243-mise-en-ligne-github-pages.md) puis
+    [#242](journal/242-questions-lecture-non-technique.md), en dernier.** #243
+    introduit la source de publication de Pages, les permissions
+    `pages: write` et `id-token: write`, et la dépublication. #242 prépare la
+    lecture non technique : question ouverte, test avec un animateur.
 
 ## Rétros
 
