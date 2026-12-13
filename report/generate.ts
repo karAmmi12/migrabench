@@ -1,13 +1,14 @@
 // `migrabench report` (spec de l'étape 5, « `migrabench report` », #203) : la
-// page technique, la page publique et les pages du guide (docs/guide/, écrit
-// au jalon 6 bis), générées depuis les seuls fichiers versionnés. Les pages
+// page d'accueil, la page technique, la page publique et les pages du guide
+// (docs/guide/, écrit au jalon 6 bis), générées depuis les seuls fichiers versionnés. Les pages
 // produites sont versionnées sous site/ ; tests/report/report.test.ts les
 // régénère et échoue si elles diffèrent. Aucune publication ici : GitHub
 // Pages s'active au jalon 6 bis, sur confirmation de Karim.
 import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { guideContext, readGuideParts, renderGuidePages } from "./guide.ts";
-import { GUIDE_DIRECTORY, page, PUBLIC_PAGE, TECHNICAL_PAGE } from "./html.ts";
+import { guideContext, guidePage, readGuideParts, renderGuidePages } from "./guide.ts";
+import { renderHome } from "./home.ts";
+import { HOME_PAGE, page, PUBLIC_PAGE, TECHNICAL_PAGE } from "./html.ts";
 import { loadReportInputs } from "./load.ts";
 import { type ReportModel, reportModel } from "./model.ts";
 import { renderPublic } from "./public.ts";
@@ -19,6 +20,7 @@ export const SITE = "site";
 // Pages produites, par chemin depuis la racine du dépôt.
 export function generatePages(root: string, model: ReportModel = reportModel(loadReportInputs(root))): Map<string, string> {
   const pages = new Map<string, string>([
+    [`${SITE}/${HOME_PAGE}`, renderHome()],
     [`${SITE}/${TECHNICAL_PAGE}`, renderTechnical(model)],
     [`${SITE}/${PUBLIC_PAGE}`, renderPublic(model)],
   ]);
@@ -31,7 +33,7 @@ export function generatePages(root: string, model: ReportModel = reportModel(loa
 function guidePages(root: string, model: ReportModel): Map<string, string> {
   const parts = readGuideParts(root);
   const pages = new Map<string, string>();
-  for (const [file, { title, html }] of renderGuidePages(parts, guideContext(root, model))) pages.set(`${SITE}/${GUIDE_DIRECTORY}/${file.replace(/\.md$/, ".html")}`, page(title, html));
+  for (const [file, { title, html }] of renderGuidePages(parts, guideContext(root, model))) pages.set(`${SITE}/${guidePage(file)}`, page(title, html));
   return pages;
 }
 

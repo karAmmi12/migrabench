@@ -20,7 +20,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { commitLink, escapeHtml, fileLink, inline, inlineLinks, link, renderGuide, REPOSITORY, safeHref } from "./html.ts";
+import { commitLink, escapeHtml, fileLink, GUIDE_DIRECTORY, inline, inlineLinks, link, renderGuide, REPOSITORY, safeHref } from "./html.ts";
 import type { ReportModel, ReportSection } from "./model.ts";
 import { authorship, measuredWarning, notReadYet, priceRange, toolTitle, warningReminder } from "./public.ts";
 import { runCount } from "./runs.ts";
@@ -34,6 +34,9 @@ export const GUIDE_PARTS = [
   { file: "migrer.md", title: "Migrer avec un agent" },
   { file: "verifier.md", title: "Vérifier une migration faite par un agent" },
 ] as const;
+
+// Page produite pour un fichier du guide, relative au dossier de sortie.
+export const guidePage = (file: string) => `${GUIDE_DIRECTORY}/${file.replace(/\.md$/, ".html")}`;
 
 export type Level = "mesuré" | "observé" | "piste";
 const LEVEL_WORDING: Record<Level, string> = { mesuré: "Mesuré", observé: "Observé", piste: "Piste" };

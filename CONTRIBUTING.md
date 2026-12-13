@@ -23,8 +23,8 @@ sont dans la [spec de l'étape 6](docs/specs/06-campagne-as-is.md), section
    gh workflow run pages.yml --ref main
    ```
 
-3. Ouvrir `public.html` à l'adresse du site. Le site n'a pas de page
-   d'accueil : son adresse nue répond 404.
+3. Ouvrir l'adresse du site : la page d'accueil mène aux autres pages par des
+   liens, sans redirection.
 
 Ensuite, chaque fusion sur `main` qui change `site/` met le site à jour.
 
@@ -45,7 +45,8 @@ Dans cet ordre :
 3. Pour désactiver Pages tout à fait : même écran, **Source** : choisir
    **Deploy from a branch**, puis la branche **None**, et **Save**
    ([documentation](https://docs.github.com/en/pages/getting-started-with-github-pages/deleting-a-github-pages-site)).
-4. Ouvrir l'adresse de `public.html` et vérifier qu'elle ne répond plus.
+4. Ouvrir l'adresse du site et celle de `public.html`, et vérifier qu'elles ne
+   répondent plus.
 
 Pour remettre en ligne : `gh workflow enable pages.yml`, puis « Mettre le site
 en ligne ».

@@ -46,8 +46,8 @@ describe("the versioned pages", () => {
     for (const [path, text] of versioned) expect(readFileSync(join(ROOT, path), "utf8"), `${path} differs: run npm run migrabench -- report`).toBe(text);
   });
 
-  it("are the technical page, the public page and the two parts of the guide (#241)", () => {
-    expect([...versioned.keys()].toSorted()).toEqual([`${SITE}/guide/migrer.html`, `${SITE}/guide/verifier.html`, `${SITE}/public.html`, `${SITE}/technical.html`]);
+  it("are the home page, the technical page, the public page and the two parts of the guide (#241)", () => {
+    expect([...versioned.keys()].toSorted()).toEqual([`${SITE}/guide/migrer.html`, `${SITE}/guide/verifier.html`, `${SITE}/index.html`, `${SITE}/public.html`, `${SITE}/technical.html`]);
   });
 
   it.each([...versioned.keys()])("%s loads nothing when opened: no script, style sheet, image or frame", (path) => {
