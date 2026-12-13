@@ -68,6 +68,25 @@ Lecture du projet : V. La passerelle ne donne accès à Claude à personne
 d'autre, elle relaie les requêtes de Karim avec son propre jeton. Mais aucun
 des deux textes ne dit si cet usage en est exclu. Décision 10.
 
+### Relevé en plus à la relecture du 13/12 : noms et marques d'Anthropic
+
+Le tableau ne cite pas cette clause. Elle n'est pas nouvelle : une copie
+archivée de la page la contient déjà le 08/12/2026.
+
+- [legal-and-compliance](https://code.claude.com/docs/en/legal-and-compliance),
+  dans le passage sur les produits qui embarquent Claude Code : « Any other use
+  of Anthropic's names or logos is governed by our Trademark Guidelines and
+  requires our written permission. »
+- [trademark-guidelines](https://www.anthropic.com/legal/trademark-guidelines),
+  en vigueur le 01/08/2024 : « Our trademarks include our names, logos, brand
+  elements » ; « You may only use our trademarks as specifically permitted by us
+  and only in materials we approve beforehand. »
+
+Lecture du projet : V. La page publique et le guide nomment des outils et des
+fournisseurs pour dire ce qui a été mesuré, sans logo et sans laisser croire à
+un lien. Aucun des deux textes ne dit si cet usage demande une permission.
+Décision 11.
+
 ## Décisions
 
 1. **Projet personnel et non commercial, sans offre payante** : le projet ne
@@ -102,6 +121,12 @@ des deux textes ne dit si cet usage en est exclu. Décision 10.
     passerelle relaie Claude Code avec le jeton de l'abonnement Pro et
     qu'aucune source lue ne confirme que c'est permis. Aucune demande n'a été
     envoyée : c'est un choix assumé, le doute reste ouvert.
+11. **Les noms Claude Code, Anthropic, Antigravity CLI et Google sont publiés,
+    sans permission demandée** (décision de Karim du 13/12/2026). Ils désignent
+    ce qui a été mesuré. La page publique et chaque page du guide disent que le
+    projet est personnel et indépendant, sans lien, soutien ni parrainage
+    d'Anthropic ni de Google, et sans logo. Le doute sur les marques reste
+    ouvert.
 
 ## Conséquences
 
