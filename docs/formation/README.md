@@ -486,3 +486,5 @@ les lire après l'étape 3.
   [`retros/etape-3.md`](retros/etape-3.md).
 - **Étape 4 · Portes** : [`retros/etape-4.md`](retros/etape-4.md).
 - **Étape 5 · Score et rapport** : [`retros/etape-5.md`](retros/etape-5.md).
+- **Étape 6 · Campagne AS-IS et publication** :
+  [`retros/etape-6.md`](retros/etape-6.md).
