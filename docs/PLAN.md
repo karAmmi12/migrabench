@@ -382,11 +382,14 @@ spec de l'étape 6.
 **Fini quand** : la page publique et le guide v1 sont publiés.
 
 ### 7. Cadrage
+Spec : `docs/specs/07-cadrage.md` ; second gel et réutilisation des runs sans
+cadrage : ADR 0016.
 Mêmes outils, mêmes modèles, même prompt, avec et sans cadrage : un skill d'inventaire
 Struts (lit `struts-config.xml`, `validation.xml`, les JSP) et un skill de
 migration, puis une pile exécutable du legacy fournie à l'agent. Cette pile
 est une pile à part, jamais celle de la mesure, sans l'oracle ni les portes.
-Piste : un skill pris dans un registre contre un skill écrit pour l'étude.
+Les skills et la pile forment un seul lot. Piste, hors périmètre de l'étape :
+un skill pris dans un registre contre un skill écrit pour l'étude.
 **Fini quand** : l'hypothèse est tranchée selon l'ADR 0011 (soutenue,
 contredite ou non tranchée).
 
