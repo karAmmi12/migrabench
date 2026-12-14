@@ -1,0 +1,43 @@
+{
+  "savedAt": "2026-12-14T14:17:27Z",
+  "docker": {
+    "desktop": "Docker Desktop 4.55.0 (213807)",
+    "engine": "29.1.3"
+  },
+  "command": "docker save -o <image>.tar <image>:latest",
+  "location": "~/migrabench-images/2026-12/ sur la machine de Karim, hors dépôt",
+  "images": [
+    {
+      "tool": "claude-code",
+      "toolVersion": "2.1.332 (Claude Code)",
+      "image": {
+        "name": "migrabench-agent-claude-code",
+        "id": "sha256:408a992a2c86e95b0f39f154910439ee08aec59afc118e856c66b4d0bef4f327",
+        "dockerfileDigest": "sha256:cb183640f68cfca4b1a47b1d27193a60ede71fef72c7d69f0419fae121a452ec",
+        "platform": "linux/arm64",
+        "created": "2026-11-26T12:29:41.300445217Z"
+      },
+      "archive": {
+        "file": "migrabench-agent-claude-code.tar",
+        "sha256": "0e86c9331a45d8e2617ef4485dd4af7a6df9829527624efe184756c3c64514d7",
+        "bytes": 485084160
+      }
+    },
+    {
+      "tool": "antigravity-cli",
+      "toolVersion": "1.5.24",
+      "image": {
+        "name": "migrabench-agent-antigravity-cli",
+        "id": "sha256:e62c7d9ecb06d04ad88fc87a8c9d71c9a09bb18555ad008c8c3ec0da63135112",
+        "dockerfileDigest": "sha256:f237e6ce2cda73a412aa8904983cdef82b2b7815e1e00c49c0d3d7dd6b8c5113",
+        "platform": "linux/arm64",
+        "created": "2026-12-04T16:31:22.708123542Z"
+      },
+      "archive": {
+        "file": "migrabench-agent-antigravity-cli.tar",
+        "sha256": "7841d047d60a86f0385ae0b2d6039de1f564519ca4b2ada07c4f49f73fca6f9a",
+        "bytes": 212441600
+      }
+    }
+  ]
+}
