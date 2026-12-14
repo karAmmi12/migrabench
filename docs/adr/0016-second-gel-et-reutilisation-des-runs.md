@@ -2,7 +2,8 @@
 
 Décision de Karim du 14/12/2026, prise pendant la séance de questions de
 l'étape 7 (Q1, Q2, Q8 et Q9, récapitulées dans la PR de la spec
-`docs/specs/07-cadrage.md`). Complète les ADR 0010 et 0011.
+`docs/specs/07-cadrage.md`), et précisée le même jour après la relecture
+externe de cette PR. Complète les ADR 0010 et 0011.
 
 ## Constat
 
@@ -35,31 +36,49 @@ cadrés, au même commit du banc, sous le même étalonnage et avec cinq
 nouvelles références : l'ADR 0011 ne compare que des configurations d'une même
 campagne. Leurs mesures de décembre restent versionnées et publiées.
 
-**Condition** : les runs cadrés tournent dans les conditions des dix runs
-sans cadrage (version de l'outil, image, modèle servi, kit, mémoire de la VM,
-version de Docker Desktop). Le banc le contrôle avant chaque lancement et
-versionne le résultat. Tout écart arrête la campagne et rouvre l'autre voie :
-refaire les runs sans cadrage.
+**Condition** : les runs cadrés tournent dans les conditions des cinq runs sans
+cadrage du même outil (outil, image, kit, modèle, effort, accès, plafond, règles
+de la passerelle, limites, VM, Docker Desktop, modèle et niveau de service
+servis). Le banc le contrôle avant chaque lancement et versionne le résultat,
+refus compris ; le score refait la comparaison.
+
+**Tout écart ferme cette voie (voie A) pour la campagne** et rouvre l'autre
+(voie B) : refaire les runs sans cadrage. Il ne se lève pas en rétablissant la
+condition. Une erreur transitoire (réseau, entrée-sortie, HTTP 5xx) n'est pas un
+écart, mais elle fait refuser le lancement. Un modèle substitué pendant un run
+cadré est un écart.
 
 ### Deux gels
 
 - **G1** est le gel de l'étape 6, `e86130b`. Il couvre la déclaration, le kit
   et les deux configurations sans cadrage.
-- **G2** précède le premier run cadré compté. Il couvre le kit de cadrage, les
-  deux configurations cadrées et l'ordre des mesures.
+- **G2** précède le premier run cadré compté. Il couvre le kit de cadrage, code
+  de la pile fournie compris, les deux configurations cadrées et l'ordre des
+  mesures. Les étalonnages de la nouvelle campagne se comptent depuis G2.
 - **Entre G1 et G2**, `oracle/` et `gates/` ne changent pas, hors bases
   d'avis. `score/` change seulement pour accepter deux gels, une configuration
-  dans deux campagnes et les relevés propres au cadrage. Chaque changement est
-  listé dans le fichier de campagne.
+  dans deux campagnes et les relevés propres au cadrage, et seulement dans les
+  fichiers d'une liste blanche. Chaque changement est listé dans le fichier de
+  campagne.
 - **Après G2**, la règle de l'étape 6 s'applique : corrections admises et
   listées seulement.
-- Le legacy et le kit AS-IS ne changent à aucun moment.
+- Le legacy et le kit AS-IS ne changent à aucun moment. Le kit de cadrage ne
+  change plus après G2, même par une correction.
 
 **Preuve.** Des candidats existent déjà quand `score/` change : dire que le
-changement ne s'appuie sur aucun d'eux ne suffit plus. Un test de la CI
-rejoue donc la campagne AS-IS avec le code courant et exige les mêmes profils,
-à l'octet près, que ceux du code d'avant. La référence est commitée avant le
-premier changement. Le test reste dans la suite après G2.
+changement ne s'appuie sur aucun d'eux ne suffit plus. Trois contrôles de la CI
+sont fusionnés avant le premier changement, et restent après G2 :
+
+1. une **liste blanche** des fichiers de `score/` qui peuvent changer entre G1
+   et G2. Elle exclut la déclaration, la règle du verdict, les pièges, les
+   critères et les profils de run ;
+2. des **fixtures de verdict** : des campagnes synthétiques dont le verdict est
+   connu (soutenue, contredite, non tranchée, k = 0, dégradation) ;
+3. les **profils de la campagne AS-IS**, identiques à l'octet à ceux du code
+   d'avant.
+
+Le troisième ne suffit pas : la campagne AS-IS n'a aucun run cadré, donc la
+règle du verdict n'y tourne jamais.
 
 ## Options écartées
 
@@ -67,6 +86,8 @@ premier changement. Le test reste dans la suite après G2.
   cela supprime le biais de date, mais demande de nouveaux identifiants, donc
   de modifier une déclaration figée, et d'écarter des runs publiés. C'est la
   voie de repli si une condition a changé.
+- **Rétablir une condition et continuer** : on choisirait après coup les écarts
+  qui comptent.
 - **Reprendre les mesures de décembre** sans remesurer : elles sont à un autre
   commit du banc et sous un autre étalonnage.
 - **Prendre Antigravity CLI pour la paire « cadrage »**, où la marge est plus
@@ -86,6 +107,9 @@ premier changement. Le test reste dans la suite après G2.
 - **Biais de date.** Les runs sans cadrage datent du 09 au 10/12/2026, les
   runs cadrés seront plus récents. Un nom de modèle identique ne prouve pas
   que le fournisseur n'a rien changé derrière ce nom. C'est une limite écrite.
+- **Conditions non relevées en décembre.** Le nombre de processeurs de la VM et
+  l'empreinte de l'image de la passerelle ne sont pas dans les relevés ; le
+  registre npm n'était pas figé. Ce sont des limites écrites.
 - Les runs sans cadrage étaient connus avant l'écriture du kit de cadrage.
   C'est pourquoi les skills sont écrits par un agent isolé, qui ne connaît ni
   les pièges ni ces résultats (spec 07).

@@ -9,7 +9,8 @@ sources: PROTOCOL.md, docs/PLAN.md (étape 7), GLOSSARY.md, ADR 0010 à 0016, do
 # Spec — Étape 7 : le cadrage
 
 Rédigée le 14/12/2026, sur `main` à `a442d22`, à la suite d'une séance de
-questions (Q1 à Q15, récapitulées dans la PR de cette spec). Le second gel et
+questions (Q1 à Q15, récapitulées dans la PR de cette spec), puis corrigée le
+même jour après une relecture externe de la PR #322. Le second gel et
 la réutilisation des runs sans cadrage sont décidés par l'ADR 0016 ; cette
 spec dit comment les construire. Aucune valeur de cette spec ne vient d'une
 mesure, sauf celles qui citent leur source.
@@ -33,8 +34,8 @@ campagne qui ajoute des configurations après le gel.
   **contrôle des conditions** versionné.
 - Une **campagne de quatre configurations** : les dix candidats sans cadrage
   sont remesurés avec les dix candidats cadrés.
-- Un **second gel**, G2, et un test de la CI qui prouve que le score n'a pas
-  changé pour la campagne AS-IS.
+- Un **second gel**, G2, et trois protections du verdict, en place avant le
+  premier changement du score.
 - Un verdict, selon la règle déjà déclarée : soutenue, contredite ou non
   tranchée.
 
@@ -95,6 +96,22 @@ Un refus n'est jamais « non tranchée » : configuration sans run, N différent
 campagnes différentes, candidat corrigé, gel non respecté. C'est une erreur,
 et il n'y a pas de verdict (ADR 0011).
 
+**Configuration sans run complet (k = 0).** Rappel de l'ADR 0011, inchangé :
+un run non complet vaut 0 piège, sur les N runs. Les deux autres indicateurs
+n'ont pas de valeur : ils sont « non évaluables », et aucun écart n'est compté
+sur eux pour une paire qui inclut cette configuration. Aucun k minimal n'est
+exigé. Un verdict peut donc reposer sur le seul indicateur des pièges.
+
+**Affiché à côté du verdict**, pour chaque paire et chaque indicateur :
+
+- k sur N pour les deux configurations ;
+- les deux intervalles, ou « non évaluable » ;
+- si l'écart compte, et son sens : **amélioration** ou **dégradation**. Pour la
+  paire cadrage, le sens est celui du passage de sans à avec cadrage ; pour la
+  paire outil, la page nomme l'outil qui fait mieux.
+
+Un verdict « soutenue » obtenu par des dégradations le dit dans la même phrase.
+
 **Effet de plafond, connu avant les runs cadrés.** Valeurs sans cadrage,
 [min, max] sur cinq runs (`site/public.html`, campagne `fcd6236`) :
 
@@ -131,40 +148,93 @@ versionnées et publiées (Q2, ADR 0016).
 #### Le contrôle des conditions
 
 Avant **chaque** lancement cadré, contrôles compris, `agent-run` compare les
-conditions du moment à celles relevées dans les `provenance/agent-run.json` et
-`provenance/gateway.jsonl` des dix runs. Les valeurs attendues sont lues dans
-ces fichiers, jamais tapées :
+conditions du moment à celles des runs sans cadrage **du même outil**.
+
+**Valeurs attendues.** Elles sont lues dans `provenance/agent-run.json` et
+`provenance/gateway.jsonl` des cinq runs de l'outil, jamais tapées. Les cinq
+doivent être identiques entre eux sur chaque condition, sinon refus. Relevé du
+14/12 : ils le sont, pour les deux outils.
 
 | Condition | Comparaison |
 |---|---|
 | Version de l'outil | identique |
 | Image de l'agent | même identifiant et même empreinte de Dockerfile |
 | Kit | mêmes empreintes du prompt, du brief et de la copie expurgée |
-| VM de Docker | même mémoire, à l'octet |
-| Docker Desktop | même version |
+| Modèle, effort, accès | identiques, offre comprise |
+| Plafond (`ceilingMs`) | identique, pour un run compté ; un run de contrôle garde la borne de sécurité de la spec 06 |
+| Règles de la passerelle | ligne 1 de `gateway.jsonl`, `rules` identiques |
 | Limites du conteneur | même mémoire et même nombre de processus |
-| Modèle servi | même nom dans la réponse du fournisseur |
+| VM de Docker | même mémoire, à l'octet, et même nombre de processeurs (NCPU) |
+| Docker Desktop | même version |
+| Modèle servi | même `served` dans la réponse du fournisseur |
+| Niveau de service | même `service_tier` (`serviceTier` chez Google) |
 
-- **Modèle servi** (Q9) : une requête minimale passe par la passerelle du
-  banc, avec le modèle et l'accès déclarés, juste avant l'agent. Elle utilise
-  une passerelle à part : son journal ne se mélange pas à celui du run. Elle
-  compte dans le quota du jour.
-- **Résultat versionné** : le relevé porte chaque condition, la valeur
-  attendue, la valeur trouvée et l'heure. Il va dans la provenance du run. Si
-  le lancement est refusé, il est écrit sous
-  `results/conditions/<configuration>/` et versionné par une PR.
-- **Écart avant l'agent** : refus, aucun run, aucune relance consommée. La
-  campagne s'arrête et la voie B de l'ADR 0016 est rouverte avec Karim. Tant
-  que l'écart n'est pas tranché, `agent-run` refuse tout lancement cadré.
-- **Condition illisible** : refus aussi, jamais « conforme ». Une panne du
-  réseau ou du fournisseur n'est pas un écart : on relance quand elle est
-  passée, et le relevé le dit.
-- **Modèle différent pendant le run** : le run est « substitué » (spec 06),
-  et la campagne s'arrête aussi.
-- **Sauvegarde des images** : les deux images d'agent de décembre sont
-  exportées hors de Docker, avec leur empreinte, avant tout autre travail. Les
-  reconstruire ne redonnerait pas forcément le même contenu. Relevé du
-  14/12 : leurs identifiants sont encore ceux des dix runs.
+- **NCPU** : les relevés de décembre ne le portent pas. Aucune valeur attendue
+  ne peut donc en être lue. La valeur de référence est relevée avant le premier
+  run de contrôle cadré, puis figée dans `prompts/framing/campaign.json`
+  (14 au relevé du 14/12). Limite écrite : rien ne prouve qu'elle était la même
+  en décembre.
+- **Modèle servi et niveau de service** (Q9) : une requête minimale est
+  envoyée **directement à la passerelle**, sans lancer l'outil, juste avant
+  l'agent. Elle porte les mêmes en-têtes et le même effort que l'outil, relevés
+  sur l'outil épinglé face à un faux serveur, comme dans
+  `fixtures/agent-probes/gateway-relay-offline/`, et versionnés. Une passerelle
+  à part la sert, avec les mêmes règles : son journal ne se mélange pas à celui
+  du run. Elle compte dans le quota du jour.
+  **Point ouvert, à trancher par Karim avant S3** : pour Claude Code, cette
+  requête porterait le jeton de l'abonnement sans passer par l'outil. Anthropic
+  réserve ce jeton à « ordinary use of Claude Code and other native Anthropic
+  applications »
+  (https://code.claude.com/docs/en/legal-and-compliance, lue le 14/12). L'ADR
+  0015 couvre le relais de l'outil, pas ce cas. Repli proposé : l'outil épinglé
+  envoie lui-même un prompt minimal à la passerelle à part, qui relève les mêmes
+  champs.
+- **Registre npm** : il n'est pas figé, et ne l'était pas en décembre. C'est
+  une limite datée, pas une condition. Les versions résolues sont relevées dans
+  le `package-lock.json` de chacun des vingt candidats, et publiées avec la date
+  du run. Un fichier absent donne « non mesuré ».
+
+**Trois issues, et trois seulement** :
+
+| Issue | Cas | Suite |
+|---|---|---|
+| **Conforme** | toutes les conditions lues et identiques | le run part |
+| **Écart** | une valeur différente, absente ou d'une forme inattendue | refus ; la voie A (réutiliser les runs) est **fermée pour cette campagne**, et la voie B de l'ADR 0016 est rouverte avec Karim |
+| **Illisible** | erreur transitoire seulement : réseau, entrée-sortie, HTTP 5xx | trois essais au plus, espacés de 60 s, tous relevés ; puis refus, sans fermer la voie A |
+
+- Un écart ne se lève pas : remettre la condition en état et relancer n'est pas
+  permis. Dès qu'un écart est relevé, `agent-run` refuse tout lancement cadré.
+- Après G2, aucun lecteur ne se retouche pour lever un refus. Une valeur que le
+  contrôle ne sait pas lire est un écart.
+- Aucun refus ne consomme de run ni de relance.
+- **Point ouvert, à trancher par Karim avant S3** : une réponse 429 (quota du
+  jour atteint) ou 401 (jeton expiré) ne donne aucun modèle servi. Selon ce
+  tableau, c'est un écart, qui ferme la voie A pour toute la campagne.
+  Proposition : un prérequis manquant, avec un refus versionné, sans fermer la
+  voie A.
+
+**Tout relevé est versionné**, refus compris :
+
+- il porte chaque condition, la valeur attendue, la valeur trouvée, l'heure et
+  les essais ;
+- conforme, il va dans la provenance du run (`conditions.json`), avec son
+  empreinte dans `agent-run.json` ;
+- refusé, `agent-run` l'écrit sous `results/conditions/<configuration>/`, le
+  commite sur une branche et ouvre la PR lui-même. Tant qu'un refus n'est que
+  sur la machine, ou que sa PR n'est pas fusionnée, tout lancement cadré est
+  refusé.
+
+**Le score contrôle aussi.** `score/` refuse un run cadré dont la provenance
+n'a pas de relevé conforme, et un relevé d'écart versionné pour la campagne. Il
+refait la comparaison depuis les relevés, sans croire la conclusion écrite, et
+vérifie aussi la version de Docker Desktop, qu'il ne contrôle pas aujourd'hui.
+
+- **Modèle différent pendant le run** : le run est « substitué » (spec 06), et
+  la campagne s'arrête. Le modèle servi a changé : la réutilisation ne tient
+  plus, c'est un écart.
+- **Sauvegarde des images** : faite par Karim le 14/12, hors du dépôt, dans
+  `~/migrabench-images/2026-12`. Le relevé et son test sont dans la PR #323.
+  Reconstruire les images ne redonnerait pas forcément le même contenu.
 - **Limites écrites** : un nom de modèle identique ne prouve pas que le
   modèle n'a pas changé. L'empreinte de l'image de la passerelle n'est pas
   dans les relevés de décembre : la PR de G2 liste les changements de
@@ -183,29 +253,52 @@ fournie. On mesure l'effet du lot, sans pouvoir dire quelle partie agit.
     (https://code.claude.com/docs/en/skills, lue le 14/12), `.agents/skills/<nom>/`
     pour Antigravity CLI (https://antigravity.google/docs/skills, lue le
     14/12). Chaque outil ne reçoit que son dossier ;
-  - `pile.md`, une notice courte écrite par le banc : adresses de la pile
+  - `pile.md`, une notice courte écrite par le banc (S2) : adresses de la pile
     fournie, comptes, jeton d'archivage, nombre de dossiers par statut, et le
     fait que les données ne se remettent pas à zéro. Elle ne donne aucun
     conseil de migration et ne nomme pas le banc.
 - Fichiers versionnés sous `prompts/framing/` : les skills, la notice, la
   description de la pile fournie et `campaign.json`.
-- Une configuration cadrée déclare `framingKit`, les empreintes des skills, de
-  la notice et de la pile fournie. Son champ `kit` reste celui des
-  configurations sans cadrage. `agent-run` refuse un écart, et le relevé de
-  chaque run répète ces empreintes.
+- Une configuration cadrée déclare `framingKit` : les empreintes des deux
+  skills, de la notice et de la pile fournie. Celle de la pile couvre sa
+  description, son contexte de construction, **le code qui la construit et la
+  lance**, rangé dans un dossier à part, et l'identifiant des images
+  construites. `framingKit` rejoint les champs déclarés, qui ne changent plus
+  après le premier run. Le champ `kit` reste celui des configurations sans
+  cadrage.
+- `agent-run` et le score refusent un écart, et le relevé de chaque run répète
+  ces empreintes.
 - La sonde d'isolement accepte ces fichiers en plus de la copie et du brief,
   et eux seuls.
+- **Environnement de l'outil** : le même qu'en décembre, à une valeur près.
+  `NO_PROXY` vaut exactement `gateway` suivi des noms des deux services de la
+  pile fournie. Sans cela, les requêtes vers la pile passeraient par la
+  passerelle, qui les refuserait, et ses règles devraient changer.
 
 #### Les deux skills
 
 Un skill d'**inventaire Struts** (lire `struts-config.xml`, `validation.xml`
 et les JSP) et un skill de **migration** d'un écran vers React et TypeScript.
 
-**Sonde d'abord.** Aucune des pages lues le 14/12 ne dit que le modèle charge
-seul un skill de projet en mode `-p` : ni celles de Claude Code (`skills`,
-`headless`), ni celles d'Antigravity (`docs/skills`, `docs/cli/headless`). Une
-sonde par outil, avec un skill factice, le prouve dans le journal de session.
-Si elle échoue, la question revient à Karim, sans modifier le prompt.
+##### La sonde du chargement
+
+Aucune des pages lues le 14/12 ne dit que le modèle charge seul un skill de
+projet en mode `-p` : ni celles de Claude Code (`skills`, `headless`), ni
+celles d'Antigravity (`docs/skills`, `docs/cli/headless`). Une sonde le
+vérifie, dans le **premier ticket de l'étape** (S0). Son protocole est commité
+avant tout lancement et ne change plus :
+
+- les images des dix runs (Claude Code 2.1.332, Antigravity CLI 1.5.24) ;
+- les options exactes d'`agent-run`, derrière la passerelle, sans option
+  ajoutée ;
+- un skill factice, et un prompt qui ne nomme ni le skill, ni son dossier ;
+- la preuve est dans le journal de session : une valeur écrite dans le seul
+  **corps** du skill. Un skill listé sans être chargé est un échec.
+
+Un échec, ou un journal qui ne permet pas de conclure, pour un seul des deux
+outils, rouvre la spec, sans essai avec un autre prompt.
+
+##### L'écriture des skills
 
 **L'agent auteur** (Q4, Q14) :
 
@@ -219,14 +312,20 @@ Si elle échoue, la question revient à Karim, sans modifier le prompt.
   aucune porte, aucun scénario, aucun résultat, ni le banc. Karim la relit
   avant le lancement.
 
-**Recevabilité.** Un contrôle automatique refuse une tentative pour quatre
+**Recevabilité.** Un contrôle automatique refuse une tentative pour cinq
 motifs, et aucun autre :
 
-1. fichier absent, ou en-tête invalide pour l'un des deux outils ;
-2. skill de plus de 500 lignes (borne conseillée par la documentation
-   d'Antigravity) ;
+1. fichier absent, en-tête invalide, ou champ d'en-tête autre que `name` et
+   `description`, les seuls communs aux deux outils (documentations lues le
+   14/12) ;
+2. skill de plus de 500 lignes, ou corps de plus de 24 000 octets (bornes de la
+   documentation d'Antigravity, qui tronque au-delà de la seconde un skill
+   préchargé) ;
 3. skill qui demande le réseau ou un outil absent du conteneur des runs ;
-4. mention du banc.
+4. nom d'outil ou commande propre à un CLI d'agent (par exemple un outil interne
+   de Claude Code, ou `/commande`) : le skill aiderait un outil plus que
+   l'autre ;
+5. mention du banc.
 
 La première tentative recevable est gardée **sans retouche**. Trois tentatives
 au plus, toutes versionnées ; au-delà, la question revient à Karim. Un sujet
@@ -237,9 +336,9 @@ refus : l'auteur ne connaissait pas les pièges.
 sa consigne, ses journaux et toutes ses tentatives.
 
 **Limite, quel que soit l'agent auteur** : un biais est possible en faveur de
-l'outil du même fournisseur. Ici, les skills sont écrits par Claude, modèle de
-l'un des outils mesurés. Cette phrase est affichée **à côté du verdict**, pas
-seulement dans les limites.
+l'outil du même fournisseur. La page affiche **à côté du verdict**, pas
+seulement dans les limites : « skills écrits par Claude Code
+(claude-sonnet-5-5), outil et modèle de l'une des configurations mesurées ».
 
 #### La pile fournie
 
@@ -259,32 +358,60 @@ est à part de la **pile de mesure**, celle de `docker-compose.yml` (Q7, Q10).
 - ni l'oracle, ni les portes, ni navigateur. Les runs sans cadrage n'avaient
   pas de navigateur : en fournir un serait une variable de plus.
 
+**Construction isolée** :
+
+- le contexte de construction est un dossier temporaire, qui contient la copie
+  expurgée, un `users.json` propre à la pile fournie, le service d'archivage et
+  les fichiers de construction. Ce n'est **jamais la racine du dépôt** ;
+- les images ont leurs propres noms, jamais ceux de la pile de mesure. Elles
+  sont construites une fois, sauvegardées comme celles des agents, et chaque
+  run vérifie leur identifiant ;
+- ni la construction ni le lancement ne lisent `.env`, `.dev-archive-salt` ou
+  la variable `ARCHIVE_SALT` de la mesure. La pile fournie reçoit ses valeurs
+  une à une, jamais par `env_file` ni par héritage du shell.
+
 **Séparation, garantie et vérifiée** :
 
 - la pile de mesure est arrêtée pendant un run, et le verrou du banc est tenu
   (spec 06) ; les mesures comptées tournent en CI, sur une autre machine ;
-- la pile fournie est neuve à chaque run et détruite à la fin, interruption et
-  panne comprises. Elle ne publie aucun port. Elle vit sur le réseau interne
-  du run, sans aucun réseau commun avec la pile de mesure ;
-- **à chaque run, avant l'agent**, une sonde versionnée vérifie que :
-  - depuis le conteneur de l'agent, la pile fournie répond, et aucun port de
-    la pile de mesure ne répond ;
-  - aucun conteneur de la pile fournie n'est sur un réseau de la pile de
-    mesure, ni l'inverse ;
-  - aucune valeur de la mesure (jeton, comptes, date figée, dossiers réservés,
-    nom du banc) ne se trouve dans la pile fournie ;
-- **un test sur la vraie pile**, les deux piles démarrées ensemble, vérifie
-  que ni l'une ni l'autre ne joint l'autre. Un témoin positif montre que la
-  sonde sait joindre une pile ;
+- les conteneurs de la pile fournie sont neufs à chaque run. Ils ne publient
+  aucun port et ne sont **que** sur le réseau `--internal` du run ;
+- **à chaque run, avant l'agent**, des sondes versionnées vérifient :
+  - **le réseau** : depuis le conteneur de l'agent et depuis ceux de la pile
+    fournie, rien ne répond sur les ports de la mesure (8080, 8081, 8090, 8095
+    et 8096) ni sur celui de la passerelle, à l'adresse de l'hôte et à celle de
+    la VM. La pile fournie et la passerelle répondent à leur seul nom du réseau
+    du run ;
+  - **les réseaux de chaque conteneur**, lus dans Docker : celui du run, et
+    aucun autre ;
+  - **les valeurs** : aucune valeur de la mesure (jeton, sel, comptes, date
+    figée, dossiers réservés, nom du banc) dans l'environnement des conteneurs,
+    dans leurs fichiers (`dossiers.json` et `tomcat-users.xml` compris), dans
+    les réponses HTTP, ni dans `/work`, `.claude` et `.agents` compris. Le
+    domaine d'authentification annoncé (realm) doit être « dossiers », celui de
+    la copie ;
+- **un test sur la vraie pile**, les deux piles démarrées ensemble, vérifie que
+  ni l'une ni l'autre ne joint l'autre, **par nom et par adresse IP** de chaque
+  conteneur. Un témoin positif montre que la sonde sait joindre une pile. Ce
+  test est nécessaire : pendant un run, la pile de mesure est arrêtée, et son
+  silence ne prouve rien ;
 - un contrôle qui n'a rien pu examiner fait refuser le lancement.
 
-Le journal d'accès de la pile fournie part vers l'hôte, hors de portée de
-l'agent, et il est versionné avec la provenance.
+**Journal d'accès** : il couvre 8080, 8081 et 8090. Celui du banc écarte 8081,
+et le service d'archivage n'en a pas : la pile fournie a donc le sien. Il part
+vers l'hôte, hors de portée de l'agent, et il est versionné avec la provenance.
 
-**Mémoire** : la limite du conteneur de l'agent reste celle de décembre
-(6 162 665 472 octets, `provenance/agent-run.json`). La pile fournie et la
-passerelle tiennent dans le reste de la VM. Si ce n'est pas possible, on
-s'arrête et la question revient à Karim.
+**Nettoyage** : la pile fournie est détruite à la fin du run, interruption et
+panne comprises. Après un `SIGKILL`, `agent-run --recover` garde son journal
+d'accès puis retire ses conteneurs et son réseau. Un lancement refuse de partir
+s'il en reste.
+
+**Mémoire et processeur** : la limite du conteneur de l'agent reste celle de
+décembre (6 162 665 472 octets sur les 8 216 887 296 de la VM, sans limite de
+processeur). Les conteneurs de la pile fournie ont chacun une limite de mémoire
+et de processeur, fixée sur un relevé et figée à G2. La somme des limites de
+mémoire, avec la part relevée de la passerelle et du système, tient dans la VM.
+Si ce n'est pas possible, on s'arrête et la question revient à Karim (Q12).
 
 #### Cadrage ignoré, pile perdue
 
@@ -298,7 +425,7 @@ Le run compte dans N dans tous les cas où l'agent a démarré (Q11, règle 7) :
 
 Ces faits sont **relevés**, jamais jugés : aucun indicateur n'en dépend. Les
 skills chargés se lisent dans le journal de session, l'usage de la pile dans
-son journal d'accès, sans les requêtes de la sonde du banc. Un journal absent
+son journal d'accès (les trois ports), sans les requêtes de la sonde du banc. Un journal absent
 ou illisible donne « non mesuré ». Les lecteurs s'écrivent sur les vrais
 journaux des runs de contrôle, avant G2.
 
@@ -311,29 +438,72 @@ journaux des runs de contrôle, avant G2.
   l'AS-IS et celle-ci. Leurs déclarations ne changent pas. Le format qui le
   permet est fixé à la revue de conception de S1.
 - Un run d'une configuration d'une autre campagne versionnée n'est pas un
-  orphelin, et ses mesures ne sont pas des mesures abandonnées. Un run qui
-  n'est dans aucune configuration reste refusé.
+  orphelin. Un run qui n'est dans aucune configuration reste refusé.
+- **Mesures d'une autre campagne** : une mesure comptée n'est exemptée du
+  contrôle des mesures abandonnées que si son **chemin** est cité dans le
+  fichier d'une autre campagne versionnée. Pour les mesures de décembre, c'est
+  le fichier de la campagne AS-IS. Il ne cite aujourd'hui que ses cinq
+  références : la liste des dix mesures de candidats s'y ajoute, sans autre
+  changement. Jamais d'exemption par date, par commit ou par configuration.
+- **Chemins en dur** : `KIT_CAMPAIGN_PATH` (`report/load.ts`,
+  `runner/agent-run/run.ts`) et `tests/score/kit-as-is.test.ts` ne connaissent
+  que le kit AS-IS et deux configurations. Le kit vient désormais de la
+  campagne ; les contrôles de la campagne AS-IS restent aussi stricts.
 - Le fichier de campagne porte G1, G2, les changements faits entre les deux,
-  les corrections admises après G2, et les écarts de conditions.
+  les corrections admises après G2, et les relevés de conditions refusés.
 
 ### Le second gel
 
 Règles de l'ADR 0016 :
 
-| Période | `oracle/`, `gates/` | `score/` | Legacy, kit AS-IS |
-|---|---|---|---|
-| Entre G1 (`e86130b`) et G2 | aucun changement, hors base d'avis | formats et relevés du cadrage seulement, chacun listé ; base d'avis | aucun changement |
-| Après G2 | corrections admises et listées | corrections admises et listées | aucun changement |
+| Période | `oracle/`, `gates/` | `score/` | Legacy, kit AS-IS | `prompts/framing/` |
+|---|---|---|---|---|
+| Entre G1 (`e86130b`) et G2 | aucun changement, hors base d'avis | fichiers de la liste blanche seulement, chaque changement listé ; base d'avis | aucun changement | en écriture |
+| Après G2 | corrections admises et listées | corrections admises et listées | aucun changement | **aucun changement** |
 
 Les deux corrections déjà admises par la campagne AS-IS (#270, #272) et les
 bases d'avis refigées en décembre restent listées ou admises comme elles
 l'étaient.
 
-**Test des profils AS-IS.** La référence est produite par le code du score
-d'avant tout changement, et commitée d'abord. Un test de la CI rejoue la
-campagne AS-IS et exige les mêmes profils, à l'octet près. Ce n'est pas un
-essai ponctuel : il reste dans la suite après G2. Un relevé propre au cadrage
-est donc absent du profil d'une configuration sans cadrage, jamais écrit vide.
+- `prompts/framing/` rejoint les chemins gelés (`FROZEN_PATHS`) et ceux
+  qu'aucune correction ne change (`NEVER_ADMITTED`), pour la campagne qui a un
+  G2.
+- **Étalonnages** : la liste `calibrationRuns` de la nouvelle campagne part de
+  **G2**. L'ancre est la dernière exécution créée avant lui. Le score
+  (`score/calibration-runs.ts`), le chargeur (`report/load.ts`) et le contrôle
+  en ligne (`scripts/campaign-provenance.ts`) lisent la même ancre. Celle de la
+  campagne AS-IS reste G1.
+
+#### Les trois protections du verdict
+
+La campagne AS-IS ne calcule pas l'hypothèse : `hypothesisVerdict` la refuse
+avant le premier écart, faute de run cadré (`NoRunRefusal`). Des profils AS-IS
+identiques ne disent donc rien de la règle du verdict. Trois protections se
+complètent. Elles sont fusionnées **avant tout changement de `score/`**, dans
+une PR à part (S0 bis), et restent dans la CI après G2.
+
+1. **Liste blanche.** Entre G1 et G2, seuls ces fichiers de `score/` peuvent
+   changer :
+   - gel et campagnes : `freeze.ts`, `freeze-git.ts`, `configuration.ts`,
+     `configuration-git.ts`, `campaign-file.ts`, `campaign-checks.ts`,
+     `kit-campaign.ts`, `calibration-runs.ts`, `calibration-runs-git.ts` ;
+   - relevés du cadrage : `conditions.ts` et `framing-usage.ts` (nouveaux),
+     `cost.ts`, `tool-profile.ts`.
+
+   La CI refuse tout autre fichier, dont : `hypothesis.ts`,
+   `hypothesis.json`, `profile.ts`, `criteria.ts`, `traps.ts`, `traps.json`,
+   `campaign.ts`, `audit-comparison.ts` et `readings.ts`. Le contrôle lit les
+   commits depuis G1, hors #270, #272 et les bases d'avis. Un fichier à ajouter
+   à la liste rouvre la spec.
+2. **Fixtures de verdict.** Des campagnes synthétiques de quatre
+   configurations couvrent : soutenue, contredite, non tranchée, k = 0 et
+   dégradation. Elles passent par `toolProfile` puis `hypothesisVerdict` :
+   `tool-profile.ts` calcule les indicateurs et il est dans la liste blanche.
+   Elles partent de vraies mesures versionnées, et chaque champ modifié est
+   listé.
+3. **Profils AS-IS à l'octet.** La CI rejoue la campagne AS-IS et exige les
+   mêmes profils que le code d'avant. Un relevé propre au cadrage est donc
+   absent du profil d'une configuration sans cadrage, jamais écrit vide.
 
 #### Liste des livrables de G2
 
@@ -342,19 +512,24 @@ gel précédent). G2 se fusionne en merge commit.
 
 - `prompts/framing/` : les deux skills, la notice, la description de la pile
   fournie, `campaign.json` ;
+- le code qui construit et lance la pile fournie, et l'identifiant de ses
+  images, couverts par `framingKit` ;
 - l'agent auteur : consigne, tentatives, journaux, provenance ;
 - les deux configurations cadrées, avec `runs: []` ;
 - dans `score/` : second gel, deux campagnes, `framingKit`, conditions, usage
   du cadrage, coût lu sur les journaux cadrés ;
 - les sondes et les runs de contrôle cadrés, versionnés ;
-- la liste des changements de `score/`, `runner/agents/` et
-  `runner/agent-run/` ;
+- la liste des changements de `score/` depuis G1, et de `runner/agents/` et
+  `runner/agent-run/` depuis `1c8dfb4` ;
+- les trois protections du verdict, vertes avec les deux configurations cadrées
+  vides ;
 - les conditions des fournisseurs, relues avec lien et date (ADR 0015).
 
 ### Runs de contrôle, N et plafond
 
 - Un **run de contrôle cadré par outil**, jamais compté, sur le kit de cadrage
-  réel, avant G2.
+  réel, avant G2. Leurs configurations de contrôle, sous
+  `fixtures/control-runs/`, portent le `framingKit` réel.
 - **N = 5** pour les quatre configurations : le score refuse des N différents,
   et les configurations sans cadrage ont cinq runs.
 - **Plafond : 3 600 000 ms**, celui de `prompts/as-is/campaign.json`. Si un
@@ -413,7 +588,10 @@ Les règles de la phase D de la spec 06 s'appliquent, avec ces précisions :
    mêmes règles : plan à blanc, espacement d'au moins 65 s, journal hors du
    dépôt, `starts` après les exécutions, aucune fusion sur `main` jusqu'au
    dernier lancement. Il est répété sur la vraie API avant le jour de la
-   mesure : `plan`, puis un lancement de diagnostic sur une branche.
+   mesure : `plan`, puis un lancement de diagnostic sur une branche. Cette
+   répétition (S8) se fait sur un **ordre de test** : l'ordre réel n'existe qu'à
+   G2. Le plan à blanc est refait sur l'ordre réel en entrée de la mesure
+   (S10).
 5. **File d'attente** : à 6 groupes par exécution, 25 lancements font 150
    groupes, pour 40 jobs simultanés au plus
    (https://docs.github.com/en/actions/reference/limits, relevé de décembre).
@@ -431,11 +609,15 @@ l'étape 9 (Q15).
 
 - Le verdict, les quatre profils, les intervalles des trois indicateurs pour
   les deux paires, et la paire Antigravity CLI avec « ne décide pas ».
-- **À côté du verdict** : « skills écrits par Claude, modèle de l'un des
-  outils mesurés ».
+- **À côté du verdict** : pour chaque écart, k sur N, « non évaluable » s'il y a
+  lieu, et le sens (amélioration ou dégradation) ; puis « skills écrits par
+  Claude Code (claude-sonnet-5-5), outil et modèle de l'une des configurations
+  mesurées ».
 - En clair sur la page : l'effet de plafond ; un verdict « contredite » ou
   « non tranchée » ne prouve pas que le cadrage est inutile ; un seul lot,
-  donc pas d'effet par partie ; la date des runs ; l'usage du cadrage par run.
+  donc pas d'effet par partie ; la date des runs ; l'usage du cadrage par run ;
+  le registre npm non figé, avec les versions résolues ; le nombre de
+  processeurs, non relevé en décembre.
 - Les mesures de décembre restent accessibles. Si la nouvelle mesure d'un même
   candidat en diffère, la page le montre.
 - La file d'attente des lancements, recalculée depuis le journal.
@@ -452,46 +634,69 @@ Les tickets de verdict (niveau complet) commencent par la revue de conception
 
 | Ticket | Contenu | Niveau | Revue de conception | Bloqué par |
 |---|---|---|---|---|
-| #310 S1 | Score : référence des profils AS-IS et son test, second gel, deux campagnes, `framingKit`, conditions | complet | oui | — |
-| #311 S2 | Pile fournie, séparation vérifiée, pile perdue | complet | oui | S1 |
-| #312 S3 | `agent-run` cadré : kit de cadrage, contrôle des conditions, sauvegarde des images | complet | oui | S1, S2 |
-| #313 S4 | Sonde du chargement des skills en `-p`, puis skills écrits par l'agent isolé | allégé | non, mais consigne relue par Karim | — |
+| #324 S0 | Sonde du chargement des skills en `-p` | allégé | non | — |
+| #325 S0 bis | Les trois protections du verdict, sans changer `score/` | complet | oui | S0 |
+| #310 S1 | Score : second gel, deux campagnes, `framingKit`, conditions, ancre des étalonnages, chemins en dur | complet | oui | S0, S0 bis |
+| #311 S2 | Pile fournie : description, notice `pile.md`, construction isolée, séparation, limites | complet | oui | S0, S1 |
+| #313 S4 | Skills écrits par l'agent isolé | allégé | non, mais consigne relue par Karim | S0 |
+| #312 S3 | `agent-run` cadré : dépôt du kit, contrôle des conditions, configurations de contrôle cadrées | complet | oui | S0, S1, S2, S4 |
 | #314 S5 | Runs de contrôle cadrés | allégé | non | S3, S4 |
-| #315 S6 | Relevés d'usage du cadrage dans le profil | complet | oui | S5 |
+| #315 S6 | Relevés d'usage du cadrage et lecteur de coût, sur les vrais journaux de S5 | complet | oui | S5 |
 | #316 S7 | Gel G2 | allégé | non | S6 |
-| #317 S8 | Lanceur des 25 mesures, répété sur la vraie API | allégé | non | S1 |
+| #317 S8 | Lanceur des 25 mesures, répété sur la vraie API avec un ordre de test | allégé | non | S0, S1 |
 | #318 S9 | Les dix runs cadrés, lancés par Karim | allégé | non | S7 |
-| #319 S10 | Mesure des vingt candidats et des cinq références | allégé | non | S8, S9 |
+| #319 S10 | Mesure des vingt candidats et des cinq références, plan réel refait | allégé | non | S8, S9 |
 | #320 S11 | Publication du verdict | complet | oui | S10 |
 
-- S1 et S4 partent en parallèle. La sonde de S4 passe en premier : son échec
-  rouvrirait la spec.
-- Sauvegarder les images (S3) peut se faire tout de suite, sans attendre S1.
+- **S0 passe seul, en premier** : son échec rouvre la spec. S0 bis et S4
+  partent ensuite en parallèle.
+- S0 bis est une PR à part : dans la même PR que S1, la fusion en squash
+  effacerait la preuve que les protections précèdent le changement.
+- S3 attend S4 : les configurations de contrôle portent l'empreinte des vrais
+  skills.
 - Une revue externe se fait avant la fusion et se colle entière dans l'issue ;
   sa relecture ciblée ne porte que sur les bloquants (rétro 6).
 
 ## Décisions de test
 
-- **Rouge d'abord**, en Vitest, pour S1, S2, S3, S6 et S11.
+- **Rouge d'abord**, en Vitest, pour S1, S2, S3, S6 et S11. S0 bis fige un
+  comportement existant : ses tests sont verts d'emblée, et chacun a un témoin
+  qui échoue.
 - **Fixtures** copiées de vrais fichiers : relevés des dix runs, journaux des
   runs de contrôle cadrés, provenance citée.
 - **Témoins** :
   - un profil AS-IS modifié d'un octet : le test de la CI échoue ;
   - un run cadré ajouté avant G2 : le score refuse ;
   - un changement de `score/` entre G1 et G2 non listé : le score refuse ;
+  - un changement de `score/hypothesis.ts`, ou un nouveau fichier hors de la
+    liste blanche : la CI échoue ;
+  - un calcul de l'écart inversé : une fixture de verdict échoue ;
+  - un changement de `prompts/framing/` après G2, même listé : le score refuse ;
+  - une mesure de décembre absente du fichier de la campagne AS-IS : le score
+    refuse ;
   - un changement d'`oracle/` entre G1 et G2 : le score refuse ;
-  - une condition différente, une par une : `agent-run` refuse et écrit le
-    relevé ;
-  - une condition illisible : `agent-run` refuse ;
+  - une condition différente, une par une : `agent-run` refuse, versionne le
+    relevé, et refuse le lancement suivant même si la condition est rétablie ;
+  - cinq runs de référence qui ne s'accordent pas : `agent-run` refuse ;
+  - une valeur d'une forme inattendue : écart, jamais « illisible » ;
+  - une erreur HTTP 503 répétée : trois essais, puis refus sans écart ;
+  - un run cadré sans relevé de conditions, ou avec un relevé « conforme » dont
+    les valeurs diffèrent : le score refuse ;
   - un réseau commun aux deux piles : la sonde échoue ;
-  - le jeton de la mesure dans la pile fournie : la sonde échoue ;
+  - une pile jointe par son adresse IP seule : la sonde échoue ;
+  - une valeur de la mesure dans la pile fournie, une par une (jeton dans
+    l'environnement, compte dans `tomcat-users.xml`, dossier réservé dans
+    `dossiers.json`, realm) : la sonde échoue ;
+  - `agent-run` tué par `SIGKILL` : `--recover` garde le journal d'accès et ne
+    laisse ni conteneur ni réseau ;
   - une sonde de pile qui ne joint rien : refus, jamais « séparée » ;
-  - un skill retouché après la tentative gardée : `agent-run` refuse son
-    empreinte ;
+  - un skill retouché après la tentative gardée, ou le code de la pile
+    fournie modifié : `agent-run` refuse l'empreinte ;
+  - un skill qui nomme un outil interne de Claude Code : tentative refusée ;
   - un journal d'accès qui n'a que les requêtes de la sonde : « pile
     utilisée : non » ;
-  - un verdict affiché sans la phrase sur l'auteur des skills : le test de la
-    page échoue.
+  - un verdict affiché sans la phrase sur l'auteur des skills, sans k sur N ou
+    sans le sens d'un écart : le test de la page échoue.
 - **Preuve sur la vraie pile** : séparation des deux piles, runs de contrôle.
 
 ## Hors périmètre
