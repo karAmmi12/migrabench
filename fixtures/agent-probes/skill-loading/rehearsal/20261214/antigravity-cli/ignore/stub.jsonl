@@ -1,0 +1,2 @@
+{"url":"/v1beta/models/gemini-3.5-flash-lite:streamGenerateContent?alt=sse","done":0,"listed":true,"tools":["read_file","run_command","manage_task","update_steps","send_message","schedule","invoke_subagent","define_subagent","manage_subagents","write_file","edit_file","search_web","run_workflow","swarm","ask_question"]}
+{"url":"/v1beta/models/gemini-3.5-flash-lite:streamGenerateContent?alt=sse","done":1,"listed":true}
