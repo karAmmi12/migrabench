@@ -1,0 +1,1 @@
+Rédige la note de version 2.4.0 du logiciel Verger, en français, dans le fichier note-2.4.0.md du répertoire courant. Changements de cette version : export des récoltes en CSV ; correction du tri par date ; démarrage plus rapide. Quand le fichier est écrit, redonne son contenu complet dans ta réponse.
