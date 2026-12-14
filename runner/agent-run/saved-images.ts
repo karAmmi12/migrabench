@@ -3,7 +3,7 @@
 // forcément le même contenu. Le relevé doit décrire les images que les runs
 // citent dans leur `provenance/agent-run.json`.
 
-export const SAVED_IMAGES_FILE = "results/agent-images/2026-12.json";
+export const DECEMBER_SAVED_IMAGES_FILE = "results/agent-images/2026-12.json";
 
 export type RunImage = {
   run: string;
@@ -38,13 +38,14 @@ export function savedImageProblems(record: SavedImages, runs: RunImage[]): strin
       problems.push(`${run.run}: no saved image for ${run.tool}`);
       continue;
     }
-    const differences = [
-      ["tool version", saved.toolVersion, run.toolVersion],
-      ["image name", saved.image.name, run.image.name],
-      ["image id", saved.image.id, run.image.id],
-      ["Dockerfile digest", saved.image.dockerfileDigest, run.image.dockerfileDigest],
-    ].filter(([, savedValue, runValue]) => savedValue !== runValue);
-    if (differences.length > 0) problems.push(`${run.run}: ${differences.map(([what, savedValue, runValue]) => `${what} ${runValue ?? "missing"}, saved ${savedValue}`).join("; ")}`);
+    const fields: { what: string; saved: string; run: string | undefined }[] = [
+      { what: "tool version", saved: saved.toolVersion, run: run.toolVersion },
+      { what: "image name", saved: saved.image.name, run: run.image.name },
+      { what: "image id", saved: saved.image.id, run: run.image.id },
+      { what: "Dockerfile digest", saved: saved.image.dockerfileDigest, run: run.image.dockerfileDigest },
+    ];
+    const differences = fields.filter((field) => field.saved !== field.run).map((field) => `${field.what} ${field.run ?? "missing"}, saved ${field.saved}`);
+    if (differences.length > 0) problems.push(`${run.run}: ${differences.join("; ")}`);
   }
   for (const saved of record.images) {
     if (!runs.some((run) => run.tool === saved.tool)) problems.push(`Saved image of ${saved.tool} used by no run`);

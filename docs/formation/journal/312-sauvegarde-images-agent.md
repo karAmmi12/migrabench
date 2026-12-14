@@ -20,8 +20,8 @@ Le ticket #312 traite aussi le kit de cadrage et le contrôle des conditions. Ce
   - l'archive : nom, sha256 et taille en octets.
   
   S'y ajoutent l'heure de l'export, les versions de Docker Desktop et du moteur, la commande et l'emplacement (hors dépôt).
-- `runner/agent-run/saved-images.ts` : `savedImageProblems(record, runs)`. La fonction compare le relevé aux images citées par les runs et rend un problème par écart. Une liste de runs vide est refusée.
-- `tests/runner/saved-agent-images.test.ts` : le test lit les dix `provenance/agent-run.json` et exige qu'ils concordent avec le relevé. Des témoins changent l'identifiant, l'empreinte du Dockerfile ou la version de l'outil, retirent une image ou en ajoutent une que personne n'a utilisée.
+- `runner/agent-run/saved-images.ts` : `DECEMBER_SAVED_IMAGES_FILE` et `savedImageProblems(record, runs)`. La fonction compare le relevé aux images citées par les runs et rend un problème par écart. Une liste de runs vide est refusée.
+- `tests/runner/agent-run/saved-agent-images.test.ts` : le test lit les dix `provenance/agent-run.json` (format `agent-run/1` vérifié) et exige qu'ils concordent avec le relevé. Des témoins changent le nom de l'image, son identifiant, l'empreinte du Dockerfile ou la version de l'outil, retirent une image ou en ajoutent une que personne n'a utilisée. Chacun attend le nombre exact de problèmes.
 
 ## Les choix faits et pourquoi
 
@@ -41,20 +41,27 @@ Le ticket #312 traite aussi le kit de cadrage et le contrôle des conditions. Ce
   - *Symptôme* : sous zsh, `docker image inspect "$1:latest"` ne trouvait pas l'image.
   - *Cause* : zsh lit `:l` comme le modificateur « minuscules ». `"$1:latest"` devient `migrabench-agent-claude-codeatest`. Reproduit avec `zsh -c 'x=Abc; echo "$x:latest"'`, qui affiche `abcatest`, quand bash affiche `Abc:latest`. La boucle `"$i:latest"` des `*.inspect.json` avait le même défaut.
   - *Résolution* : Karim a écrit `"${1}:latest"` et `"${i}:latest"`. Ses deux `check` ont alors donné OK avant et après l'export.
+- **Revue séparée « normes »** : le test était rangé sous `tests/runner/`, alors que les tests de `runner/agent-run/` vivent sous `tests/runner/agent-run/`. Il y est déplacé.
+- **Revues « normes » et « spec »** : le témoin « image absente » n'attendait qu'au moins un problème. Il aurait passé avec un problème d'une autre nature. Il attend désormais cinq problèmes qui nomment tous `claude-code`.
+- **Revue « normes »** : le champ « nom de l'image » était comparé sans témoin. Un témoin a été ajouté.
+- **Revue « normes »** : le test lisait les provenances sans vérifier leur format. Un champ renommé aurait donné `undefined` des deux côtés, sans erreur. Le test vérifie maintenant `format === AGENT_RUN_FORMAT`, comme `tests/score/agent-records.ts`.
+- **Revue « normes »** : la constante `SAVED_IMAGES_FILE` avait un nom générique pour un fichier daté. Elle s'appelle désormais `DECEMBER_SAVED_IMAGES_FILE`. La comparaison des champs, d'abord un tuple de chaînes non typé, est devenue une liste d'objets nommés.
+- **Revue « normes »** : une leçon affirmait que les scripts de l'étape 7 suivaient déjà la règle des accolades, alors qu'aucun événement ne le montre. Elle dit maintenant ce qu'on fera. Les preuves hors dépôt décrivent l'état du dossier de sauvegarde.
 - **Test rouge d'abord** : le premier lancement de `tests/runner/saved-agent-images.test.ts` échouait à l'import, car `runner/agent-run/saved-images.ts` n'existait pas encore. Il est vert après l'écriture du module et du relevé.
 
 ## Leçons
 
-- **Dans un script shell qu'on donne à lancer, entourer d'accolades toute variable suivie de `:`** (`"${var}:latest"`). Le shell de Karim est zsh, et bash ne montre pas le piège. Les scripts de l'étape 7 suivent cette règle. C'est l'échec de `check` sous zsh qui le montre.
+- **Dans un script shell qu'on donne à lancer, entourer d'accolades toute variable suivie de `:`** (`"${var}:latest"`). Le shell de Karim est zsh, et bash ne montre pas le piège. Les scripts et commandes de l'étape 7 appliqueront cette règle. C'est l'échec de `check` sous zsh qui le montre.
+- **Un témoin attend un compte exact et le texte du problème**, jamais « au moins un ». Sinon, il passe pour une autre raison que celle qu'il teste. Les deux revues l'ont relevé sur le témoin « image absente ».
 - **Avec le stockage containerd, l'identifiant d'une image est l'empreinte de son index**. Une archive `docker save` complète se vérifie donc sans Docker, en lisant son `index.json`. Le contrôle de cette session l'a montré pour les deux archives.
 
 ## Vérifier soi-même
 
 ```sh
-npx vitest run --project pure tests/runner/saved-agent-images.test.ts
+npx vitest run --project pure tests/runner/agent-run/saved-agent-images.test.ts
 ```
 
-Observé au commit `c8a226d`, arbre propre : `Tests  9 passed (9)`.
+Observé pendant la session, sur la branche `chore/312-save-agent-images` : `c8a226d`, plus les corrections de revue (test déplacé, témoins, format, constante) avant leur commit. Résultat : `Tests  10 passed (10)`. Avant les corrections, sur `c8a226d` et un arbre propre : `Tests  9 passed (9)`.
 
 Sur la machine qui garde la sauvegarde :
 
@@ -62,7 +69,7 @@ Sur la machine qui garde la sauvegarde :
 cd ~/migrabench-images/2026-12 && shasum -a 256 -c SHA256SUMS
 ```
 
-Observé le 14/12 :
+Observé le 14/12 : dossier de sauvegarde tel que Karim l'a laissé, archives en lecture seule (`-r--------`), `saved-at.txt` à `2026-12-14T14:17:27Z`.
 
 ```text
 migrabench-agent-antigravity-cli.tar: OK
@@ -74,7 +81,7 @@ migrabench-gateway.tar: OK
 tar -xOf migrabench-agent-claude-code.tar index.json
 ```
 
-Observé le 14/12 (abrégé) : `"digest":"sha256:408a992a2c86e95b0f39f154910439ee08aec59afc118e856c66b4d0bef4f327"` et `"io.containerd.image.name":"docker.io/library/migrabench-agent-claude-code:latest"`.
+Observé le 14/12, même état (abrégé) : `"digest":"sha256:408a992a2c86e95b0f39f154910439ee08aec59afc118e856c66b4d0bef4f327"` et `"io.containerd.image.name":"docker.io/library/migrabench-agent-claude-code:latest"`.
 
 ```sh
 zsh -c 'x=Abc; echo "$x:latest"; echo "${x}:latest"'
@@ -87,4 +94,5 @@ Observé : `abcatest`, puis `Abc:latest`.
 - Le reste de #312 : le kit de cadrage dans `/work` et le contrôle des conditions avant chaque lancement cadré. La revue de conception de ce ticket de verdict a lieu avant le code.
 - ADR 0016 : la condition « mêmes conditions que les dix runs » et la voie B, refaire les runs sans cadrage, si un écart apparaît.
 - Limite : une seule copie des archives, sur le Mac de Karim. Une deuxième copie, sur un disque externe ou un stockage distant, réduirait le risque de perte.
+- Limite : la CI vérifie le relevé contre les dix runs, pas contre `SHA256SUMS`, qui est hors dépôt. Le sha256 des archives ne se recontrôle que sur la machine de la sauvegarde.
 - Limite : l'image de la passerelle n'a pas d'empreinte dans les relevés de décembre (spec 07, « Limites écrites »).

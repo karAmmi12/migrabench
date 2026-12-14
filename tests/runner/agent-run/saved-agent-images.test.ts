@@ -5,8 +5,9 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { ROOT } from "../../shared/root.ts";
-import { type RunImage, SAVED_IMAGES_FILE, type SavedImages, savedImageProblems } from "../../runner/agent-run/saved-images.ts";
+import { DECEMBER_SAVED_IMAGES_FILE, type RunImage, type SavedImages, savedImageProblems } from "../../../runner/agent-run/saved-images.ts";
+import { AGENT_RUN_FORMAT } from "../../../score/configuration.ts";
+import { ROOT } from "../../../shared/root.ts";
 
 const CONFIGURATIONS = ["claude-code-without-framing", "antigravity-cli-without-framing"];
 
@@ -17,12 +18,13 @@ function tenRuns(): RunImage[] {
       .filter((name) => name.startsWith("run-"))
       .map((run) => {
         const provenance = JSON.parse(readFileSync(join(dir, run, "provenance", "agent-run.json"), "utf8"));
+        if (provenance.format !== AGENT_RUN_FORMAT) throw new Error(`${configuration}/${run}: provenance not in format ${AGENT_RUN_FORMAT}`);
         return { run: `${configuration}/${run}`, tool: provenance.tool, toolVersion: provenance.toolVersion, image: provenance.image };
       });
   });
 }
 
-const record = (): SavedImages => JSON.parse(readFileSync(join(ROOT, SAVED_IMAGES_FILE), "utf8"));
+const record = (): SavedImages => JSON.parse(readFileSync(join(ROOT, DECEMBER_SAVED_IMAGES_FILE), "utf8"));
 
 describe("saved agent images of December", () => {
   it("reads the ten runs without framing", () => {
@@ -53,6 +55,12 @@ describe("saved agent images of December", () => {
     expect(savedImageProblems(changed, tenRuns())).toHaveLength(5);
   });
 
+  it("refuses an image name other than the runs'", () => {
+    const changed = record();
+    changed.images[1]!.image.name = "migrabench-agent-other";
+    expect(savedImageProblems(changed, tenRuns())).toHaveLength(5);
+  });
+
   it("refuses a tool version other than the runs'", () => {
     const changed = record();
     changed.images[0]!.toolVersion = "0.0.0";
@@ -62,7 +70,9 @@ describe("saved agent images of December", () => {
   it("refuses a run whose tool has no saved image", () => {
     const changed = record();
     changed.images = changed.images.slice(1);
-    expect(savedImageProblems(changed, tenRuns()).length).toBeGreaterThan(0);
+    const problems = savedImageProblems(changed, tenRuns());
+    expect(problems).toHaveLength(5);
+    for (const problem of problems) expect(problem).toContain("no saved image for claude-code");
   });
 
   it("refuses a saved image that no run used", () => {
