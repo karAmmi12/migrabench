@@ -43,10 +43,22 @@ servis). Le banc le contrôle avant chaque lancement et versionne le résultat,
 refus compris ; le score refait la comparaison.
 
 **Tout écart ferme cette voie (voie A) pour la campagne** et rouvre l'autre
-(voie B) : refaire les runs sans cadrage. Il ne se lève pas en rétablissant la
-condition. Une erreur transitoire (réseau, entrée-sortie, HTTP 5xx) n'est pas un
-écart, mais elle fait refuser le lancement. Un modèle substitué pendant un run
-cadré est un écart.
+(voie B) : refaire les runs sans cadrage. Est un écart un changement constaté de
+l'outil, de l'image, du modèle servi, du kit, de la VM, de Docker Desktop, des
+règles de la passerelle ou d'un champ déclaré, et rien d'autre. Il ne se lève
+pas en rétablissant la condition. Un modèle substitué pendant un run cadré en
+est un.
+
+Une condition qui n'a pas pu être vérifiée (quota atteint, jeton expiré, panne,
+valeur absente) fait refuser le lancement, avec un relevé versionné, sans fermer
+la voie A. Le modèle servi se relève sur un prompt minimal envoyé par l'outil
+lui-même : le banc n'utilise jamais le jeton de l'abonnement hors de Claude
+Code.
+
+**Le fichier de la campagne AS-IS ne change plus** : il est publié. Les dix
+mesures de ses candidats que la nouvelle campagne ne doit pas prendre pour des
+mesures abandonnées sont listées, chemin et sha256, dans un fichier du kit de
+cadrage, gelé par G2.
 
 ### Deux gels
 

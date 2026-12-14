@@ -393,9 +393,9 @@ _Éviter_ : vraie pile (sauf dans « preuve sur la vraie pile »), prod
 **Contrôle des conditions** :
 Comparaison, avant chaque run avec cadrage, des conditions du moment à celles
 des runs sans cadrage réutilisés du même outil. Son résultat, toujours
-versionné, est **conforme**, **écart** ou **illisible**. Un écart interdit la
-réutilisation pour toute la campagne ; illisible ne vaut que pour une erreur
-transitoire, et n'est jamais conforme (ADR 0016).
+versionné, est **conforme**, **écart** ou **non vérifiée**. Un écart est un
+changement constaté : il interdit la réutilisation pour toute la campagne. Une
+condition non vérifiée fait refuser le lancement, sans l'interdire (ADR 0016).
 _Éviter_ : vérification d'environnement, prérequis
 
 **Modèle annexe** :

@@ -174,21 +174,16 @@ doivent être identiques entre eux sur chaque condition, sinon refus. Relevé du
   run de contrôle cadré, puis figée dans `prompts/framing/campaign.json`
   (14 au relevé du 14/12). Limite écrite : rien ne prouve qu'elle était la même
   en décembre.
-- **Modèle servi et niveau de service** (Q9) : une requête minimale est
-  envoyée **directement à la passerelle**, sans lancer l'outil, juste avant
-  l'agent. Elle porte les mêmes en-têtes et le même effort que l'outil, relevés
-  sur l'outil épinglé face à un faux serveur, comme dans
-  `fixtures/agent-probes/gateway-relay-offline/`, et versionnés. Une passerelle
-  à part la sert, avec les mêmes règles : son journal ne se mélange pas à celui
-  du run. Elle compte dans le quota du jour.
-  **Point ouvert, à trancher par Karim avant S3** : pour Claude Code, cette
-  requête porterait le jeton de l'abonnement sans passer par l'outil. Anthropic
-  réserve ce jeton à « ordinary use of Claude Code and other native Anthropic
-  applications »
-  (https://code.claude.com/docs/en/legal-and-compliance, lue le 14/12). L'ADR
-  0015 couvre le relais de l'outil, pas ce cas. Repli proposé : l'outil épinglé
-  envoie lui-même un prompt minimal à la passerelle à part, qui relève les mêmes
-  champs.
+- **Modèle servi et niveau de service** (Q9) : juste avant l'agent, **l'outil
+  épinglé envoie lui-même** un prompt minimal. Même image, mêmes options, même
+  effort et même environnement que le run, dans un conteneur à part, sans la
+  copie ni le kit de cadrage. Le prompt est versionné et figé à G2. Une
+  passerelle à part, aux mêmes règles, relève `served` et le niveau de service :
+  son journal ne se mélange pas à celui du run. Le banc n'écrit aucune requête
+  au modèle lui-même : le jeton de l'abonnement ne sert qu'aux requêtes de
+  Claude Code, relayées comme pendant un run (ADR 0015, décision 10). Les
+  requêtes de ce prompt comptent dans le quota du jour et dans la fenêtre de
+  5 h.
 - **Registre npm** : il n'est pas figé, et ne l'était pas en décembre. C'est
   une limite datée, pas une condition. Les versions résolues sont relevées dans
   le `package-lock.json` de chacun des vingt candidats, et publiées avec la date
@@ -199,19 +194,18 @@ doivent être identiques entre eux sur chaque condition, sinon refus. Relevé du
 | Issue | Cas | Suite |
 |---|---|---|
 | **Conforme** | toutes les conditions lues et identiques | le run part |
-| **Écart** | une valeur différente, absente ou d'une forme inattendue | refus ; la voie A (réutiliser les runs) est **fermée pour cette campagne**, et la voie B de l'ADR 0016 est rouverte avec Karim |
-| **Illisible** | erreur transitoire seulement : réseau, entrée-sortie, HTTP 5xx | trois essais au plus, espacés de 60 s, tous relevés ; puis refus, sans fermer la voie A |
+| **Écart** | changement constaté de l'outil, de l'image, du modèle servi, du kit, de la VM, de Docker Desktop, des règles de la passerelle ou d'un champ déclaré | refus ; la voie A (réutiliser les runs) est **fermée pour cette campagne**, et la voie B de l'ADR 0016 est rouverte avec Karim |
+| **Non vérifiée** | aucune valeur à comparer : réponse 429 (quota atteint) ou 401 (jeton expiré), erreur de réseau, d'entrée-sortie ou HTTP 5xx, valeur absente ou d'une forme inattendue ; ou niveau de service différent | refus versionné, **sans fermer la voie A** ; on relance quand la cause est levée |
 
+- Les limites du conteneur suivent la VM, et le plafond, le modèle, l'effort et
+  l'accès sont des champs déclarés : leur changement est un écart.
+- Une erreur de réseau, d'entrée-sortie ou HTTP 5xx a trois essais au plus,
+  espacés de 60 s et tous relevés. Une réponse 429 ou 401 n'est pas réessayée.
 - Un écart ne se lève pas : remettre la condition en état et relancer n'est pas
   permis. Dès qu'un écart est relevé, `agent-run` refuse tout lancement cadré.
-- Après G2, aucun lecteur ne se retouche pour lever un refus. Une valeur que le
-  contrôle ne sait pas lire est un écart.
+- Une condition non vérifiée n'est jamais conforme. Après G2, aucun lecteur ne
+  se retouche pour lever un refus.
 - Aucun refus ne consomme de run ni de relance.
-- **Point ouvert, à trancher par Karim avant S3** : une réponse 429 (quota du
-  jour atteint) ou 401 (jeton expiré) ne donne aucun modèle servi. Selon ce
-  tableau, c'est un écart, qui ferme la voie A pour toute la campagne.
-  Proposition : un prérequis manquant, avec un refus versionné, sans fermer la
-  voie A.
 
 **Tout relevé est versionné**, refus compris :
 
@@ -439,12 +433,18 @@ journaux des runs de contrôle, avant G2.
   permet est fixé à la revue de conception de S1.
 - Un run d'une configuration d'une autre campagne versionnée n'est pas un
   orphelin. Un run qui n'est dans aucune configuration reste refusé.
-- **Mesures d'une autre campagne** : une mesure comptée n'est exemptée du
-  contrôle des mesures abandonnées que si son **chemin** est cité dans le
-  fichier d'une autre campagne versionnée. Pour les mesures de décembre, c'est
-  le fichier de la campagne AS-IS. Il ne cite aujourd'hui que ses cinq
-  références : la liste des dix mesures de candidats s'y ajoute, sans autre
-  changement. Jamais d'exemption par date, par commit ou par configuration.
+- **Mesures de décembre** : le fichier de la campagne AS-IS est publié et sa
+  provenance vérifiée. Il ne change plus. Les dix mesures de ses candidats, prises
+  au commit `fcd6236`, sont listées dans `prompts/framing/exempted-measures.json`,
+  gelé à G2 : le chemin de chaque dossier sous `results/counted/`, et le sha256
+  de chacun de ses fichiers. La liste est produite par un script, jamais tapée.
+  Le score n'exempte du contrôle des mesures abandonnées que ces mesures, et
+  refuse tout chemin absent, de la liste ou du dépôt, et toute empreinte
+  différente. Les cinq références sont déjà citées par le fichier AS-IS.
+  Jamais d'exemption par date, par commit ou par configuration.
+- **Mesures nouvelles, vues de la campagne AS-IS** : sa relecture trouvera les
+  nouvelles mesures des mêmes candidats. Elles sont exemptées de la même façon,
+  par la liste (chemin et sha256) que porte le fichier de la nouvelle campagne.
 - **Chemins en dur** : `KIT_CAMPAIGN_PATH` (`report/load.ts`,
   `runner/agent-run/run.ts`) et `tests/score/kit-as-is.test.ts` ne connaissent
   que le kit AS-IS et deux configurations. Le kit vient désormais de la
@@ -511,7 +511,8 @@ Cochée fichier par fichier dans la PR du gel (rétro 6 : un lecteur manquait au
 gel précédent). G2 se fusionne en merge commit.
 
 - `prompts/framing/` : les deux skills, la notice, la description de la pile
-  fournie, `campaign.json` ;
+  fournie, `campaign.json`, `exempted-measures.json` et le prompt minimal du
+  contrôle des conditions ;
 - le code qui construit et lance la pile fournie, et l'identifiant de ses
   images, couverts par `framingKit` ;
 - l'agent auteur : consigne, tentatives, journaux, provenance ;
@@ -672,13 +673,15 @@ Les tickets de verdict (niveau complet) commencent par la revue de conception
     liste blanche : la CI échoue ;
   - un calcul de l'écart inversé : une fixture de verdict échoue ;
   - un changement de `prompts/framing/` après G2, même listé : le score refuse ;
-  - une mesure de décembre absente du fichier de la campagne AS-IS : le score
-    refuse ;
+  - une mesure de décembre absente de `exempted-measures.json`, un chemin listé
+    qui n'existe pas, ou une empreinte différente : le score refuse ;
   - un changement d'`oracle/` entre G1 et G2 : le score refuse ;
   - une condition différente, une par une : `agent-run` refuse, versionne le
     relevé, et refuse le lancement suivant même si la condition est rétablie ;
   - cinq runs de référence qui ne s'accordent pas : `agent-run` refuse ;
-  - une valeur d'une forme inattendue : écart, jamais « illisible » ;
+  - une réponse 429, une réponse 401, une valeur d'une forme inattendue :
+    « non vérifiée », refus versionné, et le lancement suivant reste possible une
+    fois ce refus fusionné ;
   - une erreur HTTP 503 répétée : trois essais, puis refus sans écart ;
   - un run cadré sans relevé de conditions, ou avec un relevé « conforme » dont
     les valeurs diffèrent : le score refuse ;
