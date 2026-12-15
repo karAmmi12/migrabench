@@ -10,9 +10,9 @@
 // hors de spawnCommand (tests/docker-timeout.test.ts) : son journal s'écrit au
 // fil de l'eau dans un fichier, et son échéance est celle du plafond.
 import { type ChildProcess, spawn, spawnSync } from "node:child_process";
-import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, lstatSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { freemem, homedir, hostname, loadavg, platform, totalmem, userInfo } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, relative } from "node:path";
 import { expurgate, readLegacyFiles, workDirRefusal } from "../../scripts/legacy-copy.ts";
 import { buildStack } from "../../scripts/stack-build.ts";
 import { benchContainers } from "../../scripts/trial-agent.ts";
@@ -24,6 +24,8 @@ import type { AgentExit, Host, RunState, UsedRuns } from "./host.ts";
 import { DOCKERFILE_LABEL } from "./plan.ts";
 import { GATEWAY_HOST, GATEWAY_IMAGE, RULES_VARIABLE } from "../agents/gateway/gateway.ts";
 import { readSessionFiles } from "./session-files.ts";
+import type { ContainerState } from "../provided-stack/stack.ts";
+import type { Material } from "./value-probe.ts";
 import { availableMemoryOf, DEFAULT_OLLAMA_URL, OLLAMA_LOG_VARIABLE, OLLAMA_URL_VARIABLE } from "./model-server.ts";
 
 // État d'un lancement en cours (D3), dans le dossier d'état du banc.
@@ -156,6 +158,64 @@ export async function sessionFiles(container: string, directory: string): Promis
     rmSync(target, { recursive: true, force: true });
   }
 }
+
+// Docker de la pile fournie (#311) : ses conteneurs, et ce que la sonde des
+// valeurs rapatrie sur l'hôte. Commandes bornées comme toutes les autres.
+async function inspected(container: string): Promise<{ State: { Running: boolean; OOMKilled: boolean; FinishedAt: string }; Config: { Env: string[] | null }; NetworkSettings: { Networks: Record<string, unknown> | null } } | undefined> {
+  const result = await docker(["inspect", container, "--format", "{{json .}}"]);
+  return result.code === 0 ? JSON.parse(result.stdout) : undefined;
+}
+
+export const providedStackDocker: Host["providedStack"] = {
+  imageId: async (name) => {
+    const result = await docker(["image", "inspect", name, "--format", "{{.Id}}"]);
+    return result.code === 0 ? result.stdout.trim() : undefined;
+  },
+  run: async (args) => {
+    const result = await docker(args);
+    return { code: result.code, output: `${result.stdout}${result.stderr}` };
+  },
+  exec: async (container, command) => {
+    const result = await docker(["exec", container, ...command], DOCKER_TIMEOUTS.stackProbe);
+    return { code: result.code, output: `${result.stdout}${result.stderr}` };
+  },
+  state: async (container): Promise<ContainerState | undefined> => {
+    const found = await inspected(container);
+    if (found === undefined) return undefined;
+    return { running: found.State.Running, oomKilled: found.State.OOMKilled, ...(found.State.Running ? {} : { finishedAt: found.State.FinishedAt }), networks: Object.keys(found.NetworkSettings.Networks ?? {}) };
+  },
+  remove: async (container) => void (await docker(["rm", "--force", container])),
+  labeled: async (label) => (await docker(["ps", "--all", "--filter", `label=${label}`, "--format", "{{.Names}}"])).stdout.split("\n").filter((name) => name !== ""),
+  sleep: (ms) => new Promise((done) => setTimeout(done, ms)),
+  networks: async (container) => {
+    const found = await inspected(container);
+    return found === undefined ? undefined : Object.keys(found.NetworkSettings.Networks ?? {});
+  },
+  env: async (container) => (await inspected(container))?.Config.Env ?? undefined,
+  diff: async (container) => {
+    const result = await docker(["diff", container]);
+    return result.code === 0 ? result.stdout : undefined;
+  },
+  copyOut: async (container, path) => {
+    const target = mkdtempSync(join("/tmp", "agent-run-stack-copy-"));
+    try {
+      const copied = join(target, "copied");
+      const result = await docker(["cp", `${container}:${path}`, copied]);
+      if (result.code !== 0 || !existsSync(copied)) return [];
+      const kind = lstatSync(copied);
+      if (kind.isSymbolicLink()) return [];
+      if (!kind.isDirectory()) return [{ source: `${container}:${path}`, content: readFileSync(copied) }];
+      return readdirSync(copied, { recursive: true, withFileTypes: true })
+        .filter((entry) => entry.isFile())
+        .map((entry): Material => {
+          const file = join(entry.parentPath, entry.name);
+          return { source: `${container}:${path}/${relative(copied, file)}`, content: readFileSync(file) };
+        });
+    } finally {
+      rmSync(target, { recursive: true, force: true });
+    }
+  },
+};
 
 // Fin du journal du serveur de modèle que garde le diagnostic.
 const SERVER_LOG_TAIL = 200_000;
@@ -291,6 +351,7 @@ export function realHost(): Host {
       sessionFiles,
     },
     modelServer: ollama(process.env),
+    providedStack: providedStackDocker,
     stack: {
       stop: async () => {
         const result = await docker(["compose", "stop"]);

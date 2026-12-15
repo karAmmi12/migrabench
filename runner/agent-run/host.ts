@@ -7,6 +7,8 @@ import type { BenchFailureReason, Kit, ModelServer } from "../../score/configura
 import type { GatewayRules } from "../agents/gateway/gateway.ts";
 import type { ModelServerFacts } from "./model-server.ts";
 import type { DockerVm } from "../../score/kit-campaign.ts";
+import type { StackDocker } from "../provided-stack/stack.ts";
+import type { CheckDocker } from "./stack-checks.ts";
 
 export interface MachineLoad {
   // Charge moyenne sur 1, 5 et 15 minutes (os.loadavg).
@@ -49,6 +51,9 @@ export interface AgentFacts {
   // Mémoire disponible au plus bas relevé pendant l'agent d'un accès local.
   minAvailableMemoryBytes?: number;
   loadEnd: MachineLoad;
+  // La pile fournie arrêtée ou disparue pendant l'agent (#311) : « pile
+  // perdue », le run est compté sans relance.
+  providedStackLost?: string;
 }
 
 // Lancement en cours, écrit avant l'agent et effacé après le commit : un
@@ -83,6 +88,9 @@ export interface RunState {
   gateway?: { name: string; network: string; logPath: string };
   rolloutPath?: string;
   modelServer?: ModelServer;
+  // La pile fournie (#311) : ses conteneurs, le réseau du run, le dossier de
+  // l'hôte qui reçoit son journal d'accès, et le relevé de ses contrôles.
+  providedStack?: { names: string[]; network: string; logDir: string; reportPath: string };
   agent?: AgentFacts;
 }
 
@@ -156,6 +164,12 @@ export interface Host {
     availableMemory(): number;
   };
   stack: { stop(): Promise<void>; up(): Promise<void> };
+  // Conteneurs de la pile fournie (#311).
+  providedStack: StackDocker & CheckDocker;
+  // Posé par les seuls hôtes de test : la pile fournie n'est pas encore
+  // branchée sur le kit de cadrage (#312), un run compté ou de contrôle la
+  // refuse.
+  providedStackTrial?: true;
   lock: { acquire(): LockTaken };
   machine: {
     load(): MachineLoad;

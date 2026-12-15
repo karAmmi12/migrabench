@@ -23,6 +23,9 @@ export const DOCKER_TIMEOUTS = {
   stackUp: 5 * 60_000,
   // Construction d'une image du banc.
   imageBuild: 10 * 60_000,
+  // Sonde réseau et réponses HTTP jouées dans un conteneur de la pile fournie
+  // (#311) : vingt contrôles, dont deux tunnels de 20 s au plus.
+  stackProbe: 5 * 60_000,
   // `docker compose logs`, dont la durée croît avec la taille des sorties.
   logs: 5 * 60_000,
   // Conteneur d'une porte et tirage d'une image, au-delà du plus long délai
