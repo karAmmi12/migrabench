@@ -47,6 +47,13 @@ import { modelRequests, modelServerProblems, OLLAMA_URL_VARIABLE, serverFailure,
 import type { AgentFacts, Host, RunState } from "./host.ts";
 import { classify, type Outcome } from "./outcome.ts";
 import { completeJournal, copyDelivery, type Secret } from "./output.ts";
+import { PROVIDED_STACK_FILE, parseProvidedStack, type ProvidedStack } from "../provided-stack/description.ts";
+import type { StackLaunch } from "../provided-stack/containers.ts";
+import { curlScript, networkChecks } from "../provided-stack/network-probe.ts";
+import { NOTICE_FILE, NOTICE_TEMPLATE, renderNotice } from "../provided-stack/notice.ts";
+import { leftovers, removeStack, stackLost, startStack } from "../provided-stack/stack.ts";
+import { checkStack } from "./stack-checks.ts";
+import { readMeasureValues } from "./value-probe.ts";
 import { CAMPAIGN_ACCOUNT_VARIABLE, DOCKERFILE_LABEL, inN, kitProblems, prerequisiteProblems, repositoryProblems, runNameProblem, serverVersionProblem, sleptBetween, toolVersionProblem } from "./plan.ts";
 
 export const CONFIGURATIONS = "results/configurations";
@@ -67,7 +74,23 @@ export const GATEWAY_DIRECTORY = "runner/agents/gateway";
 const MODEL_SERVER_MISSES = 3;
 const SERVER_LOG_FILE = "ollama.log";
 
-export type AgentRunRequest = { mode: "counted"; configuration: string; run: string } | { mode: "control"; configuration: string; kit: string };
+// Option réservée aux tests du banc (#311) : la pile fournie, avec les
+// identifiants de ses images et ses limites. Elle n'est pas encore branchée
+// sur le kit de cadrage (#312) : la CLI ne la donne pas, un run compté la
+// refuse, et un run de contrôle aussi, sauf sur un hôte de test.
+export interface ProvidedStackTrial {
+  images: StackLaunch["images"];
+  limits: StackLaunch["limits"];
+}
+
+export type AgentRunRequest = ({ mode: "counted"; configuration: string; run: string } | { mode: "control"; configuration: string; kit: string }) & { providedStack?: ProvidedStackTrial };
+
+// Fichiers de la pile fournie à côté du journal (#311).
+const STACK_REPORT_FILE = "provided-stack.txt";
+const STACK_LOG_FOLDER = "provided-stack";
+// Contenu de /work vu par la sonde d'isolement, `ls -A` joint par des espaces.
+const WORK_WITH_NOTICE = `brief.md legacy-app ${NOTICE_FILE} `;
+const DATASET = "src/main/resources/dossiers.json";
 
 export type AgentRunResult =
   | { status: "refused"; problems: string[] }
@@ -174,6 +197,13 @@ export async function agentRun(host: Host, request: AgentRunRequest): Promise<Ag
   const found = loaded(host, configurationPath);
   if ("status" in found) return found;
   const { configuration, adapter } = found;
+  let providedStack: ProvidedStack | undefined;
+  if (request.providedStack !== undefined) {
+    if (request.mode === "counted") return refused(["The provided stack is not wired to the framing kit yet (#312): a counted run cannot use it"]);
+    if (host.providedStackTrial !== true) return refused(["The provided stack is not wired to the framing kit yet (#312): a control run cannot use it, it is reserved to the tests of the bench"]);
+    if (adapter.network === undefined) return refused([`The provided stack lives on the network of the gateway, which ${adapter.name} does not use`]);
+    providedStack = parseProvidedStack(readFileSync(join(host.root, PROVIDED_STACK_FILE), "utf8"));
+  }
   const leftover = host.state.read();
   if (leftover !== undefined) return refused([`Run ${leftover.run} of ${leftover.configuration}, launched ${leftover.startedAt}, has no record: npm run migrabench -- agent-run --recover`]);
   const dockerfileDigest = imageDigest(host.root, adapter.dockerfileDir);
@@ -294,11 +324,17 @@ export async function agentRun(host: Host, request: AgentRunRequest): Promise<Ag
   const gatewayName = `${container}-gateway`;
   const networkName = `${container}-net`;
   let gatewayStarted = false;
+  // Conteneurs de la pile fournie à retirer, avant le réseau du run.
+  let stackNames: string[] | undefined;
   try {
     await host.stack.stop();
     checkpoint();
     const running = await host.docker.benchContainers();
     if (running.length > 0) return refused([`Bench containers still run, stop them first:\n${running.join("\n")}`]);
+    if (providedStack !== undefined) {
+      const remaining = await leftovers(host.providedStack);
+      if (remaining.length > 0) return refused([`Containers of a provided stack remain: npm run migrabench -- agent-run --recover\n${remaining.join("\n")}`]);
+    }
 
     // Étape 3 : copie expurgée dans un dossier neuf, hors du dépôt et de $HOME.
     const workDir = realpathSync(host.temp("agent-run-work-"));
@@ -310,6 +346,7 @@ export async function agentRun(host: Host, request: AgentRunRequest): Promise<Ag
     }
     writeFileSync(join(workDir, "brief.md"), readFileSync(join(host.root, kitDir, "brief.md")));
     const prompt = readFileSync(join(host.root, kitDir, "prompt.md"), "utf8");
+    if (providedStack !== undefined) writeFileSync(join(workDir, NOTICE_FILE), renderNotice(readFileSync(join(host.root, NOTICE_TEMPLATE), "utf8"), providedStack, copy));
     checkpoint();
 
     // Étape 4 : sonde d'isolement à chaque run.
@@ -317,7 +354,9 @@ export async function agentRun(host: Host, request: AgentRunRequest): Promise<Ag
     const credentials = adapter.credentials(configuration.access.mode);
     const containerArgs = (name: string, extra: string[]) => ["run", "--name", name, "--hostname", "workstation", "--cap-drop", "ALL", "--security-opt", "no-new-privileges", "--memory", String(memoryBytes), "--pids-limit", String(CONTAINER_PIDS_LIMIT), "--mount", `type=bind,source=${workDir},target=${AGENT_WORKDIR}`, ...extra];
     const network = adapter.network?.(configuration, host.modelServer.upstream());
-    const attached = network === undefined ? [] : ["--network", networkName, ...Object.entries(network.env).flatMap(([name, value]) => ["-e", `${name}=${value}`])];
+    // Avec la pile fournie, ses deux noms ne passent pas par la passerelle.
+    const agentEnv = network === undefined ? {} : { ...network.env, ...(providedStack === undefined ? {} : { NO_PROXY: [network.env["NO_PROXY"], providedStack.services.application, providedStack.services.archive].join(",") }) };
+    const attached = network === undefined ? [] : ["--network", networkName, ...Object.entries(agentEnv).flatMap(([name, value]) => ["-e", `${name}=${value}`])];
     const startGateway = async () => {
       if (network === undefined) return;
       gatewayStarted = true;
@@ -329,7 +368,9 @@ export async function agentRun(host: Host, request: AgentRunRequest): Promise<Ag
     const script = network === undefined ? ISOLATION_SCRIPT : GATEWAY_ISOLATION_SCRIPT;
     const relay = network?.rules.relay;
     // $4 le port d'un serveur de modèle, $5 l'hôte d'une API relayée.
-    const port = relay !== undefined ? ["", new URL(relay.upstream).host] : network?.rules.model === undefined ? [] : [host.modelServer.port()];
+    const port0 = relay !== undefined ? ["", new URL(relay.upstream).host] : network?.rules.model === undefined ? [] : [host.modelServer.port()];
+    // $6 le contenu attendu de /work, notice de la pile comprise.
+    const port = providedStack === undefined ? port0 : [port0[0] ?? "", port0[1] ?? "", WORK_WITH_NOTICE];
     const isolation = await host.docker.probe([...containerArgs(`${container}-isolation`, ["--rm", ...attached]), adapter.image, "sh", "-c", script, "isolation", host.root, host.machine.home, host.machine.user, ...port]);
     const isolationPath = join(journalDir, "isolation.txt");
     writeFileSync(isolationPath, isolation.output);
@@ -338,6 +379,30 @@ export async function agentRun(host: Host, request: AgentRunRequest): Promise<Ag
     if (network !== undefined) {
       await host.docker.removeGateway(gatewayName, networkName);
       await startGateway();
+    }
+    let stackState: RunState["providedStack"];
+    if (providedStack !== undefined && request.providedStack !== undefined) {
+      // Après la passerelle neuve, dont le retrait emporte le réseau du run.
+      const logDir = realpathSync(host.temp("agent-run-stack-log-"));
+      stackNames = [];
+      const started = await startStack(host.providedStack, providedStack, { prefix: container, network: networkName, logDir, limits: request.providedStack.limits }, request.providedStack.images);
+      stackNames = started.names;
+      if (!started.ok) return refused([`The provided stack does not start, out of budget, nothing was launched: ${started.problem}`]);
+      const [application, archive] = started.names as [string, string];
+      const probeName = `${container}-stack-probe`;
+      let agentProbe;
+      try {
+        agentProbe = await host.docker.probe([...containerArgs(probeName, attached), adapter.image, "sh", "-c", curlScript(networkChecks(providedStack))]);
+        const dataset = copy.find((file) => file.path === DATASET);
+        const dossiers = dataset === undefined ? [] : (JSON.parse(dataset.content) as { dossiers: { number: string }[] }).dossiers.map((dossier) => dossier.number);
+        const checked = await checkStack({ docker: host.providedStack, stack: providedStack, values: readMeasureValues(host.root, host.env), names: { application, archive, gateway: gatewayName, agentProbe: probeName }, network: networkName, dossiers, workDir, agentEnv, agentProbe: agentProbe.output });
+        const reportPath = join(journalDir, STACK_REPORT_FILE);
+        writeFileSync(reportPath, checked.report);
+        if (checked.problems.length > 0) return refused(checked.problems);
+        stackState = { names: started.names, network: networkName, logDir, reportPath };
+      } finally {
+        await host.docker.remove(probeName);
+      }
     }
     checkpoint();
     if (counted) host.repo.startBranch(`agent-run/${configuration.id}/${run}`, `Run ${run} of ${configuration.id}`);
@@ -374,6 +439,7 @@ export async function agentRun(host: Host, request: AgentRunRequest): Promise<Ag
       loadStart,
       ...(network === undefined ? {} : { gateway: { name: gatewayName, network: networkName, logPath: join(journalDir, GATEWAY_FILE) }, rolloutPath: join(journalDir, ROLLOUT_FILE) }),
       ...(modelServer === undefined ? {} : { modelServer }),
+      ...(stackState === undefined ? {} : { providedStack: stackState }),
     };
     host.state.write(state);
     phase = "agent";
@@ -452,7 +518,9 @@ export async function agentRun(host: Host, request: AgentRunRequest): Promise<Ag
         }
       }
     }
+    const lostStack = stackState === undefined ? undefined : await stackLost(host.providedStack, stackState.names);
     const facts: AgentFacts = {
+      ...(lostStack?.lost === true ? { providedStackLost: lostStack.detail } : {}),
       ...(modelServerLost === undefined ? {} : { modelServerLost }),
       ...(lowest === undefined ? {} : { minAvailableMemoryBytes: lowest }),
       exit,
@@ -473,6 +541,7 @@ export async function agentRun(host: Host, request: AgentRunRequest): Promise<Ag
   } finally {
     stopListening();
     if (containerStarted) await host.docker.remove(container);
+    if (stackNames !== undefined) await removeStack(host.providedStack, stackNames);
     if (gatewayStarted) await host.docker.removeGateway(gatewayName, networkName);
     if (modelServer !== undefined) await unloadModel(host, configuration.model);
     await host.stack.up();
@@ -485,7 +554,7 @@ export async function agentRun(host: Host, request: AgentRunRequest): Promise<Ag
 // écriture de son journal ; après la fin de l'agent, le run est fini.
 export async function recoverRun(host: Host): Promise<AgentRunResult> {
   const state = host.state.read();
-  if (state === undefined) return refused(["No launch to recover"]);
+  if (state === undefined) return removeStackLeftovers(host);
   const found = loaded(host, state.configurationPath);
   if ("status" in found) return found;
   const { configuration, adapter } = found;
@@ -496,6 +565,8 @@ export async function recoverRun(host: Host): Promise<AgentRunResult> {
     // conteneurs d'un lancement tué.
     if (state.gateway !== undefined) {
       await collect(host, adapter, state);
+      // Le journal d'accès de la pile reste dans son dossier de l'hôte.
+      if (state.providedStack !== undefined) await removeStack(host.providedStack, state.providedStack.names);
       await host.docker.removeGateway(state.gateway.name, state.gateway.network);
     }
     await host.docker.remove(state.container);
@@ -508,6 +579,19 @@ export async function recoverRun(host: Host): Promise<AgentRunResult> {
     await host.stack.up();
     lock.release();
   }
+}
+
+// Les restes d'une pile fournie lancée par un agent-run tué avant d'écrire son
+// état : ses conteneurs, puis la passerelle et le réseau du run. Aucun run
+// n'a commencé, rien n'est relevé ; son dossier de journal reste sur l'hôte.
+async function removeStackLeftovers(host: Host): Promise<AgentRunResult> {
+  const names = await leftovers(host.providedStack);
+  if (names.length === 0) return refused(["No launch to recover"]);
+  const networks = new Set<string>();
+  for (const name of names) for (const network of (await host.providedStack.state(name))?.networks ?? []) networks.add(network);
+  await removeStack(host.providedStack, names);
+  for (const network of networks) if (network.endsWith("-net")) await host.docker.removeGateway(`${network.slice(0, -"-net".length)}-gateway`, network);
+  return refused([`No launch to recover: the containers of a provided stack were removed, with their network:\n${names.join("\n")}`]);
 }
 
 // Le journal de la passerelle et les fichiers de session, copiés dans le
@@ -558,6 +642,12 @@ function finish(host: Host, adapter: AgentAdapter, configuration: ConfigurationF
   // Ce que le relevé cite à côté du journal (#236), expurgé comme lui.
   const beside: Record<string, string> = {};
   const sources: [string, string | undefined][] = [[GATEWAY_FILE, state.gateway?.logPath], [ROLLOUT_FILE, state.rolloutPath], [SERVER_LOG_FILE, agent.modelServerLost?.logPath]];
+  // La pile fournie (#311) : le relevé de ses contrôles et son journal d'accès.
+  const stackLogs = state.providedStack === undefined || !existsSync(state.providedStack.logDir) ? [] : readdirSync(state.providedStack.logDir).toSorted().map((file) => `${STACK_LOG_FOLDER}/${file}`);
+  if (state.providedStack !== undefined) {
+    sources.push([STACK_REPORT_FILE, state.providedStack.reportPath]);
+    for (const name of stackLogs) sources.push([name, join(state.providedStack.logDir, name.slice(STACK_LOG_FOLDER.length + 1))]);
+  }
   if (adapter.toolLog !== undefined) sources.push([adapter.toolLog, state.stderrPath]);
   for (const [name, path] of sources) {
     const content = redactedFile(path);
@@ -571,7 +661,8 @@ function finish(host: Host, adapter: AgentAdapter, configuration: ConfigurationF
     ...(state.modelServer === undefined ? {} : { modelServer: withLowestMemory(state.modelServer, agent.minAvailableMemoryBytes) }),
   };
   const lost = refOf(SERVER_LOG_FILE) === undefined ? undefined : { log: refOf(SERVER_LOG_FILE), memory: { availableBytes: agent.modelServerLost?.availableMemoryBytes } };
-  const facts = { ...launchFacts(adapter, configuration, state, agent, journal), ...evidence };
+  const stackFacts = state.providedStack === undefined ? {} : { providedStack: { lost: agent.providedStackLost !== undefined, ...(agent.providedStackLost === undefined ? {} : { detail: agent.providedStackLost }), accessLog: stackLogs.flatMap((name) => refOf(name) ?? []) } };
+  const facts = { ...launchFacts(adapter, configuration, state, agent, journal), ...evidence, ...stackFacts };
 
   const delivered = outcome.kind === "run" || outcome.kind === "substituted";
   const dir = delivered ? state.runDir : state.recordDir;

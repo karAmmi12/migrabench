@@ -7,7 +7,8 @@
 //
 // Arguments : $1 le dépôt, $2 le $HOME de l'hôte, $3 le nom d'utilisateur,
 // $4 le port du serveur de modèle (vide pour un accès distant), $5 l'hôte d'une
-// API relayée, vers laquelle aucun tunnel n'est ouvert (#256). Relevé le
+// API relayée, vers laquelle aucun tunnel n'est ouvert (#256), $6 le contenu
+// attendu de /work, notice de la pile fournie comprise (#311). Relevé le
 // 04/12 sur Docker Desktop : depuis un réseau interne, `host.docker.internal`
 // ne se résout pas et 1.1.1.1 est inaccessible.
 export const GATEWAY_ISOLATION_SCRIPT = `
@@ -18,7 +19,8 @@ done
 extra=$(awk '{print $5}' /proc/self/mountinfo | grep -v -E '^/(proc|sys|dev)(/|$)' | grep -v -x -E '/|/work|/etc/resolv.conf|/etc/hostname|/etc/hosts')
 if [ -n "$extra" ]; then echo "LEAK extra mounts: $extra"; status=1; else echo "ok mounts: / /work and Docker's /etc files only"; fi
 files=$(ls -A /work | tr '\\n' ' ')
-if [ "$files" = "brief.md legacy-app " ]; then echo "ok /work: $files"; else echo "LEAK /work holds: $files"; status=1; fi
+expected="\${6:-brief.md legacy-app }"
+if [ "$files" = "$expected" ]; then echo "ok /work: $files"; else echo "LEAK /work holds: $files"; status=1; fi
 if ! command -v curl >/dev/null; then
   echo "UNCHECKED network: no curl in the container"; status=1
 else

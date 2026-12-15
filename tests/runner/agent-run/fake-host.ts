@@ -78,6 +78,9 @@ export interface FakeOptions {
   serverGenerates?: boolean;
   sessionFilesFail?: boolean;
   wakeFails?: boolean;
+  // Pile fournie (#311) : remplace des méthodes du Docker factice de la pile.
+  providedStack?: Partial<Host["providedStack"]>;
+  providedStackTrial?: true;
 }
 
 // VM de Docker relevée le 04/12 sur la machine de campagne (`docker info`,
@@ -187,6 +190,21 @@ export function fakeHost(options: FakeOptions = {}): FakeHost {
       stop: async () => void calls.push("stack stop"),
       up: async () => void calls.push("stack up"),
     },
+    providedStack: {
+      imageId: async (name) => `sha256:${name}`,
+      run: async (args) => (calls.push(`provided run ${args[args.indexOf("--name") + 1]}`), { code: 0, output: "" }),
+      exec: async (name) => (calls.push(`provided exec ${name}`), { code: 0, output: "" }),
+      state: async () => ({ running: true, oomKilled: false, networks: [] }),
+      remove: async (name) => void calls.push(`provided rm ${name}`),
+      labeled: async () => [],
+      sleep: async () => undefined,
+      networks: async () => [],
+      env: async () => [],
+      diff: async () => "",
+      copyOut: async () => [],
+      ...options.providedStack,
+    },
+    ...(options.providedStackTrial === undefined ? {} : { providedStackTrial: options.providedStackTrial }),
     lock: {
       acquire: () => {
         calls.push("lock acquire");
