@@ -41,8 +41,6 @@ const GATEWAY = `${PREFIX}-gateway`;
 const AGENT = `${PREFIX}-stack-probe`;
 const APPLICATION = `${PREFIX}-${stack.services.application}`;
 const ARCHIVE = `${PREFIX}-${stack.services.archive}`;
-// Relevé du 15/12 sur la machine de campagne, avant le relevé de mémoire.
-const LIMITS = { application: { memoryBytes: 1024 * 1024 * 1024, cpus: 1 }, archive: { memoryBytes: 256 * 1024 * 1024, cpus: 1 } };
 
 function docker(...args: string[]): { code: number; stdout: string } {
   const result = spawnSync("docker", args, { cwd: ROOT, encoding: "utf8", timeout: 300_000, maxBuffer: 64 * 1024 * 1024 });
@@ -104,7 +102,7 @@ describe.skipIf(!ENABLED)("the provided stack and the measure stack, started tog
     logDir = mkdtempSync(join(tmpdir(), "two-stacks-log-"));
     const frozen = { application: (await providedStackDocker.imageId(PROVIDED_IMAGES.application))!, archive: (await providedStackDocker.imageId(PROVIDED_IMAGES.archive))! };
     expect(frozen.application, "npm run migrabench -- agent-run --build-provided-stack").toBeDefined();
-    const started = await startStack(providedStackDocker, stack, { prefix: PREFIX, network: NETWORK, logDir, limits: LIMITS }, frozen);
+    const started = await startStack(providedStackDocker, stack, { prefix: PREFIX, network: NETWORK, logDir, limits: stack.limits }, frozen);
     names = started.names;
     expect(started).toMatchObject({ ok: true });
     // La position de l'agent : un conteneur sur le seul réseau du run, avec

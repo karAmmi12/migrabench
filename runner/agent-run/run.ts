@@ -76,12 +76,11 @@ const MODEL_SERVER_MISSES = 3;
 const SERVER_LOG_FILE = "ollama.log";
 
 // Option réservée aux tests du banc (#311) : la pile fournie, avec les
-// identifiants de ses images et ses limites. Elle n'est pas encore branchée
+// identifiants de ses images ; ses limites sont celles de sa description. Elle n'est pas encore branchée
 // sur le kit de cadrage (#312) : la CLI ne la donne pas, un run compté la
 // refuse, et un run de contrôle aussi, sauf sur un hôte de test.
 export interface ProvidedStackTrial {
   images: StackLaunch["images"];
-  limits: StackLaunch["limits"];
 }
 
 export type AgentRunRequest = ({ mode: "counted"; configuration: string; run: string } | { mode: "control"; configuration: string; kit: string }) & { providedStack?: ProvidedStackTrial };
@@ -386,7 +385,7 @@ export async function agentRun(host: Host, request: AgentRunRequest): Promise<Ag
       // Après la passerelle neuve, dont le retrait emporte le réseau du run.
       const logDir = realpathSync(host.temp("agent-run-stack-log-"));
       stackNames = [];
-      const started = await startStack(host.providedStack, providedStack, { prefix: container, network: networkName, logDir, limits: request.providedStack.limits }, request.providedStack.images);
+      const started = await startStack(host.providedStack, providedStack, { prefix: container, network: networkName, logDir, limits: providedStack.limits }, request.providedStack.images);
       stackNames = started.names;
       if (!started.ok) return refused([`The provided stack does not start, out of budget, nothing was launched: ${started.problem}`]);
       const [application, archive] = started.names as [string, string];

@@ -12,7 +12,7 @@
 //
 // Usage : node scripts/provided-stack-memory.ts <tours> <fichier du relevé>
 import { spawn, spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { providedStackDocker, startGateway } from "../runner/agent-run/real-host.ts";
@@ -35,8 +35,10 @@ const PREFIX = `memory-${process.pid}`;
 const NETWORK = `${PREFIX}-net`;
 const GATEWAY = `${PREFIX}-gateway`;
 const AGENT = `${PREFIX}-stack-probe`;
-// Limites d'essai, celles du test des deux piles.
-const LIMITS = { application: { memoryBytes: 1024 * 1024 * 1024, cpus: 1 }, archive: { memoryBytes: 256 * 1024 * 1024, cpus: 1 } };
+// Les limites de la description de la pile. Le premier relevé
+// (memory-trial-limits.json, commit cad926b) a été fait sous des limites
+// d'essai, 1 Gio et 256 Mio, écrites ici à la place.
+const LIMITS = stack.limits;
 
 const docker = (...args: string[]) => {
   const result = spawnSync("docker", args, { cwd: ROOT, encoding: "utf8", maxBuffer: 64 * 1024 * 1024, timeout: 600_000 });
@@ -134,6 +136,15 @@ try {
     await pause();
   }
   const memory = vmMemory();
+  // Conteneurs tués par leur limite, et statuts du journal d'accès de la pile.
+  const oomKilled = { application: (await providedStackDocker.state(names[0]!))?.oomKilled ?? true, archive: (await providedStackDocker.state(names[1]!))?.oomKilled ?? true };
+  const statuses: Record<string, number> = {};
+  for (const file of readdirSync(logDir)) {
+    for (const line of readFileSync(join(logDir, file), "utf8").split("\n")) {
+      const status = /" (\d{3}) "/.exec(line)?.[1];
+      if (status !== undefined) statuses[status] = (statuses[status] ?? 0) + 1;
+    }
+  }
   writeFileSync(
     output,
     `${JSON.stringify(
@@ -151,6 +162,8 @@ try {
         loadMs,
         durationMs: Date.now() - start,
         vm: { totalBytes: memory.totalBytes, lowestAvailableBytes: lowestAvailable, ...usedAtLowest, systemBytes: usedAtLowest.vmUsedBytes - usedAtLowest.containersBytes },
+        oomKilled,
+        statuses,
         peaks: { application: peaks[names[0]!], archive: peaks[names[1]!], gateway: peaks[GATEWAY] },
       },
       null,

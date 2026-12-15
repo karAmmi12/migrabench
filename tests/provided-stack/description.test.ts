@@ -55,4 +55,14 @@ describe("description of the provided stack", () => {
   it("refuses a service name the measure stack uses", () => {
     expect(() => parseProvidedStack(changed((json) => (json.services.application = "legacy")))).toThrow(/legacy/);
   });
+  it.each([
+    ["missing", (json: Record<string, any>) => delete json.limits],
+    ["without the archive", (json: Record<string, any>) => delete json.limits.archive],
+    ["with a memory of zero", (json: Record<string, any>) => (json.limits.application.memoryBytes = 0)],
+    ["with a fractional memory", (json: Record<string, any>) => (json.limits.archive.memoryBytes = 1.5)],
+    ["without processors", (json: Record<string, any>) => (json.limits.archive.cpus = 0)],
+    ["with an unknown field", (json: Record<string, any>) => (json.limits.application.swap = 1)],
+  ])("refuses limits %s", (_, change) => {
+    expect(() => parseProvidedStack(changed(change))).toThrow(/limits/);
+  });
 });

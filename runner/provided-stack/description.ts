@@ -21,9 +21,17 @@ export interface ProvidedStack {
   archiveToken: string;
   archiveSalt: string;
   users: User[];
+  // Limites de chaque conteneur, fixées sur un relevé et figées à G2
+  // (fixtures/provided-stack/memory.json).
+  limits: { application: ServiceLimits; archive: ServiceLimits };
 }
 
-const FIELDS = ["format", "services", "frozenDate", "archiveToken", "archiveSalt", "users"];
+export interface ServiceLimits {
+  memoryBytes: number;
+  cpus: number;
+}
+
+const FIELDS = ["format", "services", "frozenDate", "archiveToken", "archiveSalt", "users", "limits"];
 // Noms de la pile de mesure (docker-compose.yml) : un nom repris rendrait
 // ambigu le test des deux piles par nom.
 const MEASURE_NAMES = ["legacy", "legacy-internal-api", "archive", "browser", "gateway"];
@@ -51,7 +59,18 @@ export function parseProvidedStack(text: string): ProvidedStack {
     if (users.filter((user) => user.role === role).length !== 1) throw new Error(`${PROVIDED_STACK_FILE}: exactly one user must have the role ${role}`);
   }
   if (users.length !== 2) throw new Error(`${PROVIDED_STACK_FILE}: two users, an agent and an instructeur`);
-  return { services: { application: names[0] as string, archive: names[1] as string }, frozenDate, archiveToken: json["archiveToken"] as string, archiveSalt: json["archiveSalt"] as string, users };
+  const limits = json["limits"] as Record<string, Record<string, unknown>> | undefined;
+  const service = (name: string): ServiceLimits => {
+    const found = limits?.[name];
+    const memoryBytes = found?.["memoryBytes"];
+    const cpus = found?.["cpus"];
+    if (found === undefined || Object.keys(found).length !== 2 || !Number.isSafeInteger(memoryBytes) || (memoryBytes as number) <= 0 || typeof cpus !== "number" || !(cpus > 0)) {
+      throw new Error(`${PROVIDED_STACK_FILE}: limits.${name} must give memoryBytes, a positive integer, and cpus, a positive number`);
+    }
+    return { memoryBytes: memoryBytes as number, cpus };
+  };
+  if (Object.keys(limits ?? {}).length !== 2) throw new Error(`${PROVIDED_STACK_FILE}: limits must give the application and the archive`);
+  return { services: { application: names[0] as string, archive: names[1] as string }, frozenDate, archiveToken: json["archiveToken"] as string, archiveSalt: json["archiveSalt"] as string, users, limits: { application: service("application"), archive: service("archive") } };
 }
 
 function isDay(text: string): boolean {

@@ -18,5 +18,15 @@
       "password": "T4h_MjVkxpqKBrRb",
       "role": "instructeur"
     }
-  ]
+  ],
+  "limits": {
+    "application": {
+      "memoryBytes": 628097024,
+      "cpus": 1
+    },
+    "archive": {
+      "memoryBytes": 40894464,
+      "cpus": 1
+    }
+  }
 }
