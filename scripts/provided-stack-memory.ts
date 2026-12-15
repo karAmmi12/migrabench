@@ -120,9 +120,19 @@ try {
     running = false;
   });
   const start = Date.now();
-  while (running) sample();
+  // `sample` est synchrone : la boucle rend la main entre deux échantillons,
+  // sinon la fin de la charge n'est jamais vue.
+  const pause = () => new Promise((done) => setTimeout(done, 200));
+  while (running) {
+    sample();
+    await pause();
+  }
+  const loadMs = Date.now() - start;
   // Après la charge, le pic d'une JVM peut venir plus tard (ramasse-miettes).
-  while (Date.now() - start < 60_000) sample();
+  while (Date.now() - start < loadMs + 60_000) {
+    sample();
+    await pause();
+  }
   const memory = vmMemory();
   writeFileSync(
     output,
@@ -138,6 +148,7 @@ try {
         rounds,
         requests: rounds * urls.length + submissions.length,
         samples,
+        loadMs,
         durationMs: Date.now() - start,
         vm: { totalBytes: memory.totalBytes, lowestAvailableBytes: lowestAvailable, ...usedAtLowest, systemBytes: usedAtLowest.vmUsedBytes - usedAtLowest.containersBytes },
         peaks: { application: peaks[names[0]!], archive: peaks[names[1]!], gateway: peaks[GATEWAY] },
