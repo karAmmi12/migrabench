@@ -121,6 +121,13 @@ describe("a run with the provided stack", () => {
     expect(h.calls.filter((call) => call.startsWith("docker run"))).toEqual([]);
   });
 
+  it("refuses a launch without the option too, while containers of a provided stack remain", async () => {
+    const h = host({ providedStack: { labeled: async () => ["agent-run-old-application"] } });
+    const { providedStack: _, ...plain } = CONTROL;
+    expect(await agentRun(h, plain)).toMatchObject({ status: "refused", problems: [expect.stringContaining("agent-run --recover")] });
+    expect(h.calls.filter((call) => call.startsWith("docker run"))).toEqual([]);
+  });
+
   it("refuses a stack that is not ready, out of budget, and removes it", async () => {
     const h = host({ providedStack: { exec: async () => ({ code: 1, output: "" }) } });
     expect(await agentRun(h, CONTROL)).toMatchObject({ status: "refused", problems: [expect.stringContaining("not ready")] });

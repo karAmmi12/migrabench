@@ -137,7 +137,13 @@ try {
   }
   const memory = vmMemory();
   // Conteneurs tués par leur limite, et statuts du journal d'accès de la pile.
-  const oomKilled = { application: (await providedStackDocker.state(names[0]!))?.oomKilled ?? true, archive: (await providedStackDocker.state(names[1]!))?.oomKilled ?? true };
+  // Un conteneur disparu n'a pas d'état relevé : le relevé échoue.
+  const killed = async (name: string) => {
+    const state = await providedStackDocker.state(name);
+    if (state === undefined) throw new Error(`${name} is gone: no state to read`);
+    return state.oomKilled;
+  };
+  const oomKilled = { application: await killed(names[0]!), archive: await killed(names[1]!) };
   const statuses: Record<string, number> = {};
   for (const file of readdirSync(logDir)) {
     for (const line of readFileSync(join(logDir, file), "utf8").split("\n")) {

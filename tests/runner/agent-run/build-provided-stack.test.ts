@@ -79,4 +79,8 @@ describe("build of the provided stack", () => {
     writeFileSync(join(h.root, "fixtures/users.json"), "not json");
     expect(await buildProvidedStack(h)).toMatchObject({ status: "refused", problems: [expect.stringContaining("cannot evaluate")] });
   });
+  it("refuses images that give no identifier after their build, never an empty one", async () => {
+    const { h } = host({ providedStack: { imageId: async () => undefined } });
+    expect(await buildProvidedStack(h)).toEqual({ status: "refused", problems: ["The images of the provided stack have no identifier after their build"] });
+  });
 });
