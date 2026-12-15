@@ -512,10 +512,23 @@ une PR à part (S0 bis), et restent dans la CI après G2.
    Conséquence : jusqu'à G2, un fichier de la liste blanche ne peut importer
    aucun nouveau fichier hors de `score/`, sauf sous `runner/agents/` et
    `runner/agent-run/` ; le nouveau code va dans ces dossiers ou dans un
-   fichier de la liste. Limites : la catégorie d'un run vient de
-   `measure.json`, écrit par le runner, et non d'un import : cette liste ne la
-   couvre pas ; un fichier de données lu hors de `score/`
-   par `readFileSync` n'est pas suivi.
+   fichier de la liste. Limite : un fichier de données lu hors de `score/` par
+   `readFileSync` n'est pas suivi.
+
+   **Modification du 15/12/2026** (revue de Karim sur #329) : la CI refuse
+   aussi tout changement du code qui écrit `measure.json`, dont le score lit
+   les champs (catégorie du run, donc k, résultats de portes, résumé de
+   l'oracle, environnement). C'est `runner/measure.ts` et ce qu'il importe à
+   l'exécution, hors de `gates/`, `oracle/` et `score/` : trente-sept fichiers
+   de `runner/`, `shared/` et `scripts/` au 15/12 (`MEASURE_WRITERS`,
+   `scripts/score-allowlist.ts`), dont `runner/verdict.ts` et
+   `runner/candidate-usage.ts`, que `score/` n'importe que pour leurs types.
+   Un test vérifie que la liste suit les imports, et qu'elle contient chaque
+   fichier de `runner/`, `shared/` ou `scripts/` que `score/` importe, même
+   pour ses seuls types. `gates/` et `oracle/`, qui écrivent les résultats des
+   portes et `oracle.json`, sont déjà gelés entre G1 et G2 (ADR 0016). Aucun
+   de ces fichiers n'a changé depuis G1, et cette spec n'en prévoit aucun
+   changement.
 2. **Fixtures de verdict.** Des campagnes synthétiques de quatre
    configurations couvrent : soutenue, contredite, non tranchée, k = 0 et
    dégradation. Elles passent par `toolProfile` puis `hypothesisVerdict` :

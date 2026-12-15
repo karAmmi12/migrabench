@@ -71,6 +71,53 @@ export const IMPORTED_OUTSIDE_SCORE = [
   "shared/root.ts",
 ] as const;
 
+// Code qui écrit measure.json, dont le score lit les champs : la fermeture
+// des imports à l'exécution de runner/measure.ts, hors de gates/, oracle/ et
+// score/, qui sont gelés ou surveillés à part (revue de #329, modification de
+// la spec 07 du 15/12). runner/verdict.ts y écrit la catégorie d'un run, donc
+// k ; score/ ne l'importe que pour ses types. oracle.json, l'autre fichier de
+// mesure que lit le score, est écrit par oracle/. Un test vérifie que la liste
+// suit les imports (measureWriters).
+export const MEASURE_WRITERS = [
+  "runner/access-log.ts",
+  "runner/build-outcome.ts",
+  "runner/build.ts",
+  "runner/calibration-inputs.ts",
+  "runner/calibration-results.ts",
+  "runner/calibration.ts",
+  "runner/candidate-compose.ts",
+  "runner/candidate-content.ts",
+  "runner/candidate-runtime.ts",
+  "runner/candidate-start.ts",
+  "runner/candidate-usage-probe.ts",
+  "runner/candidate-usage.ts",
+  "runner/container-user.ts",
+  "runner/contract-phase.ts",
+  "runner/contract.ts",
+  "runner/counted-facts.ts",
+  "runner/counted.ts",
+  "runner/interruption.ts",
+  "runner/limits.ts",
+  "runner/measure-id.ts",
+  "runner/measure-record.ts",
+  "runner/measure.ts",
+  "runner/paths.ts",
+  "runner/phase-tracker.ts",
+  "runner/resource-usage.ts",
+  "runner/verdict.ts",
+  "runner/witness.ts",
+  "scripts/users.ts",
+  "shared/bench-browser.ts",
+  "shared/bench-lock.ts",
+  "shared/browser-token.ts",
+  "shared/digest.ts",
+  "shared/docker-timeouts.ts",
+  "shared/internal-api.ts",
+  "shared/process.ts",
+  "shared/root.ts",
+  "shared/seam-a-marker.ts",
+] as const;
+
 // Code de l'agent, qui change entre G1 et G2 (spec 07) : hors de la fermeture.
 export const OPEN_OUTSIDE_SCORE = ["runner/agents/", "runner/agent-run/"] as const;
 
@@ -124,7 +171,7 @@ export function checkScoreAllowlist(history: AllowlistHistory, admitted: readonl
     excluded.push(...history.branchOf(commit));
   }
   const skip = new Set(excluded);
-  const commits = history.commits(G1, history.head, ["score/", ...IMPORTED_OUTSIDE_SCORE]);
+  const commits = history.commits(G1, history.head, ["score/", ...new Set([...IMPORTED_OUTSIDE_SCORE, ...MEASURE_WRITERS])]);
   if (commits.length === 0) throw new AllowlistError(`No commit changes score/ since G1 ${G1}: the history is incomplete, since the admitted fixes do`);
   for (const { commit, changes } of commits) {
     if (skip.has(commit)) continue;
@@ -187,13 +234,12 @@ export function scoreAllowlistHistory(root: string): AllowlistHistory {
   };
 }
 
-// Fermeture des imports à l'exécution des fichiers de score/, hors de score/
-// (A5). Un `import type` ou un `export type` n'est pas suivi : il n'existe plus
-// à l'exécution. Un import nu (paquet npm) n'est pas un fichier du dépôt.
-export function outsideImports(root: string): string[] {
+// Fermeture des imports à l'exécution de `entries`. Un `import type` ou un
+// `export type` n'est pas suivi : il n'existe plus à l'exécution. Un import nu
+// (paquet npm) n'est pas un fichier du dépôt.
+function runtimeClosure(root: string, entries: readonly string[]): string[] {
   const seen = new Set<string>();
-  // Tous les fichiers .ts de score/, sous-dossiers compris.
-  const queue = (readdirSync(join(root, "score"), { recursive: true }) as string[]).filter((name) => name.endsWith(".ts")).map((name) => `score/${name}`);
+  const queue = [...entries];
   const pattern = /^\s*(?:import|export)\s+(type\s+)?(?:[^";]*?\sfrom\s+)?"(\.{1,2}\/[^"]+)"|import\(\s*"(\.{1,2}\/[^"]+)"\s*\)/gm;
   while (queue.length > 0) {
     const file = queue.pop() as string;
@@ -207,7 +253,22 @@ export function outsideImports(root: string): string[] {
       if (target !== undefined) queue.push(normalize(join(dirname(file), target)));
     }
   }
-  return [...seen].filter((file) => !file.startsWith("score/") && !OPEN_OUTSIDE_SCORE.some((open) => file.startsWith(open))).toSorted();
+  return [...seen].toSorted();
+}
+
+const open = (file: string) => OPEN_OUTSIDE_SCORE.some((prefix) => file.startsWith(prefix));
+
+// Fichiers hors de score/ qu'importe score/ à l'exécution (A5), sous-dossiers
+// de score/ compris.
+export function outsideImports(root: string): string[] {
+  const entries = (readdirSync(join(root, "score"), { recursive: true }) as string[]).filter((name) => name.endsWith(".ts")).map((name) => `score/${name}`);
+  return runtimeClosure(root, entries).filter((file) => !file.startsWith("score/") && !open(file));
+}
+
+// Code qui écrit measure.json : runner/measure.ts et ce qu'il importe à
+// l'exécution, hors de gates/, oracle/ et score/.
+export function measureWriters(root: string): string[] {
+  return runtimeClosure(root, ["runner/measure.ts"]).filter((file) => !["gates/", "oracle/", "score/"].some((prefix) => file.startsWith(prefix)) && !open(file));
 }
 
 if (import.meta.main) {

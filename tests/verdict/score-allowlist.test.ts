@@ -16,6 +16,8 @@ import {
   checkScoreAllowlist,
   G1,
   IMPORTED_OUTSIDE_SCORE,
+  MEASURE_WRITERS,
+  measureWriters,
   scoreAllowlistHistory,
   outsideImports,
   readAdmittedFixes,
@@ -68,6 +70,12 @@ describe("the allowlist of score/ (pure rule)", () => {
     expect(() => checkScoreAllowlist(history([...known, { commit: "c1", changes: [change(imported as string)] }]), admitted)).toThrow(`Commit c1 changes ${imported}`);
   });
 
+  it("refuses a change of the code that writes measure.json, whose fields the score reads", () => {
+    for (const path of ["runner/verdict.ts", "runner/candidate-usage.ts", "runner/measure.ts", "runner/measure-record.ts"]) {
+      expect(() => checkScoreAllowlist(history([...known, { commit: "c1", changes: [change(path)] }]), admitted)).toThrow(`Commit c1 changes ${path}`);
+    }
+  });
+
   it("excludes only the two admitted fixes of PR 270 and 272, and their branches (A2)", () => {
     expect(() => checkScoreAllowlist(history(known), [admitted[0] as (typeof admitted)[number]])).toThrow("The admitted fixes are PR 270, where 270, 272 are expected");
     expect(() => checkScoreAllowlist(history(known), [...admitted, { commit: "m300", pr: 300 }])).toThrow("where 270, 272 are expected");
@@ -97,6 +105,27 @@ describe("the list of files outside score/ that the score imports (A5)", () => {
     expect(names.toSorted()).toEqual([...SCORE_ALLOWLIST].toSorted());
   });
 
+});
+
+describe("the code that writes the measure files the score reads (review of #329)", () => {
+  it("is the closure of the runtime imports of runner/measure.ts, outside gates/, oracle/ and score/", () => {
+    expect(measureWriters(ROOT)).toEqual([...MEASURE_WRITERS]);
+  });
+
+  // Un fichier de runner/ ou de shared/ que score/ importe, même pour ses
+  // seuls types, est bloqué : runner/verdict.ts écrit la catégorie, donc k.
+  it("holds every file outside gates/, oracle/ and score/ that score/ imports, even for its types only", () => {
+    const blocked = new Set<string>([...IMPORTED_OUTSIDE_SCORE, ...MEASURE_WRITERS]);
+    const imported = execFileSync("git", ["grep", "-h", "-o", "-E", 'from "\\.\\./(runner|shared|scripts)/[^"]+"', "--", "score/"], { cwd: ROOT, encoding: "utf8" })
+      .split("\n")
+      .filter((line) => line !== "")
+      .map((line) => line.replace(/^from "\.\.\//, "").replace(/"$/, ""));
+    expect(imported).toContain("runner/verdict.ts");
+    for (const path of imported) expect(blocked.has(path), path).toBe(true);
+  });
+});
+
+describe("the lists of blocked files", () => {
   it("names only files of the repository, none under score/", () => {
     for (const path of [...IMPORTED_OUTSIDE_SCORE]) expect(path.startsWith("score/")).toBe(false);
     for (const path of SCORE_ALLOWLIST) expect(path.startsWith("score/")).toBe(true);
@@ -170,6 +199,13 @@ describe("the allowlist witnesses, on a clone of this repository", () => {
     writeFileSync(join(dir, "shared/digest.ts"), `${readFileSync(join(dir, "shared/digest.ts"), "utf8")}\n`);
     git(dir, "commit", "-q", "-am", "witness: change an import of the score");
     expect(() => check(dir)).toThrow(/changes shared\/digest\.ts/);
+  });
+
+  it("fails on a change of runner/verdict.ts, which writes the category of a run", () => {
+    const dir = clone();
+    writeFileSync(join(dir, "runner/verdict.ts"), `${readFileSync(join(dir, "runner/verdict.ts"), "utf8")}\n`);
+    git(dir, "commit", "-q", "-am", "witness: change the verdict of a measure");
+    expect(() => check(dir)).toThrow(/changes runner\/verdict\.ts/);
   });
 
   it("passes on a change of a file of the list, the witness of the witnesses", () => {
