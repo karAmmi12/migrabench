@@ -150,6 +150,24 @@ describe("a run with the provided stack", () => {
   });
 });
 
+describe("the gateway, unchanged by the provided stack", () => {
+  it("gets the rules of a launch without it, whose list is the one of December", async () => {
+    const rulesOf = async (request: typeof CONTROL | Omit<typeof CONTROL, "providedStack">) => {
+      const h = host();
+      const seen: unknown[] = [];
+      h.docker.startGateway = async (_, __, rules) => void seen.push(rules);
+      await agentRun(h, request);
+      return seen;
+    };
+    const { providedStack: _, ...plain } = CONTROL;
+    const withStack = await rulesOf(CONTROL);
+    expect(withStack).toEqual(await rulesOf(plain));
+    // Relevé du 04/12, fixtures/agent-probes/claude-code-relay/20261204T212504Z/gateway.jsonl.
+    const december = JSON.parse(readFileSync(join(ROOT, "fixtures/agent-probes/claude-code-relay/20261204T212504Z/gateway.jsonl"), "utf8").split("\n").find((line) => line.includes('"rules"'))!).rules;
+    expect(withStack[0]).toMatchObject({ connect: december.connect, relay: { api: december.relay.api, upstream: december.relay.upstream, credential: december.relay.credential } });
+  });
+});
+
 describe("--recover with a provided stack", () => {
   it("keeps the access log, then removes the containers of the stack and its network", async () => {
     const h0 = host();
