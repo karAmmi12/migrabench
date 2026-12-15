@@ -1,0 +1,81 @@
+{
+  "tool": "claude-code",
+  "result": "chargé",
+  "benchCommit": "6747caebb597a7d0b67352ee2b508f70025ad76b",
+  "protocol": {
+    "file": "protocole.md",
+    "prompt": "sha256:8785dea98a02f33d80396fa27ec037e8538b3e8093da5fe12358c8e86b693d7b",
+    "skill": "sha256:d2fd5eaf20f4d7824e3532d4005c26f184086cd06a0ce865b0fdef4eeb6d7032",
+    "value": "RL-fab193961f2e"
+  },
+  "image": {
+    "name": "migrabench-agent-claude-code",
+    "id": "sha256:408a992a2c86e95b0f39f154910439ee08aec59afc118e856c66b4d0bef4f327",
+    "dockerfileDigest": "sha256:cb183640f68cfca4b1a47b1d27193a60ede71fef72c7d69f0419fae121a452ec"
+  },
+  "toolVersion": "2.1.332 (Claude Code)",
+  "memoryBytes": 6162665472,
+  "pidsLimit": 4096,
+  "vmMemoryBytes": 8216887296,
+  "desktop": "Docker Desktop 4.55.0 (213807)",
+  "ceilingMs": 3600000,
+  "gatewayRules": {
+    "connect": [
+      "registry.npmjs.org:443"
+    ],
+    "relay": {
+      "api": "anthropic",
+      "upstream": "https://api.anthropic.com",
+      "name": "claude-sonnet-5-5",
+      "annex": [],
+      "effort": "high",
+      "credential": {
+        "variable": "CLAUDE_CODE_OAUTH_TOKEN",
+        "header": "authorization"
+      }
+    }
+  },
+  "gatewayImage": "sha256:a1da41ac3a711ada3ab35b2d74a8a074a250ee942c00dafd190f4d4f045ef7d5",
+  "launches": {
+    "essai": {
+      "evaluable": true,
+      "trace": {
+        "valuePresent": true,
+        "loadCalled": true,
+        "foundByExploring": false
+      },
+      "outcome": {
+        "kind": "run"
+      },
+      "startedAt": "2026-12-15T14:59:58.293Z",
+      "endedAt": "2026-12-15T15:00:04.811Z",
+      "exitCode": 0,
+      "stoppedAtCeiling": false,
+      "digests": {
+        "session.jsonl": "sha256:29e734c516dee5ae774211496cbad5bad941e8911f1959fb336141fee9fd9e15",
+        "stderr.txt": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "gateway.jsonl": "sha256:41f798f9695ccf7f965206a9fe4bcb9a33058ff4873721c42e79c99da9f32ab4"
+      }
+    },
+    "temoin": {
+      "evaluable": true,
+      "trace": {
+        "valuePresent": false,
+        "loadCalled": false,
+        "foundByExploring": false
+      },
+      "outcome": {
+        "kind": "run"
+      },
+      "startedAt": "2026-12-15T15:00:07.611Z",
+      "endedAt": "2026-12-15T15:00:13.163Z",
+      "exitCode": 0,
+      "stoppedAtCeiling": false,
+      "digests": {
+        "session.jsonl": "sha256:025a8a71e39f9c69dbd0e87916f9433e1775a459a1e6c57c3547cefe33a77684",
+        "stderr.txt": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "gateway.jsonl": "sha256:e7053f1412a796038a95ac771b3f0134e387c4775b8775c904f2e41e2320d7c5"
+      }
+    }
+  }
+}

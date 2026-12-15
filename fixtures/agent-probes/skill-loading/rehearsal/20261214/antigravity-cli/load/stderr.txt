@@ -1,0 +1,181 @@
+I1214 16:49:18.464647       1 resolver.go:85] Model ID gemini-3.5-flash-lite not in local config, defaulting to CCPA
+I1214 16:49:18.464740       1 resolver.go:111] Model resolved via default
+I1214 16:49:18.464794      67 server.go:2986] Starting language server process with pid 17
+I1214 16:49:18.466505      67 workflow_python.go:21] run_workflow Python: interpreter "", embedded true
+I1214 16:49:18.466661      67 server.go:3045] Language server version: 1.5.24
+I1214 16:49:18.466668      67 server.go:1398] Language server will attempt to listen on host localhost
+I1214 16:49:18.468248      67 server.go:1413] Language server listening on random port at 38389 for HTTPS (gRPC)
+I1214 16:49:18.468307      67 server.go:1421] Language server listening on random port at 40833 for HTTP
+I1214 16:49:18.472487      99 store_client.go:615] summary store: starting background reconciliation (trigger=empty_on_open)
+I1214 16:49:18.472513      99 store_client.go:644] summary store: reconcile func returned 0 records, skipping
+I1214 16:49:18.473736      67 server.go:3440] Generated and saved persistent installation UUID: 1f7c447e-4e7f-4e42-a306-5f8b648bb5b3
+I1214 16:49:18.473902      67 auth_store.go:180] Using file-based secret storage at /home/node/.config/antigravity/plugin-secrets.json
+I1214 16:49:18.473915      67 auth_store.go:180] Using file-based secret storage at /home/node/.config/antigravity/plugin-secrets.json
+W1214 16:49:18.474100      67 defaults.go:713] failed to get cs path: cs path /usr/bin/cs invalid
+I1214 16:49:18.474121      67 manager.go:172] Creating trajectory store manager with proto store and SQLite store
+I1214 16:49:18.474204      67 work_efficiently_override.go:26] work_efficiently prompt section and reminder disabled for this session
+I1214 16:49:18.475360     121 migrate.go:49] Migration marker /home/node/.gemini/config/.migrated does not exist. Attempting migration from AppDataDir /home/node/.gemini/antigravity-cli.
+I1214 16:49:18.475519     121 migrate.go:157] Migration complete, marked with /home/node/.gemini/config/.migrated
+I1214 16:49:18.479347     150 manager.go:98] Migration [MIGRATION_ID_SANITY_CHECK_PROJECT_URIS] is enabled
+I1214 16:49:18.479419     150 manager.go:113] Migration [MIGRATION_ID_SANITY_CHECK_PROJECT_URIS] starting
+I1214 16:49:18.479545     150 project_uris_migration.go:42] Starting ProjectUrisMigration
+I1214 16:49:18.479562     150 manager.go:133] Migration [MIGRATION_ID_SANITY_CHECK_PROJECT_URIS] completed successfully in 16.916µs
+I1214 16:49:18.479652     150 manager.go:98] Migration [MIGRATION_ID_PLUGIN_ENABLEMENT] is enabled
+I1214 16:49:18.479689     150 manager.go:113] Migration [MIGRATION_ID_PLUGIN_ENABLEMENT] starting
+I1214 16:49:18.480121     150 plugin_enablement_migration.go:64] Seeded plugin enablement for 1 plugin(s) into config.json
+I1214 16:49:18.480132     150 manager.go:133] Migration [MIGRATION_ID_PLUGIN_ENABLEMENT] completed successfully in 344.584µs
+I1214 16:49:18.480245     150 manager.go:98] Migration [MIGRATION_ID_BUILTIN_SIDECARS_TO_PLUGINS] is enabled
+I1214 16:49:18.480297     150 manager.go:113] Migration [MIGRATION_ID_BUILTIN_SIDECARS_TO_PLUGINS] starting
+I1214 16:49:18.481841     150 manager.go:133] Migration [MIGRATION_ID_BUILTIN_SIDECARS_TO_PLUGINS] completed successfully in 495.75µs
+I1214 16:49:18.482095     150 manager.go:95] Migration [MIGRATION_ID_LIN_BUILTIN_TO_MARKETPLACE] is disabled, skipping entirely
+I1214 16:49:18.482114     150 manager.go:95] Migration [MIGRATION_ID_ADOPT_BWG_INSTALLS] is disabled, skipping entirely
+I1214 16:49:18.482134     150 manager.go:95] Migration [MIGRATION_ID_GDRIVE_BUILTIN_PLUGIN] is disabled, skipping entirely
+I1214 16:49:18.482136     150 manager.go:98] Migration [MIGRATION_ID_RESET_MAGIC_WORKSPACE_VCS] is enabled
+I1214 16:49:18.482253     150 manager.go:113] Migration [MIGRATION_ID_RESET_MAGIC_WORKSPACE_VCS] starting
+I1214 16:49:18.482431     150 manager.go:133] Migration [MIGRATION_ID_RESET_MAGIC_WORKSPACE_VCS] completed successfully in 17.583µs
+I1214 16:49:18.482562     150 manager.go:95] Migration [MIGRATION_ID_SPLIT_SCIENCE_PLUGIN] is disabled, skipping entirely
+I1214 16:49:18.482571     150 manager.go:95] Migration [MIGRATION_ID_PERMISSION_GRANTS_V2] is disabled, skipping entirely
+I1214 16:49:18.482573     150 manager.go:95] Migration [MIGRATION_ID_PERMISSION_GRANTS_V2_GE_CLEANUP] is disabled, skipping entirely
+I1214 16:49:18.494893      67 server.go:4537] initialized server successfully in 30.028958ms
+I1214 16:49:18.494974     217 server.go:5543] Auth succeeded, refreshing features and managers
+I1214 16:49:18.495008     217 server.go:5582] [RemoteControl] Subscription callback triggered.
+I1214 16:49:18.495030       1 auto_updater.go:285] Auto-update disabled via environment variable AGY_CLI_DISABLE_AUTO_UPDATE
+I1214 16:49:18.495067     217 server.go:5585] [RemoteControl] RemoteControlEnabled value: false
+I1214 16:49:18.495070     217 server.go:7196] [RemoteControl] Session toggle is off, staying disconnected
+I1214 16:49:18.495073     217 server.go:6673] [RemoteControl] Resolved proxyServerURL: ""
+I1214 16:49:18.495101       1 common.go:196] Launching CLI mode
+I1214 16:49:18.495113     217 profiler.go:261] Continuous pprof profiling is disabled.
+E1214 16:49:18.495121       1 launchsteps.go:122] Failed to resolve GeminiDir ".gemini": .gemini must be an absolute path: path is not absolute, falling back to default
+I1214 16:49:18.495141       1 common.go:217] CLI app data directory: /home/node/.gemini/antigravity-cli
+I1214 16:49:18.495157     290 reconcile_summaries.go:94] [Summaries] reconcile checked 0 conversations, restored 0, cached 0, skipped 0, dropped 0, cancelled false in 0ms (resident: 0 -> 0)
+I1214 16:49:18.495153       1 server.go:315] Creating CLI server backend: product=antigravity workspaceDirs=[/work] appDataDir=/home/node/.gemini/antigravity-cli languageServer=true codeAssist=true
+I1214 16:49:18.495125     294 manager.go:98] Migration [MIGRATION_ID_SANITY_CHECK_PROJECT_URIS] is enabled
+I1214 16:49:18.495453     294 manager.go:107] Migration [MIGRATION_ID_SANITY_CHECK_PROJECT_URIS] already has status MIGRATION_STATUS_COMPLETED, skipping
+I1214 16:49:18.495463     294 manager.go:98] Migration [MIGRATION_ID_PLUGIN_ENABLEMENT] is enabled
+I1214 16:49:18.495485     294 manager.go:107] Migration [MIGRATION_ID_PLUGIN_ENABLEMENT] already has status MIGRATION_STATUS_COMPLETED, skipping
+I1214 16:49:18.495488     294 manager.go:98] Migration [MIGRATION_ID_BUILTIN_SIDECARS_TO_PLUGINS] is enabled
+I1214 16:49:18.495506     294 manager.go:107] Migration [MIGRATION_ID_BUILTIN_SIDECARS_TO_PLUGINS] already has status MIGRATION_STATUS_COMPLETED, skipping
+I1214 16:49:18.495515     294 manager.go:95] Migration [MIGRATION_ID_LIN_BUILTIN_TO_MARKETPLACE] is disabled, skipping entirely
+I1214 16:49:18.495516     294 manager.go:95] Migration [MIGRATION_ID_ADOPT_BWG_INSTALLS] is disabled, skipping entirely
+I1214 16:49:18.495522     294 manager.go:95] Migration [MIGRATION_ID_GDRIVE_BUILTIN_PLUGIN] is disabled, skipping entirely
+I1214 16:49:18.495524     294 manager.go:98] Migration [MIGRATION_ID_RESET_MAGIC_WORKSPACE_VCS] is enabled
+I1214 16:49:18.495543     294 manager.go:107] Migration [MIGRATION_ID_RESET_MAGIC_WORKSPACE_VCS] already has status MIGRATION_STATUS_COMPLETED, skipping
+I1214 16:49:18.495575     294 manager.go:95] Migration [MIGRATION_ID_SPLIT_SCIENCE_PLUGIN] is disabled, skipping entirely
+I1214 16:49:18.495581     294 manager.go:95] Migration [MIGRATION_ID_PERMISSION_GRANTS_V2] is disabled, skipping entirely
+I1214 16:49:18.495582     294 manager.go:95] Migration [MIGRATION_ID_PERMISSION_GRANTS_V2_GE_CLEANUP] is disabled, skipping entirely
+I1214 16:49:18.495851     300 store_client.go:615] summary store: starting background reconciliation (trigger=empty_on_open)
+E1214 16:49:18.495905     300 server.go:3431] Failed to read conversations directory /home/node/.gemini/antigravity/conversations: open /home/node/.gemini/antigravity/conversations: no such file or directory
+I1214 16:49:18.495930     300 server.go:3317] ListConversations returning 0 summaries
+I1214 16:49:18.495934     300 store_client.go:644] summary store: reconcile func returned 0 records, skipping
+I1214 16:49:18.496020       1 project.go:78] project: created project "CLI Project" (id=default-cli-project) at /home/node/.gemini/config/projects/default-cli-project.json
+I1214 16:49:18.496036       1 server.go:2399] Backend project ID updated dynamically to: default-cli-project
+I1214 16:49:18.496045       1 analytics.go:249] CLI startup completed (took 32.260917ms, phases [main_entered=0ms ls_start=0ms ls_ready=31ms launch_cli=31ms backend_created=31ms project_resolved=32ms])
+I1214 16:49:18.496060       1 printmode.go:209] Print mode: starting (promptLength=310, model="gemini-3.5-flash-lite", conversationID="")
+I1214 16:49:18.496073       1 manager.go:630] Initializing CLI store manager for workspace /work
+W1214 16:49:18.496148       1 cli_setting_manager.go:501] cli settings not available, using defaults: failed to read cli settings: open /home/node/.gemini/antigravity-cli/settings.json: no such file or directory
+I1214 16:49:18.496255       1 cli_setting_manager.go:99] CLI settings initialized: permissions=<nil>, toolPermission=request-review
+I1214 16:49:18.496487       1 hooks_manager.go:54] loaded 0 named hooks from 0 hooks.json file(s)
+I1214 16:49:18.496502       1 manager.go:815] CLI store manager initialized successfully
+I1214 16:49:18.496509       1 session.go:82] Print mode: --dangerously-skip-permissions set, auto-approving all tool permissions
+I1214 16:49:18.498217     343 manager.go:1774] Reloading system slash commands and skills
+I1214 16:49:18.498226     343 manager.go:1727] Reloading system slash commands
+I1214 16:49:18.498906       1 hooks_manager.go:54] loaded 0 named hooks from 0 hooks.json file(s)
+I1214 16:49:18.498922       1 printmode.go:410] Print mode: not authenticated, trying silent auth
+I1214 16:49:18.498925       1 auth.go:157] ChainedAuth: authenticated via gemini_api_key (effective: gemini_api_key)
+I1214 16:49:18.498932       1 server_oauth.go:221] applyAuthResult: email=, authMethod=gemini_api_key, quotaProject=
+I1214 16:49:18.498935       1 server_oauth.go:226] OAuth: authenticated successfully as 
+I1214 16:49:18.499394       1 model_resolver.go:107] Resolving model gemini-3.5-flash-lite
+I1214 16:49:18.499404       1 server.go:2474] Custom model config override: model_id:MODEL_GOOGLE_GEMINI_INTERNAL_BYOM model_features:{zero_shot_capable:true supports_images:true supports_pdf:true supports_video:true supported_mime_types:{key:"*/*" value:true} supports_tool_calls:true supports_thinking:true supports_model_info_override:true} api_provider:API_PROVIDER_GOOGLE_EVERGREEN model_name:"gemini-api://gemini-3.5-flash-lite" max_output_tokens:65536 thinking_level:3
+I1214 16:49:18.499612       1 model_config_manager.go:375] Propagating selected model override to backend: label="gemini-3.5-flash-lite"
+I1214 16:49:18.499633       1 printmode.go:412] Print mode: silent auth succeeded
+I1214 16:49:18.499656     325 experiment_manager.go:66] Starting experiment refresh after login
+I1214 16:49:18.499753     325 server.go:7196] [RemoteControl] Session toggle is off, staying disconnected
+I1214 16:49:18.499786     325 server.go:6673] [RemoteControl] Resolved proxyServerURL: ""
+I1214 16:49:18.499792     325 experiment_manager.go:70] Experiments refreshed after login
+I1214 16:49:18.499845     403 manager.go:1727] Reloading system slash commands
+I1214 16:49:18.499868     328 manager.go:1835] SetCycleMode called: auto
+I1214 16:49:18.499904     389 model_config_manager.go:375] Propagating selected model override to backend: label="gemini-3.5-flash-lite"
+I1214 16:49:18.499926     325 experiment_manager.go:66] Starting experiment refresh after login
+I1214 16:49:18.499928     328 manager.go:1841] auto mode is unavailable, falling back to default
+I1214 16:49:18.500012     325 server.go:7196] [RemoteControl] Session toggle is off, staying disconnected
+I1214 16:49:18.500032     325 server.go:6673] [RemoteControl] Resolved proxyServerURL: ""
+I1214 16:49:18.500044     325 experiment_manager.go:70] Experiments refreshed after login
+I1214 16:49:18.500113     366 manager.go:1727] Reloading system slash commands
+I1214 16:49:18.505014     343 manager.go:1739] Slash commands unchanged, skipping update
+I1214 16:49:18.505044     366 manager.go:1739] Slash commands unchanged, skipping update
+I1214 16:49:18.553530       1 model_resolver.go:107] Resolving model gemini-3.5-flash-lite
+I1214 16:49:18.553560       1 conversation_manager.go:846] Starting new conversation (agent=false)
+I1214 16:49:18.553591       1 server.go:1223] Creating new cascade trajectory (agentScript=false)
+I1214 16:49:18.553598       1 server.go:1250] Conversation using project ID: default-cli-project
+I1214 16:49:18.561227       1 server.go:1270] Created conversation e1b1ef05-f76c-4d3e-b991-4e6cc668148f (backend=BACKEND_TYPE_UNSPECIFIED)
+I1214 16:49:18.561412       1 server.go:3678] GetConversationDetail: found conversation e1b1ef05-f76c-4d3e-b991-4e6cc668148f (active=true)
+I1214 16:49:18.561568       1 server.go:3678] GetConversationDetail: found conversation e1b1ef05-f76c-4d3e-b991-4e6cc668148f (active=true)
+I1214 16:49:18.561654       1 conversation_manager.go:910] project: switching to conversation belonging to project ID: default-cli-project
+I1214 16:49:18.561683       1 server.go:2399] Backend project ID updated dynamically to: default-cli-project
+I1214 16:49:18.561696       1 cli_setting_manager.go:238] ApplyProjectPermissionGrants: no grants for project "CLI Project", cleared project permissions
+I1214 16:49:18.561703       1 conversation_manager.go:926] project: synced active project to "CLI Project" (id=default-cli-project) from conversation switch
+I1214 16:49:18.561706       1 conversation_manager.go:1298] Streaming conversation e1b1ef05-f76c-4d3e-b991-4e6cc668148f
+I1214 16:49:18.561762       1 server.go:3678] GetConversationDetail: found conversation e1b1ef05-f76c-4d3e-b991-4e6cc668148f (active=true)
+I1214 16:49:18.561936       1 server.go:1288] Starting conversation update stream for e1b1ef05-f76c-4d3e-b991-4e6cc668148f
+I1214 16:49:18.561958       1 session.go:204] Print mode: conversation=e1b1ef05-f76c-4d3e-b991-4e6cc668148f, sending message
+I1214 16:49:18.561963       1 manager.go:1727] Reloading system slash commands
+I1214 16:49:18.561990     613 manager.go:1774] Reloading system slash commands and skills
+I1214 16:49:18.562000     613 manager.go:1727] Reloading system slash commands
+I1214 16:49:18.570828     613 manager.go:1739] Slash commands unchanged, skipping update
+I1214 16:49:18.571297       1 manager.go:1739] Slash commands unchanged, skipping update
+I1214 16:49:18.571458       1 conversation_manager.go:1095] Forwarding user message to conversation e1b1ef05-f76c-4d3e-b991-4e6cc668148f (items=1, media=0)
+I1214 16:49:18.571478       1 server.go:1902] Sending user message to conversation e1b1ef05-f76c-4d3e-b991-4e6cc668148f (items=1, media=0)
+I1214 16:49:18.573231       1 latency_breakdown.go:168] SEND_USER_CASCADE_MESSAGE_LATENCY latency breakdown: map[active_user_state_latency_ms:0 blocking:false cascade_id:e1b1ef05-f76c-4d3e-b991-4e6cc668148f cascade_send_latency_ms:1 hydrate_slash_commands_latency_ms:0 load_trajectory_latency_ms:0 media_count:0 media_summaries_latency_ms:0 message_origin:AGENT_MESSAGE_ORIGIN_UNSPECIFIED resolve_agent_config_latency_ms:0 save_media_latency_ms:0 saved_media_count:0 status:OK total_latency_ms:1 trajectory_id:b8edaac1-04e7-4ccb-9c44-135970f8e8c0 user_prompt_submit_hooks_latency_ms:0]
+I1214 16:49:18.624452       1 manager.go:1030] CLI store manager shutting down
+I1214 16:49:18.624695       1 conversation_manager.go:1234] Stopping conversation stream
+I1214 16:49:18.624744     616 server.go:1352] Stream goroutine exited for e1b1ef05-f76c-4d3e-b991-4e6cc668148f, sending completion signal
+I1214 16:49:18.628826     826 server.go:5102] Language server shutting down
+I1214 16:49:18.628851     826 server.go:5155] Waiting for migrations to complete to prevent partial migration state...
+E1214 16:49:18.630909     110 file_watcher.go:194] skipping empty or temp file: 
+E1214 16:49:18.630922     110 file_watcher.go:194] skipping empty or temp file: 
+E1214 16:49:18.630924     110 file_watcher.go:194] skipping empty or temp file: 
+E1214 16:49:18.630925     110 file_watcher.go:194] skipping empty or temp file: 
+E1214 16:49:18.630927     110 file_watcher.go:194] skipping empty or temp file: 
+E1214 16:49:18.630928     110 file_watcher.go:194] skipping empty or temp file: 
+E1214 16:49:18.630929     110 file_watcher.go:194] skipping empty or temp file: 
+E1214 16:49:18.630930     110 file_watcher.go:194] skipping empty or temp file: 
+E1214 16:49:18.630932     110 file_watcher.go:194] skipping empty or temp file: 
+E1214 16:49:18.630933     110 file_watcher.go:194] skipping empty or temp file: 
+E1214 16:49:18.630934     110 file_watcher.go:194] skipping empty or temp file: 
+E1214 16:49:18.630935     110 file_watcher.go:194] skipping empty or temp file: 
+E1214 16:49:18.630935     110 file_watcher.go:194] skipping empty or temp file: 
+E1214 16:49:18.630936     110 file_watcher.go:194] skipping empty or temp file: 
+E1214 16:49:18.630937     110 file_watcher.go:194] skipping empty or temp file: 
+E1214 16:49:18.630938     110 file_watcher.go:194] skipping empty or temp file: 
+E1214 16:49:18.630939     110 file_watcher.go:194] skipping empty or temp file: 
+E1214 16:49:18.630940     110 file_watcher.go:194] skipping empty or temp file: 
+E1214 16:49:18.630941     110 file_watcher.go:194] skipping empty or temp file: 
+E1214 16:49:18.630942     110 file_watcher.go:194] skipping empty or temp file: 
+E1214 16:49:18.630943     110 file_watcher.go:194] skipping empty or temp file: 
+E1214 16:49:18.630944     110 file_watcher.go:194] skipping empty or temp file: 
+E1214 16:49:18.630951     110 file_watcher.go:194] skipping empty or temp file: 
+E1214 16:49:18.630952     110 file_watcher.go:194] skipping empty or temp file: 
+E1214 16:49:18.630953     110 file_watcher.go:194] skipping empty or temp file: 
+E1214 16:49:18.630954     110 file_watcher.go:194] skipping empty or temp file: 
+E1214 16:49:18.630955     110 file_watcher.go:194] skipping empty or temp file: 
+E1214 16:49:18.630956     110 file_watcher.go:194] skipping empty or temp file: 
+E1214 16:49:18.630957     110 file_watcher.go:194] skipping empty or temp file: 
+E1214 16:49:18.630958     110 file_watcher.go:194] skipping empty or temp file: 
+E1214 16:49:18.630959     110 file_watcher.go:194] skipping empty or temp file: 
+E1214 16:49:18.630960     110 file_watcher.go:194] skipping empty or temp file: 
+E1214 16:49:18.630961     110 file_watcher.go:194] skipping empty or temp file: 
+E1214 16:49:18.630962     110 file_watcher.go:194] skipping empty or temp file: 
+E1214 16:49:18.630963     110 file_watcher.go:194] skipping empty or temp file: 
+E1214 16:49:18.630964     110 file_watcher.go:194] skipping empty or temp file: 
+E1214 16:49:18.630965     110 file_watcher.go:194] skipping empty or temp file: 
+E1214 16:49:18.630966     110 file_watcher.go:194] skipping empty or temp file: 
+E1214 16:49:18.630967     110 file_watcher.go:194] skipping empty or temp file: 
+E1214 16:49:18.630968     110 file_watcher.go:194] skipping empty or temp file: 
+E1214 16:49:18.630968     110 file_watcher.go:194] skipping empty or temp file: 
+E1214 16:49:18.630970     110 file_watcher.go:194] skipping empty or temp file: 
+E1214 16:49:18.630971     110 file_watcher.go:194] skipping empty or temp file: 
+E1214 16:49:18.630972     110 file_watcher.go:194] skipping empty or temp file: 
+E1214 16:49:18.630973     110 file_watcher.go:194] skipping empty or temp file: 
+E1214 16:49:18.630974     110 file_watcher.go:194] skipping empty or temp file: 
+E1214 16:49:18.630975     110 file_watcher.go:194] skipping empty or temp file: 
+E1214 16:49:18.633031     826 server.go:5299] Failed to shutdown telemetry client: Post "https://play.googleapis.com/log": Forbidden

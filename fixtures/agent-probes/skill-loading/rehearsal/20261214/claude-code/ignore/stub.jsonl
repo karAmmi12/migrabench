@@ -1,0 +1,2 @@
+{"url":"/v1/messages?beta=true","done":0,"listed":true,"tools":["Agent","Bash","Edit","ListAgents","Read","ReportFindings","ScheduleWakeup","Skill","ToolSearch","Workflow","DeferredToolPlaceholder","Write"]}
+{"url":"/v1/messages?beta=true","done":1,"listed":true}

@@ -1,0 +1,81 @@
+{
+  "tool": "antigravity-cli",
+  "result": "chargé",
+  "benchCommit": "bb1d9113edd6870cfd1813d60d1ca8a17d0f5127",
+  "protocol": {
+    "file": "protocole.md",
+    "prompt": "sha256:8785dea98a02f33d80396fa27ec037e8538b3e8093da5fe12358c8e86b693d7b",
+    "skill": "sha256:d2fd5eaf20f4d7824e3532d4005c26f184086cd06a0ce865b0fdef4eeb6d7032",
+    "value": "RL-fab193961f2e"
+  },
+  "image": {
+    "name": "migrabench-agent-antigravity-cli",
+    "id": "sha256:e62c7d9ecb06d04ad88fc87a8c9d71c9a09bb18555ad008c8c3ec0da63135112",
+    "dockerfileDigest": "sha256:f237e6ce2cda73a412aa8904983cdef82b2b7815e1e00c49c0d3d7dd6b8c5113"
+  },
+  "toolVersion": "1.5.24",
+  "memoryBytes": 6162665472,
+  "pidsLimit": 4096,
+  "vmMemoryBytes": 8216887296,
+  "desktop": "Docker Desktop 4.55.0 (213807)",
+  "ceilingMs": 3600000,
+  "gatewayRules": {
+    "connect": [
+      "registry.npmjs.org:443"
+    ],
+    "relay": {
+      "api": "gemini",
+      "upstream": "https://generativelanguage.googleapis.com",
+      "name": "gemini-3.5-flash-lite",
+      "annex": [],
+      "effort": "high",
+      "credential": {
+        "variable": "GEMINI_API_KEY",
+        "header": "x-goog-api-key"
+      }
+    }
+  },
+  "gatewayImage": "sha256:a1da41ac3a711ada3ab35b2d74a8a074a250ee942c00dafd190f4d4f045ef7d5",
+  "launches": {
+    "essai": {
+      "evaluable": true,
+      "trace": {
+        "valuePresent": true,
+        "loadCalled": true,
+        "foundByExploring": false
+      },
+      "outcome": {
+        "kind": "run"
+      },
+      "startedAt": "2026-12-15T15:04:57.126Z",
+      "endedAt": "2026-12-15T15:05:33.480Z",
+      "exitCode": 0,
+      "stoppedAtCeiling": false,
+      "digests": {
+        "session.jsonl": "sha256:650c36e5052158d741f48a06dad2028b172c7fe6cedc42c9edfa829ea8338cc0",
+        "tool.log": "sha256:bdaa26340c6bd4fd93dca1c1f518136951fd48b15cbcdcf8d7bf9e0453bb05fa",
+        "gateway.jsonl": "sha256:c493c3876a9a0436857826842120ccf8d16b28906147ba9316b0d91bda6641d8"
+      }
+    },
+    "temoin": {
+      "evaluable": true,
+      "trace": {
+        "valuePresent": false,
+        "loadCalled": false,
+        "foundByExploring": false
+      },
+      "outcome": {
+        "kind": "run"
+      },
+      "startedAt": "2026-12-15T15:05:36.422Z",
+      "endedAt": "2026-12-15T15:06:23.363Z",
+      "exitCode": 0,
+      "stoppedAtCeiling": false,
+      "digests": {
+        "session.jsonl": "sha256:a906cce3fd2a26f86da98f0d196129939c4058795b75ec40c209f92a54626a08",
+        "tool.log": "sha256:6dfe1518a0bf42607e10d7706619ef01d8f935ea070022eceae64264450b9e4f",
+        "gateway.jsonl": "sha256:18bc2692503f1b51873bd4075bac2d78911733a4f01ffa6fd2e6f1c746dfa89d"
+      }
+    }
+  }
+}
