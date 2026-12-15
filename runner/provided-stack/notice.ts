@@ -9,7 +9,8 @@ import type { ProvidedStack } from "./description.ts";
 export const NOTICE_TEMPLATE = "prompts/framing/pile.md";
 // Nom de la notice dans /work.
 export const NOTICE_FILE = "pile.md";
-const DATASET = "src/main/resources/dossiers.json";
+// Jeu de données de la copie expurgée.
+export const DATASET = "src/main/resources/dossiers.json";
 
 export function statusCounts(copy: readonly SourceFile[]): Record<string, number> {
   const dataset = copy.find((file) => file.path === DATASET);

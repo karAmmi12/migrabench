@@ -50,7 +50,7 @@ import { completeJournal, copyDelivery, type Secret } from "./output.ts";
 import { PROVIDED_STACK_FILE, parseProvidedStack, type ProvidedStack } from "../provided-stack/description.ts";
 import type { StackLaunch } from "../provided-stack/containers.ts";
 import { curlScript, networkChecks } from "../provided-stack/network-probe.ts";
-import { NOTICE_FILE, NOTICE_TEMPLATE, renderNotice } from "../provided-stack/notice.ts";
+import { DATASET, NOTICE_FILE, NOTICE_TEMPLATE, renderNotice } from "../provided-stack/notice.ts";
 import { leftovers, PROVIDED_IMAGES, removeStack, stackLost, startStack } from "../provided-stack/stack.ts";
 import { buildContext, writeContext } from "../provided-stack/context.ts";
 import { checkStack } from "./stack-checks.ts";
@@ -90,7 +90,7 @@ const STACK_REPORT_FILE = "provided-stack.txt";
 const STACK_LOG_FOLDER = "provided-stack";
 // Contenu de /work vu par la sonde d'isolement, `ls -A` joint par des espaces.
 const WORK_WITH_NOTICE = `brief.md legacy-app ${NOTICE_FILE} `;
-const DATASET = "src/main/resources/dossiers.json";
+
 
 export type AgentRunResult =
   | { status: "refused"; problems: string[] }
@@ -331,10 +331,10 @@ export async function agentRun(host: Host, request: AgentRunRequest): Promise<Ag
     checkpoint();
     const running = await host.docker.benchContainers();
     if (running.length > 0) return refused([`Bench containers still run, stop them first:\n${running.join("\n")}`]);
-    if (providedStack !== undefined) {
-      const remaining = await leftovers(host.providedStack);
-      if (remaining.length > 0) return refused([`Containers of a provided stack remain: npm run migrabench -- agent-run --recover\n${remaining.join("\n")}`]);
-    }
+    // Spec 07 : un lancement refuse de partir s'il reste une pile fournie,
+    // qu'il en démarre une ou non.
+    const remaining = await leftovers(host.providedStack);
+    if (remaining.length > 0) return refused([`Containers of a provided stack remain: npm run migrabench -- agent-run --recover\n${remaining.join("\n")}`]);
 
     // Étape 3 : copie expurgée dans un dossier neuf, hors du dépôt et de $HOME.
     const workDir = realpathSync(host.temp("agent-run-work-"));
@@ -368,10 +368,10 @@ export async function agentRun(host: Host, request: AgentRunRequest): Promise<Ag
     const script = network === undefined ? ISOLATION_SCRIPT : GATEWAY_ISOLATION_SCRIPT;
     const relay = network?.rules.relay;
     // $4 le port d'un serveur de modèle, $5 l'hôte d'une API relayée.
-    const port0 = relay !== undefined ? ["", new URL(relay.upstream).host] : network?.rules.model === undefined ? [] : [host.modelServer.port()];
+    const ports = relay !== undefined ? ["", new URL(relay.upstream).host] : network?.rules.model === undefined ? [] : [host.modelServer.port()];
     // $6 le contenu attendu de /work, notice de la pile comprise.
-    const port = providedStack === undefined ? port0 : [port0[0] ?? "", port0[1] ?? "", WORK_WITH_NOTICE];
-    const isolation = await host.docker.probe([...containerArgs(`${container}-isolation`, ["--rm", ...attached]), adapter.image, "sh", "-c", script, "isolation", host.root, host.machine.home, host.machine.user, ...port]);
+    const probeArgs = providedStack === undefined ? ports : [ports[0] ?? "", ports[1] ?? "", WORK_WITH_NOTICE];
+    const isolation = await host.docker.probe([...containerArgs(`${container}-isolation`, ["--rm", ...attached]), adapter.image, "sh", "-c", script, "isolation", host.root, host.machine.home, host.machine.user, ...probeArgs]);
     const isolationPath = join(journalDir, "isolation.txt");
     writeFileSync(isolationPath, isolation.output);
     if (isolation.code !== 0) return refused([`The isolation probe failed, nothing was launched:\n${isolation.output}`]);
@@ -866,7 +866,10 @@ export async function buildProvidedStack(host: Host): Promise<ProvidedStackBuild
     for (const service of ["application", "archive"] as const) await host.docker.removeImage(PROVIDED_IMAGES[service]);
     return { status: "refused", problems: inImages };
   }
-  const images = { application: (await host.providedStack.imageId(PROVIDED_IMAGES.application)) ?? "", archive: (await host.providedStack.imageId(PROVIDED_IMAGES.archive)) ?? "" };
+  const application = await host.providedStack.imageId(PROVIDED_IMAGES.application);
+  const archive = await host.providedStack.imageId(PROVIDED_IMAGES.archive);
+  if (application === undefined || archive === undefined) return { status: "refused", problems: ["The images of the provided stack have no identifier after their build"] };
+  const images = { application, archive };
   host.print(`agent-run: provided stack built, ${files.length + material.length} files examined: ${PROVIDED_IMAGES.application} ${images.application}, ${PROVIDED_IMAGES.archive} ${images.archive}`);
   return { status: "built", images, examined: files.length + material.length };
 }

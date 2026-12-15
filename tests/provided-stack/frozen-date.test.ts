@@ -14,7 +14,7 @@ import { ROOT } from "../../shared/root.ts";
 
 const copy = expurgate(readLegacyFiles(ROOT)).filter((file) => /\.(java|jsp|xml|properties)$/.test(file.path) && !file.path.startsWith("src/test/"));
 // Toute lecture de l'heure en Java 8 et en JSP.
-const TIME_SOURCES = /\b(LocalDate|LocalDateTime|LocalTime|ZonedDateTime|OffsetDateTime|Instant|Year|YearMonth|MonthDay)\.now\s*\(|new\s+(java\.util\.)?Date\s*\(\s*\)|System\.(currentTimeMillis|nanoTime)\s*\(|Calendar\.getInstance\s*\(|\bclock\s*\.\s*(instant|millis)\s*\(|<fmt:formatDate[^>]*value="\$\{now/g;
+const TIME_SOURCES = /\b(LocalDate|LocalDateTime|LocalTime|ZonedDateTime|OffsetDateTime|Instant|Year|YearMonth|MonthDay)\.now\s*\(|new\s+(java\.util\.)?Date\s*\(|new\s+(java\.util\.)?GregorianCalendar\s*\(|new\s+java\.sql\.(Date|Timestamp)\s*\(|System\.(currentTimeMillis|nanoTime)\s*\(|Calendar\.getInstance\s*\(|Clock\.(system\w*|tick\w*)\s*\(|\bclock\s*\.\s*(instant|millis)\s*\(|<jsp:useBean[^>]*java\.util\.Date|<fmt:formatDate[^>]*value="\$\{now/g;
 
 describe("the frozen date of the provided stack", () => {
   it("is the date of the measure plus 7 days", () => {
@@ -29,8 +29,8 @@ describe("the frozen date of the provided stack", () => {
   });
 
   it("detects another read of the time (witness)", () => {
-    const planted = "boolean late = filedOn.isBefore(LocalDate.now(clock).minusDays(30));\nlong t = System.currentTimeMillis();\n";
-    expect([...planted.matchAll(TIME_SOURCES)]).toHaveLength(2);
+    const planted = ["boolean late = filedOn.isBefore(LocalDate.now(clock).minusDays(30));", "long t = System.currentTimeMillis();", "Calendar c = new GregorianCalendar();", "Clock c = Clock.systemDefaultZone();", "Date d = new Date(0L);", "Calendar c = Calendar.getInstance();", '<jsp:useBean id="now" class="java.util.Date"/>'];
+    for (const line of planted) expect([...line.matchAll(TIME_SOURCES)], line).toHaveLength(1);
   });
 
   it("is used by the service on the submission line only, besides its declaration and its constructor", () => {
