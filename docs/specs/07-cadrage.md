@@ -363,6 +363,10 @@ est à part de la **pile de mesure**, celle de `docker-compose.yml` (Q7, Q10).
 - ni la construction ni le lancement ne lisent `.env`, `.dev-archive-salt` ou
   la variable `ARCHIVE_SALT` de la mesure. La pile fournie reçoit ses valeurs
   une à une, jamais par `env_file` ni par héritage du shell.
+  **Ajout du 15/12** (revue de conception de #311, cas 5, décision de Karim) :
+  la sonde des valeurs, qui doit chercher ces valeurs, les lit sur l'hôte, au
+  lancement, pour la seule comparaison. Elles ne passent jamais à Docker :
+  ni en argument, ni par l'environnement, ni par un montage.
 
 **Séparation, garantie et vérifiée** :
 
@@ -377,13 +381,22 @@ est à part de la **pile de mesure**, celle de `docker-compose.yml` (Q7, Q10).
     la VM. La pile fournie et la passerelle répondent à leur seul nom du réseau
     du run ;
   - **les réseaux de chaque conteneur**, lus dans Docker : celui du run, et
-    aucun autre ;
+    aucun autre. **Ajout du 15/12** (revue de conception de #311, cas 8,
+    décision de Karim) : la passerelle garde ses deux réseaux, comme en
+    décembre, le réseau par défaut pour joindre le fournisseur et celui du
+    run. L'agent et les conteneurs de la pile fournie n'ont que celui du run.
+    Un test vérifie que la pile fournie ne sort pas vers Internet par la
+    passerelle ;
   - **les valeurs** : aucune valeur de la mesure (jeton, sel, comptes, date
     figée, dossiers réservés, nom du banc) dans l'environnement des conteneurs,
     dans leurs fichiers (`dossiers.json` et `tomcat-users.xml` compris), dans
     les réponses HTTP, ni dans `/work`, `.claude` et `.agents` compris. Le
     domaine d'authentification annoncé (realm) doit être « dossiers », celui de
-    la copie ;
+    la copie. **Ajout du 15/12** (revue de conception de #311, cas 6, décision
+    de Karim) : « leurs fichiers » désigne les fichiers ajoutés par la pile :
+    `conf/` de Tomcat, l'application dépliée sous `webapps/ROOT/`
+    (`dossiers.json` compris), `tomcat-users.xml` et `/app` de l'archivage.
+    Les couches des images de base publiques sont laissées de côté ;
 - **un test sur la vraie pile**, les deux piles démarrées ensemble, vérifie que
   ni l'une ni l'autre ne joint l'autre, **par nom et par adresse IP** de chaque
   conteneur. Un témoin positif montre que la sonde sait joindre une pile. Ce
