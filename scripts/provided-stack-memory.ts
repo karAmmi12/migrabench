@@ -18,7 +18,7 @@ import { join } from "node:path";
 import { providedStackDocker, startGateway } from "../runner/agent-run/real-host.ts";
 import { GATEWAY_IMAGE } from "../runner/agents/gateway/gateway.ts";
 import { PROVIDED_STACK_FILE, parseProvidedStack } from "../runner/provided-stack/description.ts";
-import { PROVIDED_IMAGES, removeStack, startStack } from "../runner/provided-stack/stack.ts";
+import { prepareLogDir, PROVIDED_IMAGES, removeStack, startStack } from "../runner/provided-stack/stack.ts";
 import { acquireBenchLock } from "../shared/bench-lock.ts";
 import { ROOT } from "../shared/root.ts";
 import { buildStack } from "./stack-build.ts";
@@ -66,6 +66,7 @@ if (!lock.ok) {
   process.exit(4);
 }
 const logDir = mkdtempSync(join(tmpdir(), "provided-stack-memory-log-"));
+prepareLogDir(logDir);
 let names: string[] = [];
 try {
   docker("compose", "stop");

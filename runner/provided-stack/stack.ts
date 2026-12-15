@@ -8,6 +8,7 @@
 // - après l'agent, un conteneur arrêté ou disparu fait une « pile perdue » :
 //   le run est compté, sans relance ;
 // - retrait sans échec, et restes d'un lancement tué retrouvés par le label.
+import { chmodSync } from "node:fs";
 import { containerRuns, PROVIDED_STACK_LABEL, type StackLaunch } from "./containers.ts";
 import type { ProvidedStack } from "./description.ts";
 
@@ -79,6 +80,15 @@ async function applicationReady(docker: StackDocker, container: string): Promise
 async function archiveReady(docker: StackDocker, container: string): Promise<boolean> {
   const script = "fetch('http://localhost:8090/accuse-de-remise').then((r) => process.exit(r.status === 403 ? 0 : 1), () => process.exit(1))";
   return (await docker.exec(container, ["node", "-e", script])).code === 0;
+}
+
+// Le dossier de l'hôte qui reçoit le journal d'accès : le service
+// d'archivage y écrit sous l'utilisateur `node` de son image, dont l'uid
+// diffère de celui de l'hôte sous Linux (CI de #330). Docker Desktop, sur
+// macOS, ne fait pas respecter ces droits. Seuls les conteneurs de la pile
+// montent ce dossier.
+export function prepareLogDir(dir: string): void {
+  chmodSync(dir, 0o777);
 }
 
 export async function stackLost(docker: StackDocker, names: readonly string[]): Promise<{ lost: false } | { lost: true; detail: string }> {

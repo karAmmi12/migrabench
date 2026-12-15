@@ -51,7 +51,7 @@ import { PROVIDED_STACK_FILE, parseProvidedStack, type ProvidedStack } from "../
 import type { StackLaunch } from "../provided-stack/containers.ts";
 import { curlScript, networkChecks } from "../provided-stack/network-probe.ts";
 import { DATASET, NOTICE_FILE, NOTICE_TEMPLATE, renderNotice } from "../provided-stack/notice.ts";
-import { leftovers, PROVIDED_IMAGES, removeStack, stackLost, startStack } from "../provided-stack/stack.ts";
+import { leftovers, prepareLogDir, PROVIDED_IMAGES, removeStack, stackLost, startStack } from "../provided-stack/stack.ts";
 import { buildContext, writeContext } from "../provided-stack/context.ts";
 import { checkStack } from "./stack-checks.ts";
 import { type Material, probeValues, readMeasureValues } from "./value-probe.ts";
@@ -384,6 +384,7 @@ export async function agentRun(host: Host, request: AgentRunRequest): Promise<Ag
     if (providedStack !== undefined && request.providedStack !== undefined) {
       // Après la passerelle neuve, dont le retrait emporte le réseau du run.
       const logDir = realpathSync(host.temp("agent-run-stack-log-"));
+      prepareLogDir(logDir);
       stackNames = [];
       const started = await startStack(host.providedStack, providedStack, { prefix: container, network: networkName, logDir, limits: providedStack.limits }, request.providedStack.images);
       stackNames = started.names;

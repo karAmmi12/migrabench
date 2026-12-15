@@ -2,12 +2,13 @@
 // « Cadrage ignoré, pile perdue ») : images vérifiées par leur identifiant,
 // conteneurs neufs, refus hors budget si la pile n'est pas prête, « pile
 // perdue » après l'agent, retrait, et restes retrouvés par leur label.
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { PROVIDED_STACK_LABEL } from "../../runner/provided-stack/containers.ts";
 import { PROVIDED_STACK_FILE, parseProvidedStack } from "../../runner/provided-stack/description.ts";
-import { leftovers, PROVIDED_IMAGES, removeStack, stackLost, startStack, type ContainerState, type StackDocker } from "../../runner/provided-stack/stack.ts";
+import { leftovers, prepareLogDir, PROVIDED_IMAGES, removeStack, stackLost, startStack, type ContainerState, type StackDocker } from "../../runner/provided-stack/stack.ts";
 import { ROOT } from "../../shared/root.ts";
 
 const stack = parseProvidedStack(readFileSync(join(ROOT, PROVIDED_STACK_FILE), "utf8"));
@@ -88,5 +89,15 @@ describe("life of the provided stack", () => {
   it("finds containers left by a killed launch through their label", async () => {
     expect(await leftovers(fakeDocker({ labeled: [APP] }).docker)).toEqual([APP]);
     expect(await leftovers(fakeDocker().docker)).toEqual([]);
+  });
+  it("opens the folder of the access log to the users of the containers, whose uid differs from the host's (CI of #330)", () => {
+    const dir = mkdtempSync(join(tmpdir(), "stack-log-"));
+    try {
+      expect(statSync(dir).mode & 0o777).toBe(0o700);
+      prepareLogDir(dir);
+      expect(statSync(dir).mode & 0o777).toBe(0o777);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
