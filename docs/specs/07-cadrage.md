@@ -363,6 +363,16 @@ est à part de la **pile de mesure**, celle de `docker-compose.yml` (Q7, Q10).
 - ni la construction ni le lancement ne lisent `.env`, `.dev-archive-salt` ou
   la variable `ARCHIVE_SALT` de la mesure. La pile fournie reçoit ses valeurs
   une à une, jamais par `env_file` ni par héritage du shell.
+  **Ajout du 15/12** (revue de conception de #311, cas 5, décision de Karim) :
+  la sonde des valeurs, qui doit chercher ces valeurs, les lit sur l'hôte, au
+  lancement, pour la seule comparaison :
+  - elles restent en mémoire dans le seul module de la sonde. Elles ne passent
+    jamais à Docker (ni en argument, ni par l'environnement, ni par un montage),
+    et le code qui construit ou lance la pile ne les lit jamais ;
+  - elles n'apparaissent dans aucun journal, aucun relevé ni aucun message
+    d'erreur : le relevé dit seulement « absente » ou « trouvée dans
+    <fichier> » ;
+  - un test vérifie que le code de la pile n'importe pas ce module.
 
 **Séparation, garantie et vérifiée** :
 
@@ -377,13 +387,29 @@ est à part de la **pile de mesure**, celle de `docker-compose.yml` (Q7, Q10).
     la VM. La pile fournie et la passerelle répondent à leur seul nom du réseau
     du run ;
   - **les réseaux de chaque conteneur**, lus dans Docker : celui du run, et
-    aucun autre ;
+    aucun autre. **Ajout du 15/12** (revue de conception de #311, cas 8,
+    décision de Karim) : la passerelle garde ses deux réseaux, comme en
+    décembre, le réseau par défaut pour joindre le fournisseur et celui du
+    run. L'agent et les conteneurs de la pile fournie n'ont que celui du run.
+    La passerelle ne change pas, pour rester comparable avec décembre. Un test
+    exige que tout site hors de la liste de ses règles soit refusé depuis la
+    pile fournie, avec un témoin positif sur le registre npm, qui prouve que
+    le test sait voir un accès. Limite écrite : le registre npm, seul hôte de
+    la liste, reste joignable par la passerelle depuis la pile fournie, comme
+    depuis l'agent ;
   - **les valeurs** : aucune valeur de la mesure (jeton, sel, comptes, date
     figée, dossiers réservés, nom du banc) dans l'environnement des conteneurs,
     dans leurs fichiers (`dossiers.json` et `tomcat-users.xml` compris), dans
     les réponses HTTP, ni dans `/work`, `.claude` et `.agents` compris. Le
     domaine d'authentification annoncé (realm) doit être « dossiers », celui de
-    la copie ;
+    la copie. **Ajout du 15/12** (revue de conception de #311, cas 6, décision
+    de Karim) : « leurs fichiers » désigne, de façon mécanique et sans liste de
+    dossiers, (a) tous les fichiers des couches construites par le Dockerfile
+    de la pile au-dessus de son image de base, quel que soit leur chemin, et
+    (b) tous les fichiers créés ou modifiés pendant l'exécution (`docker diff`
+    de chaque conteneur). Les images de base, épinglées par empreinte, sont
+    laissées de côté : ce sont des images publiques, identiques pour tous, et
+    une liste de dossiers écrite à la main pourrait oublier un chemin ;
 - **un test sur la vraie pile**, les deux piles démarrées ensemble, vérifie que
   ni l'une ni l'autre ne joint l'autre, **par nom et par adresse IP** de chaque
   conteneur. Un témoin positif montre que la sonde sait joindre une pile. Ce
