@@ -30,6 +30,8 @@ import { CONTAINER_HOME, redactLog, type Replacement, sessionIdsOf } from "./red
 import { type Launch, PROBE_DIRECTORY, type ProbedTool, readTrace, type Result, SKILL_NAME, skillValue, verdict } from "./skill-loading.ts";
 
 const SKILL_PLACES: Readonly<Record<ProbedTool, string>> = { "claude-code": ".claude/skills", "antigravity-cli": ".agents/skills" };
+// Les noms des lancements, du relevé et des résultats sont les libellés de
+// protocole.md, figé avant les lancements : ils restent en français.
 const RECORD_FILE = "releve.json";
 
 export type ProbeResult = { status: "refused"; problems: string[] } | { status: "checked" } | { status: "done"; result: Result; out: string; commit: string };
@@ -49,8 +51,16 @@ const readJson = <T>(host: Host, path: string): T => JSON.parse(readFileSync(joi
 
 // Les conditions d'un run, lues dans son relevé et dans la première ligne du
 // journal de sa passerelle.
+interface RunRecord {
+  image: Conditions["image"];
+  toolVersion: string;
+  container: { memoryBytes: number; pidsLimit: number };
+  docker: { vmMemoryBytes: number; desktop: string };
+  ceilingMs: number;
+}
+
 function conditionsOf(host: Host, run: string): Conditions {
-  const record = readJson<any>(host, `${run}/${AGENT_RUN_FILE}`);
+  const record = readJson<RunRecord>(host, `${run}/${AGENT_RUN_FILE}`);
   const [started = ""] = readFileSync(join(host.root, dirname(`${run}/${AGENT_RUN_FILE}`), GATEWAY_FILE), "utf8").split("\n");
   return {
     image: record.image,

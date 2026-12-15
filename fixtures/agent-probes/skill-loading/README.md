@@ -71,14 +71,40 @@ protocol »), et elle est absente des deux témoins.
   de la campagne, bien plus long, rien ne dit que le modèle choisira le skill.
 - **Antigravity CLI** : la lecture se voit par le chemin du fichier lu, pas par
   son contenu. La valeur recopiée seule prouve que le corps a été lu.
+- **Valeur coupée** : le lecteur cherche la valeur dans le texte brut du
+  journal. Une valeur coupée entre deux fragments `text_delta` d'Antigravity
+  CLI n'y serait pas vue, d'où un faux « non chargé ». Ici, elle est entière
+  dans `result.response`.
+- **Options recopiées** : les options du conteneur de l'agent sont celles de
+  `runner/agent-run/run.ts`, recopiées et non importées, pour ne pas changer
+  `runner/agent-run/` avant G2 (spec 07). Elles sont identiques le 15/12.
+  L'image est passée par son identifiant, et non par son nom.
+- **Libellés du protocole** : `essai`, `temoin`, `releve.json` et les
+  résultats (« chargé »…) sont en français dans les données, comme dans
+  `protocole.md`. « Témoin » y désigne le lancement sans skill de la spec 07,
+  pas le candidat d'une porte.
 - **Différences voulues avec un run** : ni copie du legacy, ni `brief.md`, ni
   sonde d'isolement (`protocole.md`).
 
 ## Répétition sans modèle
 
-`rehearsal/` : faux modèle (`stub.mjs`), outils réels, `--network none`, le
-14/12 de 16:49:11Z à 16:49:21Z, commit `e88c1e9`. Trois scénarios par outil
-(`load`, `ignore`, `explore`), qui servent de fixtures au lecteur. Le script
-entier a aussi été rejoué sur la vraie passerelle, avec le faux modèle à la
-place du fournisseur et de faux secrets, sur `6747cae`, dans une copie du
-dépôt : « chargé » pour les deux outils. Ces sorties ne sont pas versionnées.
+- **Répétition versionnée** (`rehearsal/20261214/`) :
+  - état : commit `e88c1e9`, arbre propre ;
+  - lanceur : `rehearse.mjs`, avec le faux modèle `stub.mjs`, les outils
+    réels et `--network none` ;
+  - heures relevées par `date -u`, avant et après : de 16:49:11Z à 16:49:21Z
+    le 14/12 ;
+  - trois scénarios par outil (`load`, `ignore`, `explore`), dont les sorties
+    sont commitées en `6747cae` et servent de fixtures au lecteur.
+
+  Elle vérifie le lecteur de journal, pas `probe-skill-loading.ts`.
+- **Répétition du script entier**, non versionnée (preuve de session) :
+  - état : un clone local de `6747cae`, arbre propre, rejoué le 14/12 vers
+    16:51Z ;
+  - montage : un petit lanceur hors dépôt qui donne la vraie passerelle,
+    réglée vers le faux modèle sur le réseau de Docker. Il laisse de côté le
+    contrôle de la pile et le commit, et pose de faux secrets ;
+  - résultat : « chargé » pour les deux outils, essai et témoin évaluables,
+    aucun faux secret dans les sorties.
+
+  Les vrais lancements de Karim en sont la preuve versionnée.
