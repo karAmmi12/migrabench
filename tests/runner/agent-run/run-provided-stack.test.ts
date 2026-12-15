@@ -21,7 +21,7 @@ import { configuration, type FakeHost, fakeHost, type FakeOptions, ID, readJson 
 const stack = parseProvidedStack(readFileSync(join(ROOT, PROVIDED_STACK_FILE), "utf8"));
 const copy = expurgate(readLegacyFiles(ROOT));
 const numbers = (JSON.parse(copy.find((file) => file.path === "src/main/resources/dossiers.json")!.content) as { dossiers: { number: string }[] }).dossiers.map((dossier) => dossier.number);
-const TRIAL = { images: { application: `sha256:${PROVIDED_IMAGES.application}`, archive: `sha256:${PROVIDED_IMAGES.archive}` }, limits: { application: { memoryBytes: 1 << 30, cpus: 1 }, archive: { memoryBytes: 1 << 28, cpus: 1 } } };
+const TRIAL = { images: { application: `sha256:${PROVIDED_IMAGES.application}`, archive: `sha256:${PROVIDED_IMAGES.archive}` } };
 const CONTROL = { mode: "control" as const, configuration: `results/configurations/${ID}.json`, kit: "fixtures/dev-kit", providedStack: TRIAL };
 const COUNTED = { mode: "counted" as const, configuration: ID, run: "run-01", providedStack: TRIAL };
 const okLines = networkChecks(stack).map((check) => `ok ${check.id}`).join("\n");

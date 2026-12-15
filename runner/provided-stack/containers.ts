@@ -4,7 +4,7 @@
 // `NOM=valeur` : jamais `--env-file`, jamais `-e NOM` seul, qui reprendrait la
 // variable du shell. Le journal d'accès est monté depuis l'hôte dans ces seuls
 // conteneurs, hors de portée de l'agent.
-import type { ProvidedStack } from "./description.ts";
+import type { ProvidedStack, ServiceLimits } from "./description.ts";
 
 // Label des conteneurs de la pile : `--recover` et le refus d'un lancement les
 // retrouvent par lui. Un label n'est pas visible depuis un autre conteneur.
@@ -13,10 +13,7 @@ export const PROVIDED_STACK_LABEL = "org.migrabench.provided-stack";
 // files/log-requests.mjs).
 export const ACCESS_LOG_TARGET = "/var/log/acces";
 
-export interface ServiceLimits {
-  memoryBytes: number;
-  cpus: number;
-}
+export type { ServiceLimits };
 
 export interface StackLaunch {
   // Nom du conteneur de l'agent : ceux de la pile en dérivent.
