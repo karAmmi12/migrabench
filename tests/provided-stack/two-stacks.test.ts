@@ -29,7 +29,7 @@ import { DOCKERFILE_LABEL } from "../../runner/agent-run/plan.ts";
 import { GATEWAY_IMAGE } from "../../runner/agents/gateway/gateway.ts";
 import { PROVIDED_STACK_FILE, parseProvidedStack } from "../../runner/provided-stack/description.ts";
 import { curlScript, networkChecks } from "../../runner/provided-stack/network-probe.ts";
-import { leftovers, PROVIDED_IMAGES, removeStack, stackLost, startStack } from "../../runner/provided-stack/stack.ts";
+import { leftovers, prepareLogDir, PROVIDED_IMAGES, removeStack, stackLost, startStack } from "../../runner/provided-stack/stack.ts";
 import { expurgate, readLegacyFiles } from "../../scripts/legacy-copy.ts";
 import { ROOT } from "../../shared/root.ts";
 
@@ -100,11 +100,12 @@ describe.skipIf(!ENABLED)("the provided stack and the measure stack, started tog
     const bench = parseEnv(readFileSync(join(ROOT, ".env"), "utf8"));
     Object.assign(process.env, { ARCHIVE_TOKEN: bench["ARCHIVE_TOKEN"], FROZEN_DATE: bench["FROZEN_DATE"], ARCHIVE_SALT: shell["ARCHIVE_SALT"] || readFileSync(join(ROOT, ".dev-archive-salt"), "utf8").trim() });
     logDir = mkdtempSync(join(tmpdir(), "two-stacks-log-"));
+    prepareLogDir(logDir);
     const frozen = { application: (await providedStackDocker.imageId(PROVIDED_IMAGES.application))!, archive: (await providedStackDocker.imageId(PROVIDED_IMAGES.archive))! };
     expect(frozen.application, "npm run migrabench -- agent-run --build-provided-stack").toBeDefined();
     const started = await startStack(providedStackDocker, stack, { prefix: PREFIX, network: NETWORK, logDir, limits: stack.limits }, frozen);
     names = started.names;
-    expect(started).toMatchObject({ ok: true });
+    expect(started.ok ? "started" : started.problem).toBe("started");
     // La position de l'agent : un conteneur sur le seul réseau du run, avec
     // curl, comme le conteneur de l'agent.
     expect(docker("run", "--detach", "--name", AGENT, "--network", NETWORK, "--cap-drop", "ALL", "--security-opt", "no-new-privileges", "--entrypoint", "sleep", PROVIDED_IMAGES.application, "900").code).toBe(0);
