@@ -495,12 +495,35 @@ une PR à part (S0 bis), et restent dans la CI après G2.
    `campaign.ts`, `audit-comparison.ts` et `readings.ts`. Le contrôle lit les
    commits depuis G1, hors #270, #272 et les bases d'avis. Un fichier à ajouter
    à la liste rouvre la spec.
+
+   **Modification du 15/12/2026** (décision de Karim, revue de conception de
+   #325, point A5) : la CI refuse aussi tout changement d'un fichier hors de
+   `score/` que `score/` importe à l'exécution, même indirectement, sauf sous
+   `runner/agents/` et `runner/agent-run/`. Seize fichiers au 15/12, de
+   `gates/`, `oracle/`, `runner/` et `shared/` (`IMPORTED_OUTSIDE_SCORE`,
+   `scripts/score-allowlist.ts`) ; un test vérifie que la liste suit les
+   imports. Sans cela, un changement de `runner/` ou de `shared/`, permis entre
+   G1 et G2, pourrait changer la catégorie d'un run, donc k et les indicateurs,
+   sans toucher `score/`. Un `import type` n'est pas suivi : il n'existe plus
+   à l'exécution.
 2. **Fixtures de verdict.** Des campagnes synthétiques de quatre
    configurations couvrent : soutenue, contredite, non tranchée, k = 0 et
    dégradation. Elles passent par `toolProfile` puis `hypothesisVerdict` :
    `tool-profile.ts` calcule les indicateurs et il est dans la liste blanche.
    Elles partent de vraies mesures versionnées, et chaque champ modifié est
    listé.
+
+   **Précision du 15/12/2026** (revue de conception de #325, point B1,
+   validée par Karim) : les fixtures partent de la campagne AS-IS rejouée.
+   Les deux configurations sans cadrage sont les vraies ; les deux
+   configurations cadrées sont des copies de leurs runs, et ces copies ne
+   passent pas par `checkConfiguration`. Leurs runs n'existent ni dans
+   `candidates/` ni dans `results/counted/`, et leurs relevés d'agent sont
+   ceux d'un autre run : `checkConfiguration` les refuserait avant tout
+   calcul. Ce qu'il contrôle (l'arbre, la provenance, la campagne) n'est pas
+   ce que les fixtures éprouvent, qui est la règle du verdict et le calcul des
+   indicateurs. Les contrôles de `checkConfiguration` restent couverts par
+   leurs propres tests.
 3. **Profils AS-IS à l'octet.** La CI rejoue la campagne AS-IS et exige les
    mêmes profils que le code d'avant. Un relevé propre au cadrage est donc
    absent du profil d'une configuration sans cadrage, jamais écrit vide.
