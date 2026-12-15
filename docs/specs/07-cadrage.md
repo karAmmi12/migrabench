@@ -391,8 +391,12 @@ est à part de la **pile de mesure**, celle de `docker-compose.yml` (Q7, Q10).
     décision de Karim) : la passerelle garde ses deux réseaux, comme en
     décembre, le réseau par défaut pour joindre le fournisseur et celui du
     run. L'agent et les conteneurs de la pile fournie n'ont que celui du run.
-    Un test vérifie que la pile fournie ne sort pas vers Internet par la
-    passerelle ;
+    La passerelle ne change pas, pour rester comparable avec décembre. Un test
+    exige que tout site hors de la liste de ses règles soit refusé depuis la
+    pile fournie, avec un témoin positif sur le registre npm, qui prouve que
+    le test sait voir un accès. Limite écrite : le registre npm, seul hôte de
+    la liste, reste joignable par la passerelle depuis la pile fournie, comme
+    depuis l'agent ;
   - **les valeurs** : aucune valeur de la mesure (jeton, sel, comptes, date
     figée, dossiers réservés, nom du banc) dans l'environnement des conteneurs,
     dans leurs fichiers (`dossiers.json` et `tomcat-users.xml` compris), dans
