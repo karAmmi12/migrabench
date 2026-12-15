@@ -10,7 +10,9 @@ sources: PROTOCOL.md, docs/PLAN.md (étape 7), GLOSSARY.md, ADR 0010 à 0016, do
 
 Rédigée le 14/12/2026, sur `main` à `a442d22`, à la suite d'une séance de
 questions (Q1 à Q15, récapitulées dans la PR de cette spec), puis corrigée le
-même jour après une relecture externe de la PR #322. Le second gel et
+même jour après une relecture externe de la PR #322. Modifiée le 15/12 après
+la revue de conception de #312 (deux ajouts datés, « Le contrôle des
+conditions »). Le second gel et
 la réutilisation des runs sans cadrage sont décidés par l'ADR 0016 ; cette
 spec dit comment les construire. Aucune valeur de cette spec ne vient d'une
 mesure, sauf celles qui citent leur source.
@@ -205,6 +207,12 @@ doivent être identiques entre eux sur chaque condition, sinon refus. Relevé du
   permis. Dès qu'un écart est relevé, `agent-run` refuse tout lancement cadré.
 - Une condition non vérifiée n'est jamais conforme. Après G2, aucun lecteur ne
   se retouche pour lever un refus.
+- **Ajout du 15/12** (revue de conception de #312, cas 4, décision de Karim) :
+  une requête du prompt minimal **refusée par la passerelle** (modèle ou champ
+  non déclaré) est aussi « non vérifiée ». Le relevé écrit le motif du refus.
+  `agent-run` s'arrête, et Karim décide avant toute relance : le même outil
+  dans la même image se comporte autrement, sans qu'aucune condition listée
+  ait changé.
 - Aucun refus ne consomme de run ni de relance.
 
 **Tout relevé est versionné**, refus compris :
@@ -226,6 +234,19 @@ vérifie aussi la version de Docker Desktop, qu'il ne contrôle pas aujourd'hui.
 - **Modèle différent pendant le run** : le run est « substitué » (spec 06), et
   la campagne s'arrête. Le modèle servi a changé : la réutilisation ne tient
   plus, c'est un écart.
+- **Ajout du 15/12, version de l'outil pendant le run** (revue de conception
+  de #312, cas 5, décision de Karim) : le contrôle avant le lancement lit la
+  version par `--version` dans l'image ; le journal de session donne celle qui
+  a réellement tourné. Si elle diffère de celle des runs de décembre du même
+  outil, le run est « substitué », c'est un écart, et la campagne s'arrête. La
+  mise à jour automatique est coupée dans l'image elle-même, sans rien changer
+  à l'environnement de décembre : `DISABLE_AUTOUPDATER=1` pour Claude Code,
+  `AGY_CLI_DISABLE_AUTO_UPDATE=true` pour Antigravity CLI, lus le 15/12 dans
+  `Config.Env` des images `408a992a…` et `e62c7d9e…`. Les adaptateurs ne les
+  surchargent pas, et les deux Dockerfile n'ont pas changé depuis `1c8dfb4`.
+- **Niveau de service pendant le run** (revue de conception de #312, cas 6) :
+  relevé et affiché, ni écart ni substitution. Les réponses 429 et 503 pendant
+  le run restent normales, comme en décembre.
 - **Sauvegarde des images** : faite par Karim le 14/12, hors du dépôt, dans
   `~/migrabench-images/2026-12`. Le relevé et son test sont dans la PR #323.
   Reconstruire les images ne redonnerait pas forcément le même contenu.
