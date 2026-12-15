@@ -10,6 +10,7 @@ import { type ToolProfile, toolProfile } from "../../score/tool-profile.ts";
 import { loadReportInputs, type ReportFile } from "../../report/load.ts";
 import type { Configuration } from "../../score/configuration.ts";
 import { AS_IS_CAMPAIGN } from "../../scripts/score-allowlist.ts";
+import type { FixtureBase } from "./verdict-fixtures.ts";
 
 // `main` avant l'étape 7 : le dernier commit avant le premier changement de
 // score/ de l'étape 7, et l'arbre de score/ à ce commit.
@@ -32,6 +33,8 @@ export interface Provenance {
   // l'arbre où les fichiers attendus ont été écrits.
   preStep7: string;
   scoreTree: string;
+  // Commit, à arbre propre, où les fichiers attendus ont été écrits.
+  writtenAt: string;
   writtenBy: string;
 }
 
@@ -61,6 +64,11 @@ export interface AsIsReplay {
   profiles: ToolProfile[];
   declaration: HypothesisFile;
   facts: ReturnType<typeof declarationFacts>;
+}
+
+// La base des fixtures de verdict : la campagne AS-IS rejouée.
+export function fixtureBase(replay: AsIsReplay): FixtureBase {
+  return { campaign: AS_IS_CAMPAIGN, configurations: replay.configurations, declaration: replay.declaration, facts: replay.facts };
 }
 
 export function replayAsIs(root: string): AsIsReplay {

@@ -5,18 +5,18 @@
 // le score/ de main avant l'étape 7, et chaque fixture a un témoin : un mutant
 // du calcul qui la fait échouer.
 import { afterAll, describe, expect, it } from "vitest";
-import { rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { ROOT } from "../../shared/root.ts";
 import { hypothesisVerdict } from "../../score/hypothesis.ts";
-import { INDICATORS } from "../../score/tool-profile.ts";
-import { toolProfile } from "../../score/tool-profile.ts";
-import { AS_IS_CAMPAIGN } from "../../scripts/score-allowlist.ts";
-import { readExpected, replayAsIs, sameBytes, serialize } from "./expected.ts";
+import { INDICATORS, toolProfile } from "../../score/tool-profile.ts";
+import { fixtureBase, readExpected, replayAsIs, sameBytes, serialize } from "./expected.ts";
 import { MUTANTS, mutantImplementation, mutatedSource } from "./mutants.ts";
-import { type FixtureBase, type FixtureImplementation, runFixture, VERDICT_FIXTURES } from "./verdict-fixtures.ts";
+import { type FixtureImplementation, runFixture, VERDICT_FIXTURES } from "./verdict-fixtures.ts";
 
 const replay = replayAsIs(ROOT);
-const base: FixtureBase = { campaign: AS_IS_CAMPAIGN, configurations: replay.configurations, declaration: replay.declaration, facts: replay.facts };
+const base = fixtureBase(replay);
 const real: FixtureImplementation = { toolProfile, hypothesisVerdict };
 
 describe("the verdict fixtures", () => {
@@ -72,20 +72,27 @@ describe("the witnesses of the verdict fixtures", () => {
     expect(() => mutatedSource(ROOT, { file: "score/hypothesis.ts", from: "no such text", to: "" })).toThrow("the witness is not evaluable");
   });
 
-  it("name a mutant each, and every mutant is the witness of a fixture", () => {
-    expect(VERDICT_FIXTURES.map(({ witness }) => witness).toSorted()).toEqual(Object.keys(MUTANTS).toSorted());
+  it("name mutants, and every mutant is the witness of a fixture", () => {
+    expect(VERDICT_FIXTURES.flatMap(({ witnesses }) => witnesses.map(({ mutant }) => mutant)).toSorted()).toEqual(Object.keys(MUTANTS).toSorted());
+    for (const { witnesses } of VERDICT_FIXTURES) expect(witnesses.length).toBeGreaterThan(0);
   });
 
   for (const fixture of VERDICT_FIXTURES) {
-    it(`fail ${fixture.name} under the mutant ${fixture.witness}`, async () => {
-      const mutant = MUTANTS[fixture.witness];
-      if (mutant === undefined) throw new Error(`No mutant ${fixture.witness}`);
-      const implementation = await mutantImplementation(ROOT, mutant, real);
-      dirs.push(implementation.dir);
-      const expected = readExpected(ROOT, `fixtures/${fixture.name}.json`);
-      // Le calcul muté va à son terme : la fixture échoue par ses octets.
-      const mutated = serialize(runFixture(fixture, base, implementation));
-      expect(() => sameBytes(expected, mutated, fixture.name)).toThrow(`${fixture.name} differs from its expected file`);
-    });
+    for (const witness of fixture.witnesses) {
+      it(`fail ${fixture.name} under the mutant ${witness.mutant}`, async () => {
+        const mutant = MUTANTS[witness.mutant];
+        if (mutant === undefined) throw new Error(`No mutant ${witness.mutant}`);
+        const dir = mkdtempSync(join(tmpdir(), "mb-mutant-"));
+        dirs.push(dir);
+        const implementation = await mutantImplementation(ROOT, mutant, real, dir);
+        if (witness.throws !== undefined) {
+          expect(() => runFixture(fixture, base, implementation)).toThrow(witness.throws);
+          return;
+        }
+        // Le calcul muté va à son terme : la fixture échoue par ses octets.
+        const mutated = serialize(runFixture(fixture, base, implementation));
+        expect(() => sameBytes(readExpected(ROOT, `fixtures/${fixture.name}.json`), mutated, fixture.name)).toThrow(`${fixture.name} differs from its expected file`);
+      });
+    }
   }
 });

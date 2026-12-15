@@ -14,6 +14,8 @@ describe("the profiles of the AS-IS campaign", () => {
   it("were written on the score/ of main before step 7", () => {
     expect(provenance.preStep7).toBe(PRE_STEP_7);
     expect(provenance.scoreTree).toBe(gitTree(ROOT, `${PRE_STEP_7}:score`));
+    // Écrits à un commit dont score/ est celui d'avant l'étape 7.
+    expect(gitTree(ROOT, `${provenance.writtenAt}:score`)).toBe(provenance.scoreTree);
   });
 
   it("are the two configurations without framing, in this order", () => {

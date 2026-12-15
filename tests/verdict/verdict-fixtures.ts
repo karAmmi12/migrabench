@@ -76,8 +76,10 @@ export interface VerdictFixture {
   // haut, ou `first`.
   framingHigher?: Partial<Record<IndicatorId, "first" | "second">>;
   framed: Record<typeof CLAUDE_WITH | typeof ANTIGRAVITY_WITH, FramedSource>;
-  // Le mutant du calcul qui doit faire échouer la fixture (tests/verdict/mutants.ts).
-  witness: string;
+  // Les mutants du calcul qui doivent faire échouer la fixture
+  // (tests/verdict/mutants.ts) : par ses octets, ou par une exception du
+  // calcul muté dont le message est donné.
+  witnesses: { mutant: string; throws?: string }[];
 }
 
 // Valeurs réelles sans cadrage (campagne fcd6236) : Claude Code 5 à 5 pièges,
@@ -91,7 +93,7 @@ export const VERDICT_FIXTURES: readonly VerdictFixture[] = [
     counted: { framing: ["traps-fixed-or-kept"], tool: [] },
     framingHigher: { "traps-fixed-or-kept": "second" },
     framed: { [CLAUDE_WITH]: { runsFrom: CLAUDE_WITHOUT, change: "layout-tables-fixed" }, [ANTIGRAVITY_WITH]: { runsFrom: CLAUDE_WITHOUT, change: "layout-tables-fixed" } },
-    witness: "outcome-swapped",
+    witnesses: [{ mutant: "outcome-swapped" }],
   },
   {
     // Le cadrage ne change rien ; chaque outil garde ses runs. C = 0, O = 3.
@@ -99,7 +101,7 @@ export const VERDICT_FIXTURES: readonly VerdictFixture[] = [
     outcome: "contradicted",
     counted: { framing: [], tool: ["traps-fixed-or-kept", "unexcluded-flaws", "oracle-pass-rate"] },
     framed: { [CLAUDE_WITH]: { runsFrom: CLAUDE_WITHOUT }, [ANTIGRAVITY_WITH]: { runsFrom: ANTIGRAVITY_WITHOUT } },
-    witness: "kept-not-counted",
+    witnesses: [{ mutant: "kept-not-counted" }],
   },
   {
     // Les trois indicateurs se chevauchent sur les deux paires. C = O = 0.
@@ -107,7 +109,7 @@ export const VERDICT_FIXTURES: readonly VerdictFixture[] = [
     outcome: "undecided",
     counted: { framing: [], tool: [] },
     framed: { [CLAUDE_WITH]: { runsFrom: CLAUDE_WITHOUT }, [ANTIGRAVITY_WITH]: { runsFrom: CLAUDE_WITHOUT } },
-    witness: "open-interval",
+    witnesses: [{ mutant: "open-interval" }],
   },
   {
     // Claude Code cadré 6 à 6 pièges, Antigravity CLI cadré 5 à 5. C = O = 1.
@@ -116,7 +118,7 @@ export const VERDICT_FIXTURES: readonly VerdictFixture[] = [
     counted: { framing: ["traps-fixed-or-kept"], tool: ["traps-fixed-or-kept"] },
     framingHigher: { "traps-fixed-or-kept": "second" },
     framed: { [CLAUDE_WITH]: { runsFrom: CLAUDE_WITHOUT, change: "layout-tables-fixed" }, [ANTIGRAVITY_WITH]: { runsFrom: CLAUDE_WITHOUT } },
-    witness: "tie-supported",
+    witnesses: [{ mutant: "tie-supported" }],
   },
   {
     // Aucun run complet pour Antigravity CLI cadré (k = 0) : 0 piège sur N, les
@@ -126,7 +128,9 @@ export const VERDICT_FIXTURES: readonly VerdictFixture[] = [
     outcome: "contradicted",
     counted: { framing: [], tool: ["traps-fixed-or-kept"] },
     framed: { [CLAUDE_WITH]: { runsFrom: CLAUDE_WITHOUT }, [ANTIGRAVITY_WITH]: { runsFrom: ANTIGRAVITY_WITHOUT, change: "candidate-failure" } },
-    witness: "not-evaluable-counted",
+    // Un run non complet dans le domaine des runs complets : le calcul muté
+    // refuse son profil sans bandeau.
+    witnesses: [{ mutant: "not-evaluable-counted" }, { mutant: "incomplete-in-complete-domain", throws: "is complete and its profile lacks a part" }],
   },
   {
     // Les cinq runs de Claude Code cadré échouent un scénario hors piège : le
@@ -137,7 +141,7 @@ export const VERDICT_FIXTURES: readonly VerdictFixture[] = [
     counted: { framing: ["oracle-pass-rate"], tool: [] },
     framingHigher: { "oracle-pass-rate": "first" },
     framed: { [CLAUDE_WITH]: { runsFrom: CLAUDE_WITHOUT, change: "scenario-failed" }, [ANTIGRAVITY_WITH]: { runsFrom: CLAUDE_WITHOUT, change: "scenario-failed" } },
-    witness: "direction-swapped",
+    witnesses: [{ mutant: "direction-swapped" }],
   },
 ];
 
@@ -182,7 +186,9 @@ export function framedCopy(id: string, identity: Configuration, source: Configur
         copy.candidate.path = `${candidate}/candidate`;
       }),
     };
-    return { ...run, candidate, measure: run.measure.replace(sourceId, id), input: changed(moved, change) };
+    const measure = run.measure.replace(sourceId, id);
+    if (measure === run.measure) throw new Error(`Measure folder ${measure} does not name ${sourceId}`);
+    return { ...run, candidate, measure, input: changed(moved, change) };
   });
   return {
     ...source,

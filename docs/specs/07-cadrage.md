@@ -503,9 +503,19 @@ une PR à part (S0 bis), et restent dans la CI après G2.
    `gates/`, `oracle/`, `runner/` et `shared/` (`IMPORTED_OUTSIDE_SCORE`,
    `scripts/score-allowlist.ts`) ; un test vérifie que la liste suit les
    imports. Sans cela, un changement de `runner/` ou de `shared/`, permis entre
-   G1 et G2, pourrait changer la catégorie d'un run, donc k et les indicateurs,
-   sans toucher `score/`. Un `import type` n'est pas suivi : il n'existe plus
-   à l'exécution.
+   G1 et G2, pourrait changer le calcul du score sans toucher `score/` : par
+   exemple `shared/digest.ts`, ou ce que `gates/audit.ts` importe de
+   `runner/`. Un `import type` n'est pas suivi : il n'existe plus à
+   l'exécution (`runner/verdict.ts` et `runner/candidate-usage.ts` ne sont
+   importés qu'ainsi).
+
+   Conséquence : jusqu'à G2, un fichier de la liste blanche ne peut importer
+   aucun nouveau fichier hors de `score/`, sauf sous `runner/agents/` et
+   `runner/agent-run/` ; le nouveau code va dans ces dossiers ou dans un
+   fichier de la liste. Limites : la catégorie d'un run vient de
+   `measure.json`, écrit par le runner, et non d'un import : cette liste ne la
+   couvre pas ; un fichier de données lu hors de `score/`
+   par `readFileSync` n'est pas suivi.
 2. **Fixtures de verdict.** Des campagnes synthétiques de quatre
    configurations couvrent : soutenue, contredite, non tranchée, k = 0 et
    dégradation. Elles passent par `toolProfile` puis `hypothesisVerdict` :

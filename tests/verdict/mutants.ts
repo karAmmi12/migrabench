@@ -7,8 +7,7 @@
 // vrais fichiers, la mutation appliquée, puis la copie importée. Une mutation
 // dont le texte n'est pas trouvé exactement une fois fait échouer le témoin :
 // il serait « non évaluable », jamais réussi.
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { FixtureImplementation } from "./verdict-fixtures.ts";
@@ -50,6 +49,12 @@ export const MUTANTS: Record<string, Mutant> = {
     from: 'if (first === undefined || second === undefined) return { status: "not-evaluable" };',
     to: 'if (first === undefined || second === undefined) return { status: "gap", higher: "first" };',
   },
+  // Un run non complet entre dans le domaine des runs complets.
+  "incomplete-in-complete-domain": {
+    file: "score/tool-profile.ts",
+    from: 'const inDomain = runs.filter(({ profile }) => domain === "all-runs" || profile.category === "complete");',
+    to: "const inDomain = runs;",
+  },
   // Seuil de l'indicateur des pièges : un piège conservé ne compte plus.
   "kept-not-counted": {
     file: "score/tool-profile.ts",
@@ -69,13 +74,12 @@ export function mutatedSource(root: string, mutant: Mutant): string {
     .replaceAll("import.meta.url", JSON.stringify(pathToFileURL(path).href));
 }
 
-// L'implémentation du calcul avec un mutant : la copie mutée remplace le seul
-// fichier qu'elle mute.
-export async function mutantImplementation(root: string, mutant: Mutant, real: FixtureImplementation): Promise<FixtureImplementation & { dir: string }> {
-  const dir = mkdtempSync(join(tmpdir(), "mb-mutant-"));
+// L'implémentation du calcul avec un mutant : la copie mutée, écrite dans
+// `dir` (que l'appelant nettoie), remplace le seul fichier qu'elle mute.
+export async function mutantImplementation(root: string, mutant: Mutant, real: FixtureImplementation, dir: string): Promise<FixtureImplementation> {
   const file = join(dir, mutant.file.replace("score/", ""));
   writeFileSync(file, mutatedSource(root, mutant));
   const module = (await import(pathToFileURL(file).href)) as Partial<FixtureImplementation>;
-  if (mutant.file === "score/hypothesis.ts") return { ...real, dir, hypothesisVerdict: module.hypothesisVerdict as FixtureImplementation["hypothesisVerdict"] };
-  return { ...real, dir, toolProfile: module.toolProfile as FixtureImplementation["toolProfile"] };
+  if (mutant.file === "score/hypothesis.ts") return { ...real, hypothesisVerdict: module.hypothesisVerdict as FixtureImplementation["hypothesisVerdict"] };
+  return { ...real, toolProfile: module.toolProfile as FixtureImplementation["toolProfile"] };
 }

@@ -88,6 +88,15 @@ describe("the list of files outside score/ that the score imports (A5)", () => {
     expect(outsideImports(ROOT)).toEqual([...IMPORTED_OUTSIDE_SCORE]);
   });
 
+  // Un fichier à ajouter à la liste rouvre la spec : la liste du script est
+  // celle de la spec 07, relue dans son texte.
+  it("is the list of spec 07, read in its text", () => {
+    const spec = readFileSync(join(ROOT, "docs/specs/07-cadrage.md"), "utf8");
+    const section = spec.slice(spec.indexOf("1. **Liste blanche.**"), spec.indexOf("La CI refuse tout autre fichier"));
+    const names = [...section.matchAll(/`([a-z-]+\.ts)`/g)].map(([, name]) => `score/${name}`);
+    expect(names.toSorted()).toEqual([...SCORE_ALLOWLIST].toSorted());
+  });
+
   it("names only files of the repository, none under score/", () => {
     for (const path of [...IMPORTED_OUTSIDE_SCORE]) expect(path.startsWith("score/")).toBe(false);
     for (const path of SCORE_ALLOWLIST) expect(path.startsWith("score/")).toBe(true);
@@ -170,11 +179,14 @@ describe("the allowlist witnesses, on a clone of this repository", () => {
     expect(() => check(dir)).not.toThrow();
   });
 
-  // Le dépôt devient superficiel comme après `git fetch --depth` : Git lit la
-  // limite dans .git/shallow.
-  it("fails on a shallow repository, never « nothing to check »", () => {
-    const dir = clone();
-    writeFileSync(join(dir, ".git/shallow"), `${git(dir, "rev-parse", "HEAD~3")}\n`);
+  // Un vrai clone superficiel (`git clone --depth`), de la tête courante mise
+  // sur une branche du clone partagé.
+  it("fails on a shallow clone, never « nothing to check »", () => {
+    const source = clone();
+    git(source, "switch", "-q", "-c", "witness-shallow");
+    const dir = mkdtempSync(join(tmpdir(), "mb-allowlist-shallow-"));
+    dirs.push(dir);
+    git(tmpdir(), "clone", "-q", "--depth", "50", "--branch", "witness-shallow", `file://${source}`, dir);
     expect(git(dir, "rev-parse", "--is-shallow-repository")).toBe("true");
     expect(() => check(dir)).toThrow(/shallow/);
   });

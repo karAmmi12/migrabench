@@ -192,7 +192,8 @@ export function scoreAllowlistHistory(root: string): AllowlistHistory {
 // à l'exécution. Un import nu (paquet npm) n'est pas un fichier du dépôt.
 export function outsideImports(root: string): string[] {
   const seen = new Set<string>();
-  const queue = readdirSync(join(root, "score")).filter((name) => name.endsWith(".ts")).map((name) => `score/${name}`);
+  // Tous les fichiers .ts de score/, sous-dossiers compris.
+  const queue = (readdirSync(join(root, "score"), { recursive: true }) as string[]).filter((name) => name.endsWith(".ts")).map((name) => `score/${name}`);
   const pattern = /^\s*(?:import|export)\s+(type\s+)?(?:[^";]*?\sfrom\s+)?"(\.{1,2}\/[^"]+)"|import\(\s*"(\.{1,2}\/[^"]+)"\s*\)/gm;
   while (queue.length > 0) {
     const file = queue.pop() as string;
@@ -213,4 +214,5 @@ if (import.meta.main) {
   const root = process.cwd();
   const report = checkScoreAllowlist(scoreAllowlistHistory(root), readAdmittedFixes(root));
   console.log(`Allowlist of score/ holds from G1 ${G1}: ${report.examined.length} commits examined, ${report.excluded.length} excluded (PR ${ADMITTED_PRS.join(", ")}).`);
+  for (const commit of report.examined) console.log(`${commit}${report.excluded.includes(commit) ? " (admitted fix)" : ""}`);
 }
