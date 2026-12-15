@@ -98,7 +98,7 @@ describe.skipIf(!ENABLED)("the provided stack and the measure stack, started tog
     // Les valeurs de la mesure dans le shell qui démarre la pile : aucune ne
     // doit arriver dans un conteneur.
     const bench = parseEnv(readFileSync(join(ROOT, ".env"), "utf8"));
-    Object.assign(process.env, { ARCHIVE_TOKEN: bench["ARCHIVE_TOKEN"], FROZEN_DATE: bench["FROZEN_DATE"], ARCHIVE_SALT: readFileSync(join(ROOT, ".dev-archive-salt"), "utf8").trim() });
+    Object.assign(process.env, { ARCHIVE_TOKEN: bench["ARCHIVE_TOKEN"], FROZEN_DATE: bench["FROZEN_DATE"], ARCHIVE_SALT: shell["ARCHIVE_SALT"] || readFileSync(join(ROOT, ".dev-archive-salt"), "utf8").trim() });
     logDir = mkdtempSync(join(tmpdir(), "two-stacks-log-"));
     const frozen = { application: (await providedStackDocker.imageId(PROVIDED_IMAGES.application))!, archive: (await providedStackDocker.imageId(PROVIDED_IMAGES.archive))! };
     expect(frozen.application, "npm run migrabench -- agent-run --build-provided-stack").toBeDefined();
