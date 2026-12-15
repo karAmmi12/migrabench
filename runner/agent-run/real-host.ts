@@ -311,6 +311,11 @@ export function realHost(): Host {
         const result = await spawnCommand("docker", ["build", "--tag", image, ...Object.entries(labels).flatMap(([key, value]) => ["--label", `${key}=${value}`]), join(ROOT, dockerfileDir)], { inherit: true, allowFailure: true, timeoutMs: DOCKER_TIMEOUTS.imageBuild });
         if (result.code !== 0) throw new Error(`docker build of ${image} failed (${result.code})`);
       },
+      buildContext: async (image, contextDir, dockerfile) => {
+        const result = await spawnCommand("docker", ["build", "--tag", image, "--file", join(contextDir, dockerfile), contextDir], { inherit: true, allowFailure: true, timeoutMs: DOCKER_TIMEOUTS.imageBuild });
+        if (result.code !== 0) throw new Error(`docker build of ${image} failed (${result.code})`);
+      },
+      removeImage: async (image) => void (await docker(["image", "rm", "--force", image])),
       version: async (image, command) => {
         const result = await docker(["run", "--rm", image, ...command]);
         if (result.code !== 0) throw new Error(`No version of the tool in ${image}: ${result.stderr.trim()}`);

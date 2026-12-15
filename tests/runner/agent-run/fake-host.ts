@@ -141,6 +141,8 @@ export function fakeHost(options: FakeOptions = {}): FakeHost {
     docker: {
       image: async () => options.image ?? { present: true, id: "sha256:image-of-the-test", dockerfileDigest },
       build: async (image) => void calls.push(`docker build ${image}`),
+      buildContext: async (image) => void calls.push(`docker build ${image}`),
+      removeImage: async (image) => void calls.push(`docker rmi ${image}`),
       version: async () => options.toolVersion ?? "2.1.332 (Claude Code)",
       vm: async () => options.vm ?? VM_OF_04_12,
       wake: async () => {

@@ -128,6 +128,9 @@ export interface Host {
   docker: {
     image(name: string): Promise<{ present: boolean; id?: string; dockerfileDigest?: string }>;
     build(image: string, dockerfileDir: string, labels: Readonly<Record<string, string>>): Promise<void>;
+    // Construction depuis un contexte hors du dépôt (pile fournie, #311).
+    buildContext(image: string, contextDir: string, dockerfile: string): Promise<void>;
+    removeImage(image: string): Promise<void>;
     version(image: string, command: readonly string[]): Promise<string>;
     // VM de Docker : mémoire en octets (`docker info`) et plateforme du
     // serveur (`docker version`).

@@ -51,9 +51,10 @@ import { PROVIDED_STACK_FILE, parseProvidedStack, type ProvidedStack } from "../
 import type { StackLaunch } from "../provided-stack/containers.ts";
 import { curlScript, networkChecks } from "../provided-stack/network-probe.ts";
 import { NOTICE_FILE, NOTICE_TEMPLATE, renderNotice } from "../provided-stack/notice.ts";
-import { leftovers, removeStack, stackLost, startStack } from "../provided-stack/stack.ts";
+import { leftovers, PROVIDED_IMAGES, removeStack, stackLost, startStack } from "../provided-stack/stack.ts";
+import { buildContext, writeContext } from "../provided-stack/context.ts";
 import { checkStack } from "./stack-checks.ts";
-import { readMeasureValues } from "./value-probe.ts";
+import { type Material, probeValues, readMeasureValues } from "./value-probe.ts";
 import { CAMPAIGN_ACCOUNT_VARIABLE, DOCKERFILE_LABEL, inN, kitProblems, prerequisiteProblems, repositoryProblems, runNameProblem, serverVersionProblem, sleptBetween, toolVersionProblem } from "./plan.ts";
 
 export const CONFIGURATIONS = "results/configurations";
@@ -818,4 +819,60 @@ export async function buildImage(host: Host, tool: string): Promise<void> {
   if (adapter === undefined) throw new Error(`No adapter for tool ${tool}`);
   await host.docker.build(adapter.image, adapter.dockerfileDir, { [DOCKERFILE_LABEL]: imageDigest(host.root, adapter.dockerfileDir) });
   if (adapter.network !== undefined) await host.docker.build(GATEWAY_IMAGE, GATEWAY_DIRECTORY, { [DOCKERFILE_LABEL]: imageDigest(host.root, GATEWAY_DIRECTORY) });
+}
+
+// Dossiers des couches construites par les Dockerfiles de la pile (#311, cas
+// 6 a) : examinés une fois, à la construction ; chaque run vérifie ensuite
+// l'identifiant des images. ROOT.war est compressé : son contenu est examiné
+// déplié, à chaque run, dans le `docker diff` de l'application (cas 6 b).
+const BUILT_FOLDERS = { application: ["/usr/local/tomcat/conf", "/usr/local/tomcat/webapps"], archive: ["/app"] } as const;
+
+export type ProvidedStackBuild = { status: "built"; images: StackLaunch["images"]; examined: number } | { status: "refused"; problems: string[] };
+
+// `agent-run --build-provided-stack` : les deux images de la pile, depuis un
+// dossier temporaire, jamais la racine du dépôt. Le contexte, puis les
+// fichiers des couches construites, passent par la sonde des valeurs ; une
+// valeur trouvée fait refuser, et retirer les images.
+export async function buildProvidedStack(host: Host): Promise<ProvidedStackBuild> {
+  const stack = parseProvidedStack(readFileSync(join(host.root, PROVIDED_STACK_FILE), "utf8"));
+  const values = readMeasureValues(host.root, host.env);
+  const files = buildContext(host.root, stack, host.legacyCopy());
+  const inContext = valueProblems(probeValues(values, files.map((file) => ({ source: file.path, content: file.content }))), "the build context of the provided stack");
+  if (inContext.length > 0) return { status: "refused", problems: inContext };
+  const dir = writeContext(files);
+  try {
+    for (const service of ["application", "archive"] as const) await host.docker.buildContext(PROVIDED_IMAGES[service], dir, `${service}.Dockerfile`);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+  const material: Material[] = [];
+  const empty: string[] = [];
+  for (const service of ["application", "archive"] as const) {
+    const name = `provided-stack-examined-${service}`;
+    await host.providedStack.remove(name);
+    const created = await host.providedStack.run(["create", "--name", name, PROVIDED_IMAGES[service]]);
+    if (created.code !== 0) return { status: "refused", problems: [`docker create of ${PROVIDED_IMAGES[service]} failed: ${created.output.trim()}`] };
+    try {
+      for (const path of BUILT_FOLDERS[service]) {
+        const found = await host.providedStack.copyOut(name, path);
+        if (found.length === 0) empty.push(`Nothing to examine in ${name}:${path}`);
+        material.push(...found);
+      }
+    } finally {
+      await host.providedStack.remove(name);
+    }
+  }
+  const inImages = [...empty, ...valueProblems(probeValues(values, material), "an image of the provided stack")];
+  if (inImages.length > 0) {
+    for (const service of ["application", "archive"] as const) await host.docker.removeImage(PROVIDED_IMAGES[service]);
+    return { status: "refused", problems: inImages };
+  }
+  const images = { application: (await host.providedStack.imageId(PROVIDED_IMAGES.application)) ?? "", archive: (await host.providedStack.imageId(PROVIDED_IMAGES.archive)) ?? "" };
+  host.print(`agent-run: provided stack built, ${files.length + material.length} files examined: ${PROVIDED_IMAGES.application} ${images.application}, ${PROVIDED_IMAGES.archive} ${images.archive}`);
+  return { status: "built", images, examined: files.length + material.length };
+}
+
+function valueProblems(report: ReturnType<typeof probeValues>, where: string): string[] {
+  if (report.status === "unevaluable") return [`The value probe cannot evaluate ${where}: ${report.reason}`];
+  return report.found.map(({ kind, source }) => `A value of the measure is in ${where}: ${kind} in ${source}`);
 }
