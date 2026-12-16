@@ -56,11 +56,38 @@ export interface AbandonedMeasures {
   fix: string;
 }
 
+// Changement de score/ entre les deux gels (spec 07, « Le second gel » ;
+// revue de conception de #310, point 6) : un commit de la lignée principale,
+// sa PR, ses fichiers exacts, tous de la liste blanche.
+export interface BetweenFreezesChange {
+  commit: string;
+  pr: number;
+  files: string[];
+  reason: string;
+}
+
+// Une mesure listée par son dossier et le sha256 de chacun de ses fichiers
+// (revue de conception de #310, points 3 à 5).
+export interface ListedMeasure {
+  path: string;
+  files: Record<string, string>;
+}
+
 export interface CampaignFile {
   format: typeof CAMPAIGN_FORMAT | typeof DEMONSTRATION_CAMPAIGN_FORMAT;
   // campaign/2 : commit de gel des critères, corrections admises après lui,
   // mesures abandonnées.
   criteriaFreeze?: string;
+  // Second gel (spec 07, ADR 0016) : G2, et les changements de score/ entre
+  // G1 et G2. Les corrections admises sont celles d'après G1, #270 et #272
+  // comprises.
+  secondFreeze?: string;
+  betweenFreezes?: BetweenFreezesChange[];
+  // Campagne dont elle reprend des configurations (l'AS-IS), à son sha256, et
+  // toutes ses mesures comptées : la relecture de cette campagne n'exempte
+  // que celles-ci (revue de conception de #310, point 5).
+  previousCampaign?: { file: string; digest: string };
+  measures?: ListedMeasure[];
   admittedFixes?: AdmittedFix[];
   abandoned?: AbandonedMeasures[];
   benchCommit: string;
