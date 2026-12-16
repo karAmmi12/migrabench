@@ -8,21 +8,22 @@ import { existsSync, lstatSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { JSONReport } from "@playwright/test/reporter";
 import { cited, sha256 } from "../shared/digest.ts";
-import { CAMPAIGN_FORMAT, type CampaignFile, type CampaignInputs, checkCampaign, type VersionedMeasure } from "../score/campaign-file.ts";
+import { CAMPAIGN_FORMAT, type CampaignFile, type CampaignInputs, checkCampaign, checkCampaignConfigurations, type VersionedMeasure } from "../score/campaign-file.ts";
 import { type AgentCost, agentCost, journalName, jsonLines, runCost } from "../score/cost.ts";
-import { campaignRuns, checkCampaignRuns } from "../score/campaign-checks.ts";
-import { checkConfiguration, checkConfigurationHistory, checkSameKit, type Configuration, type ConfigurationFile, type ConfigurationTree, INTERRUPTIONS, type Provenance } from "../score/configuration.ts";
+import { CONDITIONS, campaignRuns, checkCampaignRuns, type OtherConfiguration, othersOwning } from "../score/campaign-checks.ts";
+import { checkCampaignConditions, CONDITIONS_FILE, type ConditionsCampaign, type FramedLaunch, PROBE_GATEWAY_FILE } from "../score/conditions.ts";
+import { checkConfiguration, checkConfigurationHistory, checkSameKit, type Configuration, type ConfigurationFile, configurationPath, type ConfigurationTree, INTERRUPTION_FILE, INTERRUPTIONS, measuredPath, type Provenance, WITH_FRAMING } from "../score/configuration.ts";
 import { configurationHistory, configurationTree } from "../score/configuration-git.ts";
 import { campaignCalibrationFacts, readRegularFile } from "../score/calibration-runs-git.ts";
 import { type LaunchQueueNote, launchQueue } from "./launch-queue.ts";
 import { GATEWAY_FILE, relayed } from "../score/session-models.ts";
-import { checkCriteriaFreeze, type FreezeInputs } from "../score/freeze.ts";
-import { freezeHistory } from "../score/freeze-git.ts";
+import { checkCriteriaFreeze, EXEMPTED_MEASURES_PATH, type Exemption, exemptedMeasures, type FreezeInputs, laterExemptions } from "../score/freeze.ts";
+import { freezeHistory, measureFileDigests } from "../score/freeze-git.ts";
 import { candidateHistory, declarationFacts } from "../score/declaration-git.ts";
 import { checkDemonstration, DEMONSTRATIONS, type DemonstrationFile, type DemonstrationMeasureText, trialSession } from "../score/demonstration.ts";
 import { HYPOTHESIS_FILE, type HypothesisFile } from "../score/hypothesis.ts";
 import { ScoreError, type ScoreMeasure } from "../score/input.ts";
-import { checkKitCampaign, KIT_CAMPAIGN_PATH } from "../score/kit-campaign.ts";
+import { checkKitCampaign, FRAMING_KIT_CAMPAIGN_FORMAT, kitCampaignPath } from "../score/kit-campaign.ts";
 import { LEGACY_POM, type VersionedLegacyAudit } from "../score/legacy-audit.ts";
 import type { ControlEvidence, MeasureEvidence, ReportConfiguration, ReportInputs, Statements } from "./model.ts";
 import { type QuotaWaits, quotaWaits } from "./quota.ts";
@@ -32,6 +33,7 @@ export const REPORT_FILE = "report/report.json";
 export const REPORT_FORMAT = "report/1";
 const COUNTED = "results/counted";
 const LEGACY_AUDITS = "results/legacy-audit";
+const CAMPAIGNS = "results/campaigns";
 
 // Ce que publie le rapport : une campagne, et les démonstrations et
 // configurations comparées sur elle.
@@ -54,11 +56,18 @@ export function loadReportInputs(root: string, report: ReportFile = readJson<Rep
   const statements = checkStatements(report.statements, campaignFile.demonstration === true);
   const counted = countedMeasures(root);
   const calibrationRuns = calibrationRunsInputs(root, report.campaign, campaignFile);
+  // Le sha256 des fichiers des mesures (#310, points 3 à 5), lu une fois.
+  const digests = new Map<string, Record<string, string> | undefined>();
+  const measureFiles = (path: string) => {
+    if (!digests.has(path)) digests.set(path, measureFileDigests(root, path));
+    return digests.get(path);
+  };
   const campaign = {
     path: report.campaign,
     campaign: checkCampaign(campaignFile, counted, {
       legacy: { audits: legacyAudits(root), legacyPomSha256: cited(sha256(gitShow(root, campaignFile.benchCommit, LEGACY_POM))) },
       ...(calibrationRuns === undefined ? {} : { calibrationRuns }),
+      measureFiles,
     }),
   };
   const versionedDemonstrations = demonstrationMeasures(root);
@@ -84,14 +93,19 @@ export function loadReportInputs(root: string, report: ReportFile = readJson<Rep
   // Un même kit pour toutes les configurations (#233, B1), dont les
   // déclarations ne changent plus après le premier run (A3, A4).
   checkSameKit(files.map(({ file }) => file));
+  // Une campagne qui a un second gel liste ses configurations (#310, point 1).
+  checkCampaignConfigurations(campaignFile, report.configurations);
   const frozen: FreezeInputs["configurations"] = [];
+  const trees = new Map<string, { file: ConfigurationFile; tree: ConfigurationTree; checked: Configuration }>();
   const configurations = files.map(({ path, file }): ReportConfiguration => {
     const history = configurationHistory(root, path, file);
     const { declarationCommit } = checkConfigurationHistory(file, history);
     const listed = [...file.runs, ...file.substituted];
-    frozen.push({ id: file.id, declarationCommit, added: [...listed, ...file.interruptions].map(history.addedIn), candidates: listed });
+    frozen.push({ id: file.id, framed: file.framing === WITH_FRAMING, declarationCommit, added: [...listed, ...file.interruptions].map(history.addedIn), candidates: listed });
     const tree = configurationTree(root, file);
-    const { configuration, quota, provenanceCommits } = withCosts(root, checkConfiguration(file, campaign, counted, tree), (candidate) => configurationJournals(root, file, candidate, tree, history.addedIn));
+    const checkedConfiguration = checkConfiguration(file, campaign, counted, tree);
+    trees.set(file.id, { file, tree, checked: checkedConfiguration });
+    const { configuration, quota, provenanceCommits } = withCosts(root, checkedConfiguration, (candidate) => configurationJournals(root, file, candidate, tree, history.addedIn));
     const declared = { tool: file.tool, framing: file.framing, model: file.model, effort: file.effort, offer: file.access.offer, customModel: file.customModel === true };
     // Les arrêts comptés : leur journal partiel, lu par score/ au commit qui
     // ajoute leur relevé.
@@ -105,24 +119,117 @@ export function loadReportInputs(root: string, report: ReportFile = readJson<Rep
     return { kind: "configuration", label: `${file.tool}, ${file.framing}`, configuration, declared, quota, evidence, provenanceCommits };
   });
   const facts = declarationFacts(root);
+  const declaration = readJson<HypothesisFile>(root, HYPOTHESIS_FILE);
+  // Les campagnes qui suivent celle-ci (#310, points 2 et 5).
+  const later = laterCampaigns(root, report.campaign);
   // Contrôles de campagne, quel que soit le verdict de l'hypothèse (#250,
   // A1) : un défaut refuse le rapport.
   if (configurations.length > 0) {
-    if (!existsSync(join(root, KIT_CAMPAIGN_PATH))) throw new ScoreError(`${KIT_CAMPAIGN_PATH} is missing: the N and the Docker VM of the campaign cannot be checked`);
-    const kit = checkKitCampaign(readJson<unknown>(root, KIT_CAMPAIGN_PATH), KIT_CAMPAIGN_PATH);
+    // Le kit vient de la campagne (#310, point 11).
+    const kitPath = kitCampaignPath(campaignFile);
+    if (!existsSync(join(root, kitPath))) throw new ScoreError(`${kitPath} is missing: the N and the Docker VM of the campaign cannot be checked`);
+    const kit = checkKitCampaign(readJson<unknown>(root, kitPath), kitPath);
+    if (campaignFile.secondFreeze !== undefined && kit.format !== FRAMING_KIT_CAMPAIGN_FORMAT) throw new ScoreError(`${kitPath} is in format ${kit.format}, where a campaign with a second freeze has a kit in ${FRAMING_KIT_CAMPAIGN_FORMAT}`);
     const checked = configurations.map(({ configuration }) => configuration);
-    checkCampaignRuns(campaignRuns(kit, checked, { candidateFolders: [...facts.candidates], interruptionConfigurations: folders(join(root, INTERRUPTIONS)), corrections: (candidate) => candidateHistory(root, candidate).corrections }));
+    const framedIds = [...declaration.pairs.framing, ...declaration.pairs.tool].filter((id) => id.endsWith(`-${WITH_FRAMING}`));
+    const others = othersOwning(otherConfigurations(root, report.configurations), { framedIds, later, isAncestor: freezeHistory(root).isAncestor });
+    checkCampaignRuns(campaignRuns(kit, checked, { candidateFolders: [...facts.candidates], interruptionConfigurations: folders(join(root, INTERRUPTIONS)), conditionsConfigurations: folders(join(root, CONDITIONS)), others, corrections: (candidate) => candidateHistory(root, candidate).corrections }));
+    // Le relevé des conditions de chaque lancement cadré (#310, points 7 et 8).
+    if (campaignFile.secondFreeze !== undefined) checkCampaignConditions(conditionsCampaign(root, kit, [...trees.values()], campaignFile.refusedConditions ?? []));
   }
-  // Le gel des critères d'une campagne comptée (#233, G2 à G4).
-  if (campaignFile.format === CAMPAIGN_FORMAT) checkCriteriaFreeze({ campaign: campaignFile, hypothesisCommit: facts.commit, configurations: frozen, versioned: counted }, freezeHistory(root));
+  // Le gel des critères d'une campagne comptée (#233, G2 à G4), et le second
+  // gel (#310) ; les mesures exemptées par une liste (#310, points 3 à 5).
+  if (campaignFile.format === CAMPAIGN_FORMAT) {
+    const exemptions: Exemption[] = [...laterExemptions({ path: report.campaign, text: readRegularFile(root, report.campaign) }, later)];
+    if (campaignFile.secondFreeze !== undefined) exemptions.push(...previousExemptions(root, campaignFile, [...trees.values()].map(({ file }) => file)));
+    checkCriteriaFreeze({ campaign: campaignFile, hypothesisCommit: facts.commit, configurations: frozen, versioned: counted, exemptions, measureFiles }, freezeHistory(root));
+  }
   return {
     campaign,
     configurations: [...demonstrations, ...configurations],
-    declaration: { hypothesis: readJson<HypothesisFile>(root, HYPOTHESIS_FILE), facts },
+    declaration: { hypothesis: declaration, facts },
     statements,
     // Les preuves des limites ne servent qu'à la campagne AS-IS.
     ...(statements === "as-is" ? { evidence: controlEvidence(root) } : {}),
     ...(queue === undefined ? {} : { launchQueue: launchQueue(queue, readRegularFile(root, queue.journal.file), campaignFile.benchCommit) }),
+  };
+}
+
+// Les fichiers `campaign/2` de results/campaigns/ qui suivent cette campagne
+// (`previousCampaign`), sans les relevés d'étalonnage ni les journaux.
+function laterCampaigns(root: string, path: string): { path: string; file: CampaignFile }[] {
+  if (!existsSync(join(root, CAMPAIGNS))) return [];
+  return readdirSync(join(root, CAMPAIGNS))
+    .filter((name) => name.endsWith(".json"))
+    .map((name) => `${CAMPAIGNS}/${name}`)
+    .filter((other) => other !== path)
+    .flatMap((other) => {
+      const value: unknown = JSON.parse(readRegularFile(root, other));
+      const file = value as Partial<CampaignFile>;
+      return file.format === CAMPAIGN_FORMAT && file.previousCampaign?.file === path ? [{ path: other, file: value as CampaignFile }] : [];
+    });
+}
+
+// Les configurations versionnées hors de la campagne, avec leurs runs et le
+// commit de leur déclaration (#310, point 2).
+function otherConfigurations(root: string, inCampaign: readonly string[]): OtherConfiguration[] {
+  const directory = join(root, "results/configurations");
+  if (!existsSync(directory)) return [];
+  return readdirSync(directory)
+    .filter((name) => name.endsWith(".json"))
+    .map((name) => `results/configurations/${name}`)
+    .filter((path) => !inCampaign.includes(path))
+    .map((path) => {
+      const file = readJson<ConfigurationFile>(root, path);
+      if (configurationPath(file.id) !== path) throw new ScoreError(`${path} declares configuration ${file.id}, whose file is ${configurationPath(file.id)}`);
+      const { declarationCommit } = checkConfigurationHistory(file, configurationHistory(root, path, file));
+      return { id: file.id, path, owned: [...file.runs, ...file.substituted], declarationCommit };
+    });
+}
+
+// Les mesures de décembre que la liste gelée par G2 exempte (#310, point 3) :
+// celles de la campagne que celle-ci suit.
+function previousExemptions(root: string, file: CampaignFile, configurations: readonly ConfigurationFile[]): Exemption[] {
+  const previous = file.previousCampaign;
+  if (previous === undefined) throw new ScoreError("A campaign with a second freeze gives no previous campaign");
+  const text = readRegularFile(root, previous.file);
+  if (cited(sha256(text)) !== previous.digest) throw new ScoreError(`The campaign cites ${previous.file} with digest ${previous.digest}, where the file has ${cited(sha256(text))}`);
+  const runs = configurations.filter(({ campaign }) => campaign === previous.file).flatMap((configuration) => [...configuration.runs, ...configuration.substituted].map(measuredPath));
+  return exemptedMeasures(JSON.parse(readRegularFile(root, EXEMPTED_MEASURES_PATH)), { path: previous.file, text, runs });
+}
+
+// Les lancements cadrés et les runs sans cadrage, pour le contrôle des
+// conditions (#310, points 7 et 8), lus par score/configuration-git.ts.
+function conditionsCampaign(root: string, kit: ConditionsCampaign["kit"], entries: readonly { file: ConfigurationFile; tree: ConfigurationTree; checked: Configuration }[], listed: readonly string[]): ConditionsCampaign {
+  const framed = entries.filter(({ file }) => file.framing === WITH_FRAMING);
+  const runLaunch = (tree: ConfigurationTree, path: string): FramedLaunch => {
+    const { agentRun, gateway, conditions, probeGateway } = tree.provenance(path);
+    return { path, kind: "run", record: agentRun ?? "{}", ...(gateway === undefined ? {} : { gateway }), ...(conditions === undefined ? {} : { conditions }), ...(probeGateway === undefined ? {} : { probeGateway }) };
+  };
+  const refused = framed.flatMap(({ file }) =>
+    folders(join(root, CONDITIONS, file.id)).map((name) => {
+      const path = `${CONDITIONS}${file.id}/${name}`;
+      const probe = existsSync(join(root, path, PROBE_GATEWAY_FILE)) ? readRegularFile(root, `${path}/${PROBE_GATEWAY_FILE}`) : undefined;
+      return { path, configuration: file.id, text: readRegularFile(root, `${path}/${CONDITIONS_FILE}`), ...(probe === undefined ? {} : { probeGateway: probe }) };
+    }),
+  );
+  return {
+    kit,
+    framed: framed.map(({ file, tree, checked }) => ({
+      id: file.id,
+      tool: file.tool,
+      substituted: (checked.agent?.substituted ?? []).map(({ run }) => run),
+      launches: [
+        ...[...file.runs, ...file.substituted].map((path) => runLaunch(tree, path)),
+        ...tree.interruptions.map(({ path, files }): FramedLaunch => {
+          const { [INTERRUPTION_FILE]: record, [GATEWAY_FILE]: gateway, [CONDITIONS_FILE]: conditions, [PROBE_GATEWAY_FILE]: probeGateway } = files;
+          return { path, kind: "interruption", record: record ?? "{}", ...(gateway === undefined ? {} : { gateway }), ...(conditions === undefined ? {} : { conditions }), ...(probeGateway === undefined ? {} : { probeGateway }) };
+        }),
+      ],
+    })),
+    plain: entries.filter(({ file }) => file.framing !== WITH_FRAMING).map(({ file, tree }) => ({ id: file.id, tool: file.tool, runs: file.runs.map((path) => runLaunch(tree, path)) })),
+    refused,
+    listed,
   };
 }
 

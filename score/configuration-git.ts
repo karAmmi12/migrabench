@@ -10,6 +10,7 @@ import { existsSync, lstatSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { cited, sha256 } from "../shared/digest.ts";
 import { AGENT_RUN_FILE, type ConfigurationFile, type ConfigurationHistory, type ConfigurationTree, type FramingFiles, INTERRUPTIONS, WITH_FRAMING } from "./configuration.ts";
+import { CONDITIONS_FILE, PROBE_GATEWAY_FILE } from "./conditions.ts";
 import { journalName } from "./cost.ts";
 import { git, gitOut, isAncestor } from "./git.ts";
 import { GATEWAY_FILE, ROLLOUT_FILE, TOOL_LOG_FILE } from "./session-models.ts";
@@ -124,7 +125,10 @@ export function configurationTree(root: string, file: ConfigurationFile): Config
       const rollout = shown(root, commit, `${candidate}/provenance/${ROLLOUT_FILE}`);
       // Journal de l'outil (#235) : témoin d'un run au relais.
       const toolLog = shown(root, commit, `${candidate}/provenance/${TOOL_LOG_FILE}`);
-      return { ...(toolLog === undefined ? {} : { toolLog }), ...(agentRun === undefined ? {} : { agentRun }), ...(text === undefined ? {} : { journal: text }), ...(gateway === undefined ? {} : { gateway }), ...(rollout === undefined ? {} : { rollout }) };
+      // Lancement cadré (#310) : le relevé des conditions et la sonde.
+      const conditions = file.framing === WITH_FRAMING ? shown(root, commit, `${candidate}/provenance/${CONDITIONS_FILE}`) : undefined;
+      const probeGateway = file.framing === WITH_FRAMING ? shown(root, commit, `${candidate}/provenance/${PROBE_GATEWAY_FILE}`) : undefined;
+      return { ...(conditions === undefined ? {} : { conditions }), ...(probeGateway === undefined ? {} : { probeGateway }), ...(toolLog === undefined ? {} : { toolLog }), ...(agentRun === undefined ? {} : { agentRun }), ...(text === undefined ? {} : { journal: text }), ...(gateway === undefined ? {} : { gateway }), ...(rollout === undefined ? {} : { rollout }) };
     },
     interruptions,
   };

@@ -299,6 +299,10 @@ export interface Provenance {
   gateway?: string;
   rollout?: string;
   toolLog?: string;
+  // Lancement cadré (#310, score/conditions.ts) : le relevé des conditions et
+  // le journal de la passerelle du prompt minimal.
+  conditions?: string;
+  probeGateway?: string;
 }
 
 // Durées mesurées par le banc (#236, D4) : le lancement, et pour un accès
