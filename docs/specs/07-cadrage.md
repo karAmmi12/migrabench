@@ -478,6 +478,49 @@ journaux des runs de contrôle, avant G2.
 - Le fichier de campagne porte G1, G2, les changements faits entre les deux,
   les corrections admises après G2, et les relevés de conditions refusés.
 
+**Précision du 16/12/2026** (revue de conception de #310, validée par Karim ;
+le détail est dans l'issue) :
+
+- **Deux campagnes** : la nouvelle campagne liste ses quatre configurations
+  (`configurations`). Les fichiers des configurations sans cadrage ne
+  changent pas : leur `campaign` reste l'AS-IS.
+- **Runs d'une autre campagne** : la règle s'applique en deux temps.
+  - Avant le fichier de la nouvelle campagne, un run n'est pas orphelin s'il
+    est listé par une configuration versionnée dont l'identifiant est l'un
+    des deux identifiants cadrés de `score/hypothesis.json`.
+  - Une fois ce fichier présent, la configuration doit être dans sa liste,
+    avec une déclaration antérieure à G2.
+  - Un run qu'aucune configuration ne liste reste refusé. La même règle vaut
+    pour `results/interruptions/` et `results/conditions/`.
+- **`exempted-measures.json`** porte quinze mesures : les dix des candidats et
+  les cinq références, chacune avec son chemin et le sha256 de chacun de ses
+  fichiers. Il cite aussi le fichier AS-IS par son sha256, et ses références
+  doivent être celles de ce fichier.
+- **Mesures nouvelles** : la nouvelle campagne cite l'AS-IS
+  (`previousCampaign`, avec son sha256) et liste toutes ses mesures comptées
+  (`measures`). Ses mesures et son fichier se versionnent donc dans la même
+  PR (S10).
+- **`framingKit`** :
+  - forme : `{ skills: { <nom>: sha256 }, notice, providedStack }` ;
+  - le score recalcule chaque empreinte depuis les fichiers versionnés :
+    `prompts/framing/skills/<nom>/`, `prompts/framing/pile.md`, et pour la
+    pile `prompts/framing/provided-stack.json`,
+    `prompts/framing/provided-stack-images.json` (identifiants des images,
+    écrits par S2 ou S3), `runner/provided-stack/` et
+    `fixtures/archive-service/server.ts` ;
+  - l'empreinte d'un ensemble est le sha256 du JSON des paires (chemin,
+    sha256), triées par chemin.
+- **Relevé des conditions** : le format `conditions/1` est fixé par
+  `score/conditions.ts`.
+  - Le relevé conforme d'un lancement s'appelle `provenance/conditions.json`.
+    Le journal de la passerelle du prompt minimal, `probe-gateway.jsonl`, est
+    à côté de lui. Le relevé du lancement (`agent-run.json` ou
+    `interruption.json`) cite le relevé de conditions par son empreinte.
+  - Le relevé d'un run porte aussi `docker.ncpu`.
+  - Le score recalcule la catégorie de chaque relevé refusé.
+- **Kit** : la nouvelle campagne nomme son kit (`kitCampaign`), au format
+  `kit-campaign/2`, qui porte `dockerVm.ncpu`.
+
 ### Le second gel
 
 Règles de l'ADR 0016 :
