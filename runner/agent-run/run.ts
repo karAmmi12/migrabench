@@ -54,6 +54,7 @@ import { DATASET, NOTICE_FILE, NOTICE_TEMPLATE, renderNotice } from "../provided
 import { leftovers, prepareLogDir, PROVIDED_IMAGES, removeStack, stackLost, startStack } from "../provided-stack/stack.ts";
 import { buildContext, writeContext } from "../provided-stack/context.ts";
 import { checkStack } from "./stack-checks.ts";
+import { isCiTestHost } from "./test-host.ts";
 import { type Material, probeValues, readMeasureValues } from "./value-probe.ts";
 import { CAMPAIGN_ACCOUNT_VARIABLE, DOCKERFILE_LABEL, inN, kitProblems, prerequisiteProblems, repositoryProblems, runNameProblem, serverVersionProblem, sleptBetween, toolVersionProblem } from "./plan.ts";
 
@@ -76,9 +77,10 @@ const MODEL_SERVER_MISSES = 3;
 const SERVER_LOG_FILE = "ollama.log";
 
 // Option réservée aux tests du banc (#311) : la pile fournie, avec les
-// identifiants de ses images ; ses limites sont celles de sa description. Elle n'est pas encore branchée
-// sur le kit de cadrage (#312) : la CLI ne la donne pas, un run compté la
-// refuse, et un run de contrôle aussi, sauf sur un hôte de test.
+// identifiants de ses images ; ses limites sont celles de sa description.
+// Elle n'est pas encore branchée sur le kit de cadrage (#312) : la CLI ne la
+// donne pas, un run compté la refuse, et tout run aussi hors de la CI
+// (runner/agent-run/test-host.ts).
 export interface ProvidedStackTrial {
   images: StackLaunch["images"];
 }
@@ -200,7 +202,7 @@ export async function agentRun(host: Host, request: AgentRunRequest): Promise<Ag
   let providedStack: ProvidedStack | undefined;
   if (request.providedStack !== undefined) {
     if (request.mode === "counted") return refused(["The provided stack is not wired to the framing kit yet (#312): a counted run cannot use it"]);
-    if (host.providedStackTrial !== true) return refused(["The provided stack is not wired to the framing kit yet (#312): a control run cannot use it, it is reserved to the tests of the bench"]);
+    if (!isCiTestHost(host.machine.platform, host.env)) return refused(["The provided stack is not wired to the framing kit yet (#312): it is reserved to the CI, a GitHub-hosted runner on Linux; refused for any run here, control included"]);
     if (adapter.network === undefined) return refused([`The provided stack lives on the network of the gateway, which ${adapter.name} does not use`]);
     providedStack = parseProvidedStack(readFileSync(join(host.root, PROVIDED_STACK_FILE), "utf8"));
   }

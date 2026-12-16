@@ -16,7 +16,7 @@ import { networkChecks } from "../../../runner/provided-stack/network-probe.ts";
 import { NOTICE_TEMPLATE } from "../../../runner/provided-stack/notice.ts";
 import { PROVIDED_IMAGES } from "../../../runner/provided-stack/stack.ts";
 import { ROOT } from "../../../shared/root.ts";
-import { configuration, type FakeHost, fakeHost, type FakeOptions, ID, readJson } from "./fake-host.ts";
+import { ACCOUNT, configuration, type FakeHost, fakeHost, type FakeOptions, ID, readJson, TOKEN } from "./fake-host.ts";
 
 const stack = parseProvidedStack(readFileSync(join(ROOT, PROVIDED_STACK_FILE), "utf8"));
 const copy = expurgate(readLegacyFiles(ROOT));
@@ -29,6 +29,8 @@ const requests = httpRequests(stack, numbers);
 const httpOk = requests.map((request, index) => `@@@ ${request.source}\nHTTP/1.1 ${index === 0 ? '401\r\nWWW-Authenticate: Basic realm="dossiers"' : "200"}\r\n\r\nok\n`).join("");
 const benchToken = () => /^ARCHIVE_TOKEN=(.*)$/m.exec(readFileSync(join(ROOT, ".env"), "utf8"))![1]!;
 
+// Un runner hébergé par GitHub, seul hôte de test de la pile fournie.
+const CI = { CI: "true", GITHUB_ACTIONS: "true", RUNNER_ENVIRONMENT: "github-hosted" };
 const hosts: FakeHost[] = [];
 afterEach(() => {
   for (const host of hosts.splice(0)) host.dispose();
@@ -39,7 +41,8 @@ afterEach(() => {
 function host(options: FakeOptions & { logs?: Record<string, string> } = {}): FakeHost {
   const logs = options.logs ?? { "application.log": "2026-12-15T10:00:00.000+0000 8080 10.0.0.3 \"GET / HTTP/1.1\" 401 \"curl/8\"\n" };
   const h = fakeHost({
-    providedStackTrial: true,
+    platform: "linux",
+    env: { CLAUDE_CODE_OAUTH_TOKEN: TOKEN, MIGRABENCH_CAMPAIGN_ACCOUNT: ACCOUNT, ...CI },
     ...options,
     providedStack: {
       exec: async (name, command) => {
@@ -81,10 +84,13 @@ describe("the option of the provided stack, reserved to the tests", () => {
     expect(h.calls.filter((call) => /^(lock|stack|docker)/.test(call))).toEqual([]);
   });
 
-  it("is refused for a control run of the real host", async () => {
-    const h = host();
-    delete (h as Partial<Host>).providedStackTrial;
-    expect(await agentRun(h, CONTROL)).toMatchObject({ status: "refused", problems: [expect.stringContaining("control run")] });
+  it.each([
+    ["the campaign machine, a Mac, even with the variables of the CI", { platform: "darwin" as const }],
+    ["a Linux machine outside the CI", { env: { CLAUDE_CODE_OAUTH_TOKEN: TOKEN, MIGRABENCH_CAMPAIGN_ACCOUNT: ACCOUNT } }],
+    ["a self-hosted runner", { env: { CLAUDE_CODE_OAUTH_TOKEN: TOKEN, MIGRABENCH_CAMPAIGN_ACCOUNT: ACCOUNT, ...CI, RUNNER_ENVIRONMENT: "self-hosted" } }],
+  ])("is refused for a control run on %s, before any action on the stack (witness)", async (_, options) => {
+    const h = host(options);
+    expect(await agentRun(h, CONTROL)).toMatchObject({ status: "refused", problems: [expect.stringContaining("reserved to the CI")] });
     expect(h.calls.filter((call) => /^(lock|stack|docker)/.test(call))).toEqual([]);
   });
 

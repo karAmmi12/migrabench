@@ -169,16 +169,14 @@ export interface Host {
   stack: { stop(): Promise<void>; up(): Promise<void> };
   // Conteneurs de la pile fournie (#311).
   providedStack: StackDocker & CheckDocker;
-  // Posé par les seuls hôtes de test : la pile fournie n'est pas encore
-  // branchée sur le kit de cadrage (#312), un run compté ou de contrôle la
-  // refuse.
-  providedStackTrial?: true;
   lock: { acquire(): LockTaken };
   machine: {
     load(): MachineLoad;
     pmsetLog(): string;
     // Empêche la veille tant que la fonction rendue n'est pas appelée.
     keepAwake(): () => void;
+    // Plateforme lue par Node (os.platform), jamais dans le shell.
+    platform: NodeJS.Platform;
     home: string;
     user: string;
     host: string;
