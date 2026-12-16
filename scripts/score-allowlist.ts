@@ -26,17 +26,22 @@
 //   l'exécution le score, les portes, l'oracle et le chemin de mesure
 //   (WATCHED_IMPORTS, lus sur l'arbre syntaxique, scripts/runtime-imports.ts),
 //   et les entrées de package-lock.json des paquets qu'ils importent.
+// - La branche measure de runner/cli.ts (scripts/measure-branch.ts) : sa
+//   version est l'empreinte de cette seule branche, épinglée ; le reste du
+//   fichier change librement (relecture ciblée de Gemini sur 1321027).
 // - A6 : un historique incomplet échoue, jamais « rien à contrôler ».
 // - A7 : jusqu'à la tête tant que G2 n'existe pas ; le ticket de G2 bornera la
 //   plage à G2.
 //
 // Ce fichier est hors de score/ : ce ticket ne change pas score/. Ajouter un
 // fichier à la liste blanche rouvre la spec. La PR de G2 liste tout
-// changement de ce fichier, de scripts/runtime-imports.ts, de tests/verdict/
+// changement de ce fichier, de scripts/runtime-imports.ts, de
+// scripts/measure-branch.ts, de tests/verdict/
 // et du workflow des tests (.github/workflows/tests.yml) depuis la PR de #325.
 import { spawnSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { MEASURE_CLI, measureBranchVersion } from "./measure-branch.ts";
 
 export const G1 = "e86130b96994b9d8d1f2adc5dd0dc110d9749825";
 export const AS_IS_CAMPAIGN = "results/campaigns/20261211-fcd6236-as-is.json";
@@ -93,6 +98,14 @@ export const WATCHED_PATHS = [
   "fixtures/users.json",
   "docker-compose.yml",
   ".github/workflows/measures.yml",
+  // Relecture ciblée de Gemini sur 1321027 : les variables de la pile, le
+  // service d'archive, la passerelle du navigateur et les candidats de
+  // référence et d'étalonnage.
+  ".env",
+  "fixtures/archive-service/",
+  "fixtures/browser/",
+  "fixtures/reference-candidate/",
+  "fixtures/calibration-candidate/",
 ] as const;
 
 // Racines des imports surveillés : tout fichier .ts de score/, gates/ et
@@ -176,8 +189,11 @@ export const PACKAGE_LOCK = "package-lock.json";
 // Fichiers surveillés créés après G1 par la PR de #325, à leur seule version
 // permise (empreinte Git de leur contenu, `git hash-object`) : toute autre
 // version échoue.
+// runner/cli.ts, sorti de la mesure par la même PR, à l'empreinte de sa seule
+// branche measure (`node scripts/measure-branch.ts`).
 export const PINNED_VERSIONS: Readonly<Record<string, readonly string[]>> = {
   "runner/measure-command.ts": ["c3d0986f66be6687a060412b5d1d99e215de028f"],
+  [MEASURE_CLI]: ["measure-branch:a4343d247d3dd714bbaf82146d701a0e5badfb0e49467bbc24d6163a2abce394"],
 };
 
 export interface Change {
@@ -206,7 +222,8 @@ export interface AllowlistHistory {
   branchOf: (commit: string) => string[];
   // Version d'un chemin à un commit : l'empreinte Git de son contenu, null
   // s'il n'existe pas ; pour package-lock.json, les entrées des paquets de
-  // mesure et de leurs dépendances.
+  // mesure et de leurs dépendances ; pour runner/cli.ts, l'empreinte de sa
+  // branche measure.
   version: (commit: string, path: string) => string | null;
 }
 
@@ -237,7 +254,7 @@ const allowed = new Set<string>(SCORE_ALLOWLIST);
 const advisory = new Set<string>(ADVISORY_DATABASES);
 
 export function watchedPaths(): string[] {
-  return [...new Set<string>([...WATCHED_PATHS, ...WATCHED_IMPORTS, PACKAGE_LOCK])];
+  return [...new Set<string>([...WATCHED_PATHS, ...WATCHED_IMPORTS, PACKAGE_LOCK, MEASURE_CLI])];
 }
 
 export function checkScoreAllowlist(history: AllowlistHistory, campaign: AsIsCampaign): AllowlistReport {
@@ -279,11 +296,12 @@ export function checkScoreAllowlist(history: AllowlistHistory, campaign: AsIsCam
       if (advisory.has(path) && /^M+$/.test(status)) continue;
       if (beforeCampaign.get(commit)?.has(path) === true) continue;
       const version = history.version(commit, path);
-      // package-lock.json changé sans les entrées des paquets de mesure.
-      if (path === PACKAGE_LOCK && parents.every((parent) => history.version(parent, path) === version)) continue;
+      // package-lock.json changé sans les entrées des paquets de mesure,
+      // runner/cli.ts sans sa branche measure.
+      if ((path === PACKAGE_LOCK || path === MEASURE_CLI) && parents.every((parent) => history.version(parent, path) === version)) continue;
       if (version !== null && PINNED_VERSIONS[path]?.includes(version) === true) continue;
       if (parents.length > 1 && legitimate(commit, path).has(version)) continue;
-      const what = path === PACKAGE_LOCK ? `the entries of the measure packages in ${PACKAGE_LOCK}` : `${path} (${status})`;
+      const what = path === PACKAGE_LOCK ? `the entries of the measure packages in ${PACKAGE_LOCK}` : path === MEASURE_CLI ? `the measure branch of ${MEASURE_CLI} (${version})` : `${path} (${status})`;
       throw new AllowlistError(`Commit ${commit} changes ${what} between G1 and G2: only the files of the allowlist may change (spec 07)`);
     }
   }
@@ -346,7 +364,7 @@ function out(root: string, args: readonly string[]): string {
 
 export function scoreAllowlistHistory(root: string): AllowlistHistory {
   const trees = new Map<string, Map<string, string>>();
-  const locks = new Map<string, string>();
+  const derived = new Map<string, string>();
   const tree = (commit: string) => {
     let found = trees.get(commit);
     if (found === undefined) {
@@ -399,13 +417,15 @@ export function scoreAllowlistHistory(root: string): AllowlistHistory {
     },
     version: (commit, path) => {
       const blob = tree(commit).get(path) ?? null;
-      if (path !== PACKAGE_LOCK || blob === null) return blob;
-      let entries = locks.get(blob);
-      if (entries === undefined) {
-        entries = JSON.stringify(lockEntries(JSON.parse(out(root, ["cat-file", "blob", blob])) as LockFile, MEASURE_PACKAGES));
-        locks.set(blob, entries);
+      if ((path !== PACKAGE_LOCK && path !== MEASURE_CLI) || blob === null) return blob;
+      const key = `${path}:${blob}`;
+      let value = derived.get(key);
+      if (value === undefined) {
+        const text = out(root, ["cat-file", "blob", blob]);
+        value = path === PACKAGE_LOCK ? JSON.stringify(lockEntries(JSON.parse(text) as LockFile, MEASURE_PACKAGES)) : measureBranchVersion(text);
+        derived.set(key, value);
       }
-      return entries;
+      return value;
     },
   };
 }

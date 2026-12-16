@@ -83,7 +83,7 @@ describe("the allowlist of score/ (pure rule)", () => {
   });
 
   it("refuses a change of gates/, oracle/, the legacy, the AS-IS kit and the measure paths", () => {
-    for (const path of ["gates/audit.ts", "oracle/collect.ts", "fixtures/legacy-app/pom.xml", "prompts/as-is/brief.md", "runner/schemas/candidate-1.schema.json", "fixtures/runtime-image/Dockerfile", "fixtures/users.json", "docker-compose.yml", ".github/workflows/measures.yml"]) {
+    for (const path of ["gates/audit.ts", "oracle/collect.ts", "fixtures/legacy-app/pom.xml", "prompts/as-is/brief.md", "runner/schemas/candidate-1.schema.json", "fixtures/runtime-image/Dockerfile", "fixtures/users.json", "docker-compose.yml", ".github/workflows/measures.yml", ".env", "fixtures/archive-service/server.ts", "fixtures/browser/server.mjs", "fixtures/reference-candidate/server.js", "fixtures/calibration-candidate/candidate.json"]) {
       expect(() => checkScoreAllowlist(history([...known, commit("c1", [change(path)])]), campaign)).toThrow(`Commit c1 changes ${path}`);
     }
   });
@@ -298,7 +298,7 @@ describe("the allowlist witnesses, on a clone of this repository", () => {
     expect(() => check(dir)).toThrow(/changes score\/hypothesis\.ts/);
   });
 
-  for (const path of ["gates/accessibility.ts", "oracle/cli.ts", "fixtures/legacy-app/pom.xml", "prompts/as-is/brief.md", "runner/schemas/candidate-1.schema.json", "fixtures/users.json", "docker-compose.yml", ".github/workflows/measures.yml", "scripts/run-measure-case.ts", "runner/measure-command.ts"]) {
+  for (const path of ["gates/accessibility.ts", "oracle/cli.ts", "fixtures/legacy-app/pom.xml", "prompts/as-is/brief.md", "runner/schemas/candidate-1.schema.json", "fixtures/users.json", "docker-compose.yml", ".github/workflows/measures.yml", "scripts/run-measure-case.ts", "runner/measure-command.ts", ".env", "fixtures/archive-service/server.ts", "fixtures/browser/server.mjs", "fixtures/reference-candidate/server.js", "fixtures/calibration-candidate/candidate.json"]) {
     it(`fails on a change of ${path}`, () => {
       const dir = clone();
       writeFileSync(join(dir, path), `${readFileSync(join(dir, path), "utf8")}\n`);
@@ -306,6 +306,40 @@ describe("the allowlist witnesses, on a clone of this repository", () => {
       expect(() => check(dir)).toThrow(new RegExp(`changes ${path.replaceAll(".", "\\.").replaceAll("/", "\\/")}`));
     });
   }
+
+  // La branche measure de runner/cli.ts, que lance scripts/measure-process.ts
+  // (relecture ciblée de Gemini sur 1321027, point 2).
+  const editCli = (dir: string, from: string, to: string) => {
+    const text = readFileSync(join(dir, "runner/cli.ts"), "utf8");
+    expect(text).toContain(from);
+    writeFileSync(join(dir, "runner/cli.ts"), text.replace(from, to));
+    git(dir, "commit", "-q", "-am", `witness: ${from} becomes ${to}`);
+  };
+
+  it("fails when the measure branch of runner/cli.ts no longer passes --counted", () => {
+    const dir = clone();
+    editCli(dir, "counted: values.counted,", "counted: false,");
+    expect(() => check(dir)).toThrow(/changes the measure branch of runner\/cli\.ts/);
+  });
+
+  it("fails when another branch of runner/cli.ts takes the measure command first", () => {
+    const dir = clone();
+    editCli(dir, 'if (positionals[0] === "agent-run") {', 'if (positionals[0] === "measure") process.exit(0);\nif (positionals[0] === "agent-run") {');
+    expect(() => check(dir)).toThrow(/changes the measure branch of runner\/cli\.ts/);
+  });
+
+  it("fails when the --counted option of runner/cli.ts changes", () => {
+    const dir = clone();
+    editCli(dir, 'counted: { type: "boolean" }', 'counted: { type: "boolean", default: false }');
+    expect(() => check(dir)).toThrow(/changes the measure branch of runner\/cli\.ts/);
+  });
+
+  it("passes on a change of runner/cli.ts outside its measure branch, such as a new option of agent-run", () => {
+    const dir = clone();
+    editCli(dir, 'build: { type: "string" } } });', 'build: { type: "string" }, "build-provided-stack": { type: "boolean" } } });');
+    editCli(dir, '"       migrabench report",', '"       migrabench agent-run --build-provided-stack",\n  "       migrabench report",');
+    expect(() => check(dir)).not.toThrow();
+  });
 
   it("fails on a change of the version of a measure package in package-lock.json", () => {
     const dir = clone();

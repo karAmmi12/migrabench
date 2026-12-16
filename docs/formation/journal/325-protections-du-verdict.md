@@ -27,6 +27,8 @@ L'étape 7 va changer `score/` alors que vingt candidats, dont les dix sans cadr
   Lancé seul (`node scripts/score-allowlist.ts`), il affiche les commits examinés.
 - `scripts/runtime-imports.ts` : la fermeture des imports à l'exécution, lue sur l'arbre syntaxique de TypeScript, avec les paquets importés et les formes refusées.
 - `runner/measure-command.ts` : le chemin de mesure, sorti tel quel de `runner/cli.ts`.
+- `scripts/measure-branch.ts` : l'empreinte de la seule branche measure de `runner/cli.ts`, lue sur l'arbre syntaxique. C'est la version de `runner/cli.ts` que lit la liste blanche. Lancé seul, il affiche l'empreinte de la tête.
+- `tests/verdict/measure-branch.test.ts` : l'empreinte épinglée à la tête, inchangée hors de la branche, changée par la branche, ses options ou son import, invalide à G1.
 - `tests/verdict/score-allowlist.test.ts` : la règle sur un historique donné, la liste relue dans le texte de la spec 07, la règle sur l'historique réel, et des témoins sur un clone de ce dépôt. Ces témoins couvrent un changement de `hypothesis.ts`, un nouveau fichier, un renommage, un changement annulé dans sa branche, un import du score changé et un vrai clone superficiel. Depuis la relecture Gemini, ils couvrent aussi une fusion qui restaure une version d'avant G1, chaque chemin surveillé et une version de paquet de mesure.
 - `tests/verdict/runtime-imports.test.ts` : les listes du script égales à la fermeture à la tête, et la lecture de chaque forme d'import sur un petit projet.
 - `tests/verdict/verdict-fixtures.ts` : neuf campagnes synthétiques de quatre configurations sur la vraie campagne AS-IS, la liste des champs changés (`CHANGED_FIELDS`) et `runFixture`, qui passe par `toolProfile` puis `hypothesisVerdict`.
@@ -70,6 +72,9 @@ Décidé seul :
 - **Seul `createRequire` est refusé, pas `require`.** Un module ES n'a pas de `require` global. Refuser l'identifiant aurait refusé la fonction locale `require` de `scripts/counted-provenance.ts` (relevé de la session).
 - **Les `createRequire` de `gates/` et `oracle/` sont listés (`KNOWN_REFUSALS`), pas refusés.** Ils sont là avant G1, dans des dossiers gelés, et ils résolvent des paquets surveillés.
 - **Un import dont seuls certains noms sont des types reste suivi** : `verbatimModuleSyntax` le garde comme `import {} from`.
+- **La branche measure de `runner/cli.ts` est gardée par une empreinte de son seul code**, plutôt que par une vérification que `cli.ts` « ne fait que transmettre » ses arguments. L'empreinte couvre l'import de `runMeasureCommand`, les trois options de `parseArgs` et les instructions depuis le garde `"measure"` jusqu'à la fin du fichier. Les instructions de premier niveau se repèrent sans ambiguïté, alors que « ne fait que transmettre » demanderait d'interpréter le code. La ligne `parseArgs` entière n'y est pas : #330 y ajoute une option.
+- **Le texte `"measure"` ou `runMeasureCommand` ailleurs dans `cli.ts` rend l'empreinte invalide.** Une branche placée plus haut qui prendrait la commande se voit, même si la branche finale ne change pas.
+- **L'empreinte se lit dans un système de fichiers virtuel de TypeScript** (`createVirtualFileSystem`), car le contrôle lit chaque version de `cli.ts` dans Git, pas sur le disque.
 - **Le témoin du dépôt superficiel** clone, avec `--depth`, une branche posée sur la tête dans un clone partagé. En CI, la tête est la référence de fusion d'une PR, détachée.
 
 ## Difficultés rencontrées
@@ -114,6 +119,9 @@ Décidé seul :
 - **Relecture Gemini, point 6 : trois cas du calcul n'avaient pas de fixture.** Ce sont la perte de fidélité, 0 < k < N et l'arrêt compté. Trois fixtures s'ajoutent (`fidelity-loss`, `k-partial`, `counted-stop`), chacune avec un mutant pour témoin. L'arrêt compté vient d'un vrai relevé d'interruption, dont l'empreinte du journal est contrôlée.
 - **Relecture Gemini, point 7 : les fixtures lisaient tout `candidates/`.** Un run cadré versionné à l'étape 7 serait devenu un orphelin, et la règle aurait refusé les fixtures. `facts.candidates` est borné aux runs de la fixture. Les six fichiers attendus d'avant restent identiques à l'octet.
 - **Relecture Gemini, point 8 : le témoin AS-IS changeait un octet du fichier attendu, pas le calcul, et son commentaire le décrivait mal.** Il fausse maintenant le calcul (mutant `kept-not-counted`) et vérifie que le profil de Claude Code ne compare plus.
+- **Relecture ciblée de Gemini sur `1321027`, point 1 : `.env`, `fixtures/archive-service/`, `fixtures/browser/`, `fixtures/reference-candidate/` et `fixtures/calibration-candidate/` n'étaient pas surveillés.** Avant de les ajouter, la session a vérifié que #330 (`feat/311-provided-stack`) ne touche aucun de ces chemins (`gh pr diff 330 --name-only`) et qu'aucun n'a changé depuis G1. Rouge d'abord : un témoin par chemin sur un clone, cinq échecs.
+- **Relecture ciblée de Gemini, point 2 : `runner/cli.ts` lance toujours la mesure** (`scripts/measure-process.ts:22`), et il était libre. Sa branche measure est maintenant épinglée par son empreinte (`scripts/measure-branch.ts`). Rouge d'abord, sur un clone : remplacer `values.counted` par `false`, ajouter plus haut une branche `"measure"`, ou changer l'option `counted` passaient. Le témoin des témoins, une option ajoutée à `agent-run` comme dans #330, passe. Le vrai `cli.ts` de #330, fusionné sans conflit sur cette branche par `git merge-file`, garde l'empreinte épinglée.
+- **Un test de la session attendait « invalide » pour un `if` ajouté plus haut sur `"measure"`.** Ce `if` devient le début de la branche, donc l'empreinte change sans être invalide : le contrôle la refuse quand même. Le test attend maintenant une empreinte différente, et un autre cas (`const command = "measure"`) éprouve l'invalidité.
 - **Relecture Gemini, remarques.** Les corrections admises sont épinglées dans le script et confrontées au fichier de la campagne. La spec dit que la PR de G2 liste tout changement des garde-fous depuis cette PR.
 
 ## Leçons
@@ -127,6 +135,7 @@ Décidé seul :
 - Lire du code avec une expression régulière laisse passer les formes qu'on n'a pas imaginées : l'arbre syntaxique suit toutes les formes, et ce qu'il ne peut pas suivre se refuse.
 - Un gel qui commence avant la campagne de référence doit lister ce qui a changé entre les deux, plutôt que de déplacer son point de départ : #296 est exclu par son commit et ses chemins, jamais par une date.
 - Une fixture qui lit l'état du dépôt (`candidates/`) cassera quand le dépôt grandira : elle se borne à ses propres runs.
+- Un fichier qui mêle code gelé et code libre se garde par l'empreinte de sa seule partie gelée, lue sur l'arbre syntaxique : `cli.ts` reste ouvert à #330 sans que sa branche measure puisse bouger. Le gel d'un chemin entier aurait bloqué l'étape 7.
 - Un fichier attendu ne se corrige pas à la main, même pour un champ de provenance : on le réécrit par le générateur, puis on montre que le reste est identique à l'octet.
 
 ## Vérifier soi-même
@@ -155,13 +164,19 @@ Le dernier commit examiné est celui qui crée `runner/measure-command.ts`, à s
 npx vitest run --project pure tests/verdict
 ```
 
-Observé : `Tests  107 passed (107)`, quatre fichiers.
+Observé en `1321027` : `Tests  107 passed (107)`, quatre fichiers. Après la relecture ciblée, sur l'arbre de son commit avant l'écriture de la fiche : `Tests  121 passed (121)`, cinq fichiers.
 
 ```sh
 node tests/verdict/write-expected.ts && git diff --stat
 ```
 
 Observé en `2981155`, arbre propre : seul `provenance.json` change (`writtenAt`, `b6d3fa4a…` devient `2981155a…`), et les trois fixtures nouvelles s'ajoutent. Les deux profils AS-IS et les six fixtures d'avant sont identiques à l'octet.
+
+```sh
+node scripts/measure-branch.ts
+```
+
+Observé pendant la session, sur l'arbre du commit de la relecture ciblée avant son écriture : `measure-branch:a4343d247d3dd714bbaf82146d701a0e5badfb0e49467bbc24d6163a2abce394`, la valeur épinglée dans `PINNED_VERSIONS`.
 
 ```sh
 git rev-parse 47a7c0d:score 40b13be:score
@@ -183,5 +198,6 @@ Observé : `d9ec1c4e322e6d39f0f655b662d346a59dd06ab6`, le `score/` d'avant l'ét
 - Limites :
   - un fichier de données lu hors de `score/` n'est pas suivi ;
   - un contournement délibéré (réécrire la liste ou le contrôle) n'est couvert que par la relecture humaine des PR ;
-  - l'API de TypeScript 7 que lit `scripts/runtime-imports.ts` est marquée instable ;
+  - l'API de TypeScript 7 que lisent `scripts/runtime-imports.ts` et `scripts/measure-branch.ts` est marquée instable ;
+  - l'empreinte de `cli.ts` ne voit pas un changement de `values` fait plus haut sans le texte `"measure"` (par exemple `values.counted = false` dans une autre branche) : contournement délibéré, laissé à la relecture humaine ;
   - un changement de run s'écrit à deux endroits (`CHANGED_FIELDS` et `changed`).

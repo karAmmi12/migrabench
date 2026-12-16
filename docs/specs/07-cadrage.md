@@ -490,7 +490,8 @@ contrôle ou le workflow qui le lance reste possible. Ces contournements
 restent une limite, couverte par la relecture humaine des PR. Pour la rendre
 possible, la PR de G2 liste tout changement des garde-fous depuis la PR de
 #325 : `scripts/score-allowlist.ts`, `scripts/runtime-imports.ts`,
-`tests/verdict/` et `.github/workflows/tests.yml`.
+`scripts/measure-branch.ts`, `tests/verdict/` et
+`.github/workflows/tests.yml`.
 
 1. **Liste blanche.** Entre G1 et G2, seuls ces fichiers de `score/` peuvent
    changer :
@@ -562,7 +563,8 @@ possible, la PR de G2 liste tout changement des garde-fous depuis la PR de
      que lance le workflow des mesures. Le chemin de mesure est sorti de
      `runner/cli.ts` dans `runner/measure-command.ts`, surveillé à sa version
      créée par la PR de #325 (`PINNED_VERSIONS`). `runner/cli.ts`, qui
-     importe aussi `runner/agent-run/` et `report/`, reste libre. La liste
+     importe aussi `runner/agent-run/` et `report/`, reste libre, hors de sa
+     branche measure (paragraphe suivant). La liste
      `WATCHED_IMPORTS` (44 fichiers au 16/12) remplace `IMPORTED_OUTSIDE_SCORE`
      et `MEASURE_WRITERS`. Aucun fichier surveillé n'importe `runner/agents/`
      ni `runner/agent-run/` : leur exception est retirée.
@@ -591,6 +593,26 @@ possible, la PR de G2 liste tout changement des garde-fous depuis la PR de
    - **Hors du périmètre écrit** : `report/` change à l'étape 7. Un test fait
      tout de même passer `reportModel` sur chaque fixture de verdict, et
      vérifie qu'il y lit le verdict du score.
+
+   **Modification du 16/12/2026** (relecture ciblée de Gemini sur `1321027`,
+   demandée par Karim) : deux protections de plus.
+   - **Chemins surveillés entiers** : aussi `.env` (les variables de la
+     pile), `fixtures/archive-service/`, `fixtures/browser/`,
+     `fixtures/reference-candidate/` et `fixtures/calibration-candidate/`.
+     Aucun n'a changé depuis G1, et la PR #330 (pile fournie) n'en touche
+     aucun.
+   - **Branche measure de `runner/cli.ts`** : `scripts/measure-process.ts`
+     lance la mesure par `node runner/cli.ts measure`. La version de
+     `runner/cli.ts` que lit le contrôle est l'empreinte de sa seule branche
+     measure (`scripts/measure-branch.ts`), lue sur l'arbre syntaxique :
+     l'import de `runMeasureCommand`, les options `candidate`, `counted` et
+     `timeout-cap-ms` de `parseArgs`, et les instructions depuis le premier
+     `if` qui teste `"measure"` jusqu'à la fin du fichier. Elle est épinglée
+     à sa valeur créée par la PR de #325. Le texte `"measure"` ou
+     `runMeasureCommand` ailleurs dans le fichier rend l'empreinte invalide.
+     Le reste du fichier change librement : la PR #330, qui y ajoute
+     `--build-provided-stack`, garde la même empreinte une fois fusionnée
+     après #325.
 
    Les paragraphes du 15/12 restent pour l'historique. Leur « sauf sous
    `runner/agents/` et `runner/agent-run/` » est retiré, et leur limite sur
