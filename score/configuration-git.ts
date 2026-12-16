@@ -6,9 +6,10 @@
 // humaines ne comptent pas, ADR 0010) ne se lit donc pas.
 //
 // Il faut l'historique complet : en CI, `fetch-depth: 0`.
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, lstatSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { AGENT_RUN_FILE, type ConfigurationFile, type ConfigurationHistory, type ConfigurationTree, INTERRUPTIONS } from "./configuration.ts";
+import { cited, sha256 } from "../shared/digest.ts";
+import { AGENT_RUN_FILE, type ConfigurationFile, type ConfigurationHistory, type ConfigurationTree, type FramingFiles, INTERRUPTIONS, WITH_FRAMING } from "./configuration.ts";
 import { journalName } from "./cost.ts";
 import { git, gitOut, isAncestor } from "./git.ts";
 import { GATEWAY_FILE, ROLLOUT_FILE, TOOL_LOG_FILE } from "./session-models.ts";
@@ -52,8 +53,56 @@ function folders(path: string): string[] {
   return existsSync(path) ? readdirSync(path, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map(({ name }) => name).toSorted() : [];
 }
 
+// Les fichiers du kit de cadrage que couvre `framingKit` (spec 07, « Le kit de
+// cadrage » ; revue de conception de #310, point 10) : les skills, la notice,
+// et pour la pile fournie sa description, l'identifiant de ses images, le
+// code qui la construit et la lance (runner/provided-stack/, dossier à part)
+// et le service d'archivage de son contexte de construction. La copie
+// expurgée, aussi dans ce contexte, est couverte par le `kit`.
+export const FRAMING_SKILLS = "prompts/framing/skills";
+export const FRAMING_NOTICE = "prompts/framing/pile.md";
+export const PROVIDED_STACK_FILES = ["prompts/framing/provided-stack.json", "prompts/framing/provided-stack-images.json", "fixtures/archive-service/server.ts"] as const;
+export const PROVIDED_STACK_CODE = "runner/provided-stack";
+
+// Lus dans l'arbre de travail, qui doit être celui du dernier commit sur ces
+// chemins ; jamais à travers un lien symbolique.
+export function framingFiles(root: string): FramingFiles {
+  const paths = [FRAMING_SKILLS, FRAMING_NOTICE, ...PROVIDED_STACK_FILES, PROVIDED_STACK_CODE];
+  const dirty = lines(gitOut(root, ["status", "--porcelain", "--untracked-files=all", "--", ...paths])).map((line) => line.slice(3));
+  if (dirty.length > 0) throw new ScoreError(`The framing files differ from their last commit: ${dirty.join(", ")}`);
+  const digestOf = (path: string): string | undefined => {
+    const entry = lstatSync(join(root, path), { throwIfNoEntry: false });
+    if (entry === undefined) return undefined;
+    if (!entry.isFile()) throw new ScoreError(`${path} is not a regular file`);
+    return cited(sha256(readFileSync(join(root, path))));
+  };
+  // Les fichiers sous un dossier, chemin relatif à lui.
+  const walk = (dir: string): Record<string, string> => {
+    const found: Record<string, string> = {};
+    const visit = (relative: string) => {
+      for (const entry of readdirSync(join(root, dir, relative), { withFileTypes: true }).toSorted((a, b) => a.name.localeCompare(b.name))) {
+        const path = relative === "" ? entry.name : `${relative}/${entry.name}`;
+        if (entry.isDirectory()) visit(path);
+        else found[path] = digestOf(`${dir}/${path}`) as string;
+      }
+    };
+    if (existsSync(join(root, dir))) visit("");
+    return found;
+  };
+  const skills = Object.fromEntries(folders(join(root, FRAMING_SKILLS)).map((name) => [name, walk(`${FRAMING_SKILLS}/${name}`)]));
+  const providedStack: Record<string, string> = {};
+  for (const path of PROVIDED_STACK_FILES) {
+    const digest = digestOf(path);
+    if (digest !== undefined) providedStack[path] = digest;
+  }
+  for (const [path, digest] of Object.entries(walk(PROVIDED_STACK_CODE))) providedStack[`${PROVIDED_STACK_CODE}/${path}`] = digest;
+  const notice = digestOf(FRAMING_NOTICE);
+  return { skills, ...(notice === undefined ? {} : { notice }), providedStack };
+}
+
 // Dossiers de runs et de relevés de l'arbre de travail ; provenance des runs
-// et fichiers des relevés, au commit qui les ajoute.
+// et fichiers des relevés, au commit qui les ajoute ; fichiers du kit de
+// cadrage pour une configuration cadrée.
 export function configurationTree(root: string, file: ConfigurationFile): ConfigurationTree {
   const candidateDirs = folders(join(root, file.directory)).map((run) => `${file.directory}/${run}`);
   const journal = journalName(file.tool);
@@ -66,6 +115,7 @@ export function configurationTree(root: string, file: ConfigurationFile): Config
   });
   return {
     candidateDirs,
+    ...(file.framing === WITH_FRAMING ? { framing: framingFiles(root) } : {}),
     provenance: (candidate) => {
       const commit = addedIn(root, candidate);
       const agentRun = shown(root, commit, `${candidate}/${AGENT_RUN_FILE}`);

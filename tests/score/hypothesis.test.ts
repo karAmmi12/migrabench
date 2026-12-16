@@ -11,7 +11,7 @@ import { describe, expect, it } from "vitest";
 import { ROOT } from "../../shared/root.ts";
 import type { VersionedMeasure } from "../../score/campaign-file.ts";
 import { checkConfiguration, measuredPath } from "../../score/configuration.ts";
-import { configurationFile, tree } from "./agent-records.ts";
+import { configurationFile, FRAMING_KIT, tree } from "./agent-records.ts";
 import { type DeclarationFacts, DemonstrationRefusal, NoRunRefusal, HYPOTHESIS_FORMAT, type HypothesisFile, hypothesisVerdict, indicatorGap, readHypothesis } from "../../score/hypothesis.ts";
 import { ScoreError } from "../../score/input.ts";
 import { INDICATOR_DOMAINS, INDICATORS, type ToolProfile, toolProfile } from "../../score/tool-profile.ts";
@@ -73,8 +73,10 @@ function realProfileOf({ id, tool, framing, runs }: Config): ToolProfile {
   // Le seul journal d'agent versionné est celui de Claude Code : chaque
   // configuration est contrôlée comme un run de claude-code, puis le profil
   // reçoit l'outil qu'elle nomme.
-  const file = configurationFile(id, directory, CAMPAIGN_25755F0, { runs: candidates }, { framing });
-  const profile = toolProfile(checkConfiguration(file, { path: CAMPAIGN_25755F0, campaign }, [...versionedMeasures(), ...measures], tree(id, candidates)));
+  // Une configuration cadrée déclare le kit de cadrage d'exemple (#310).
+  const framed = framing === "with-framing";
+  const file = configurationFile(id, directory, CAMPAIGN_25755F0, { runs: candidates }, { framing, ...(framed ? { framingKit: FRAMING_KIT } : {}) });
+  const profile = toolProfile(checkConfiguration(file, { path: CAMPAIGN_25755F0, campaign }, [...versionedMeasures(), ...measures], tree(id, candidates, { framed })));
   return { ...profile, configuration: { ...profile.configuration, tool } };
 }
 

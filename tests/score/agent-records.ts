@@ -40,6 +40,9 @@ import {
   AGENT_RUN_FORMAT,
   type ConfigurationFile,
   type ConfigurationTree,
+  type FramingFiles,
+  type FramingKit,
+  framingKitOf,
   INTERRUPTION_FILE,
   INTERRUPTION_FORMAT,
   INTERRUPTIONS,
@@ -88,12 +91,22 @@ export function configurationFile(id: string, directory: string, campaign: strin
 // prochain run de contrôle (#237) en donnera une vraie copie.
 export const DOCKER_VM_OF_04_12 = { vmMemoryBytes: 8216887296, desktop: "Docker Desktop 4.55.0 (213807)" };
 
-export function agentRunText(configuration: string, candidate: string, { kit = KIT, stoppedAtCeiling = false, stoppedBy, docker, gateway = RELAY_LOG }: { kit?: Kit; stoppedAtCeiling?: boolean; stoppedBy?: string; docker?: typeof DOCKER_VM_OF_04_12; gateway?: string } = {}): string {
+// Fichiers d'un kit de cadrage d'exemple, par leur sha256 : les vrais skills
+// n'existent pas encore (S4, #313). Une configuration cadrée le déclare et ses
+// relevés le répètent (#310).
+export const FRAMING_FILES: FramingFiles = {
+  skills: { "struts-inventory": { "SKILL.md": cited(sha256("inventaire")) }, "screen-migration": { "SKILL.md": cited(sha256("migration")) } },
+  notice: cited(sha256("pile")),
+  providedStack: { "prompts/framing/provided-stack.json": cited(sha256("description")), "runner/provided-stack/stack.ts": cited(sha256("code")) },
+};
+export const FRAMING_KIT: FramingKit = framingKitOf(FRAMING_FILES);
+
+export function agentRunText(configuration: string, candidate: string, { kit = KIT, framingKit, stoppedAtCeiling = false, stoppedBy, docker, gateway = RELAY_LOG }: { kit?: Kit; framingKit?: FramingKit; stoppedAtCeiling?: boolean; stoppedBy?: string; docker?: typeof DOCKER_VM_OF_04_12; gateway?: string } = {}): string {
   const { stoppedBy: _, ...record } = REAL_AGENT_RUN;
   if (record["format"] !== AGENT_RUN_FORMAT) throw new Error("The real agent-run record is not in format agent-run/1");
   // #256 : un run au relais cite le journal de la passerelle, au format
   // qu'agent-run écrit ; le journal est celui de la sonde du relais.
-  return JSON.stringify({ ...record, gateway: { file: "gateway.jsonl", digest: cited(sha256(gateway)) }, configuration, run: candidate.split("/").at(-1), kit, stoppedAtCeiling, ...(stoppedBy === undefined ? {} : { stoppedBy }), ...(docker === undefined ? {} : { docker }) });
+  return JSON.stringify({ ...record, gateway: { file: "gateway.jsonl", digest: cited(sha256(gateway)) }, configuration, run: candidate.split("/").at(-1), kit, ...(framingKit === undefined ? {} : { framingKit }), stoppedAtCeiling, ...(stoppedBy === undefined ? {} : { stoppedBy }), ...(docker === undefined ? {} : { docker }) });
 }
 
 export interface StoppedRunSpec {
@@ -141,10 +154,13 @@ export function interruptionFolder(configuration: string, { name, stoppedAt, cau
 
 // Arbre d'une configuration : chaque run a son relevé d'agent-run et le vrai
 // journal, sauf ceux que `provenance` remplace.
-export function tree(id: string, candidates: readonly string[], { provenance = {}, interruptions = [] }: { provenance?: Record<string, { journal?: string; agentRun?: string; gateway?: string }>; interruptions?: ConfigurationTree["interruptions"] } = {}): ConfigurationTree {
+// Une configuration cadrée (`framed`) : ses relevés répètent FRAMING_KIT, et
+// l'arbre porte FRAMING_FILES.
+export function tree(id: string, candidates: readonly string[], { provenance = {}, interruptions = [], framed = false }: { provenance?: Record<string, { journal?: string; agentRun?: string; gateway?: string }>; interruptions?: ConfigurationTree["interruptions"]; framed?: boolean } = {}): ConfigurationTree {
   return {
     candidateDirs: candidates,
-    provenance: (candidate) => (provenance[candidate] === undefined ? { journal: TRIAL_JOURNAL, agentRun: agentRunText(id, candidate), gateway: RELAY_LOG } : { gateway: RELAY_LOG, ...provenance[candidate] }),
+    provenance: (candidate) => (provenance[candidate] === undefined ? { journal: TRIAL_JOURNAL, agentRun: agentRunText(id, candidate, framed ? { framingKit: FRAMING_KIT } : {}), gateway: RELAY_LOG } : { gateway: RELAY_LOG, ...provenance[candidate] }),
     interruptions,
+    ...(framed ? { framing: FRAMING_FILES } : {}),
   };
 }
