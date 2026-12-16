@@ -55,12 +55,21 @@ describe("value probe of the provided stack", () => {
     ["a password of the measure", password, "compte"],
     ["a reserved dossier", reserved, "dossier réservé"],
     ["the name of the bench", () => "MigraBench", "nom du banc"],
+    // Relecture Gemini de #330 : les traces du banc dans un commentaire.
+    ["the file of the traps", () => "voir TRAPS.md", "trace du banc"],
+    ["the folder of the oracle", () => "calcul dans oracle/archive-reference.ts", "trace du banc"],
+    ["the word bench, as a word", () => "fourni par le Banc, la même", "trace du banc"],
   ])("finds %s, and names only its kind and its file", (_, found, kind) => {
     const values = readMeasureValues(measureRoot(), env);
     const material = [...clean, { source: "archivage:/app/server.ts", content: Buffer.from(`x ${found()} y`) }];
     const report = probeValues(values, material);
     expect(report).toEqual({ status: "found", examined: 2, found: [{ kind, source: "archivage:/app/server.ts" }] });
     expect(JSON.stringify(report)).not.toContain(found());
+  });
+
+  it("does not take a word that only begins like bench for a trace of the bench", () => {
+    const values = readMeasureValues(measureRoot(), env);
+    expect(probeValues(values, [{ source: "x", content: "coordonnées bancaires, banco, bancs" }])).toMatchObject({ status: "absent" });
   });
 
   it("finds the salt of the shell when it is set", () => {

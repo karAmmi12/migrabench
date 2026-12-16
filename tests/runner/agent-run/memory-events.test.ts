@@ -41,6 +41,15 @@ describe("the memory events of a framed run", () => {
     expect(memoryEvents({ start: at(0, 0, 0), samples: [], end: at(0, 0, 0), containerOoms: ["x-application"] })).toMatchObject({ status: "measured", oom: true, containerOoms: ["x-application"] });
   });
 
+  it("is unmeasured when a container of the run cannot be read, never without OOM (relecture Gemini de #330)", () => {
+    expect(memoryEvents({ start: at(0, 0, 0), samples: [], end: at(0, 0, 0), containerOoms: [], unread: ["x-application"] })).toEqual({ status: "unmeasured", reason: "the state of x-application cannot be read", containerOoms: [] });
+  });
+
+  it("is unmeasured when a counter of the VM goes backwards (witness)", () => {
+    expect(memoryEvents({ start: at(3, 0, 100), samples: [], end: at(2, 0, 200), containerOoms: [] })).toMatchObject({ status: "unmeasured", reason: "a counter of the VM went backwards: oom_kill 3 then 2" });
+    expect(memoryEvents({ start: at(0, 0, 500), samples: [], end: at(0, 0, 200), containerOoms: [] })).toMatchObject({ status: "unmeasured", reason: "a counter of the VM went backwards: some total 500 then 200" });
+  });
+
   it("is unmeasured when the VM cannot be read, never without OOM", () => {
     expect(memoryEvents({ start: undefined, samples: [], end: at(0, 0, 0), containerOoms: [] })).toEqual({ status: "unmeasured", reason: "the memory of the VM was not read before the agent", containerOoms: [] });
     expect(memoryEvents({ start: at(0, 0, 0), samples: [], end: undefined, containerOoms: ["x-archivage"] })).toEqual({ status: "unmeasured", reason: "the memory of the VM was not read after the agent", containerOoms: ["x-archivage"] });
@@ -62,6 +71,17 @@ describe("the stop of the campaign", () => {
       "a/run-02: the memory of a framed run was not measured (x): the campaign stops until Karim decides, recorded in results/framing/memory-decisions.json",
       "a/run-03: the memory of a framed run was not measured (no reading): the campaign stops until Karim decides, recorded in results/framing/memory-decisions.json",
     ]);
+  });
+
+  it.each([
+    ["a status of its own", { status: "fine" }],
+    ["a measured reading without oom", { ...measured, oom: undefined }],
+    ["a measured reading with a negative count", { ...measured, vmOomKills: -1 }],
+    ["a measured reading without pressure", { ...measured, pressure: undefined }],
+    ["an unmeasured reading without reason", { status: "unmeasured", containerOoms: [] }],
+    ["a list of containers that is not a list of names", { ...measured, containerOoms: [1] }],
+  ])("stops it after a malformed reading: %s (witness, relecture Gemini de #330)", (_, memory) => {
+    expect(campaignStopProblems([run("a/run-01", memory)], [])).toEqual(["a/run-01: the memory reading of a framed run is malformed: the campaign stops until Karim decides, recorded in results/framing/memory-decisions.json"]);
   });
 
   it("goes on once Karim's decision on that run is recorded", () => {

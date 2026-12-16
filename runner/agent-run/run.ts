@@ -55,7 +55,8 @@ import { leftovers, prepareLogDir, PROVIDED_IMAGES, removeStack, stackLost, star
 import { buildContext, writeContext } from "../provided-stack/context.ts";
 import { checkStack } from "./stack-checks.ts";
 import { isCiTestHost } from "./test-host.ts";
-import { campaignStopProblems, MEMORY_DECISIONS_FILE, MEMORY_DECISIONS_FORMAT, memoryEvents, VM_MEMORY_COMMAND } from "./memory-events.ts";
+import { campaignStopProblems, MEMORY_DECISIONS_FILE, MEMORY_DECISIONS_FORMAT, memoryEvents, parseVmMemory, VM_MEMORY_COMMAND } from "./memory-events.ts";
+import { PROVIDED_STACK_LABEL } from "../provided-stack/containers.ts";
 import { type Material, probeValues, readMeasureValues } from "./value-probe.ts";
 import { CAMPAIGN_ACCOUNT_VARIABLE, DOCKERFILE_LABEL, inN, kitProblems, prerequisiteProblems, repositoryProblems, runNameProblem, serverVersionProblem, sleptBetween, toolVersionProblem } from "./plan.ts";
 
@@ -69,6 +70,10 @@ export const CONTROL_CEILING_MS = 4 * 3_600_000;
 export const DELIVERY = "nouvelle-application";
 const LOCK_CHECK_MS = 30_000;
 const PROGRESS_MS = 60_000;
+// Durée de vie du conteneur de la position de l'agent : la sonde réseau et la
+// sonde des valeurs tiennent en quelques minutes ; tué avec le lancement, il
+// se retire seul ensuite (`--rm`).
+const STACK_PROBE_LIFETIME_S = 900;
 const AGENT_WORKDIR = "/work";
 // La passerelle du banc (#236) : le dossier de son image.
 export const GATEWAY_DIRECTORY = "runner/agents/gateway";
@@ -408,10 +413,14 @@ export async function agentRun(host: Host, request: AgentRunRequest): Promise<Ag
       stackNames = started.names;
       if (!started.ok) return refused([`The provided stack does not start, out of budget, nothing was launched: ${started.problem}`]);
       const [application, archive] = started.names as [string, string];
+      // La position de l'agent : un conteneur détaché, retiré par Docker à sa
+      // fin, avec le label de la pile, que --recover retrouve si le lancement
+      // est tué (relecture Gemini de #330).
       const probeName = `${container}-stack-probe`;
-      let agentProbe;
       try {
-        agentProbe = await host.docker.probe([...containerArgs(probeName, attached), adapter.image, "sh", "-c", curlScript(networkChecks(providedStack))]);
+        const launched = await host.docker.probe([...containerArgs(probeName, ["--detach", "--rm", "--label", `${PROVIDED_STACK_LABEL}=${container}`, ...attached]), adapter.image, "sh", "-c", `sleep ${STACK_PROBE_LIFETIME_S}`]);
+        if (launched.code !== 0) return refused([`The probe of the agent position does not start, nothing was launched: ${launched.output.trim()}`]);
+        const agentProbe = await host.providedStack.exec(probeName, ["sh", "-c", curlScript(networkChecks(providedStack))]);
         const dataset = copy.find((file) => file.path === DATASET);
         const dossiers = dataset === undefined ? [] : (JSON.parse(dataset.content) as { dossiers: { number: string }[] }).dossiers.map((dossier) => dossier.number);
         const checked = await checkStack({ docker: host.providedStack, stack: providedStack, values: readMeasureValues(host.root, host.env), names: { application, archive, gateway: gatewayName, agentProbe: probeName }, network: networkName, dossiers, workDir, agentEnv, agentProbe: agentProbe.output });
@@ -419,7 +428,10 @@ export async function agentRun(host: Host, request: AgentRunRequest): Promise<Ag
         writeFileSync(reportPath, checked.report);
         if (checked.problems.length > 0) return refused(checked.problems);
         stackState = { names: started.names, network: networkName, logDir, reportPath };
+        // Sans relevé de la VM avant l'agent, aucun run (relecture Gemini de
+        // #330) : rien n'est consommé.
         vmStart = await readVmMemory();
+        if (vmStart === undefined || parseVmMemory(vmStart) === undefined) return refused(["The memory of the VM cannot be read before the agent, nothing was launched"]);
       } finally {
         await host.docker.remove(probeName);
       }
@@ -542,16 +554,29 @@ export async function agentRun(host: Host, request: AgentRunRequest): Promise<Ag
         }
       }
     }
-    const lostStack = stackState === undefined ? undefined : await stackLost(host.providedStack, stackState.names);
+    // Relevés sans exception : une commande Docker sans réponse donne
+    // « inconnu » ou « non mesuré », et l'état « finishing » s'écrit quand
+    // même (relecture Gemini de #330).
+    let lostStack: StackLoss | undefined;
     let stackMemory: AgentFacts["providedStackMemory"];
     if (stackState !== undefined) {
+      lostStack = await readStackLoss(host, stackState.names);
       const vmEnd = await readVmMemory();
-      const containerOoms: string[] = exit.oomKilled ? [container] : [];
-      for (const name of [...stackState.names, gatewayName]) if ((await host.providedStack.state(name))?.oomKilled === true) containerOoms.push(name);
-      stackMemory = memoryEvents({ start: vmStart, samples: vmSamples, end: vmEnd, containerOoms });
+      try {
+        const containerOoms: string[] = [];
+        const unread: string[] = [];
+        for (const name of [container, ...stackState.names, gatewayName]) {
+          const read = await host.providedStack.state(name);
+          if (read === undefined) unread.push(name);
+          else if (read.oomKilled || (name === container && exit.oomKilled)) containerOoms.push(name);
+        }
+        stackMemory = memoryEvents({ start: vmStart, samples: vmSamples, end: vmEnd, containerOoms, unread });
+      } catch (error) {
+        stackMemory = { status: "unmeasured", reason: `the state of the containers of the run cannot be read: ${(error as Error).message}`, containerOoms: exit.oomKilled ? [container] : [] };
+      }
     }
     const facts: AgentFacts = {
-      ...(lostStack?.lost === true ? { providedStackLost: lostStack.detail } : {}),
+      ...stackLossFacts(lostStack),
       ...(stackMemory === undefined ? {} : { providedStackMemory: stackMemory }),
       ...(modelServerLost === undefined ? {} : { modelServerLost }),
       ...(lowest === undefined ? {} : { minAvailableMemoryBytes: lowest }),
@@ -586,7 +611,7 @@ export async function agentRun(host: Host, request: AgentRunRequest): Promise<Ag
 // écriture de son journal ; après la fin de l'agent, le run est fini.
 export async function recoverRun(host: Host): Promise<AgentRunResult> {
   const state = host.state.read();
-  if (state === undefined) return removeStackLeftovers(host);
+  if (state === undefined) return removeLaunchLeftovers(host);
   const found = loaded(host, state.configurationPath);
   if ("status" in found) return found;
   const { configuration, adapter } = found;
@@ -595,16 +620,28 @@ export async function recoverRun(host: Host): Promise<AgentRunResult> {
   try {
     // Le journal de la passerelle et la session, avant de retirer les
     // conteneurs d'un lancement tué.
-    if (state.gateway !== undefined) {
-      await collect(host, adapter, state);
-      // Le journal d'accès de la pile reste dans son dossier de l'hôte.
-      if (state.providedStack !== undefined) await removeStack(host.providedStack, state.providedStack.names);
-      await host.docker.removeGateway(state.gateway.name, state.gateway.network);
-    }
+    if (state.gateway !== undefined) await collect(host, adapter, state);
+    // Pendant l'agent, la pile est lue avant d'être retirée : « inconnu » si
+    // elle ne se lit pas, jamais « non perdue » sans lecture (relecture
+    // Gemini de #330). Sa mémoire n'a pas de relevé après l'agent.
+    const stackFacts: Partial<AgentFacts> =
+      state.providedStack === undefined || state.phase !== "agent"
+        ? {}
+        : { ...stackLossFacts(await readStackLoss(host, state.providedStack.names)), providedStackMemory: { status: "unmeasured", reason: "the launch was killed during the agent: the memory of the VM was not read after it", containerOoms: [] } };
+    // Même ordre que la fin d'un lancement : agent, pile, passerelle, réseau.
     await host.docker.remove(state.container);
+    if (state.providedStack !== undefined) {
+      // Le journal d'accès de la pile reste dans son dossier de l'hôte.
+      const own = (await leftovers(host.providedStack)).filter((name) => name.startsWith(`${state.container}-`));
+      await removeStack(host.providedStack, [...new Set([...state.providedStack.names, ...own])]);
+    }
+    if (state.gateway !== undefined) {
+      const problem = await host.docker.removeGateway(state.gateway.name, state.gateway.network);
+      if (problem !== undefined) host.print(`agent-run: ${problem}; remove it before the next launch`);
+    }
     if (state.phase === "finishing" && state.agent !== undefined) return finish(host, adapter, configuration, state);
     const journalWritten = existsSync(state.journalPath) ? statSync(state.journalPath).mtime : new Date(state.startedAt);
-    const agent: AgentFacts = { exit: { exitCode: -1, stoppedAtCeiling: false, oomKilled: false }, endedAt: journalWritten.toISOString(), slept: false, interruption: "unknown", loadEnd: host.machine.load() };
+    const agent: AgentFacts = { ...stackFacts, exit: { exitCode: -1, stoppedAtCeiling: false, oomKilled: false }, endedAt: journalWritten.toISOString(), slept: false, interruption: "unknown", loadEnd: host.machine.load() };
     return finish(host, adapter, configuration, { ...state, phase: "finishing", agent });
   } finally {
     if (state.modelServer !== undefined) await unloadModel(host, configuration.model);
@@ -613,17 +650,49 @@ export async function recoverRun(host: Host): Promise<AgentRunResult> {
   }
 }
 
-// Les restes d'une pile fournie lancée par un agent-run tué avant d'écrire son
-// état : ses conteneurs, puis la passerelle et le réseau du run. Aucun run
-// n'a commencé, rien n'est relevé ; son dossier de journal reste sur l'hôte.
-async function removeStackLeftovers(host: Host): Promise<AgentRunResult> {
-  const names = await leftovers(host.providedStack);
-  if (names.length === 0) return refused(["No launch to recover"]);
-  const networks = new Set<string>();
-  for (const name of names) for (const network of (await host.providedStack.state(name))?.networks ?? []) networks.add(network);
-  await removeStack(host.providedStack, names);
-  for (const network of networks) if (network.endsWith("-net")) await host.docker.removeGateway(`${network.slice(0, -"-net".length)}-gateway`, network);
-  return refused([`No launch to recover: the containers of a provided stack were removed, with their network:\n${names.join("\n")}`]);
+// Les restes d'un lancement tué avant d'écrire son état (relecture Gemini de
+// #330) : sous le verrou du banc, aucun agent-run ne tourne, donc tout
+// conteneur et tout réseau nommés `agent-run-…` en sont. Retirés dans l'ordre
+// de la fin d'un lancement (agent, sondes, pile, passerelle), puis les
+// réseaux ; un réseau qui reste est signalé. La pile de mesure est relancée,
+// comme après --recover. Aucun run n'a commencé, rien n'est relevé ; le
+// dossier du journal d'accès reste sur l'hôte.
+async function removeLaunchLeftovers(host: Host): Promise<AgentRunResult> {
+  const lock = host.lock.acquire();
+  if (!lock.ok) return refused([`The bench lock is held: ${lock.message}`]);
+  try {
+    const stack = new Set(await leftovers(host.providedStack));
+    const containers = [...new Set([...(await host.docker.launchContainers()), ...stack])];
+    const networks = await host.docker.launchNetworks();
+    if (containers.length === 0 && networks.length === 0) return refused(["No launch to recover"]);
+    const rank = (name: string) => (name.endsWith("-gateway") ? 3 : name.endsWith("-stack-probe") || name.endsWith("-isolation") ? 1 : stack.has(name) ? 2 : 0);
+    const ordered = containers.toSorted((a, b) => rank(a) - rank(b) || (a < b ? -1 : a > b ? 1 : 0));
+    for (const name of ordered) await host.providedStack.remove(name);
+    const problems: string[] = [];
+    for (const network of networks) {
+      const problem = await host.docker.removeNetwork(network);
+      if (problem !== undefined) problems.push(problem);
+    }
+    return refused([`No launch to recover: the containers and networks of a launch killed before its state were removed:\n${[...ordered, ...networks].join("\n")}`, ...problems]);
+  } finally {
+    await host.stack.up();
+    lock.release();
+  }
+}
+
+type StackLoss = Awaited<ReturnType<typeof stackLost>> | { lost: "unknown"; detail: string };
+
+async function readStackLoss(host: Host, names: readonly string[]): Promise<StackLoss> {
+  try {
+    return await stackLost(host.providedStack, names);
+  } catch (error) {
+    return { lost: "unknown", detail: `the state of the provided stack cannot be read: ${(error as Error).message}` };
+  }
+}
+
+function stackLossFacts(loss: StackLoss | undefined): Pick<AgentFacts, "providedStackLost" | "providedStackLostUnknown"> {
+  if (loss === undefined || loss.lost === false) return {};
+  return loss.lost === true ? { providedStackLost: loss.detail } : { providedStackLostUnknown: loss.detail };
 }
 
 // Le journal de la passerelle et les fichiers de session, copiés dans le
@@ -693,7 +762,7 @@ function finish(host: Host, adapter: AgentAdapter, configuration: ConfigurationF
     ...(state.modelServer === undefined ? {} : { modelServer: withLowestMemory(state.modelServer, agent.minAvailableMemoryBytes) }),
   };
   const lost = refOf(SERVER_LOG_FILE) === undefined ? undefined : { log: refOf(SERVER_LOG_FILE), memory: { availableBytes: agent.modelServerLost?.availableMemoryBytes } };
-  const stackFacts = state.providedStack === undefined ? {} : { providedStack: { lost: agent.providedStackLost !== undefined, ...(agent.providedStackLost === undefined ? {} : { detail: agent.providedStackLost }), accessLog: stackLogs.flatMap((name) => refOf(name) ?? []), ...(agent.providedStackMemory === undefined ? {} : { memory: agent.providedStackMemory }) } };
+  const stackFacts = state.providedStack === undefined ? {} : { providedStack: { ...(agent.providedStackLostUnknown !== undefined ? { lost: "unknown", detail: agent.providedStackLostUnknown } : agent.providedStackLost !== undefined ? { lost: true, detail: agent.providedStackLost } : { lost: false }), accessLog: stackLogs.flatMap((name) => refOf(name) ?? []), ...(agent.providedStackMemory === undefined ? {} : { memory: agent.providedStackMemory }) } };
   const facts = { ...launchFacts(adapter, configuration, state, agent, journal), ...evidence, ...stackFacts };
 
   const delivered = outcome.kind === "run" || outcome.kind === "substituted";
@@ -886,8 +955,9 @@ export async function buildProvidedStack(host: Host): Promise<ProvidedStackBuild
     try {
       for (const path of BUILT_FOLDERS[service]) {
         const found = await host.providedStack.copyOut(name, path);
-        if (found.length === 0) empty.push(`Nothing to examine in ${name}:${path}`);
-        material.push(...found);
+        if (found === undefined) empty.push(`docker cp of ${name}:${path} cannot be read`);
+        else if (found.length === 0) empty.push(`Nothing to examine in ${name}:${path}`);
+        else material.push(...found);
       }
     } finally {
       await host.providedStack.remove(name);

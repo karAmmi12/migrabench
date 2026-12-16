@@ -74,6 +74,20 @@ describe("build of the provided stack", () => {
     expect(await buildProvidedStack(h)).toMatchObject({ status: "refused", problems: [expect.stringMatching(/^Nothing to examine in .*:\/app$/)] });
   });
 
+  it("refuses a folder that docker cp cannot copy, and removes both images (witness, relecture Gemini de #330)", async () => {
+    const { h } = host({ providedStack: { copyOut: async (container, path) => (path === "/app" ? undefined : [{ source: `${container}:${path}/x`, content: "propre" }]) } });
+    expect(await buildProvidedStack(h)).toMatchObject({ status: "refused", problems: [expect.stringMatching(/^docker cp of .*:\/app cannot be read$/)] });
+    expect(h.calls.filter((call) => call.startsWith("docker rmi"))).toEqual([`docker rmi ${PROVIDED_IMAGES.application}`, `docker rmi ${PROVIDED_IMAGES.archive}`]);
+  });
+
+  it("refuses the archive service with its comments in the context, which name the bench (witness)", async () => {
+    const { h, builds } = host();
+    const p = join(h.root, "fixtures/archive-service/server.ts");
+    writeFileSync(p, readFileSync(p, "utf8").replace('const ROUTE = "/accuse-de-remise";', 'const ROUTE = "/accuse-de-remise"; const NOTE = "voir TRAPS.md";'));
+    expect(await buildProvidedStack(h)).toMatchObject({ status: "refused", problems: ["A value of the measure is in the build context of the provided stack: trace du banc in archive/server.ts"] });
+    expect(builds).toEqual([]);
+  });
+
   it("refuses a measure value that cannot be read", async () => {
     const { h } = host();
     writeFileSync(join(h.root, "fixtures/users.json"), "not json");
