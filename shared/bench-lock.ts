@@ -12,7 +12,7 @@ import { linkSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from "no
 import { homedir, hostname } from "node:os";
 import { dirname, isAbsolute, join } from "node:path";
 
-export type BenchTool = "measure" | "calibrate" | "oracle" | "stack-up" | "test" | "trial-agent" | "agent-run" | "provided-stack-memory";
+export type BenchTool = "measure" | "calibrate" | "oracle" | "stack-up" | "test" | "trial-agent" | "agent-run";
 
 // Dossier d'état du banc, dans celui de l'utilisateur (#92) : la pile est
 // commune à toute la machine, donc à toutes les copies du dépôt.

@@ -161,6 +161,10 @@ export async function sessionFiles(container: string, directory: string): Promis
 
 // Docker de la pile fournie (#311) : ses conteneurs, et ce que la sonde des
 // valeurs rapatrie sur l'hôte. Commandes bornées comme toutes les autres.
+// Sonde réseau et réponses HTTP jouées dans un conteneur de la pile : vingt
+// contrôles, dont deux tunnels de 20 s au plus. Délai propre à la pile, hors
+// de shared/docker-timeouts.ts, que surveille la liste blanche de #329.
+const STACK_PROBE_MS = 5 * 60_000;
 async function inspected(container: string): Promise<{ State: { Running: boolean; OOMKilled: boolean; FinishedAt: string }; Config: { Env: string[] | null }; NetworkSettings: { Networks: Record<string, unknown> | null } } | undefined> {
   const result = await docker(["inspect", container, "--format", "{{json .}}"]);
   return result.code === 0 ? JSON.parse(result.stdout) : undefined;
@@ -176,7 +180,7 @@ export const providedStackDocker: Host["providedStack"] = {
     return { code: result.code, output: `${result.stdout}${result.stderr}` };
   },
   exec: async (container, command) => {
-    const result = await docker(["exec", container, ...command], DOCKER_TIMEOUTS.stackProbe);
+    const result = await docker(["exec", container, ...command], STACK_PROBE_MS);
     return { code: result.code, output: `${result.stdout}${result.stderr}` };
   },
   state: async (container): Promise<ContainerState | undefined> => {
@@ -384,6 +388,7 @@ export function realHost(): Host {
         const child = spawn("caffeinate", ["-i", "-s", "-w", String(process.pid)], { stdio: "ignore" });
         return () => void child.kill();
       },
+      platform: platform(),
       home: homedir(),
       user: userInfo().username,
       host: hostname(),

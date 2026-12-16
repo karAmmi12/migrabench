@@ -60,7 +60,9 @@ function vmMemory(): { totalBytes: number; availableBytes: number } {
   return { totalBytes: kb("MemTotal"), availableBytes: kb("MemAvailable") };
 }
 
-const lock = acquireBenchLock({ tool: "provided-stack-memory" });
+// L'outil `agent-run`, dont ce relevé mesure la pile : shared/bench-lock.ts
+// est surveillé par la liste blanche de #329.
+const lock = acquireBenchLock({ tool: "agent-run" });
 if (!lock.ok) {
   console.error(lock.message);
   process.exit(4);
