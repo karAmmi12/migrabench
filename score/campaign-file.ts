@@ -88,6 +88,9 @@ export interface CampaignFile {
   // que celles-ci (revue de conception de #310, point 5).
   previousCampaign?: { file: string; digest: string };
   measures?: ListedMeasure[];
+  // Le kit de la campagne, sous prompts/framing/, quand elle a un second gel
+  // (score/kit-campaign.ts, kitCampaignPath).
+  kitCampaign?: string;
   admittedFixes?: AdmittedFix[];
   abandoned?: AbandonedMeasures[];
   benchCommit: string;

@@ -13,7 +13,7 @@ import { type AgentCost, agentCost, journalName, jsonLines, runCost } from "../s
 import { campaignRuns, checkCampaignRuns } from "../score/campaign-checks.ts";
 import { checkConfiguration, checkConfigurationHistory, checkSameKit, type Configuration, type ConfigurationFile, type ConfigurationTree, INTERRUPTIONS, type Provenance } from "../score/configuration.ts";
 import { configurationHistory, configurationTree } from "../score/configuration-git.ts";
-import { calibrationFacts, readRegularFile } from "../score/calibration-runs-git.ts";
+import { campaignCalibrationFacts, readRegularFile } from "../score/calibration-runs-git.ts";
 import { type LaunchQueueNote, launchQueue } from "./launch-queue.ts";
 import { GATEWAY_FILE, relayed } from "../score/session-models.ts";
 import { checkCriteriaFreeze, type FreezeInputs } from "../score/freeze.ts";
@@ -155,11 +155,13 @@ export function measureEvidence(root: string, directory: string, measureId: stri
 // `campaign/2` (#249). Un champ manquant est refusé par score/campaign-file.ts.
 function calibrationRunsInputs(root: string, campaignPath: string, file: CampaignFile): CampaignInputs["calibrationRuns"] {
   const path = file.calibrationRuns?.snapshot?.file;
-  if (file.format !== CAMPAIGN_FORMAT || path === undefined || file.criteriaFreeze === undefined) return undefined;
+  // Ancrés sur G2 s'il existe, sinon sur G1 (#310, point 11).
+  const facts = campaignCalibrationFacts(root, file);
+  if (file.format !== CAMPAIGN_FORMAT || path === undefined || facts === undefined) return undefined;
   const text = (name: string) => readRegularFile(root, name);
   // La campagne elle-même est un fichier de son chemin.
   text(campaignPath);
-  return { campaignPath, snapshot: { path, text: text(path) }, calibrationText: text(file.calibration.file), facts: calibrationFacts(root, { freeze: file.criteriaFreeze, benchCommit: file.benchCommit }) };
+  return { campaignPath, snapshot: { path, text: text(path) }, calibrationText: text(file.calibration.file), facts };
 }
 
 // Le coût de chaque run (#225) : le journal de l'agent et celui de la
