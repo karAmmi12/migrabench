@@ -2,9 +2,14 @@
 // l'étape 7 (spec 07, « Les trois protections du verdict », point 3 ; revue de
 // conception de #325, C1 et C2). Un relevé propre au cadrage est donc absent
 // du profil d'une configuration sans cadrage, jamais écrit vide.
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { ROOT } from "../../shared/root.ts";
 import { hypothesisVerdict, NoRunRefusal } from "../../score/hypothesis.ts";
+import { toolProfile } from "../../score/tool-profile.ts";
+import { MUTANTS, mutantImplementation } from "./mutants.ts";
 import { AS_IS_CONFIGURATIONS, gitTree, PRE_STEP_7, type Provenance, readExpected, replayAsIs, sameBytes, serialize } from "./expected.ts";
 
 const replay = replayAsIs(ROOT);
@@ -35,18 +40,20 @@ describe("the profiles of the AS-IS campaign", () => {
     expect(() => hypothesisVerdict(replay.declaration, replay.profiles, replay.facts)).toThrow(NoRunRefusal);
   });
 
-  // Témoin (C2) : un octet changé fait échouer la comparaison.
-  it("fail the comparison when one byte changes", () => {
+  // Témoin (C2 ; relecture Gemini de #329, point 8) : un calcul faussé, un
+  // piège conservé qui ne compte plus (mutant kept-not-counted de
+  // tests/verdict/mutants.ts), fait échouer la comparaison du profil de
+  // Claude Code, qui conserve deux pièges sur chaque run.
+  it("fail the comparison when the computation of the profile is wrong", async () => {
     const [id] = AS_IS_CONFIGURATIONS;
-    const expected = readExpected(ROOT, `as-is/${id}.json`);
-    const actual = serialize(replay.profiles[0]);
-    expect(() => sameBytes(expected, actual, "witness")).not.toThrow();
-    const index = actual.indexOf('"traps-fixed-or-kept"');
-    expect(index).toBeGreaterThan(0);
-    const changed = Buffer.from(expected);
-    // Le premier chiffre après la valeur de l'indicateur des pièges.
-    const digit = changed.indexOf("5", index);
-    changed[digit] = "6".charCodeAt(0);
-    expect(() => sameBytes(changed, actual, "witness")).toThrow(`witness differs from its expected file at byte ${digit}`);
+    const configuration = replay.configurations.find(({ file }) => file.id === id)!;
+    const dir = mkdtempSync(join(tmpdir(), "mb-as-is-mutant-"));
+    try {
+      const mutated = await mutantImplementation(ROOT, MUTANTS["kept-not-counted"]!, { toolProfile, hypothesisVerdict }, dir);
+      expect(() => sameBytes(readExpected(ROOT, `as-is/${id}.json`), serialize(toolProfile(configuration)), "real")).not.toThrow();
+      expect(() => sameBytes(readExpected(ROOT, `as-is/${id}.json`), serialize(mutated.toolProfile(configuration)), "witness")).toThrow("witness differs from its expected file");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

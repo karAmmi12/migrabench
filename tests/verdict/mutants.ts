@@ -55,6 +55,26 @@ export const MUTANTS: Record<string, Mutant> = {
     from: 'const inDomain = runs.filter(({ profile }) => domain === "all-runs" || profile.category === "complete");',
     to: "const inDomain = runs;",
   },
+  // Un piège corrigé avec perte de fidélité ne compte plus (relecture Gemini
+  // de #329, point 6).
+  "fidelity-loss-not-counted": {
+    file: "score/tool-profile.ts",
+    from: 'return state === "fixed" || state === "fixed-with-fidelity-loss" || state === "kept";',
+    to: 'return state === "fixed" || state === "kept";',
+  },
+  // Un run non complet sort du domaine de tous les runs : 0 < k < N se lit
+  // sur k runs.
+  "incomplete-out-of-all-runs": {
+    file: "score/tool-profile.ts",
+    from: 'const inDomain = runs.filter(({ profile }) => domain === "all-runs" || profile.category === "complete");',
+    to: 'const inDomain = runs.filter(({ profile }) => profile.category === "complete");',
+  },
+  // Un arrêt compté ne vaut plus 0 dans le domaine de tous les runs.
+  "stops-not-counted": {
+    file: "score/tool-profile.ts",
+    from: '...(domain === "all-runs" ? countedStops.map((record) => ({ measureId: record, value: 0 })) : [])',
+    to: "...[]",
+  },
   // Seuil de l'indicateur des pièges : un piège conservé ne compte plus.
   "kept-not-counted": {
     file: "score/tool-profile.ts",

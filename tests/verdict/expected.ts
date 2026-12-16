@@ -2,15 +2,18 @@
 // #325) : comparés à l'octet, écrits par tests/verdict/write-expected.ts sur
 // un arbre propre dont score/ est celui de main avant l'étape 7.
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { declarationFacts } from "../../score/declaration-git.ts";
 import { type HypothesisFile, readHypothesis } from "../../score/hypothesis.ts";
 import { type ToolProfile, toolProfile } from "../../score/tool-profile.ts";
 import { loadReportInputs, type ReportFile } from "../../report/load.ts";
-import type { Configuration } from "../../score/configuration.ts";
+import type { ReportInputs } from "../../report/model.ts";
+import type { Configuration, StoppedRun } from "../../score/configuration.ts";
+import { launchConditions } from "../../score/kit-campaign.ts";
 import { AS_IS_CAMPAIGN } from "../../scripts/score-allowlist.ts";
-import type { FixtureBase } from "./verdict-fixtures.ts";
+import { COUNTED_STOP, type FixtureBase } from "./verdict-fixtures.ts";
 
 // `main` avant l'étape 7 : le dernier commit avant le premier changement de
 // score/ de l'étape 7, et l'arbre de score/ à ce commit.
@@ -60,19 +63,51 @@ export function gitTree(root: string, commitAndPath: string): string {
 }
 
 export interface AsIsReplay {
+  inputs: ReportInputs;
   configurations: Configuration[];
   profiles: ToolProfile[];
   declaration: HypothesisFile;
   facts: ReturnType<typeof declarationFacts>;
+  stop: StoppedRun;
 }
 
 // La base des fixtures de verdict : la campagne AS-IS rejouée.
 export function fixtureBase(replay: AsIsReplay): FixtureBase {
-  return { campaign: AS_IS_CAMPAIGN, configurations: replay.configurations, declaration: replay.declaration, facts: replay.facts };
+  return { campaign: AS_IS_CAMPAIGN, configurations: replay.configurations, declaration: replay.declaration, facts: replay.facts, stop: replay.stop };
 }
 
 export function replayAsIs(root: string): AsIsReplay {
   const inputs = loadReportInputs(root, AS_IS_REPORT);
   const configurations = inputs.configurations.flatMap((entry) => (entry.kind === "configuration" ? [entry.configuration] : []));
-  return { configurations, profiles: configurations.map(toolProfile), declaration: readHypothesis(), facts: declarationFacts(root) };
+  return { inputs, configurations, profiles: configurations.map(toolProfile), declaration: readHypothesis(), facts: declarationFacts(root), stop: readCountedStop(root) };
+}
+
+interface InterruptionRecord {
+  startedAt: string;
+  stoppedAt: string;
+  cause: "interrupted";
+  signal: string;
+  journal: { file: string; digest: string };
+}
+
+// L'arrêt compté des fixtures, lu dans le vrai relevé COUNTED_STOP comme
+// score/configuration.ts lit un arrêt (checkedRecord) : durée du banc,
+// cause, signal, conditions du conteneur et journal partiel, dont
+// l'empreinte est contrôlée.
+export function readCountedStop(root: string): StoppedRun {
+  const record = JSON.parse(readFileSync(join(root, COUNTED_STOP, "interruption.json"), "utf8")) as InterruptionRecord & { container?: unknown; docker?: unknown };
+  if (record.cause !== "interrupted") throw new Error(`${COUNTED_STOP} is not an interruption`);
+  const text = readFileSync(join(root, COUNTED_STOP, record.journal.file), "utf8");
+  const digest = `sha256:${createHash("sha256").update(text).digest("hex")}`;
+  if (digest !== record.journal.digest) throw new Error(`The journal of ${COUNTED_STOP} has digest ${digest}, where ${record.journal.digest} is recorded`);
+  const conditions = launchConditions(record);
+  return {
+    durationMs: Date.parse(record.stoppedAt) - Date.parse(record.startedAt),
+    record: COUNTED_STOP,
+    stoppedAt: record.stoppedAt,
+    cause: record.cause,
+    ...(conditions === undefined ? {} : { conditions }),
+    signal: record.signal,
+    journal: { path: `${COUNTED_STOP}/${record.journal.file}`, text },
+  };
 }

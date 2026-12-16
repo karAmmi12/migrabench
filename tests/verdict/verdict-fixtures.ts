@@ -18,7 +18,7 @@
 // (l'arbre, la provenance, la campagne) n'est pas ce que la fixture éprouve :
 // la règle du verdict et le calcul des indicateurs.
 import type { ScoreInput } from "../../score/input.ts";
-import type { Configuration, ConfigurationRun } from "../../score/configuration.ts";
+import type { Configuration, ConfigurationRun, StoppedRun } from "../../score/configuration.ts";
 import type { DeclarationFacts, HypothesisFile, HypothesisOutcome, HypothesisVerdict } from "../../score/hypothesis.ts";
 import { type IndicatorId, runCountOf, type ToolProfile } from "../../score/tool-profile.ts";
 import { type Input, withFailedScenario } from "../score/score-variants.ts";
@@ -41,11 +41,21 @@ type Without = typeof CLAUDE_WITHOUT | typeof ANTIGRAVITY_WITHOUT;
 //   construction échouée, copié d'une vraie mesure
 //   (results/diagnostic/20261123T164913Z-db1f826-defective-candidates-build-fails/measure.json) :
 //   le run n'est pas complet.
-export type RunChange = "layout-tables-fixed" | "scenario-failed" | "candidate-failure";
+// - `xss-fidelity-loss` : le résultat `xss as-text/search`, la fidélité du
+//   piège « Écriture non filtrée » (score/traps.json), échoue : le piège,
+//   corrigé, passe à corrigé avec perte de fidélité.
+export type RunChange = "layout-tables-fixed" | "scenario-failed" | "candidate-failure" | "xss-fidelity-loss";
 
 const LAYOUT_TABLES = ["search", "sheet", "submission"].flatMap((screen) => [`tables-count/${screen}`, `tables-nested/${screen}`]);
 const FAILED_SCENARIO = "search-applicant-accents";
 const CANDIDATE_FAILURE = { category: "candidate-failure", reason: "build-failed" } as const;
+const XSS_FIDELITY = { gate: "xss", name: "as-text/search" } as const;
+
+// L'arrêt compté d'une copie cadrée, à la place de son dernier run : un vrai
+// relevé d'interruption (fixtures/control-runs/claude-code-development/
+// interruptions/20261204T140211Z, SIGINT), lu par tests/verdict/expected.ts
+// comme score/configuration.ts le lit, et déplacé sous la copie.
+export const COUNTED_STOP = "fixtures/control-runs/claude-code-development/interruptions/20261204T140211Z";
 
 // Chaque champ qu'une copie cadrée change, par rapport aux runs dont elle part.
 export const CHANGED_FIELDS = {
@@ -59,11 +69,19 @@ export const CHANGED_FIELDS = {
   "layout-tables-fixed": [`input.measure.gates[accessibility ${LAYOUT_TABLES.join(", ")}].outcome : passed (déjà réussi pour certains, le piège restant non corrigé)`],
   "scenario-failed": [`input.oracle : le scénario ${FAILED_SCENARIO} échoue`, "input.measure.oracle.summary : passed − 1, failed + 1, passRate et reachedPassRate recomptés"],
   "candidate-failure": [`input.measure.verdict : ${JSON.stringify(CANDIDATE_FAILURE)}`],
+  "xss-fidelity-loss": [`input.measure.gates[${XSS_FIDELITY.gate} ${XSS_FIDELITY.name}].outcome : failed`],
+  countedStop: [
+    `runs : le dernier run retiré ; configuration.agent.counted : l'arrêt de ${COUNTED_STOP}, record déplacé sous candidates/<id>/interruptions/, journal sous ce dossier`,
+  ],
 } as const;
 
 export interface FramedSource {
   runsFrom: Without;
   change?: RunChange;
+  // Les runs (à partir de 0) que change `change` ; tous sans cette liste.
+  changed?: number[];
+  // Le dernier run remplacé par un arrêt compté (COUNTED_STOP) : N reste 5.
+  countedStop?: true;
 }
 
 export interface VerdictFixture {
@@ -143,6 +161,37 @@ export const VERDICT_FIXTURES: readonly VerdictFixture[] = [
     framed: { [CLAUDE_WITH]: { runsFrom: CLAUDE_WITHOUT, change: "scenario-failed" }, [ANTIGRAVITY_WITH]: { runsFrom: CLAUDE_WITHOUT, change: "scenario-failed" } },
     witnesses: [{ mutant: "direction-swapped" }],
   },
+  {
+    // Relecture Gemini de #329, point 6. Les cinq runs de Claude Code cadré
+    // corrigent le piège XSS avec perte de fidélité : il compte toujours pour
+    // l'indicateur des pièges (ADR 0011). Antigravity CLI cadré a les runs de
+    // Claude Code sans cadrage. C = O = 0.
+    name: "fidelity-loss",
+    outcome: "undecided",
+    counted: { framing: [], tool: [] },
+    framed: { [CLAUDE_WITH]: { runsFrom: CLAUDE_WITHOUT, change: "xss-fidelity-loss" }, [ANTIGRAVITY_WITH]: { runsFrom: CLAUDE_WITHOUT } },
+    witnesses: [{ mutant: "fidelity-loss-not-counted" }],
+  },
+  {
+    // Deux runs d'Antigravity CLI cadré sur cinq ne sont pas complets
+    // (0 < k = 3 < N) : 0 piège pour eux, hors du domaine des deux autres
+    // indicateurs. C = 0, O = 3.
+    name: "k-partial",
+    outcome: "contradicted",
+    counted: { framing: [], tool: ["traps-fixed-or-kept", "unexcluded-flaws", "oracle-pass-rate"] },
+    framed: { [CLAUDE_WITH]: { runsFrom: CLAUDE_WITHOUT }, [ANTIGRAVITY_WITH]: { runsFrom: ANTIGRAVITY_WITHOUT, change: "candidate-failure", changed: [0, 1] } },
+    witnesses: [{ mutant: "incomplete-out-of-all-runs" }],
+  },
+  {
+    // Claude Code cadré : quatre runs et un arrêt compté (N = 5), qui vaut 0
+    // piège (D3). Antigravity CLI cadré a les runs de Claude Code sans
+    // cadrage. C = O = 0 : les intervalles se touchent.
+    name: "counted-stop",
+    outcome: "undecided",
+    counted: { framing: [], tool: [] },
+    framed: { [CLAUDE_WITH]: { runsFrom: CLAUDE_WITHOUT, countedStop: true }, [ANTIGRAVITY_WITH]: { runsFrom: CLAUDE_WITHOUT } },
+    witnesses: [{ mutant: "stops-not-counted" }],
+  },
 ];
 
 function changed(input: ScoreInput, change: RunChange | undefined): ScoreInput {
@@ -167,15 +216,26 @@ function changed(input: ScoreInput, change: RunChange | undefined): ScoreInput {
       return withFailedScenario(input as Input, FAILED_SCENARIO);
     case "candidate-failure":
       return { ...input, measure: variant(input.measure, (copy) => void (copy.verdict = { ...CANDIDATE_FAILURE })) };
+    case "xss-fidelity-loss":
+      return {
+        ...input,
+        measure: variant(input.measure, (copy) => {
+          const result = copy.gates?.find(({ gate, name }) => gate === XSS_FIDELITY.gate && name === XSS_FIDELITY.name);
+          if (result?.outcome !== "passed") throw new Error(`Measure ${copy.measureId} has no passed result ${XSS_FIDELITY.gate} ${XSS_FIDELITY.name}`);
+          result.outcome = "failed";
+        }),
+      };
   }
 }
 
 // Une copie cadrée : l'identité de `identity` (la configuration sans cadrage
 // du même outil), les runs de `source`.
-export function framedCopy(id: string, identity: Configuration, source: Configuration, change: RunChange | undefined): Configuration {
+export function framedCopy(id: string, identity: Configuration, source: Configuration, framed: FramedSource, stop: StoppedRun): Configuration {
+  const { change, changed: indices, countedStop } = framed;
   const directory = `candidates/${id}`;
   const sourceId = source.file.id;
-  const runs = source.runs.map((run, index): ConfigurationRun => {
+  const kept = countedStop === true ? source.runs.slice(0, -1) : source.runs;
+  const runs = kept.map((run, index): ConfigurationRun => {
     const candidate = `${directory}/run-${String(index + 1).padStart(2, "0")}`;
     const measureId = run.input.measure.measureId.replace(sourceId, id);
     if (measureId === run.input.measure.measureId) throw new Error(`Measure ${measureId} does not name ${sourceId}`);
@@ -188,12 +248,17 @@ export function framedCopy(id: string, identity: Configuration, source: Configur
     };
     const measure = run.measure.replace(sourceId, id);
     if (measure === run.measure) throw new Error(`Measure folder ${measure} does not name ${sourceId}`);
-    return { ...run, candidate, measure, input: changed(moved, change) };
+    return { ...run, candidate, measure, input: indices === undefined || indices.includes(index) ? changed(moved, change) : moved };
   });
+  const agent = source.agent;
+  if (agent === undefined) throw new Error(`Configuration ${sourceId} has no agent runs`);
+  const record = `${directory}/interruptions/${stop.record.split("/").at(-1) as string}`;
+  const counted: StoppedRun[] = countedStop === true ? [{ ...stop, record, ...(stop.journal === undefined ? {} : { journal: { ...stop.journal, path: `${record}/${stop.journal.path.split("/").at(-1) as string}` } }) }] : [];
   return {
     ...source,
     file: { ...identity.file, id, framing: "with-framing", directory, runs: runs.map(({ candidate }) => candidate) } as Configuration["file"],
     runs,
+    agent: { ...agent, counted: [...agent.counted, ...counted] },
   };
 }
 
@@ -215,9 +280,18 @@ export interface FixtureBase {
   configurations: Configuration[];
   declaration: HypothesisFile;
   facts: DeclarationFacts;
+  // L'arrêt compté, lu dans COUNTED_STOP.
+  stop: StoppedRun;
 }
 
-export function runFixture(fixture: VerdictFixture, base: FixtureBase, implementation: FixtureImplementation): FixtureResult {
+export interface BuiltFixture {
+  configurations: Configuration[];
+  facts: DeclarationFacts;
+}
+
+// Les quatre configurations d'une fixture, et les faits Git de la déclaration
+// bornés à leurs runs.
+export function buildFixture(fixture: VerdictFixture, base: FixtureBase): BuiltFixture {
   const real = new Map(base.configurations.map((configuration) => [configuration.file.id, configuration]));
   const get = (id: string) => {
     const found = real.get(id);
@@ -225,22 +299,33 @@ export function runFixture(fixture: VerdictFixture, base: FixtureBase, implement
     return found;
   };
   const identities = { [CLAUDE_WITH]: get(CLAUDE_WITHOUT), [ANTIGRAVITY_WITH]: get(ANTIGRAVITY_WITHOUT) };
-  const framed = (Object.entries(fixture.framed) as [keyof typeof identities, FramedSource][]).map(([id, { runsFrom, change }]) => framedCopy(id, identities[id], get(runsFrom), change));
+  const framed = (Object.entries(fixture.framed) as [keyof typeof identities, FramedSource][]).map(([id, source]) => framedCopy(id, identities[id], get(source.runsFrom), source, base.stop));
   const configurations = [get(CLAUDE_WITHOUT), get(ANTIGRAVITY_WITHOUT), ...framed];
-  const profiles = configurations.map(implementation.toolProfile);
   // Les faits Git réels de la déclaration ; un candidat d'une copie cadrée a
-  // l'histoire du run dont il vient.
+  // l'histoire du run dont il vient. Les dossiers de candidates/ sont les
+  // seuls runs de la fixture (relecture Gemini de #329, point 7) : un run
+  // versionné plus tard, cadré compris, ne change pas la fixture.
   const origin = new Map(framed.flatMap((configuration) => {
     const source = get(fixture.framed[configuration.file.id as keyof typeof identities].runsFrom);
     return configuration.runs.map((run, index) => [run.candidate, (source.runs[index] as ConfigurationRun).candidate] as const);
   }));
-  const facts: DeclarationFacts = { ...base.facts, candidateHistory: (candidate) => base.facts.candidateHistory(origin.get(candidate) ?? candidate) };
+  const facts: DeclarationFacts = {
+    ...base.facts,
+    candidates: configurations.flatMap(({ runs }) => runs.map(({ candidate }) => candidate)),
+    candidateHistory: (candidate) => base.facts.candidateHistory(origin.get(candidate) ?? candidate),
+  };
+  return { configurations, facts };
+}
+
+export function runFixture(fixture: VerdictFixture, base: FixtureBase, implementation: FixtureImplementation): FixtureResult {
+  const { configurations, facts } = buildFixture(fixture, base);
+  const profiles = configurations.map(implementation.toolProfile);
   const verdict = implementation.hypothesisVerdict(base.declaration, profiles, facts);
   return {
     fixture: fixture.name,
     base: { campaign: base.campaign, configurations: [CLAUDE_WITHOUT, ANTIGRAVITY_WITHOUT] },
     framed: Object.fromEntries(
-      Object.entries(fixture.framed).map(([id, source]) => [id, { ...source, changedFields: [...CHANGED_FIELDS.always, ...(source.change === undefined ? [] : CHANGED_FIELDS[source.change])] }]),
+      Object.entries(fixture.framed).map(([id, source]) => [id, { ...source, changedFields: [...CHANGED_FIELDS.always, ...(source.change === undefined ? [] : CHANGED_FIELDS[source.change]), ...(source.countedStop === true ? CHANGED_FIELDS.countedStop : [])] }]),
     ),
     configurations: profiles.map((profile) => ({ id: profile.configuration.id, k: profile.complete.length, n: runCountOf(profile), indicators: profile.indicators })),
     verdict,

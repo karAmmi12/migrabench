@@ -29,12 +29,11 @@
 // et les pages du guide, depuis les seuls fichiers versionnés (#203,
 // report/generate.ts). Sans pile ni verrou du banc. Code 0, ou 1 si le score
 // refuse une entrée.
-import { relative } from "node:path";
 import { parseArgs } from "node:util";
 import { acquireBenchLockOrExit } from "../shared/bench-lock.ts";
 import { assembleCalibrationParts, CalibrationInterrupted, calibrateCandidate } from "./calibrate.ts";
 import { CALIBRATION_PLAN } from "./calibration-assembly.ts";
-import { measureCandidate } from "./measure.ts";
+import { runMeasureCommand } from "./measure-command.ts";
 
 const USAGE = [
   "Usage: migrabench measure --candidate <directory> [--counted] [--timeout-cap-ms <milliseconds>]",
@@ -150,27 +149,4 @@ if (positionals.length !== 1 || positionals[0] !== "measure" || values.candidate
   refuse("expected the measure command and --candidate, or the calibrate command");
 }
 
-// Plafond des délais, diagnostic seulement : un nombre entier de
-// millisecondes, contrôlé par measureCandidate.
-const timeoutCap = values["timeout-cap-ms"];
-const salt = process.env.ORACLE_SALT;
-const result = await measureCandidate({
-  candidate: values.candidate,
-  counted: values.counted === true,
-  ...(salt === undefined ? {} : { salt }),
-  ...(timeoutCap === undefined ? {} : { timeoutCapMs: /^\d+$/.test(timeoutCap) ? Number(timeoutCap) : Number.NaN }),
-});
-if (!result.written) {
-  if (result.refusal === "refused-usage") refuse(result.message);
-  console.error(`${result.refusal}: ${result.message}`);
-  process.exit(4);
-}
-
-console.log();
-console.log(`Measure: ${relative(process.cwd(), result.measureDir)}`);
-console.log(`Outcome: ${result.outcome.category} (${result.outcome.reason})`);
-console.log(values.counted === true ? "Planned to count: written under results/counted/, to be versioned." : "Diagnostic measure.");
-if (salt !== undefined) console.log("Salt imposed: diagnostic measure.");
-if (timeoutCap !== undefined) console.log(`Timeout cap imposed (${timeoutCap} ms): diagnostic measure.`);
-console.log("The stack now runs with this measure's salt: run `npm run stack:up` before `npm test`.");
-process.exitCode = result.exitCode;
+await runMeasureCommand({ candidate: values.candidate, counted: values.counted, "timeout-cap-ms": values["timeout-cap-ms"] }, refuse);

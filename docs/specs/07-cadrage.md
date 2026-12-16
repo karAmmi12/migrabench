@@ -482,6 +482,16 @@ identiques ne disent donc rien de la règle du verdict. Trois protections se
 complètent. Elles sont fusionnées **avant tout changement de `score/`**, dans
 une PR à part (S0 bis), et restent dans la CI après G2.
 
+**Modification du 16/12/2026** (relecture Gemini de #329, demandée par
+Karim) : modèle de menace. Les trois protections arrêtent un changement
+accidentel, ou fait par un agent, entre G1 et G2. Elles ne visent pas un
+contournement délibéré du propriétaire du dépôt : réécrire la liste, le
+contrôle ou le workflow qui le lance reste possible. Ces contournements
+restent une limite, couverte par la relecture humaine des PR. Pour la rendre
+possible, la PR de G2 liste tout changement des garde-fous depuis la PR de
+#325 : `scripts/score-allowlist.ts`, `scripts/runtime-imports.ts`,
+`tests/verdict/` et `.github/workflows/tests.yml`.
+
 1. **Liste blanche.** Entre G1 et G2, seuls ces fichiers de `score/` peuvent
    changer :
    - gel et campagnes : `freeze.ts`, `freeze-git.ts`, `configuration.ts`,
@@ -529,6 +539,62 @@ une PR à part (S0 bis), et restent dans la CI après G2.
    portes et `oracle.json`, sont déjà gelés entre G1 et G2 (ADR 0016). Aucun
    de ces fichiers n'a changé depuis G1, et cette spec n'en prévoit aucun
    changement.
+
+   **Modification du 16/12/2026** (relecture Gemini de #329, demandée par
+   Karim) : le contrôle couvre plus de chemins et les lit plus strictement.
+   - **Fusions** : chaque fusion se compare à chacun de ses parents (`git log
+     -m`), plus seulement à tous à la fois (`--cc`). Si elle change un chemin
+     surveillé par rapport à l'un d'eux, il doit y avoir la version des ancres
+     les plus récentes qu'elle contient : G1, #270, #272, #296. Une branche
+     partie avant G1, fusionnée en gardant sa version d'un fichier surveillé,
+     échoue donc, même si la fusion est identique à l'un de ses parents.
+   - **Chemins surveillés entiers** : `score/`, `gates/`, `oracle/`,
+     `fixtures/legacy-app/`, `prompts/as-is/`, `runner/schemas/`,
+     `fixtures/runtime-image/`, `fixtures/users.json`, `docker-compose.yml`
+     et `.github/workflows/measures.yml`. Deux bases d'avis sont permises si
+     elles sont modifiées, jamais ajoutées ni supprimées :
+     `gates/tools/osv/db.json` et `score/maven/db.json`.
+   - **Imports** : la fermeture se lit sur l'arbre syntaxique de TypeScript
+     (`scripts/runtime-imports.ts`). Toute forme d'import ou de réexport
+     statique est suivie, sauf un `import type` ou un `export type` entier.
+     Les racines sont tout fichier `.ts` de `score/`, `gates/` et `oracle/`,
+     `runner/measure-command.ts` et `scripts/run-measure-case.ts`, le script
+     que lance le workflow des mesures. Le chemin de mesure est sorti de
+     `runner/cli.ts` dans `runner/measure-command.ts`, surveillé à sa version
+     créée par la PR de #325 (`PINNED_VERSIONS`). `runner/cli.ts`, qui
+     importe aussi `runner/agent-run/` et `report/`, reste libre. La liste
+     `WATCHED_IMPORTS` (44 fichiers au 16/12) remplace `IMPORTED_OUTSIDE_SCORE`
+     et `MEASURE_WRITERS`. Aucun fichier surveillé n'importe `runner/agents/`
+     ni `runner/agent-run/` : leur exception est retirée.
+   - **Formes refusées** : dans un fichier surveillé, un test refuse un
+     `import()` non littéral, un `createRequire`, un `import … = require()`
+     et tout import relatif d'un fichier qui n'est pas un `.ts`. Seuls
+     restent les `createRequire` de `gates/accessibility.ts`,
+     `gates/lighthouse.ts` et `oracle/browser-versions.ts`, là avant G1 dans
+     des dossiers gelés (`KNOWN_REFUSALS`). Ils résolvent des paquets
+     surveillés.
+   - **Paquets** : les entrées de `package-lock.json` des paquets qu'importent
+     les fichiers surveillés ne changent pas, ni celles de leurs dépendances,
+     y compris les optionnelles et les pairs (`MEASURE_PACKAGES` :
+     `@axe-core/playwright`, `@balena/dockerignore`, `@playwright/test`,
+     `ajv`, `lighthouse`, `puppeteer-core`, `typescript` ; axe-core et
+     playwright-core par eux). Le reste de `package-lock.json` est libre.
+   - **#296 (#293)** a changé quatre chemins de mesure entre G1 et le commit
+     du banc de la campagne AS-IS (`fcd6236`), qui a mesuré avec eux :
+     `.github/workflows/measures.yml`, `scripts/candidate-input.ts`,
+     `scripts/measure-cases.ts` et `scripts/run-measure-case.ts`. Ses commits
+     sont exclus pour ces seuls chemins, après contrôle qu'elle précède ce
+     commit.
+   - **Corrections admises** : leurs commits (`55778c9`, `1c8dfb4`) sont
+     épinglés dans le script. Le fichier de la campagne AS-IS doit nommer
+     les mêmes.
+   - **Hors du périmètre écrit** : `report/` change à l'étape 7. Un test fait
+     tout de même passer `reportModel` sur chaque fixture de verdict, et
+     vérifie qu'il y lit le verdict du score.
+
+   Les paragraphes du 15/12 restent pour l'historique. Leur « sauf sous
+   `runner/agents/` et `runner/agent-run/` » est retiré, et leur limite sur
+   les fichiers de données vaut encore hors des chemins surveillés entiers.
 2. **Fixtures de verdict.** Des campagnes synthétiques de quatre
    configurations couvrent : soutenue, contredite, non tranchée, k = 0 et
    dégradation. Elles passent par `toolProfile` puis `hypothesisVerdict` :
@@ -547,9 +613,22 @@ une PR à part (S0 bis), et restent dans la CI après G2.
    ce que les fixtures éprouvent, qui est la règle du verdict et le calcul des
    indicateurs. Les contrôles de `checkConfiguration` restent couverts par
    leurs propres tests.
+
+   **Modification du 16/12/2026** (relecture Gemini de #329) : trois
+   fixtures de plus.
+   - `fidelity-loss` : un piège corrigé avec perte de fidélité.
+   - `k-partial` : 0 < k < N, avec trois runs complets sur cinq.
+   - `counted-stop` : quatre runs et un arrêt compté, tiré d'un vrai relevé
+     d'interruption (`fixtures/control-runs/claude-code-development/`).
+
+   Chacune a un mutant pour témoin. Les dossiers de `candidates/` que voit la
+   règle sont les seuls runs de la fixture : un run versionné plus tard, même
+   cadré, ne la change pas.
 3. **Profils AS-IS à l'octet.** La CI rejoue la campagne AS-IS et exige les
    mêmes profils que le code d'avant. Un relevé propre au cadrage est donc
    absent du profil d'une configuration sans cadrage, jamais écrit vide.
+   Son témoin fausse le calcul (un piège conservé qui ne compte plus) et
+   vérifie que la comparaison échoue (modification du 16/12/2026).
 
 #### Liste des livrables de G2
 
