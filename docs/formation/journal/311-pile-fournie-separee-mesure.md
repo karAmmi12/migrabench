@@ -88,6 +88,18 @@ Un run cadré donne à l'agent une **pile fournie**. C'est une copie du legacy, 
   - **Hôte de test trop large.** L'option de la pile fournie était acceptée pour un run de contrôle dès que l'hôte se déclarait « de test », sans condition vérifiable. La machine de campagne aurait pu la remplir. Elle est maintenant réservée à un runner hébergé par GitHub sous Linux : plateforme lue par Node, `CI`, `GITHUB_ACTIONS` et `RUNNER_ENVIRONMENT`, ces trois variables relues dans la documentation de GitHub Actions. Les tests ont été écrits rouges d'abord. Le témoin est un Mac qui porte les variables de la CI.
   - **Marge de mémoire d'environ 4 %, sans surveillance pendant les runs.** Chaque run cadré relève maintenant les arrêts pour mémoire de la VM et des conteneurs, et la pression mémoire de la VM. Ces relevés sont lus dans `/proc` depuis la passerelle ; leur format a été relevé dans la VM de Docker Desktop. Un arrêt pour mémoire, ou un relevé impossible, arrête la campagne jusqu'à une décision versionnée. Le signal dans le profil va à #315, et la nouvelle mesure de la marge à la PR de G2 (#316). Les deux sont écrits dans une modification datée de la spec.
   - **Fichiers surveillés par #329.** `shared/bench-lock.ts` et `shared/docker-timeouts.ts` étaient modifiés. Ils sont importés par `runner/measure.ts` et donc gelés par la liste blanche de #329. Ils sont rendus à leur état de `main` : le délai de la sonde vit dans `real-host.ts`, et le relevé de mémoire prend le verrou sous le nom `agent-run`.
+- Relecture Gemini de #330 (au commit `6d510ce`), trois bloquants et neuf autres points, tous corrigés avec un test rouge et un témoin :
+  - **`--recover` sans état laissait la sonde et le réseau.** La position de l'agent (`*-stack-probe`) n'avait pas de label, et `--recover` ne cherchait que les conteneurs labellisés. Elle part maintenant détachée, avec `--rm` et le label de la pile. Sans état, `--recover` prend le verrou et retire tout conteneur et tout réseau nommés `agent-run-…`, passerelle laissée avant la pile comprise, puis relance la pile de mesure. Le témoin tourne sur Docker réel, dans le test des deux piles.
+  - **Ordre de `--recover`.** Le réseau était retiré avant le conteneur de l'agent, qui y était encore branché. L'ordre est maintenant celui de la fin d'un lancement : agent, pile, passerelle, réseau. Un réseau qui reste après `docker network rm` est signalé. Le test de l'ordre ne voyait pas `docker rm` : il le voit maintenant.
+  - **Mémoire « mesurée, sans OOM » sans lecture.** Un conteneur introuvable ou un `docker inspect` en échec comptait comme « pas d'OOM ». Le relevé est maintenant « non mesuré », ce qui arrête la campagne. Ces relevés ne lèvent plus d'exception : un timeout de Docker donne « non mesuré » et une pile « inconnue », et la phase s'écrit quand même. Une mémoire de la VM illisible avant l'agent fait refuser le lancement, sans run.
+  - **Autres points.**
+    - `docker cp` en échec donnait « rien trouvé » ; il donne maintenant « illisible ». Le WAR déplié doit avoir été lu.
+    - Le drapeau `Internal` du réseau est lu. Ajouts aux sondes : une sortie directe sans proxy, un proxy en clair et un `CONNECT` vers l'hôte.
+    - Un relevé de mémoire mal formé, ou un compteur de la VM qui recule, ne vaut plus « sans OOM ».
+    - La sonde HTTP demande l'écran de remise.
+    - Les commentaires du service d'archivage, qui citaient `TRAPS.md` et `oracle/`, sont retirés du contexte de construction. La sonde des valeurs cherche maintenant ces traces et le mot « banc ».
+    - `--recover` pendant l'agent lit la pile avant de la retirer.
+  - **Écart au TDD.** Le test de `docker cp` en échec à la construction a été écrit après son code, dans la même passe.
 
 ## Leçons
 
@@ -99,6 +111,9 @@ Un run cadré donne à l'agent une **pile fournie**. C'est une copie du legacy, 
 - Un « hôte de test » se définit par une condition que la machine de campagne ne peut pas remplir par accident : ici la plateforme lue par Node, et pas une option posée par l'appelant.
 - Une marge étroite ne se règle pas seulement par une mesure faite avant : elle se surveille pendant chaque run, et tout dépassement arrête la suite pour une décision.
 - Avant de toucher à `shared/`, il faut vérifier si le fichier est importé par le code de la mesure, que #329 gèle.
+- Un retrait se teste sur ce qu'un lancement tué laisse vraiment, pas sur ce qu'il devrait laisser : la sonde sans label n'était visible que par son nom.
+- Un relevé qui n'a rien lu, que ce soit un conteneur introuvable, un `docker cp` en échec ou une commande sans réponse, s'écrit « non mesuré » ou « inconnu ». Ce n'est jamais la valeur rassurante.
+- Retirer un réseau se fait en dernier et se vérifie : Docker refuse de retirer un réseau où un conteneur est encore branché.
 
 ## Vérifier soi-même
 

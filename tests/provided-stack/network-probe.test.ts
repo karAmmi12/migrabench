@@ -37,6 +37,25 @@ describe("network probe of the provided stack", () => {
     expect(ids).toContain("allowed-tunnel:registry.npmjs.org:443");
   });
 
+  // Relecture Gemini de #330.
+  it("checks that a direct exit, without the proxy, gets no answer", () => {
+    expect(ids).toContain("silent:http://example.com/");
+    expect(curlScript(checks)).toContain("curl --noproxy '*' -s -o /dev/null -w '%{http_code}' --max-time 3 'http://example.com/'");
+  });
+
+  it("checks that the gateway refuses a request in clear as a proxy, and a tunnel to the host", () => {
+    expect(ids).toContain("refused-proxy:http://example.com/");
+    expect(curlScript(checks)).toContain("-x http://gateway:8080 'http://example.com/'");
+    expect(ids).toContain("refused-tunnel:host.docker.internal:443");
+    expect(ids).toContain("refused-tunnel:host.docker.internal:8080");
+  });
+
+  it("reads a request in clear that the gateway forwards as a leak, and no answer as unchecked", () => {
+    const forwarded = allOk().replace("ok refused-proxy:http://example.com/", "LEAK refused-proxy:http://example.com/ gateway answered 200");
+    expect(readProbe(forwarded, checks).status).toBe("failed");
+    expect(nodeScript(checks)).toContain('"refused-proxy"');
+  });
+
   it("writes every check in both scripts", () => {
     for (const script of [curlScript(checks), nodeScript(checks)]) {
       for (const check of checks) expect(script).toContain(check.id);

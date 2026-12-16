@@ -55,6 +55,8 @@ export interface AgentFacts {
   // La pile fournie arrêtée ou disparue pendant l'agent (#311) : « pile
   // perdue », le run est compté sans relance.
   providedStackLost?: string;
+  // L'état de la pile ne se lit pas : « inconnu », jamais « non perdue ».
+  providedStackLostUnknown?: string;
   // Arrêts pour mémoire et pression mémoire de la VM pendant l'agent (#330).
   providedStackMemory?: MemoryEvents;
 }
@@ -150,7 +152,14 @@ export interface Host {
     startGateway(name: string, network: string, rules: GatewayRules): Promise<void>;
     gatewayRunning(name: string): Promise<boolean>;
     gatewayLog(name: string): Promise<string | undefined>;
-    removeGateway(name: string, network: string): Promise<void>;
+    // Rend le motif de l'échec si le réseau reste après `docker network rm`
+    // (relecture Gemini de #330) ; rien s'il n'existe plus.
+    removeGateway(name: string, network: string): Promise<string | undefined>;
+    removeNetwork(network: string): Promise<string | undefined>;
+    // Conteneurs et réseaux nommés `agent-run-…` : restes d'un lancement tué
+    // avant d'écrire son état, lus sous le verrou du banc.
+    launchContainers(): Promise<string[]>;
+    launchNetworks(): Promise<string[]>;
     // Les fichiers `.jsonl` d'un dossier d'un conteneur arrêté, bout à bout.
     sessionFiles(container: string, directory: string): Promise<string | undefined>;
   };

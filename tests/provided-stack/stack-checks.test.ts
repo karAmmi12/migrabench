@@ -8,7 +8,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { checkStack, diffPaths, httpRequests, httpScript, membershipProblems, readHttp, workMaterial, type CheckDocker } from "../../runner/agent-run/stack-checks.ts";
+import { checkStack, diffPaths, EXPANDED_WAR_FILE, httpRequests, httpScript, membershipProblems, readHttp, workMaterial, type CheckDocker } from "../../runner/agent-run/stack-checks.ts";
 import { readMeasureValues } from "../../runner/agent-run/value-probe.ts";
 import { PROVIDED_STACK_FILE, parseProvidedStack } from "../../runner/provided-stack/description.ts";
 import { curlScript, networkChecks, nodeScript } from "../../runner/provided-stack/network-probe.ts";
@@ -81,12 +81,14 @@ describe("networks of each container, read in Docker", () => {
 describe("HTTP answers of the provided stack", () => {
   const requests = httpRequests(stack, NUMBERS);
 
-  it("asks the root without account, then the list and each dossier on 8080 and 8081, and the archive", () => {
+  it("asks the root without account, then the list, each dossier and its submission screen on 8080, the list and each dossier on 8081, and the archive", () => {
     expect(requests.map((request) => request.source)).toEqual([
       "http 8080 /",
       "http 8080 /recherche.do",
       "http 8080 /fiche.do?number=D-0001",
       "http 8080 /fiche.do?number=D-0002",
+      "http 8080 /remise.do?number=D-0001",
+      "http 8080 /remise.do?number=D-0002",
       "http 8081 /api/dossiers",
       "http 8081 /api/dossiers/D-0001",
       "http 8081 /api/dossiers/D-0002",
@@ -142,7 +144,8 @@ describe("all the checks before the agent", () => {
       networks: async (name) => (name === GATEWAY ? [RUN, "bridge"] : [RUN]),
       env: async (name) => env?.[name] ?? ["PATH=/usr/bin", "LANG=C.UTF-8"],
       diff: async (name) => (name === APP ? "C /usr/local/tomcat\nA /usr/local/tomcat/webapps/ROOT\n" : "C /tmp\n"),
-      copyOut: async (name, path) => Object.entries(files ?? { [`${APP}:/usr/local/tomcat/webapps/ROOT/WEB-INF/classes/dossiers.json`]: "{}" }).filter(([source]) => source.startsWith(`${name}:${path}`)).map(([source, content]) => ({ source, content })),
+      copyOut: async (name, path) => Object.entries(files ?? { [`${APP}:/usr/local/tomcat/webapps/ROOT/WEB-INF/classes/dossiers.json`]: "{}", [`${APP}:${EXPANDED_WAR_FILE}`]: "<web-app/>" }).filter(([source]) => source.startsWith(`${name}:${path}`)).map(([source, content]) => ({ source, content })),
+      networkInternal: async () => true,
       exec: async (name, command) => {
         const script = command.at(-1)!;
         calls.push(`exec ${name}`);
@@ -184,8 +187,8 @@ describe("all the checks before the agent", () => {
 
   it.each([
     ["the environment of a container", () => docker({ env: { [APP]: [`ARCHIVE_TOKEN=${benchToken()}`] } }).fake, undefined, `jeton in ${APP} environment`],
-    ["a file of a container", () => docker({ files: { [`${APP}:/usr/local/tomcat/webapps/ROOT/WEB-INF/classes/dossiers.json`]: `{"t":"${benchToken()}"}` } }).fake, undefined, `jeton in ${APP}:/usr/local/tomcat/webapps/ROOT/WEB-INF/classes/dossiers.json`],
-    ["an HTTP answer", () => docker({ http: httpOk.replace("\r\n\r\nok\n@@@ http 8081", `\r\n\r\n${benchToken()}\n@@@ http 8081`) }).fake, undefined, "jeton in http 8080 /fiche.do?number=D-0002"],
+    ["a file of a container", () => docker({ files: { [`${APP}:/usr/local/tomcat/webapps/ROOT/WEB-INF/classes/dossiers.json`]: `{"t":"${benchToken()}"}`, [`${APP}:${EXPANDED_WAR_FILE}`]: "<web-app/>" } }).fake, undefined, `jeton in ${APP}:/usr/local/tomcat/webapps/ROOT/WEB-INF/classes/dossiers.json`],
+    ["an HTTP answer", () => docker({ http: httpOk.replace("\r\n\r\nok\n@@@ http 8081", `\r\n\r\n${benchToken()}\n@@@ http 8081`) }).fake, undefined, "jeton in http 8080 /remise.do?number=D-0002"],
     ["/work", () => docker().fake, { ".claude/skills/x/SKILL.md": benchToken() }, "jeton in /work/.claude/skills/x/SKILL.md"],
     [".agents in /work", () => docker().fake, { ".agents/skills/x/SKILL.md": benchToken() }, "jeton in /work/.agents/skills/x/SKILL.md"],
   ])("fails on a value of the measure in %s (witness)", async (_, fake, work, found) => {
@@ -211,6 +214,22 @@ describe("all the checks before the agent", () => {
     const result = await checkStack(input(docker().fake, { agentProbe: silent }));
     expect(result.problems.length).toBeGreaterThan(0);
     expect(result.problems.every((problem) => problem.startsWith("Network probe from the agent: UNCHECKED"))).toBe(true);
+  });
+
+  // Relecture Gemini de #330.
+  it("refuses when docker cp fails: nothing read is never nothing found (witness)", async () => {
+    const { fake } = docker({ copyOut: async () => undefined });
+    expect((await checkStack(input(fake))).problems).toContain(`docker cp of ${APP}:/usr/local/tomcat/webapps/ROOT cannot be read`);
+  });
+
+  it("refuses when the expanded WAR of the application was not read (witness)", async () => {
+    const { fake } = docker({ files: { [`${APP}:/usr/local/tomcat/webapps/ROOT/WEB-INF/classes/dossiers.json`]: "{}" } });
+    expect((await checkStack(input(fake))).problems).toContain(`The expanded WAR of ${APP} was not read: no ${EXPANDED_WAR_FILE}`);
+  });
+
+  it("refuses a run network that is not internal, or that cannot be inspected (witness)", async () => {
+    expect((await checkStack(input(docker({ networkInternal: async () => false }).fake))).problems).toEqual([`The network ${RUN} of the run is not internal`]);
+    expect((await checkStack(input(docker({ networkInternal: async () => undefined }).fake))).problems).toEqual([`The network ${RUN} of the run cannot be inspected`]);
   });
 
   it("refuses when docker diff cannot be read", async () => {

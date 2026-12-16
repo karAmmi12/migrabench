@@ -21,10 +21,20 @@ export function buildContext(root: string, stack: ProvidedStack, copy: readonly 
   return [
     ...copy.map((file) => ({ path: `legacy-app/${file.path}`, content: file.content })),
     { path: "tomcat-users.xml", content: tomcatUsers(stack) },
-    { path: "archive/server.ts", content: read(ARCHIVE_SERVER) },
+    { path: "archive/server.ts", content: withoutComments(read(ARCHIVE_SERVER)) },
     { path: "archive/log-requests.mjs", content: read(`${FILES_DIR}/log-requests.mjs`) },
     ...own.filter((name) => name !== "log-requests.mjs").map((name) => ({ path: name, content: read(`${FILES_DIR}/${name}`) })),
   ];
+}
+
+// Le service de la mesure sans ses lignes de commentaire : elles citent
+// TRAPS.md, oracle/ et le banc (relecture Gemini de #330). Son code n'en a
+// aucune en fin de ligne ; `http://` y est une URL, pas un commentaire.
+function withoutComments(source: string): string {
+  return source
+    .split("\n")
+    .filter((line) => !line.trimStart().startsWith("//"))
+    .join("\n");
 }
 
 // Dossier temporaire neuf, hors du dépôt, qui contient le contexte.

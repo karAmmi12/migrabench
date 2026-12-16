@@ -5,6 +5,7 @@
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { EXPANDED_WAR_FILE } from "../../../runner/agent-run/stack-checks.ts";
 import type { AgentExit, Host, MachineLoad, RunState } from "../../../runner/agent-run/host.ts";
 import type { ModelServerFacts } from "../../../runner/agent-run/model-server.ts";
 import { cited, sha256 } from "../../../shared/digest.ts";
@@ -37,6 +38,7 @@ export interface AgentScript {
 
 export interface FakeHost extends Host {
   calls: string[];
+  printed: string[];
   emit(signal: NodeJS.Signals): void;
   lockLost: boolean;
   dispose(): void;
@@ -82,6 +84,10 @@ export interface FakeOptions {
   providedStack?: Partial<Host["providedStack"]>;
   // Plateforme de la machine : celle de la campagne, un Mac, par défaut.
   platform?: NodeJS.Platform;
+  // Conteneurs et réseaux nommés `agent-run-…` restés sur Docker, et l'échec
+  // du retrait d'un réseau (relecture Gemini de #330).
+  launchLeftovers?: { containers: string[]; networks: string[] };
+  networkRemoval?: string;
 }
 
 // VM de Docker relevée le 04/12 sur la machine de campagne (`docker info`,
@@ -102,6 +108,7 @@ export function fakeHost(options: FakeOptions = {}): FakeHost {
   const temps: string[] = [root];
   const listeners = new Set<(signal: NodeJS.Signals) => void>();
   const calls: string[] = [];
+  const printed: string[] = [];
   let state = options.state;
   let clock = Date.parse("2026-12-10T08:00:00Z");
   const write = (path: string, content: string) => {
@@ -123,9 +130,10 @@ export function fakeHost(options: FakeOptions = {}): FakeHost {
     root,
     env: options.env ?? { CLAUDE_CODE_OAUTH_TOKEN: TOKEN, MIGRABENCH_CAMPAIGN_ACCOUNT: ACCOUNT },
     calls,
+    printed,
     lockLost: false,
     now: () => new Date((clock += 1000)),
-    print: () => undefined,
+    print: (line) => void printed.push(line),
     legacyCopy: () => LEGACY,
     repo: {
       dirty: () => options.dirty ?? [],
@@ -172,7 +180,10 @@ export function fakeHost(options: FakeOptions = {}): FakeHost {
       startGateway: async (name, network, rules) => void calls.push(`gateway start ${name} ${network} ${JSON.stringify(rules.connect)}`),
       gatewayRunning: async () => options.gatewayDown !== true,
       gatewayLog: async () => ("gatewayLog" in options ? options.gatewayLog : RELAY_LOG),
-      removeGateway: async (name) => void calls.push(`gateway remove ${name}`),
+      removeGateway: async (name) => (calls.push(`gateway remove ${name}`), options.networkRemoval),
+      removeNetwork: async (name) => (calls.push(`network rm ${name}`), options.networkRemoval),
+      launchContainers: async () => options.launchLeftovers?.containers ?? [],
+      launchNetworks: async () => options.launchLeftovers?.networks ?? [],
       sessionFiles: async () => {
         if (options.sessionFilesFail === true) throw new Error("EISDIR");
         return options.rollout;
@@ -203,8 +214,10 @@ export function fakeHost(options: FakeOptions = {}): FakeHost {
       sleep: async () => undefined,
       networks: async () => [],
       env: async () => [],
-      diff: async () => "",
-      copyOut: async () => [],
+      // Le WAR déplié de l'application, que les contrôles exigent d'avoir lu.
+      diff: async (name) => (name.endsWith("-application") ? `A ${EXPANDED_WAR_FILE}\n` : ""),
+      copyOut: async (name, path) => [{ source: `${name}:${path}`, content: "<web-app/>" }],
+      networkInternal: async () => true,
       ...options.providedStack,
     },
     lock: {

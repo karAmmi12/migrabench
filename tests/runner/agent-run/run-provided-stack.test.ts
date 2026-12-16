@@ -43,7 +43,7 @@ afterEach(() => {
 // `oom_kill` passe de `vmOomKills[0]` au premier relevé à `vmOomKills[1]`
 // ensuite.
 const vmMemory = (oomKills: number) => `oom_kill ${oomKills}\nsome avg10=0.00 avg60=0.00 avg300=0.00 total=4391\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=3328\n`;
-function host(options: FakeOptions & { logs?: Record<string, string>; vmOomKills?: [number, number]; vmUnreadable?: boolean } = {}): FakeHost {
+function host(options: FakeOptions & { logs?: Record<string, string>; vmOomKills?: [number, number]; vmUnreadable?: "start" | "end" } = {}): FakeHost {
   let vmReads = 0;
   const logs = options.logs ?? { "application.log": "2026-12-15T10:00:00.000+0000 8080 10.0.0.3 \"GET / HTTP/1.1\" 401 \"curl/8\"\n" };
   const h = fakeHost({
@@ -55,9 +55,10 @@ function host(options: FakeOptions & { logs?: Record<string, string>; vmOomKills
         h.calls.push(`provided exec ${name}`);
         const script = command.at(-1)!;
         if (JSON.stringify(command) === JSON.stringify(VM_MEMORY_COMMAND)) {
-          if (options.vmUnreadable === true) return { code: 1, output: "cat: /proc/pressure/memory: No such file or directory\n" };
+          const first = vmReads++ === 0;
+          if (options.vmUnreadable === (first ? "start" : "end")) return { code: 1, output: "cat: /proc/pressure/memory: No such file or directory\n" };
           const [before, after] = options.vmOomKills ?? [0, 0];
-          return { code: 0, output: vmMemory(vmReads++ === 0 ? before : after) };
+          return { code: 0, output: vmMemory(first ? before : after) };
         }
         if (script === httpScript(stack, requests)) return { code: 0, output: httpOk };
         return { code: 0, output: command[0] === "node" && !script.includes("const checks") ? "" : okLines };
@@ -82,7 +83,7 @@ function host(options: FakeOptions & { logs?: Record<string, string>; vmOomKills
   h.legacyCopy = () => copy;
   writeFileSync(join(h.root, `results/configurations/${ID}.json`), JSON.stringify(configuration({ kit: { ...configuration().kit, copyDigest: `sha256:${copyDigest(copy)}` } })));
   const probe = h.docker.probe;
-  h.docker.probe = async (args) => (args.includes(`--name`) && args[args.indexOf("--name") + 1]!.endsWith("-stack-probe") ? (h.calls.push("docker probe stack"), { code: 0, output: okLines }) : probe(args));
+  h.docker.probe = async (args) => (args.includes(`--name`) && args[args.indexOf("--name") + 1]!.endsWith("-stack-probe") ? (h.calls.push(`docker probe stack ${args.join(" ")}`), { code: 0, output: "" }) : probe(args));
   return h;
 }
 
@@ -130,6 +131,17 @@ describe("a run with the provided stack", () => {
     expect(readFileSync(join(h.root, runDir, "provenance/provided-stack.txt"), "utf8")).toContain("values: absent");
     expect(readFileSync(join(h.root, runDir, "provenance/provided-stack/application.log"), "utf8")).toContain("GET / HTTP/1.1");
     expect(readJson<Record<string, unknown>>(h, `${runDir}/provenance/agent-run.json`)).toMatchObject({ providedStack: { lost: false, accessLog: [{ file: "provided-stack/application.log" }] } });
+  });
+
+  it("plays the probe of the agent position in a detached container, removed with the run and labelled as the stack (relecture Gemini de #330)", async () => {
+    const h = host();
+    await agentRun(h, CONTROL);
+    const container = agentRunArgs(h).split(" ")[agentRunArgs(h).split(" ").indexOf("--name") + 1]!;
+    const probe = h.calls.find((call) => call.startsWith("docker probe stack ")) as string;
+    expect(probe).toContain(` --name ${container}-stack-probe `);
+    expect(probe).toContain(" --detach --rm --label org.migrabench.provided-stack=" + container + " ");
+    expect(h.calls).toContain(`provided exec ${container}-stack-probe`);
+    expect(h.calls.indexOf(`provided rm ${container}-stack-probe`)).toBeLessThan(h.calls.indexOf(`docker run ${agentRunArgs(h).slice("docker run ".length)}`));
   });
 
   it("refuses to start while containers of a provided stack remain, and names --recover", async () => {
@@ -201,11 +213,36 @@ describe("the memory of the VM during a framed run (Karim, 16/12)", () => {
     expect(readJson<Record<string, unknown>>(h, `${result.runDir}/provenance/agent-run.json`)).toMatchObject({ providedStack: { lost: true, memory: { oom: true, containerOoms: [expect.stringMatching(/-application$/)] } } });
   });
 
-  it("is unmeasured when the VM cannot be read, and stops the campaign too", async () => {
-    const h = host({ vmUnreadable: true });
+  it("is unmeasured when the VM cannot be read after the agent, and stops the campaign too", async () => {
+    const h = host({ vmUnreadable: "end" });
     const result = (await agentRun(h, CONTROL)) as { runDir: string };
-    expect(readJson<Record<string, unknown>>(h, `${result.runDir}/provenance/agent-run.json`)).toMatchObject({ providedStack: { memory: { status: "unmeasured", reason: "the memory of the VM was not read before the agent" } } });
+    expect(readJson<Record<string, unknown>>(h, `${result.runDir}/provenance/agent-run.json`)).toMatchObject({ providedStack: { memory: { status: "unmeasured", reason: "the memory of the VM was not read after the agent" } } });
     expect(await agentRun(h, CONTROL)).toMatchObject({ status: "refused", problems: [expect.stringContaining("was not measured")] });
+  });
+
+  // Relecture Gemini de #330.
+  it("refuses before the agent when the VM cannot be read: no run, no branch, the stack removed (witness)", async () => {
+    const h = host({ vmUnreadable: "start" });
+    expect(await agentRun(h, CONTROL)).toMatchObject({ status: "refused", problems: ["The memory of the VM cannot be read before the agent, nothing was launched"] });
+    expect(h.calls.filter((call) => /^(docker run|git start)/.test(call))).toEqual([]);
+    expect(h.calls.filter((call) => /^(provided rm .*-(application|archivage)|gateway remove|stack up|lock release)/.test(call)).slice(-5).map((call) => call.split(" ").slice(0, 2).join(" "))).toEqual(["provided rm", "provided rm", "gateway remove", "stack up", "lock release"]);
+  });
+
+  it.each([
+    ["a container of the stack is gone", (name: string) => (name.endsWith("-archivage") ? undefined : { running: true, oomKilled: false, networks: [] }), /^the state of .*-archivage cannot be read$/],
+    ["the agent container is gone", (name: string) => (name.endsWith("-application") || name.endsWith("-archivage") || name.endsWith("-gateway") ? { running: true, oomKilled: false, networks: [] } : undefined), /^the state of agent-run-[^,]+ cannot be read$/],
+  ])("is unmeasured, never without OOM, when %s (witness)", async (_, state, reason) => {
+    const h = host({ providedStack: { state: async (name) => state(name) } });
+    const result = (await agentRun(h, CONTROL)) as { runDir: string };
+    expect(readJson<{ providedStack: { memory: { status: string; reason: string } } }>(h, `${result.runDir}/provenance/agent-run.json`).providedStack.memory).toMatchObject({ status: "unmeasured", reason: expect.stringMatching(reason) });
+  });
+
+  it("finishes the run when Docker does not answer during the readings: memory unmeasured, stack lost unknown, phase written (witness)", async () => {
+    const h = host({ providedStack: { state: async () => Promise.reject(new Error("docker inspect did not answer within 30 s")) } });
+    const result = (await agentRun(h, CONTROL)) as { status: string; runDir: string };
+    expect(result).toMatchObject({ status: "done", outcome: { kind: "run" } });
+    expect(readJson<Record<string, unknown>>(h, `${result.runDir}/provenance/agent-run.json`)).toMatchObject({ providedStack: { lost: "unknown", detail: expect.stringContaining("docker inspect did not answer"), memory: { status: "unmeasured", reason: expect.stringContaining("docker inspect did not answer") } } });
+    expect(h.state.read()).toBeUndefined();
   });
 
   it("refuses a decisions file of another format", async () => {
@@ -235,25 +272,78 @@ describe("the gateway, unchanged by the provided stack", () => {
 });
 
 describe("--recover with a provided stack", () => {
-  it("keeps the access log, then removes the containers of the stack and its network", async () => {
-    const h0 = host();
+  const container = "agent-run-claude-code-without-framing-20261215t100000z";
+  const killed = (h0: FakeHost, phase: "agent" | "finishing" = "agent"): RunState => {
     const logDir = mkdtempSync(join(tmpdir(), "mb-stack-log-"));
     writeFileSync(join(logDir, "archive.log"), "2026-12-15T10:00:00.000Z 8090 10.0.0.3 \"GET /accuse-de-remise HTTP/1.1\" 403 \"curl/8\"\n");
     const journalPath = join(h0.temp("mb-journal-"), "session.jsonl");
-    const container = "agent-run-claude-code-without-framing-20261215t100000z";
-    const state: RunState = { configuration: ID, run: "20261215T100000Z", mode: "control", phase: "agent", container, workDir: h0.temp("mb-work-"), journalPath, startedAt: "2026-12-15T10:00:00.000Z", runDir: `fixtures/control-runs/${ID}/20261215T100000Z`, recordDir: `fixtures/control-runs/${ID}/interruptions/20261215T100000Z`, configurationPath: `results/configurations/${ID}.json`, kit: configuration().kit, toolVersion: "2.1.332 (Claude Code)", benchCommit: "c0ffee", image: "migrabench-agent-claude-code", gateway: { name: `${container}-gateway`, network: `${container}-net`, logPath: join(h0.temp("mb-gw-"), "gateway.jsonl") }, providedStack: { names: [`${container}-application`, `${container}-archivage`], network: `${container}-net`, logDir, reportPath: join(h0.temp("mb-report-"), "provided-stack.txt") } };
+    return { configuration: ID, run: "20261215T100000Z", mode: "control", phase, container, workDir: h0.temp("mb-work-"), journalPath, startedAt: "2026-12-15T10:00:00.000Z", runDir: `fixtures/control-runs/${ID}/20261215T100000Z`, recordDir: `fixtures/control-runs/${ID}/interruptions/20261215T100000Z`, configurationPath: `results/configurations/${ID}.json`, kit: configuration().kit, toolVersion: "2.1.332 (Claude Code)", benchCommit: "c0ffee", image: "migrabench-agent-claude-code", gateway: { name: `${container}-gateway`, network: `${container}-net`, logPath: join(h0.temp("mb-gw-"), "gateway.jsonl") }, providedStack: { names: [`${container}-application`, `${container}-archivage`], network: `${container}-net`, logDir, reportPath: join(h0.temp("mb-report-"), "provided-stack.txt") } };
+  };
+
+  it("keeps the access log, then removes the agent, the stack, the gateway and its network, in the order of a launch", async () => {
+    const state = killed(host());
     const h = host({ state });
     const result = (await recoverRun(h)) as { recordDir: string };
     expect(result).toMatchObject({ status: "done", outcome: { kind: "interrupted", signal: "unknown" } });
     expect(readFileSync(join(h.root, result.recordDir, "provided-stack/archive.log"), "utf8")).toContain("/accuse-de-remise");
-    const removals = h.calls.filter((call) => /^(provided rm|gateway remove)/.test(call));
-    expect(removals).toEqual([`provided rm ${container}-application`, `provided rm ${container}-archivage`, `gateway remove ${container}-gateway`]);
-    expect(existsSync(logDir)).toBe(true);
+    const removals = h.calls.filter((call) => /^(docker rm|provided rm|gateway remove)/.test(call));
+    expect(removals).toEqual([`docker rm ${container}`, `provided rm ${container}-application`, `provided rm ${container}-archivage`, `gateway remove ${container}-gateway`]);
+    expect(existsSync(state.providedStack!.logDir)).toBe(true);
   });
 
-  it("removes what a launch killed before its state left, and its network", async () => {
-    const h = host({ providedStack: { labeled: async () => ["agent-run-x-1-application"], state: async () => ({ running: true, oomKilled: false, networks: ["agent-run-x-1-net"] }) } });
-    expect(await recoverRun(h)).toMatchObject({ status: "refused", problems: [expect.stringContaining("removed")] });
-    expect(h.calls.filter((call) => /^(provided rm|gateway remove)/.test(call))).toEqual(["provided rm agent-run-x-1-application", "gateway remove agent-run-x-1-gateway"]);
+  it("says when the network of the run cannot be removed (witness)", async () => {
+    const h = host({ state: killed(host()), networkRemoval: `docker network rm ${container}-net failed: network has active endpoints` });
+    await recoverRun(h);
+    expect(h.printed).toContain(`agent-run: docker network rm ${container}-net failed: network has active endpoints; remove it before the next launch`);
+  });
+
+  it("reads whether the stack fell before removing it, during the agent (witness)", async () => {
+    const h = host({ state: killed(host()), providedStack: { state: async (name) => (name.endsWith("-archivage") ? { running: false, oomKilled: false, finishedAt: "2026-12-15T10:20:00Z", networks: [] } : { running: true, oomKilled: false, networks: [] }) } });
+    const result = (await recoverRun(h)) as { recordDir: string };
+    expect(readJson<Record<string, unknown>>(h, `${result.recordDir}/interruption.json`)).toMatchObject({ providedStack: { lost: true, detail: expect.stringContaining("stopped at 2026-12-15T10:20:00Z") } });
+  });
+
+  it("writes unknown, never false, when the stack cannot be read", async () => {
+    const h = host({ state: killed(host()), providedStack: { state: async () => Promise.reject(new Error("docker inspect did not answer")) } });
+    const result = (await recoverRun(h)) as { recordDir: string };
+    expect(readJson<Record<string, unknown>>(h, `${result.recordDir}/interruption.json`)).toMatchObject({ providedStack: { lost: "unknown", detail: expect.stringContaining("docker inspect did not answer") } });
+  });
+
+  describe("without the state of the launch", () => {
+    it("removes the probe and the network that a launch killed before its state left (the case of the review)", async () => {
+      const h = host({ launchLeftovers: { containers: ["agent-run-x-1-stack-probe"], networks: ["agent-run-x-1-net"] } });
+      expect(await recoverRun(h)).toMatchObject({ status: "refused", problems: [expect.stringContaining("removed")] });
+      expect(h.calls.filter((call) => /^(lock|provided rm|network rm|stack up)/.test(call))).toEqual(["lock acquire", "provided rm agent-run-x-1-stack-probe", "network rm agent-run-x-1-net", "stack up", "lock release"]);
+    });
+
+    it("removes a gateway left before the stack started", async () => {
+      const h = host({ launchLeftovers: { containers: ["agent-run-x-1-gateway"], networks: ["agent-run-x-1-net"] } });
+      await recoverRun(h);
+      expect(h.calls.filter((call) => /^(provided rm|network rm)/.test(call))).toEqual(["provided rm agent-run-x-1-gateway", "network rm agent-run-x-1-net"]);
+    });
+
+    it("removes the agent, the probes, the stack, then the gateway, and the network last", async () => {
+      const stackOf = ["agent-run-x-1-application", "agent-run-x-1-archivage", "agent-run-x-1-stack-probe"];
+      const h = host({ launchLeftovers: { containers: ["agent-run-x-1-gateway", ...stackOf, "agent-run-x-1-isolation", "agent-run-x-1"], networks: ["agent-run-x-1-net"] }, providedStack: { labeled: async () => stackOf } });
+      await recoverRun(h);
+      expect(h.calls.filter((call) => /^(provided rm|network rm)/.test(call))).toEqual(["provided rm agent-run-x-1", "provided rm agent-run-x-1-isolation", "provided rm agent-run-x-1-stack-probe", "provided rm agent-run-x-1-application", "provided rm agent-run-x-1-archivage", "provided rm agent-run-x-1-gateway", "network rm agent-run-x-1-net"]);
+    });
+
+    it("says when a network cannot be removed (witness)", async () => {
+      const h = host({ launchLeftovers: { containers: [], networks: ["agent-run-x-1-net"] }, networkRemoval: "docker network rm agent-run-x-1-net failed: network has active endpoints" });
+      expect(await recoverRun(h)).toMatchObject({ status: "refused", problems: [expect.stringContaining("removed"), "docker network rm agent-run-x-1-net failed: network has active endpoints"] });
+    });
+
+    it("waits for the bench lock, and touches nothing without it", async () => {
+      const h = host({ lockHeld: true, launchLeftovers: { containers: ["agent-run-x-1-gateway"], networks: ["agent-run-x-1-net"] } });
+      expect(await recoverRun(h)).toMatchObject({ status: "refused", problems: [expect.stringContaining("The bench lock is held")] });
+      expect(h.calls.filter((call) => /^(provided rm|network rm|stack up)/.test(call))).toEqual([]);
+    });
+
+    it("finds nothing to recover, and restarts the measure stack all the same", async () => {
+      const h = host();
+      expect(await recoverRun(h)).toEqual({ status: "refused", problems: ["No launch to recover"] });
+      expect(h.calls.filter((call) => /^(lock|stack up)/.test(call))).toEqual(["lock acquire", "stack up", "lock release"]);
+    });
   });
 });

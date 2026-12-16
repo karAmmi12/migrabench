@@ -38,11 +38,22 @@ export function parseVmMemory(text: string): VmMemory | undefined {
   return oom === undefined || some === undefined || full === undefined ? undefined : { oomKills: Number(oom), some, full };
 }
 
-export function memoryEvents({ start, samples, end, containerOoms }: { start: string | undefined; samples: readonly string[]; end: string | undefined; containerOoms: string[] }): MemoryEvents {
+// `unread` : les conteneurs du run dont l'état ne se lit pas (introuvables,
+// ou `docker inspect` en échec) : leur arrêt pour mémoire n'est pas connu, le
+// relevé n'est donc pas mesuré (relecture Gemini de #330).
+export function memoryEvents({ start, samples, end, containerOoms, unread = [] }: { start: string | undefined; samples: readonly string[]; end: string | undefined; containerOoms: string[]; unread?: readonly string[] }): MemoryEvents {
+  if (unread.length > 0) return { status: "unmeasured", reason: `the state of ${unread.join(", ")} cannot be read`, containerOoms };
   const first = start === undefined ? undefined : parseVmMemory(start);
   if (first === undefined) return { status: "unmeasured", reason: "the memory of the VM was not read before the agent", containerOoms };
   const last = end === undefined ? undefined : parseVmMemory(end);
   if (last === undefined) return { status: "unmeasured", reason: "the memory of the VM was not read after the agent", containerOoms };
+  // Des compteurs qui reculent : la VM a redémarré, ou ce n'est pas la même.
+  const backwards = [
+    ["oom_kill", first.oomKills, last.oomKills],
+    ["some total", first.some.total, last.some.total],
+    ["full total", first.full.total, last.full.total],
+  ].find(([, before, after]) => (after as number) < (before as number));
+  if (backwards !== undefined) return { status: "unmeasured", reason: `a counter of the VM went backwards: ${backwards[0]} ${backwards[1]} then ${backwards[2]}`, containerOoms };
   const read = [first, ...samples.flatMap((sample) => parseVmMemory(sample) ?? []), last];
   const vmOomKills = last.oomKills - first.oomKills;
   return {
@@ -64,10 +75,25 @@ export function campaignStopProblems(records: readonly { path: string; record: {
   const stop = `the campaign stops until Karim decides, recorded in ${MEMORY_DECISIONS_FILE}`;
   return records.flatMap(({ path, record }) => {
     if (record.providedStack === undefined || decided.includes(path)) return [];
-    const memory = record.providedStack.memory as MemoryEvents | undefined;
+    const memory = record.providedStack.memory;
     if (memory === undefined) return [`${path}: the memory of a framed run was not measured (no reading): ${stop}`];
+    if (!wellFormed(memory)) return [`${path}: the memory reading of a framed run is malformed: ${stop}`];
     if (memory.status === "unmeasured") return [`${path}: the memory of a framed run was not measured (${memory.reason}): ${stop}`];
     if (memory.oom) return [`${path}: out of memory during a framed run (VM ${memory.vmOomKills}, containers ${memory.containerOoms.length === 0 ? "none" : memory.containerOoms.join(", ")}): ${stop}`];
     return [];
   });
+}
+
+// Un relevé versionné qui n'a pas la forme écrite par memoryEvents ne vaut
+// pas « sans OOM » (relecture Gemini de #330).
+function wellFormed(memory: unknown): memory is MemoryEvents {
+  if (typeof memory !== "object" || memory === null) return false;
+  const reading = memory as Record<string, unknown>;
+  const names = Array.isArray(reading["containerOoms"]) && reading["containerOoms"].every((name) => typeof name === "string");
+  if (reading["status"] === "unmeasured") return names && typeof reading["reason"] === "string" && reading["reason"] !== "";
+  if (reading["status"] !== "measured") return false;
+  const count = (value: unknown) => Number.isInteger(value) && (value as number) >= 0;
+  const pressure = reading["pressure"] as Record<string, unknown> | undefined;
+  const number = (value: unknown) => typeof value === "number" && Number.isFinite(value) && value >= 0;
+  return names && typeof reading["oom"] === "boolean" && count(reading["vmOomKills"]) && typeof pressure === "object" && pressure !== null && ["someAvg10Max", "fullAvg10Max", "someStallUs", "fullStallUs"].every((key) => number(pressure[key]));
 }

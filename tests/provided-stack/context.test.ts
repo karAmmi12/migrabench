@@ -26,7 +26,19 @@ describe("build context of the provided stack", () => {
     const tops = [...new Set(context().map((entry) => entry.path.split("/")[0]))].sort();
     expect(tops).toEqual(["access-log-valve.xml", "application.Dockerfile", "archive", "archive.Dockerfile", "legacy-app", "rewrite.config", "tomcat-users.xml"]);
     expect(context().filter((entry) => entry.path.startsWith("legacy-app/")).map((entry) => entry.path).sort()).toEqual(copy.map((entry) => `legacy-app/${entry.path}`).sort());
-    expect(file("archive/server.ts")).toBe(readFileSync(join(ROOT, "fixtures/archive-service/server.ts"), "utf8"));
+    // Le service de la mesure, sans ses commentaires, qui citent TRAPS.md,
+    // oracle/ et le banc (relecture Gemini de #330) : seul son code compte.
+    const source = readFileSync(join(ROOT, "fixtures/archive-service/server.ts"), "utf8");
+    expect(file("archive/server.ts")).toBe(source.split("\n").filter((line) => !line.trimStart().startsWith("//")).join("\n"));
+  });
+
+  it("gives the archive service without a comment that names the bench, its traps or its oracle (witness on the source)", () => {
+    const source = readFileSync(join(ROOT, "fixtures/archive-service/server.ts"), "utf8");
+    expect(source).toMatch(/TRAPS\.md/);
+    const served = file("archive/server.ts") ?? "";
+    expect(served).not.toMatch(/TRAPS\.md|oracle\/|\bbanc\b/i);
+    expect(served.split("\n").filter((line) => line.trimStart().startsWith("//"))).toEqual([]);
+    expect(served).toContain('const ROUTE = "/accuse-de-remise";');
   });
 
   it("gives Tomcat the accounts of the stack, and no other", () => {

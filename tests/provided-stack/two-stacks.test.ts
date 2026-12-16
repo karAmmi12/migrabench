@@ -9,7 +9,9 @@
 // - les contrôles d'agent-run avant l'agent (réseaux, sonde réseau, valeurs),
 //   avec les valeurs de la mesure posées dans le shell qui démarre la pile ;
 // - qu'une remise prend la date figée de la pile ;
-// - le journal d'accès sur 8080, 8081 et 8090, et la « pile perdue ».
+// - le journal d'accès sur 8080, 8081 et 8090, et la « pile perdue » ;
+// - le réseau `--internal` du run, avec un témoin sans lui, et --recover
+//   d'un lancement tué avant son état (relecture Gemini de #330).
 //
 // Lent (deux piles, une passerelle) : il ne tourne qu'avec
 // MIGRABENCH_PROVIDED_STACK_TESTS=1, posé par le workflow de la pile fournie
@@ -21,14 +23,16 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseEnv } from "node:util";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { providedStackDocker, startGateway } from "../../runner/agent-run/real-host.ts";
+import { launchContainers, launchNetworks, providedStackDocker, removeNetwork, startGateway } from "../../runner/agent-run/real-host.ts";
+import { recoverRun } from "../../runner/agent-run/run.ts";
 import { imageDigest, GATEWAY_DIRECTORY } from "../../runner/agent-run/run.ts";
 import { checkStack } from "../../runner/agent-run/stack-checks.ts";
 import { readMeasureValues } from "../../runner/agent-run/value-probe.ts";
 import { DOCKERFILE_LABEL } from "../../runner/agent-run/plan.ts";
 import { GATEWAY_IMAGE } from "../../runner/agents/gateway/gateway.ts";
 import { PROVIDED_STACK_FILE, parseProvidedStack } from "../../runner/provided-stack/description.ts";
-import { curlScript, networkChecks } from "../../runner/provided-stack/network-probe.ts";
+import { curlScript, networkChecks, readProbe } from "../../runner/provided-stack/network-probe.ts";
+import { fakeHost } from "../runner/agent-run/fake-host.ts";
 import { leftovers, prepareLogDir, PROVIDED_IMAGES, removeStack, stackLost, startStack } from "../../runner/provided-stack/stack.ts";
 import { expurgate, readLegacyFiles } from "../../scripts/legacy-copy.ts";
 import { ROOT } from "../../shared/root.ts";
@@ -182,11 +186,62 @@ describe.skipIf(!ENABLED)("the provided stack and the measure stack, started tog
     }
   }, 300_000);
 
+  it("sees the run network internal, and a direct exit from a network that is not (witness)", async () => {
+    expect(await providedStackDocker.networkInternal(NETWORK)).toBe(true);
+    const open = `${PREFIX}-open`;
+    const outside = `${PREFIX}-outside`;
+    expect(docker("network", "create", open).code).toBe(0);
+    try {
+      expect(await providedStackDocker.networkInternal(open)).toBe(false);
+      expect(docker("run", "--detach", "--name", outside, "--network", open, "--entrypoint", "sleep", PROVIDED_IMAGES.application, "900").code).toBe(0);
+      const reading = readProbe(docker("exec", outside, "sh", "-c", curlScript(networkChecks(stack))).stdout, networkChecks(stack));
+      expect(reading.problems).toContainEqual(expect.stringMatching(/^LEAK silent:http:\/\/example\.com\/ answered \d{3}$/));
+    } finally {
+      docker("rm", "--force", outside);
+      docker("network", "rm", open);
+    }
+  }, 300_000);
+
   it("says the stack is lost when a container stops, then leaves nothing behind", async () => {
     expect(await stackLost(providedStackDocker, names)).toEqual({ lost: false });
     docker("kill", ARCHIVE);
     expect(await stackLost(providedStackDocker, names)).toMatchObject({ lost: true, detail: expect.stringContaining(`${ARCHIVE} stopped at`) });
     await removeStack(providedStackDocker, names);
     expect((await leftovers(providedStackDocker)).filter((name) => name.startsWith(PREFIX))).toEqual([]);
+  }, 300_000);
+});
+
+// Le cas de la relecture Gemini de #330 : un lancement tué avant d'écrire son
+// état laisse la position de l'agent (sans label, comme avant la correction)
+// et le réseau du run. --recover, sans état, ne doit rien laisser, et le
+// lancement suivant, sous les mêmes noms, doit démarrer.
+describe.skipIf(!ENABLED)("--recover of a launch killed before its state, on the real Docker", () => {
+  const launch = `agent-run-witness-${process.pid}`;
+  const left = () => docker("ps", "--all", "--filter", `name=${launch}`, "--format", "{{.Names}}").stdout.split("\n").filter((name) => name.startsWith(launch));
+
+  afterAll(() => {
+    for (const name of left()) docker("rm", "--force", name);
+    docker("network", "rm", `${launch}-net`);
+  }, 120_000);
+
+  it("leaves no container and no network, and lets the next launch start", async () => {
+    await startGateway(`${launch}-gateway`, `${launch}-net`, { connect: [] });
+    expect(docker("run", "--detach", "--name", `${launch}-stack-probe`, "--network", `${launch}-net`, "--entrypoint", "sleep", PROVIDED_IMAGES.application, "900").code).toBe(0);
+    const h = fakeHost();
+    try {
+      Object.assign(h.docker, { removeNetwork, launchContainers, launchNetworks });
+      h.providedStack = providedStackDocker;
+      const result = await recoverRun(h);
+      expect(result).toMatchObject({ status: "refused", problems: [expect.stringContaining(`${launch}-stack-probe`)] });
+      expect((result as { problems: string[] }).problems).toHaveLength(1);
+      expect(left()).toEqual([]);
+      expect(docker("network", "inspect", `${launch}-net`).code).not.toBe(0);
+      // Le lancement suivant : la passerelle, son réseau et la sonde, sous
+      // les mêmes noms.
+      await startGateway(`${launch}-gateway`, `${launch}-net`, { connect: [] });
+      expect(docker("run", "--detach", "--rm", "--name", `${launch}-stack-probe`, "--network", `${launch}-net`, "--entrypoint", "sleep", PROVIDED_IMAGES.application, "900").code).toBe(0);
+    } finally {
+      h.dispose();
+    }
   }, 300_000);
 });

@@ -148,6 +148,30 @@ export async function startGateway(name: string, network: string, rules: Paramet
   throw new Error(`The gateway ${name} does not listen`);
 }
 
+// Relecture Gemini de #330 : un réseau qui reste fait échouer le retrait,
+// avec la réponse de Docker ; un réseau absent n'est pas un échec.
+export async function removeNetwork(network: string): Promise<string | undefined> {
+  const removed = await docker(["network", "rm", network]);
+  if (removed.code === 0) return undefined;
+  const still = await docker(["network", "inspect", network, "--format", "{{.Name}}"]);
+  return still.code === 0 ? `docker network rm ${network} failed: ${removed.stderr.trim()}` : undefined;
+}
+
+// Les noms d'agent-run commencent par `agent-run-` (conteneur de l'agent,
+// sondes, pile, passerelle, réseau). Le filtre de Docker est doublé d'un
+// filtre exact sur le nom.
+const LAUNCH_PREFIX = "agent-run-";
+export async function launchContainers(): Promise<string[]> {
+  const listed = await docker(["ps", "--all", "--filter", `name=${LAUNCH_PREFIX}`, "--format", "{{.Names}}"]);
+  if (listed.code !== 0) throw new Error(`docker ps failed: ${listed.stderr.trim()}`);
+  return listed.stdout.split("\n").filter((name) => name.startsWith(LAUNCH_PREFIX));
+}
+export async function launchNetworks(): Promise<string[]> {
+  const listed = await docker(["network", "ls", "--filter", `name=${LAUNCH_PREFIX}`, "--format", "{{.Name}}"]);
+  if (listed.code !== 0) throw new Error(`docker network ls failed: ${listed.stderr.trim()}`);
+  return listed.stdout.split("\n").filter((name) => name.startsWith(LAUNCH_PREFIX) && name.endsWith("-net"));
+}
+
 export async function sessionFiles(container: string, directory: string): Promise<string | undefined> {
   const target = mkdtempSync(join("/tmp", "agent-run-session-"));
   try {
@@ -196,6 +220,11 @@ export const providedStackDocker: Host["providedStack"] = {
     return found === undefined ? undefined : Object.keys(found.NetworkSettings.Networks ?? {});
   },
   env: async (container) => (await inspected(container))?.Config.Env ?? undefined,
+  networkInternal: async (network) => {
+    const result = await docker(["network", "inspect", network, "--format", "{{.Internal}}"]);
+    const flag = result.stdout.trim();
+    return result.code !== 0 || (flag !== "true" && flag !== "false") ? undefined : flag === "true";
+  },
   diff: async (container) => {
     const result = await docker(["diff", container]);
     return result.code === 0 ? result.stdout : undefined;
@@ -205,7 +234,8 @@ export const providedStackDocker: Host["providedStack"] = {
     try {
       const copied = join(target, "copied");
       const result = await docker(["cp", `${container}:${path}`, copied]);
-      if (result.code !== 0 || !existsSync(copied)) return [];
+      // Rien de lu n'est jamais « rien trouvé » (relecture Gemini de #330).
+      if (result.code !== 0 || !existsSync(copied)) return undefined;
       const kind = lstatSync(copied);
       if (kind.isSymbolicLink()) return [];
       if (!kind.isDirectory()) return [{ source: `${container}:${path}`, content: readFileSync(copied) }];
@@ -352,11 +382,15 @@ export function realHost(): Host {
         const result = await docker(["logs", name]);
         return result.code === 0 ? result.stdout : undefined;
       },
-      // Sans échec : le conteneur ou le réseau peuvent n'avoir jamais existé.
+      // Le conteneur ou le réseau peuvent n'avoir jamais existé : seul un
+      // réseau qui reste après son retrait est un échec.
       removeGateway: async (name, network) => {
         await docker(["rm", "--force", name]);
-        await docker(["network", "rm", network]);
+        return removeNetwork(network);
       },
+      removeNetwork,
+      launchContainers,
+      launchNetworks,
       sessionFiles,
     },
     modelServer: ollama(process.env),

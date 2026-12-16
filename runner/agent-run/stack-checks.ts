@@ -23,6 +23,10 @@ export const PROBE_USER_AGENT = "sonde-de-la-pile";
 // fournisseur.
 const DEFAULT_NETWORK = "bridge";
 const REALM = "dossiers";
+// ROOT.war est déplié par Tomcat au démarrage : son descripteur, lu par
+// `docker cp`, prouve que le WAR déplié a été examiné (relecture Gemini de
+// #330).
+export const EXPANDED_WAR_FILE = "/usr/local/tomcat/webapps/ROOT/WEB-INF/web.xml";
 
 export interface Membership {
   container: string;
@@ -47,9 +51,11 @@ export interface HttpRequest {
   account: boolean;
 }
 
-// Le 401 de la racine, puis la liste et chaque fiche en 8080 avec le compte
-// agent de la pile, la liste et chaque dossier de l'API en 8081, et la route
-// de l'archivage avec le jeton de la pile (revue de conception, cas 7).
+// Le 401 de la racine, puis la liste, chaque fiche et chaque écran de remise
+// en 8080 avec le compte agent de la pile, la liste et chaque dossier de l'API
+// en 8081, et la route de l'archivage avec le jeton de la pile (revue de
+// conception, cas 7). L'écran de remise est le seul qui affiche le jeton
+// d'archivage (relecture Gemini de #330).
 export function httpRequests(stack: ProvidedStack, numbers: readonly string[]): HttpRequest[] {
   const at = (port: number, path: string, status = 200, account = true): HttpRequest => ({ source: `http ${port} ${path}`, url: `http://localhost:${port}${path}`, status, account });
   const archive = `http://${stack.services.archive}:8090/accuse-de-remise?jeton=${stack.archiveToken}&numero=${numbers[0] ?? ""}`;
@@ -57,6 +63,7 @@ export function httpRequests(stack: ProvidedStack, numbers: readonly string[]): 
     at(8080, "/", 401, false),
     at(8080, "/recherche.do"),
     ...numbers.map((number) => at(8080, `/fiche.do?number=${number}`)),
+    ...numbers.map((number) => at(8080, `/remise.do?number=${number}`)),
     at(8081, "/api/dossiers"),
     ...numbers.map((number) => at(8081, `/api/dossiers/${number}`)),
     { source: "http 8090 /accuse-de-remise", url: archive, status: 200, account: false },
@@ -127,8 +134,11 @@ export interface CheckDocker {
   networks(container: string): Promise<string[] | undefined>;
   env(container: string): Promise<string[] | undefined>;
   diff(container: string): Promise<string | undefined>;
-  // Les fichiers sous un chemin d'un conteneur, rapatriés sur l'hôte.
-  copyOut(container: string, path: string): Promise<Material[]>;
+  // Les fichiers sous un chemin d'un conteneur, rapatriés sur l'hôte ;
+  // undefined : `docker cp` a échoué, rien n'a été lu.
+  copyOut(container: string, path: string): Promise<Material[] | undefined>;
+  // Le drapeau Internal d'un réseau ; undefined : il ne se lit pas.
+  networkInternal(network: string): Promise<boolean | undefined>;
   exec(container: string, command: string[]): Promise<{ code: number; output: string }>;
 }
 
@@ -165,6 +175,8 @@ export async function checkStack(input: StackCheckInput): Promise<{ problems: st
     ].map(async (entry) => ({ ...entry, networks: await docker.networks(entry.container) })),
   );
   note("networks", membershipProblems(membership, input.network));
+  const internal = await docker.networkInternal(input.network);
+  note("network internal", internal === true ? [] : [internal === undefined ? `The network ${input.network} of the run cannot be inspected` : `The network ${input.network} of the run is not internal`]);
 
   const checks = networkChecks(stack);
   const probe = (from: string, output: string) => readProbe(output, checks).problems.map((problem) => `Network probe from ${from}: ${problem}`);
@@ -180,8 +192,15 @@ export async function checkStack(input: StackCheckInput): Promise<{ problems: st
     else material.push({ source: `${container} environment`, content: env.join("\n") });
     const diff = await docker.diff(container);
     if (diff === undefined) unreadable.push(`docker diff of ${container} cannot be read`);
-    else for (const path of diffPaths(diff)) material.push(...(await docker.copyOut(container, path)));
+    else {
+      for (const path of diffPaths(diff)) {
+        const copied = await docker.copyOut(container, path);
+        if (copied === undefined) unreadable.push(`docker cp of ${container}:${path} cannot be read`);
+        else material.push(...copied);
+      }
+    }
   }
+  if (!material.some((item) => item.source === `${names.application}:${EXPANDED_WAR_FILE}`)) unreadable.push(`The expanded WAR of ${names.application} was not read: no ${EXPANDED_WAR_FILE}`);
   const requests = httpRequests(stack, input.dossiers);
   const http = readHttp((await docker.exec(names.application, ["sh", "-c", httpScript(stack, requests)])).output, requests);
   material.push(...http.material, ...workMaterial(input.workDir));
