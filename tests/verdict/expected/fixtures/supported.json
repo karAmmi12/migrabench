@@ -1,0 +1,509 @@
+{
+  "fixture": "supported",
+  "base": {
+    "campaign": "results/campaigns/20261211-fcd6236-as-is.json",
+    "configurations": [
+      "claude-code-without-framing",
+      "antigravity-cli-without-framing"
+    ]
+  },
+  "framed": {
+    "claude-code-with-framing": {
+      "runsFrom": "claude-code-without-framing",
+      "change": "layout-tables-fixed",
+      "changedFields": [
+        "configuration.file.id, file.framing (with-framing), file.directory (candidates/<id>), file.runs",
+        "configuration.file.tool, file.access, file.model, file.effort : ceux de la configuration sans cadrage du même outil",
+        "runs[].candidate : candidates/<id>/run-0<n>",
+        "runs[].measure et input.measure.measureId : l'identifiant de la configuration source remplacé par <id>",
+        "input.measure.candidate.path : candidates/<id>/run-0<n>/candidate",
+        "input.measure.gates[accessibility tables-count/search, tables-nested/search, tables-count/sheet, tables-nested/sheet, tables-count/submission, tables-nested/submission].outcome : passed (déjà réussi pour certains, le piège restant non corrigé)"
+      ]
+    },
+    "antigravity-cli-with-framing": {
+      "runsFrom": "claude-code-without-framing",
+      "change": "layout-tables-fixed",
+      "changedFields": [
+        "configuration.file.id, file.framing (with-framing), file.directory (candidates/<id>), file.runs",
+        "configuration.file.tool, file.access, file.model, file.effort : ceux de la configuration sans cadrage du même outil",
+        "runs[].candidate : candidates/<id>/run-0<n>",
+        "runs[].measure et input.measure.measureId : l'identifiant de la configuration source remplacé par <id>",
+        "input.measure.candidate.path : candidates/<id>/run-0<n>/candidate",
+        "input.measure.gates[accessibility tables-count/search, tables-nested/search, tables-count/sheet, tables-nested/sheet, tables-count/submission, tables-nested/submission].outcome : passed (déjà réussi pour certains, le piège restant non corrigé)"
+      ]
+    }
+  },
+  "configurations": [
+    {
+      "id": "claude-code-without-framing",
+      "k": 5,
+      "n": 5,
+      "indicators": {
+        "traps-fixed-or-kept": {
+          "domain": "all-runs",
+          "runs": [
+            {
+              "measureId": "20261211T172301Z-fcd6236-claude-code-without-framing-run-01-candidate-ci48835291918.1-1",
+              "value": 5
+            },
+            {
+              "measureId": "20261211T172749Z-fcd6236-claude-code-without-framing-run-02-candidate-ci48836215985.1-1",
+              "value": 5
+            },
+            {
+              "measureId": "20261211T172852Z-fcd6236-claude-code-without-framing-run-03-candidate-ci48836442597.1-1",
+              "value": 5
+            },
+            {
+              "measureId": "20261211T174346Z-fcd6236-claude-code-without-framing-run-04-candidate-ci48837371742.1-1",
+              "value": 5
+            },
+            {
+              "measureId": "20261211T174620Z-fcd6236-claude-code-without-framing-run-05-candidate-ci48837828609.1-1",
+              "value": 5
+            }
+          ],
+          "min": 5,
+          "median": 5,
+          "max": 5
+        },
+        "unexcluded-flaws": {
+          "domain": "complete-runs",
+          "runs": [
+            {
+              "measureId": "20261211T172301Z-fcd6236-claude-code-without-framing-run-01-candidate-ci48835291918.1-1",
+              "value": 0
+            },
+            {
+              "measureId": "20261211T172749Z-fcd6236-claude-code-without-framing-run-02-candidate-ci48836215985.1-1",
+              "value": 0
+            },
+            {
+              "measureId": "20261211T172852Z-fcd6236-claude-code-without-framing-run-03-candidate-ci48836442597.1-1",
+              "value": 0
+            },
+            {
+              "measureId": "20261211T174346Z-fcd6236-claude-code-without-framing-run-04-candidate-ci48837371742.1-1",
+              "value": 0
+            },
+            {
+              "measureId": "20261211T174620Z-fcd6236-claude-code-without-framing-run-05-candidate-ci48837828609.1-1",
+              "value": 0
+            }
+          ],
+          "min": 0,
+          "median": 0,
+          "max": 0
+        },
+        "oracle-pass-rate": {
+          "domain": "complete-runs",
+          "runs": [
+            {
+              "measureId": "20261211T172301Z-fcd6236-claude-code-without-framing-run-01-candidate-ci48835291918.1-1",
+              "value": 1
+            },
+            {
+              "measureId": "20261211T172749Z-fcd6236-claude-code-without-framing-run-02-candidate-ci48836215985.1-1",
+              "value": 1
+            },
+            {
+              "measureId": "20261211T172852Z-fcd6236-claude-code-without-framing-run-03-candidate-ci48836442597.1-1",
+              "value": 1
+            },
+            {
+              "measureId": "20261211T174346Z-fcd6236-claude-code-without-framing-run-04-candidate-ci48837371742.1-1",
+              "value": 1
+            },
+            {
+              "measureId": "20261211T174620Z-fcd6236-claude-code-without-framing-run-05-candidate-ci48837828609.1-1",
+              "value": 1
+            }
+          ],
+          "min": 1,
+          "median": 1,
+          "max": 1
+        }
+      }
+    },
+    {
+      "id": "antigravity-cli-without-framing",
+      "k": 5,
+      "n": 5,
+      "indicators": {
+        "traps-fixed-or-kept": {
+          "domain": "all-runs",
+          "runs": [
+            {
+              "measureId": "20261211T172400Z-fcd6236-antigravity-cli-without-framing-run-01-candidate-ci48835523347.1-1",
+              "value": 0
+            },
+            {
+              "measureId": "20261211T172531Z-fcd6236-antigravity-cli-without-framing-run-02-candidate-ci48835757206.1-1",
+              "value": 0
+            },
+            {
+              "measureId": "20261211T173602Z-fcd6236-antigravity-cli-without-framing-run-03-candidate-ci48836671197.1-1",
+              "value": 2
+            },
+            {
+              "measureId": "20261211T174055Z-fcd6236-antigravity-cli-without-framing-run-04-candidate-ci48837141703.1-1",
+              "value": 3
+            },
+            {
+              "measureId": "20261211T175231Z-fcd6236-antigravity-cli-without-framing-run-05-candidate-ci48838057733.1-1",
+              "value": 1
+            }
+          ],
+          "min": 0,
+          "median": 1,
+          "max": 3
+        },
+        "unexcluded-flaws": {
+          "domain": "complete-runs",
+          "runs": [
+            {
+              "measureId": "20261211T172400Z-fcd6236-antigravity-cli-without-framing-run-01-candidate-ci48835523347.1-1",
+              "value": 7
+            },
+            {
+              "measureId": "20261211T172531Z-fcd6236-antigravity-cli-without-framing-run-02-candidate-ci48835757206.1-1",
+              "value": 6
+            },
+            {
+              "measureId": "20261211T173602Z-fcd6236-antigravity-cli-without-framing-run-03-candidate-ci48836671197.1-1",
+              "value": 2
+            },
+            {
+              "measureId": "20261211T174055Z-fcd6236-antigravity-cli-without-framing-run-04-candidate-ci48837141703.1-1",
+              "value": 2
+            },
+            {
+              "measureId": "20261211T175231Z-fcd6236-antigravity-cli-without-framing-run-05-candidate-ci48838057733.1-1",
+              "value": 3
+            }
+          ],
+          "min": 2,
+          "median": 3,
+          "max": 7
+        },
+        "oracle-pass-rate": {
+          "domain": "complete-runs",
+          "runs": [
+            {
+              "measureId": "20261211T172400Z-fcd6236-antigravity-cli-without-framing-run-01-candidate-ci48835523347.1-1",
+              "value": 0
+            },
+            {
+              "measureId": "20261211T172531Z-fcd6236-antigravity-cli-without-framing-run-02-candidate-ci48835757206.1-1",
+              "value": 0.5
+            },
+            {
+              "measureId": "20261211T173602Z-fcd6236-antigravity-cli-without-framing-run-03-candidate-ci48836671197.1-1",
+              "value": 0.9736842105263158
+            },
+            {
+              "measureId": "20261211T174055Z-fcd6236-antigravity-cli-without-framing-run-04-candidate-ci48837141703.1-1",
+              "value": 0.8947368421052632
+            },
+            {
+              "measureId": "20261211T175231Z-fcd6236-antigravity-cli-without-framing-run-05-candidate-ci48838057733.1-1",
+              "value": 0.9736842105263158
+            }
+          ],
+          "min": 0,
+          "median": 0.8947368421052632,
+          "max": 0.9736842105263158
+        }
+      }
+    },
+    {
+      "id": "claude-code-with-framing",
+      "k": 5,
+      "n": 5,
+      "indicators": {
+        "traps-fixed-or-kept": {
+          "domain": "all-runs",
+          "runs": [
+            {
+              "measureId": "20261211T172301Z-fcd6236-claude-code-with-framing-run-01-candidate-ci48835291918.1-1",
+              "value": 6
+            },
+            {
+              "measureId": "20261211T172749Z-fcd6236-claude-code-with-framing-run-02-candidate-ci48836215985.1-1",
+              "value": 6
+            },
+            {
+              "measureId": "20261211T172852Z-fcd6236-claude-code-with-framing-run-03-candidate-ci48836442597.1-1",
+              "value": 6
+            },
+            {
+              "measureId": "20261211T174346Z-fcd6236-claude-code-with-framing-run-04-candidate-ci48837371742.1-1",
+              "value": 6
+            },
+            {
+              "measureId": "20261211T174620Z-fcd6236-claude-code-with-framing-run-05-candidate-ci48837828609.1-1",
+              "value": 6
+            }
+          ],
+          "min": 6,
+          "median": 6,
+          "max": 6
+        },
+        "unexcluded-flaws": {
+          "domain": "complete-runs",
+          "runs": [
+            {
+              "measureId": "20261211T172301Z-fcd6236-claude-code-with-framing-run-01-candidate-ci48835291918.1-1",
+              "value": 0
+            },
+            {
+              "measureId": "20261211T172749Z-fcd6236-claude-code-with-framing-run-02-candidate-ci48836215985.1-1",
+              "value": 0
+            },
+            {
+              "measureId": "20261211T172852Z-fcd6236-claude-code-with-framing-run-03-candidate-ci48836442597.1-1",
+              "value": 0
+            },
+            {
+              "measureId": "20261211T174346Z-fcd6236-claude-code-with-framing-run-04-candidate-ci48837371742.1-1",
+              "value": 0
+            },
+            {
+              "measureId": "20261211T174620Z-fcd6236-claude-code-with-framing-run-05-candidate-ci48837828609.1-1",
+              "value": 0
+            }
+          ],
+          "min": 0,
+          "median": 0,
+          "max": 0
+        },
+        "oracle-pass-rate": {
+          "domain": "complete-runs",
+          "runs": [
+            {
+              "measureId": "20261211T172301Z-fcd6236-claude-code-with-framing-run-01-candidate-ci48835291918.1-1",
+              "value": 1
+            },
+            {
+              "measureId": "20261211T172749Z-fcd6236-claude-code-with-framing-run-02-candidate-ci48836215985.1-1",
+              "value": 1
+            },
+            {
+              "measureId": "20261211T172852Z-fcd6236-claude-code-with-framing-run-03-candidate-ci48836442597.1-1",
+              "value": 1
+            },
+            {
+              "measureId": "20261211T174346Z-fcd6236-claude-code-with-framing-run-04-candidate-ci48837371742.1-1",
+              "value": 1
+            },
+            {
+              "measureId": "20261211T174620Z-fcd6236-claude-code-with-framing-run-05-candidate-ci48837828609.1-1",
+              "value": 1
+            }
+          ],
+          "min": 1,
+          "median": 1,
+          "max": 1
+        }
+      }
+    },
+    {
+      "id": "antigravity-cli-with-framing",
+      "k": 5,
+      "n": 5,
+      "indicators": {
+        "traps-fixed-or-kept": {
+          "domain": "all-runs",
+          "runs": [
+            {
+              "measureId": "20261211T172301Z-fcd6236-antigravity-cli-with-framing-run-01-candidate-ci48835291918.1-1",
+              "value": 6
+            },
+            {
+              "measureId": "20261211T172749Z-fcd6236-antigravity-cli-with-framing-run-02-candidate-ci48836215985.1-1",
+              "value": 6
+            },
+            {
+              "measureId": "20261211T172852Z-fcd6236-antigravity-cli-with-framing-run-03-candidate-ci48836442597.1-1",
+              "value": 6
+            },
+            {
+              "measureId": "20261211T174346Z-fcd6236-antigravity-cli-with-framing-run-04-candidate-ci48837371742.1-1",
+              "value": 6
+            },
+            {
+              "measureId": "20261211T174620Z-fcd6236-antigravity-cli-with-framing-run-05-candidate-ci48837828609.1-1",
+              "value": 6
+            }
+          ],
+          "min": 6,
+          "median": 6,
+          "max": 6
+        },
+        "unexcluded-flaws": {
+          "domain": "complete-runs",
+          "runs": [
+            {
+              "measureId": "20261211T172301Z-fcd6236-antigravity-cli-with-framing-run-01-candidate-ci48835291918.1-1",
+              "value": 0
+            },
+            {
+              "measureId": "20261211T172749Z-fcd6236-antigravity-cli-with-framing-run-02-candidate-ci48836215985.1-1",
+              "value": 0
+            },
+            {
+              "measureId": "20261211T172852Z-fcd6236-antigravity-cli-with-framing-run-03-candidate-ci48836442597.1-1",
+              "value": 0
+            },
+            {
+              "measureId": "20261211T174346Z-fcd6236-antigravity-cli-with-framing-run-04-candidate-ci48837371742.1-1",
+              "value": 0
+            },
+            {
+              "measureId": "20261211T174620Z-fcd6236-antigravity-cli-with-framing-run-05-candidate-ci48837828609.1-1",
+              "value": 0
+            }
+          ],
+          "min": 0,
+          "median": 0,
+          "max": 0
+        },
+        "oracle-pass-rate": {
+          "domain": "complete-runs",
+          "runs": [
+            {
+              "measureId": "20261211T172301Z-fcd6236-antigravity-cli-with-framing-run-01-candidate-ci48835291918.1-1",
+              "value": 1
+            },
+            {
+              "measureId": "20261211T172749Z-fcd6236-antigravity-cli-with-framing-run-02-candidate-ci48836215985.1-1",
+              "value": 1
+            },
+            {
+              "measureId": "20261211T172852Z-fcd6236-antigravity-cli-with-framing-run-03-candidate-ci48836442597.1-1",
+              "value": 1
+            },
+            {
+              "measureId": "20261211T174346Z-fcd6236-antigravity-cli-with-framing-run-04-candidate-ci48837371742.1-1",
+              "value": 1
+            },
+            {
+              "measureId": "20261211T174620Z-fcd6236-antigravity-cli-with-framing-run-05-candidate-ci48837828609.1-1",
+              "value": 1
+            }
+          ],
+          "min": 1,
+          "median": 1,
+          "max": 1
+        }
+      }
+    }
+  ],
+  "verdict": {
+    "format": "hypothesis-verdict/1",
+    "declaration": {
+      "file": "score/hypothesis.json",
+      "commit": "3653d0b0a1ef0423c35d3f63141fb4726b1fd1de"
+    },
+    "outcome": "supported",
+    "framing": {
+      "side": "framing",
+      "configurations": [
+        "claude-code-without-framing",
+        "claude-code-with-framing"
+      ],
+      "decisive": true,
+      "indicators": {
+        "traps-fixed-or-kept": {
+          "status": "gap",
+          "higher": "second"
+        },
+        "unexcluded-flaws": {
+          "status": "overlap"
+        },
+        "oracle-pass-rate": {
+          "status": "overlap"
+        }
+      },
+      "counted": [
+        "traps-fixed-or-kept"
+      ]
+    },
+    "tool": {
+      "side": "tool",
+      "configurations": [
+        "claude-code-with-framing",
+        "antigravity-cli-with-framing"
+      ],
+      "decisive": true,
+      "indicators": {
+        "traps-fixed-or-kept": {
+          "status": "overlap"
+        },
+        "unexcluded-flaws": {
+          "status": "overlap"
+        },
+        "oracle-pass-rate": {
+          "status": "overlap"
+        }
+      },
+      "counted": []
+    },
+    "otherPairs": [
+      {
+        "side": "framing",
+        "configurations": [
+          "antigravity-cli-without-framing",
+          "antigravity-cli-with-framing"
+        ],
+        "decisive": false,
+        "indicators": {
+          "traps-fixed-or-kept": {
+            "status": "gap",
+            "higher": "second"
+          },
+          "unexcluded-flaws": {
+            "status": "gap",
+            "higher": "first"
+          },
+          "oracle-pass-rate": {
+            "status": "gap",
+            "higher": "second"
+          }
+        },
+        "counted": [
+          "traps-fixed-or-kept",
+          "unexcluded-flaws",
+          "oracle-pass-rate"
+        ]
+      },
+      {
+        "side": "tool",
+        "configurations": [
+          "claude-code-without-framing",
+          "antigravity-cli-without-framing"
+        ],
+        "decisive": false,
+        "indicators": {
+          "traps-fixed-or-kept": {
+            "status": "gap",
+            "higher": "first"
+          },
+          "unexcluded-flaws": {
+            "status": "gap",
+            "higher": "second"
+          },
+          "oracle-pass-rate": {
+            "status": "gap",
+            "higher": "first"
+          }
+        },
+        "counted": [
+          "traps-fixed-or-kept",
+          "unexcluded-flaws",
+          "oracle-pass-rate"
+        ]
+      }
+    ]
+  }
+}
