@@ -57,7 +57,7 @@ function refuse(message: string): never {
 
 let parsed;
 try {
-  parsed = parseArgs({ allowPositionals: true, options: { candidate: { type: "string" }, counted: { type: "boolean" }, "timeout-cap-ms": { type: "string" }, readings: { type: "string" }, "under-load-readings": { type: "string" }, part: { type: "string" }, assemble: { type: "string" }, control: { type: "boolean" }, recover: { type: "boolean" }, build: { type: "string" }, "build-provided-stack": { type: "boolean" } } });
+  parsed = parseArgs({ allowPositionals: true, options: { candidate: { type: "string" }, counted: { type: "boolean" }, "timeout-cap-ms": { type: "string" }, readings: { type: "string" }, "under-load-readings": { type: "string" }, part: { type: "string" }, assemble: { type: "string" }, control: { type: "boolean" }, recover: { type: "boolean" }, "build-provided-stack": { type: "boolean" }, build: { type: "string" } } });
 } catch (error) {
   refuse((error as Error).message);
 }
