@@ -57,6 +57,12 @@ export const CONFIGURATION_FORMAT = "configuration/2";
 // Le cadrage d'une configuration cadrée (score/hypothesis.json).
 export const WITH_FRAMING = "with-framing";
 export const CANDIDATES = "candidates/";
+export const CONFIGURATIONS = "results/configurations/";
+
+// Le fichier d'une configuration, d'après son identifiant.
+export function configurationPath(id: string): string {
+  return `${CONFIGURATIONS}${id}.json`;
+}
 export const AGENT_RUN_FORMAT = "agent-run/1";
 // Relevé d'agent-run, dans le dossier d'un run.
 export const AGENT_RUN_FILE = "provenance/agent-run.json";
@@ -356,7 +362,11 @@ export function checkConfiguration(file: ConfigurationFile, campaign: { path: st
     if (!sameFramingKit(file.framingKit, framingKitOf(tree.framing))) throw new ScoreError(`Configuration ${file.id} declares a framing kit that is not the digests of the versioned framing files: ${JSON.stringify(file.framingKit)}, where the files give ${JSON.stringify(framingKitOf(tree.framing))}`);
   }
   if (file.campaign === undefined) throw new ScoreError(`Configuration ${file.id} names no campaign`);
-  if (file.campaign !== campaign.path) throw new ScoreError(`The configuration names campaign ${file.campaign}, where ${campaign.path} is given`);
+  // Une configuration nomme sa première campagne ; une campagne qui la
+  // reprend la liste (revue de conception de #310, point 1).
+  if (file.campaign !== campaign.path && !(campaign.campaign.file.configurations ?? []).includes(configurationPath(file.id))) {
+    throw new ScoreError(`The configuration names campaign ${file.campaign}, where ${campaign.path} is given, which does not list it`);
+  }
   // Le répertoire est un dossier de candidates/ : un run rangé ailleurs ne
   // compte jamais pour un outil (revue de spec de #202).
   if (!isPlainPath(file.directory, 2) || !file.directory.startsWith(CANDIDATES)) throw new ScoreError(`Directory ${file.directory} is not a folder of ${CANDIDATES}`);
@@ -412,7 +422,7 @@ export function checkConfiguration(file: ConfigurationFile, campaign: { path: st
   checkServerVersions([...[...evidence.values()].map(({ record }) => record.modelServer), ...stopped.servers]);
   const { servers: _, ...runsStopped } = stopped;
   const agent: AgentRuns = { ...runsStopped, substituted: [...substituted, ...stopped.substituted] };
-  return { file: { id: file.id, tool: file.tool, framing: file.framing, access: file.access.mode, campaign: file.campaign, directory: file.directory, runs: file.runs }, campaignPath: campaign.path, campaign: campaign.campaign, runs, agent };
+  return { file: { id: file.id, tool: file.tool, framing: file.framing, access: file.access.mode, campaign: campaign.path, directory: file.directory, runs: file.runs }, campaignPath: campaign.path, campaign: campaign.campaign, runs, agent };
 }
 
 // Les configurations d'une campagne ont le même kit (B1).

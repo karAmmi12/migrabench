@@ -91,6 +91,10 @@ export interface CampaignFile {
   // Le kit de la campagne, sous prompts/framing/, quand elle a un second gel
   // (score/kit-campaign.ts, kitCampaignPath).
   kitCampaign?: string;
+  // Les fichiers de ses configurations, quand elle a un second gel : elle en
+  // reprend qui nomment une autre campagne (revue de conception de #310,
+  // point 1).
+  configurations?: string[];
   admittedFixes?: AdmittedFix[];
   abandoned?: AbandonedMeasures[];
   benchCommit: string;
@@ -252,6 +256,18 @@ function checkFreezeFields(file: CampaignFile, find: (path: string) => ScoreInpu
       if (benchCommit(measure) !== group.benchCommit) throw new ScoreError(`Abandoned measure ${measure.measureId} has bench commit ${benchCommit(measure)}, where its group declares ${group.benchCommit}`);
     }
   }
+}
+
+// Une campagne qui a un second gel liste exactement les configurations qu'on
+// lui donne ; une autre n'en liste aucune (point 1 de la revue de #310).
+export function checkCampaignConfigurations(file: Pick<CampaignFile, "secondFreeze" | "configurations">, given: readonly string[]): void {
+  if (file.secondFreeze === undefined) {
+    if (file.configurations !== undefined) throw new ScoreError("A campaign without a second freeze lists no configuration: each names it");
+    return;
+  }
+  const listed = Array.isArray(file.configurations) ? file.configurations.toSorted() : [];
+  const sorted = [...given].toSorted();
+  if (JSON.stringify(listed) !== JSON.stringify(sorted)) throw new ScoreError(`The campaign lists the configurations ${listed.length === 0 ? "none" : listed.join(", ")}, where ${sorted.join(", ")} are given`);
 }
 
 function checkDemonstration(file: CampaignFile): void {
