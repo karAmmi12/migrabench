@@ -45,7 +45,7 @@ Un run cadré donne à l'agent une **pile fournie**. C'est une copie du legacy, 
 
 ## Les choix faits et pourquoi
 
-- **L'option qui démarre la pile** est un champ de la requête, jamais exposé par la CLI. Elle est refusée en mode compté, et pour un run de contrôle, sauf si l'hôte porte `providedStackTrial`, que seuls les hôtes de test posent.
+- **L'option qui démarre la pile** est un champ de la requête, jamais exposé par la CLI. Elle est refusée en mode compté, et pour tout run hors d'un runner hébergé par GitHub sous Linux (`runner/agent-run/test-host.ts`). Option écartée : un drapeau de l'hôte posé par les tests, que rien n'empêchait sur la machine de campagne (revue de Karim).
   - Écarté : un troisième mode d'`agent-run`, qui aurait demandé sa propre sortie versionnée.
   - Raison : la demande de Karim (« refusée en mode compté et pour les runs de contrôle »), alors que le banc n'a que ces deux modes, et le branchement sur `framingKit` qui revient à #312.
 - **Restes d'une pile** : tout lancement les refuse, avec ou sans l'option. Écarté : le contrôle seul quand l'option est donnée, première version. Raison : la spec dit « un lancement refuse de partir s'il en reste ».
@@ -84,6 +84,10 @@ Un run cadré donne à l'agent une **pile fournie**. C'est une copie du legacy, 
   - `port` portait le contenu de `/work` ; il devient `probeArgs` ;
   - `DATASET` était défini deux fois ; il est exporté par `notice.ts`.
 - La suite complète, lancée en arrière-plan, a tourné pendant que l'arbre changeait : son résultat ne vaut pas preuve, et elle est relancée sur le commit final.
+- Revue de Karim (#330, 16/12), trois points :
+  - **Hôte de test trop large.** L'option de la pile fournie était acceptée pour un run de contrôle dès que l'hôte se déclarait « de test », sans condition vérifiable. La machine de campagne aurait pu la remplir. Elle est maintenant réservée à un runner hébergé par GitHub sous Linux : plateforme lue par Node, `CI`, `GITHUB_ACTIONS` et `RUNNER_ENVIRONMENT`, ces trois variables relues dans la documentation de GitHub Actions. Les tests ont été écrits rouges d'abord. Le témoin est un Mac qui porte les variables de la CI.
+  - **Marge de mémoire d'environ 4 %, sans surveillance pendant les runs.** Chaque run cadré relève maintenant les arrêts pour mémoire de la VM et des conteneurs, et la pression mémoire de la VM. Ces relevés sont lus dans `/proc` depuis la passerelle ; leur format a été relevé dans la VM de Docker Desktop. Un arrêt pour mémoire, ou un relevé impossible, arrête la campagne jusqu'à une décision versionnée. Le signal dans le profil va à #315, et la nouvelle mesure de la marge à la PR de G2 (#316). Les deux sont écrits dans une modification datée de la spec.
+  - **Fichiers surveillés par #329.** `shared/bench-lock.ts` et `shared/docker-timeouts.ts` étaient modifiés. Ils sont importés par `runner/measure.ts` et donc gelés par la liste blanche de #329. Ils sont rendus à leur état de `main` : le délai de la sonde vit dans `real-host.ts`, et le relevé de mémoire prend le verrou sous le nom `agent-run`.
 
 ## Leçons
 
@@ -92,6 +96,9 @@ Un run cadré donne à l'agent une **pile fournie**. C'est une copie du legacy, 
 - Un relevé sous des limites d'essai ne dit rien du comportement sous d'autres limites, quand la JVM dimensionne son tas sur elles. Il faut refaire le relevé sous les limites retenues.
 - Un neutralisement de témoin s'écrit en retirant toute la condition, pas en préfixant `false &&` une expression faite de `||`.
 - Une liste de motifs (lectures de l'heure) se teste avec un témoin par forme, et pas avec deux formes plantées ensemble.
+- Un « hôte de test » se définit par une condition que la machine de campagne ne peut pas remplir par accident : ici la plateforme lue par Node, et pas une option posée par l'appelant.
+- Une marge étroite ne se règle pas seulement par une mesure faite avant : elle se surveille pendant chaque run, et tout dépassement arrête la suite pour une décision.
+- Avant de toucher à `shared/`, il faut vérifier si le fichier est importé par le code de la mesure, que #329 gèle.
 
 ## Vérifier soi-même
 

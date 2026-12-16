@@ -55,6 +55,7 @@ import { leftovers, prepareLogDir, PROVIDED_IMAGES, removeStack, stackLost, star
 import { buildContext, writeContext } from "../provided-stack/context.ts";
 import { checkStack } from "./stack-checks.ts";
 import { isCiTestHost } from "./test-host.ts";
+import { campaignStopProblems, MEMORY_DECISIONS_FILE, MEMORY_DECISIONS_FORMAT, memoryEvents, VM_MEMORY_COMMAND } from "./memory-events.ts";
 import { type Material, probeValues, readMeasureValues } from "./value-probe.ts";
 import { CAMPAIGN_ACCOUNT_VARIABLE, DOCKERFILE_LABEL, inN, kitProblems, prerequisiteProblems, repositoryProblems, runNameProblem, serverVersionProblem, sleptBetween, toolVersionProblem } from "./plan.ts";
 
@@ -208,6 +209,10 @@ export async function agentRun(host: Host, request: AgentRunRequest): Promise<Ag
   }
   const leftover = host.state.read();
   if (leftover !== undefined) return refused([`Run ${leftover.run} of ${leftover.configuration}, launched ${leftover.startedAt}, has no record: npm run migrabench -- agent-run --recover`]);
+  // #330 : un OOM, ou une mémoire non mesurée, pendant un run cadré arrête la
+  // campagne, tout lancement compris, jusqu'à la décision de Karim.
+  const stop = campaignStop(host);
+  if (stop.length > 0) return refused(stop);
   const dockerfileDigest = imageDigest(host.root, adapter.dockerfileDir);
   const image = await host.docker.image(adapter.image);
   const prerequisites = prerequisiteProblems(adapter, configuration, { env: host.env, image, dockerfileDigest });
@@ -328,6 +333,17 @@ export async function agentRun(host: Host, request: AgentRunRequest): Promise<Ag
   let gatewayStarted = false;
   // Conteneurs de la pile fournie à retirer, avant le réseau du run.
   let stackNames: string[] | undefined;
+  // Mémoire de la VM, lue depuis la passerelle du run (#330).
+  let vmStart: string | undefined;
+  const vmSamples: string[] = [];
+  const readVmMemory = async (): Promise<string | undefined> => {
+    try {
+      const read = await host.providedStack.exec(gatewayName, VM_MEMORY_COMMAND);
+      return read.code === 0 ? read.output : undefined;
+    } catch {
+      return undefined;
+    }
+  };
   try {
     await host.stack.stop();
     checkpoint();
@@ -403,6 +419,7 @@ export async function agentRun(host: Host, request: AgentRunRequest): Promise<Ag
         writeFileSync(reportPath, checked.report);
         if (checked.problems.length > 0) return refused(checked.problems);
         stackState = { names: started.names, network: networkName, logDir, reportPath };
+        vmStart = await readVmMemory();
       } finally {
         await host.docker.remove(probeName);
       }
@@ -460,6 +477,10 @@ export async function agentRun(host: Host, request: AgentRunRequest): Promise<Ag
       if (network === undefined || checking || benchFailure !== undefined || interruption !== undefined || silent !== undefined) return;
       checking = true;
       try {
+        if (stackState !== undefined) {
+          const sample = await readVmMemory();
+          if (sample !== undefined) vmSamples.push(sample);
+        }
         if (!(await host.docker.gatewayRunning(gatewayName))) {
           if (benchFailure === undefined && interruption === undefined && !agentEnded) {
             benchFailure = { reason: "gateway-lost", detail: `The gateway of the bench ${gatewayName} no longer runs` };
@@ -522,8 +543,16 @@ export async function agentRun(host: Host, request: AgentRunRequest): Promise<Ag
       }
     }
     const lostStack = stackState === undefined ? undefined : await stackLost(host.providedStack, stackState.names);
+    let stackMemory: AgentFacts["providedStackMemory"];
+    if (stackState !== undefined) {
+      const vmEnd = await readVmMemory();
+      const containerOoms: string[] = exit.oomKilled ? [container] : [];
+      for (const name of [...stackState.names, gatewayName]) if ((await host.providedStack.state(name))?.oomKilled === true) containerOoms.push(name);
+      stackMemory = memoryEvents({ start: vmStart, samples: vmSamples, end: vmEnd, containerOoms });
+    }
     const facts: AgentFacts = {
       ...(lostStack?.lost === true ? { providedStackLost: lostStack.detail } : {}),
+      ...(stackMemory === undefined ? {} : { providedStackMemory: stackMemory }),
       ...(modelServerLost === undefined ? {} : { modelServerLost }),
       ...(lowest === undefined ? {} : { minAvailableMemoryBytes: lowest }),
       exit,
@@ -664,7 +693,7 @@ function finish(host: Host, adapter: AgentAdapter, configuration: ConfigurationF
     ...(state.modelServer === undefined ? {} : { modelServer: withLowestMemory(state.modelServer, agent.minAvailableMemoryBytes) }),
   };
   const lost = refOf(SERVER_LOG_FILE) === undefined ? undefined : { log: refOf(SERVER_LOG_FILE), memory: { availableBytes: agent.modelServerLost?.availableMemoryBytes } };
-  const stackFacts = state.providedStack === undefined ? {} : { providedStack: { lost: agent.providedStackLost !== undefined, ...(agent.providedStackLost === undefined ? {} : { detail: agent.providedStackLost }), accessLog: stackLogs.flatMap((name) => refOf(name) ?? []) } };
+  const stackFacts = state.providedStack === undefined ? {} : { providedStack: { lost: agent.providedStackLost !== undefined, ...(agent.providedStackLost === undefined ? {} : { detail: agent.providedStackLost }), accessLog: stackLogs.flatMap((name) => refOf(name) ?? []), ...(agent.providedStackMemory === undefined ? {} : { memory: agent.providedStackMemory }) } };
   const facts = { ...launchFacts(adapter, configuration, state, agent, journal), ...evidence, ...stackFacts };
 
   const delivered = outcome.kind === "run" || outcome.kind === "substituted";
@@ -880,4 +909,36 @@ export async function buildProvidedStack(host: Host): Promise<ProvidedStackBuild
 function valueProblems(report: ReturnType<typeof probeValues>, where: string): string[] {
   if (report.status === "unevaluable") return [`The value probe cannot evaluate ${where}: ${report.reason}`];
   return report.found.map(({ kind, source }) => `A value of the measure is in ${where}: ${kind} in ${source}`);
+}
+
+// Les relevés versionnés des runs (configurations et runs de contrôle), et
+// les décisions de Karim après un OOM ou une mémoire non mesurée (#330).
+function campaignStop(host: Host): string[] {
+  const decisionsPath = join(host.root, MEMORY_DECISIONS_FILE);
+  let decided: string[] = [];
+  if (existsSync(decisionsPath)) {
+    const file = JSON.parse(readFileSync(decisionsPath, "utf8")) as { format?: unknown; decisions?: { run: string }[] };
+    if (file.format !== MEMORY_DECISIONS_FORMAT || !Array.isArray(file.decisions)) return [`${MEMORY_DECISIONS_FILE}: format must be ${MEMORY_DECISIONS_FORMAT}`];
+    decided = file.decisions.map((decision) => decision.run);
+  }
+  const records: { path: string; record: { providedStack?: { memory?: unknown } } }[] = [];
+  const add = (path: string, file: string) => {
+    if (existsSync(join(host.root, path, file))) records.push({ path, record: readJson(host, `${path}/${file}`) });
+  };
+  const configurations = join(host.root, CONFIGURATIONS);
+  for (const name of existsSync(configurations) ? readdirSync(configurations).filter((file) => file.endsWith(".json")).toSorted() : []) {
+    const configuration = readJson<Partial<ConfigurationFile>>(host, `${CONFIGURATIONS}/${name}`);
+    for (const path of [...(configuration.runs ?? []), ...(configuration.substituted ?? [])]) add(path, AGENT_RUN_FILE);
+    for (const path of configuration.interruptions ?? []) add(path, INTERRUPTION_FILE);
+  }
+  const controls = join(host.root, CONTROL_RUNS);
+  if (existsSync(controls)) {
+    for (const entry of readdirSync(controls, { recursive: true, withFileTypes: true })) {
+      if (!entry.isFile()) continue;
+      const dir = join(entry.parentPath, entry.name).slice(host.root.length + 1);
+      if (dir.endsWith(`/${AGENT_RUN_FILE}`)) add(dir.slice(0, -AGENT_RUN_FILE.length - 1), AGENT_RUN_FILE);
+      else if (dir.endsWith(`/${INTERRUPTION_FILE}`)) add(dir.slice(0, -INTERRUPTION_FILE.length - 1), INTERRUPTION_FILE);
+    }
+  }
+  return campaignStopProblems(records, decided);
 }

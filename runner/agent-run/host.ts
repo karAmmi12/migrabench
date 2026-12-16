@@ -9,6 +9,7 @@ import type { ModelServerFacts } from "./model-server.ts";
 import type { DockerVm } from "../../score/kit-campaign.ts";
 import type { StackDocker } from "../provided-stack/stack.ts";
 import type { CheckDocker } from "./stack-checks.ts";
+import type { MemoryEvents } from "./memory-events.ts";
 
 export interface MachineLoad {
   // Charge moyenne sur 1, 5 et 15 minutes (os.loadavg).
@@ -54,6 +55,8 @@ export interface AgentFacts {
   // La pile fournie arrêtée ou disparue pendant l'agent (#311) : « pile
   // perdue », le run est compté sans relance.
   providedStackLost?: string;
+  // Arrêts pour mémoire et pression mémoire de la VM pendant l'agent (#330).
+  providedStackMemory?: MemoryEvents;
 }
 
 // Lancement en cours, écrit avant l'agent et effacé après le commit : un
