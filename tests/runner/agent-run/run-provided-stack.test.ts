@@ -11,6 +11,7 @@ import { expurgate, readLegacyFiles, copyDigest } from "../../../scripts/legacy-
 import { agentRun, recoverRun } from "../../../runner/agent-run/run.ts";
 import type { Host, RunState } from "../../../runner/agent-run/host.ts";
 import { httpRequests, httpScript } from "../../../runner/agent-run/stack-checks.ts";
+import { MEMORY_DECISIONS_FILE, VM_MEMORY_COMMAND } from "../../../runner/agent-run/memory-events.ts";
 import { PROVIDED_STACK_FILE, parseProvidedStack } from "../../../runner/provided-stack/description.ts";
 import { networkChecks } from "../../../runner/provided-stack/network-probe.ts";
 import { NOTICE_TEMPLATE } from "../../../runner/provided-stack/notice.ts";
@@ -38,7 +39,12 @@ afterEach(() => {
 
 // Un hôte qui a les valeurs de la mesure, la vraie copie, et une pile fournie
 // séparée : chaque sonde répond comme une pile saine.
-function host(options: FakeOptions & { logs?: Record<string, string> } = {}): FakeHost {
+// Mémoire de la VM lue depuis la passerelle, au format relevé le 16/12 :
+// `oom_kill` passe de `vmOomKills[0]` au premier relevé à `vmOomKills[1]`
+// ensuite.
+const vmMemory = (oomKills: number) => `oom_kill ${oomKills}\nsome avg10=0.00 avg60=0.00 avg300=0.00 total=4391\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=3328\n`;
+function host(options: FakeOptions & { logs?: Record<string, string>; vmOomKills?: [number, number]; vmUnreadable?: boolean } = {}): FakeHost {
+  let vmReads = 0;
   const logs = options.logs ?? { "application.log": "2026-12-15T10:00:00.000+0000 8080 10.0.0.3 \"GET / HTTP/1.1\" 401 \"curl/8\"\n" };
   const h = fakeHost({
     platform: "linux",
@@ -48,6 +54,11 @@ function host(options: FakeOptions & { logs?: Record<string, string> } = {}): Fa
       exec: async (name, command) => {
         h.calls.push(`provided exec ${name}`);
         const script = command.at(-1)!;
+        if (JSON.stringify(command) === JSON.stringify(VM_MEMORY_COMMAND)) {
+          if (options.vmUnreadable === true) return { code: 1, output: "cat: /proc/pressure/memory: No such file or directory\n" };
+          const [before, after] = options.vmOomKills ?? [0, 0];
+          return { code: 0, output: vmMemory(vmReads++ === 0 ? before : after) };
+        }
         if (script === httpScript(stack, requests)) return { code: 0, output: httpOk };
         return { code: 0, output: command[0] === "node" && !script.includes("const checks") ? "" : okLines };
       },
@@ -160,6 +171,48 @@ describe("a run with the provided stack", () => {
     const result = (await agentRun(h, CONTROL)) as { status: string; runDir: string };
     expect(result.status).toBe("done");
     expect(readJson<Record<string, unknown>>(h, `${result.runDir}/provenance/agent-run.json`)).toMatchObject({ outcome: { kind: "run" }, providedStack: { lost: true, detail: expect.stringContaining("stopped at 2026-12-15T10:30:00Z (out of memory)") } });
+  });
+});
+
+describe("the memory of the VM during a framed run (Karim, 16/12)", () => {
+  it("versions the OOM kills and the pressure of the VM in the provenance", async () => {
+    const h = host();
+    const result = (await agentRun(h, CONTROL)) as { runDir: string };
+    expect(readJson<Record<string, unknown>>(h, `${result.runDir}/provenance/agent-run.json`)).toMatchObject({ providedStack: { memory: { status: "measured", oom: false, vmOomKills: 0, containerOoms: [] } } });
+  });
+
+  it("counts a run with an OOM of the VM, then stops the campaign, control runs and runs without the stack included, until Karim decides (witness)", async () => {
+    const h = host({ vmOomKills: [3, 4] });
+    const first = (await agentRun(h, CONTROL)) as { status: string; runDir: string };
+    expect(first.status).toBe("done");
+    expect(readJson<Record<string, unknown>>(h, `${first.runDir}/provenance/agent-run.json`)).toMatchObject({ providedStack: { memory: { status: "measured", oom: true, vmOomKills: 1 } } });
+    const { providedStack: _, ...plain } = CONTROL;
+    const stopped = await agentRun(h, plain);
+    expect(stopped).toMatchObject({ status: "refused", problems: [`${first.runDir}: out of memory during a framed run (VM 1, containers none): the campaign stops until Karim decides, recorded in ${MEMORY_DECISIONS_FILE}`] });
+    expect(await agentRun(h, { mode: "counted", configuration: ID, run: "run-01" })).toMatchObject({ status: "refused", problems: [expect.stringContaining("out of memory during a framed run")] });
+    mkdirSync(join(h.root, "results/framing"), { recursive: true });
+    writeFileSync(join(h.root, MEMORY_DECISIONS_FILE), JSON.stringify({ format: "memory-decisions/1", decisions: [{ run: first.runDir, decidedOn: "2026-12-16", decision: "continue: the stack was rebuilt with a lower limit" }] }));
+    expect(await agentRun(h, plain)).toMatchObject({ status: "done" });
+  });
+
+  it("counts a run whose stack container was killed by its limit, as an OOM", async () => {
+    const h = host({ providedStack: { state: async (name) => (name.endsWith("-application") ? { running: false, oomKilled: true, finishedAt: "2026-12-16T10:00:00Z", networks: [] } : { running: true, oomKilled: false, networks: [] }) } });
+    const result = (await agentRun(h, CONTROL)) as { runDir: string };
+    expect(readJson<Record<string, unknown>>(h, `${result.runDir}/provenance/agent-run.json`)).toMatchObject({ providedStack: { lost: true, memory: { oom: true, containerOoms: [expect.stringMatching(/-application$/)] } } });
+  });
+
+  it("is unmeasured when the VM cannot be read, and stops the campaign too", async () => {
+    const h = host({ vmUnreadable: true });
+    const result = (await agentRun(h, CONTROL)) as { runDir: string };
+    expect(readJson<Record<string, unknown>>(h, `${result.runDir}/provenance/agent-run.json`)).toMatchObject({ providedStack: { memory: { status: "unmeasured", reason: "the memory of the VM was not read before the agent" } } });
+    expect(await agentRun(h, CONTROL)).toMatchObject({ status: "refused", problems: [expect.stringContaining("was not measured")] });
+  });
+
+  it("refuses a decisions file of another format", async () => {
+    const h = host();
+    mkdirSync(join(h.root, "results/framing"), { recursive: true });
+    writeFileSync(join(h.root, MEMORY_DECISIONS_FILE), JSON.stringify({ format: "other", decisions: [] }));
+    expect(await agentRun(h, CONTROL)).toMatchObject({ status: "refused", problems: [`${MEMORY_DECISIONS_FILE}: format must be memory-decisions/1`] });
   });
 });
 
