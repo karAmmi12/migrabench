@@ -56,11 +56,48 @@ export interface AbandonedMeasures {
   fix: string;
 }
 
+// Changement de score/ entre les deux gels (spec 07, « Le second gel » ;
+// revue de conception de #310, point 6) : un commit de la lignée principale,
+// sa PR, ses fichiers exacts, tous de la liste blanche.
+export interface BetweenFreezesChange {
+  commit: string;
+  pr: number;
+  files: string[];
+  reason: string;
+}
+
+// Une mesure listée par son dossier et le sha256 de chacun de ses fichiers
+// (revue de conception de #310, points 3 à 5).
+export interface ListedMeasure {
+  path: string;
+  files: Record<string, string>;
+}
+
 export interface CampaignFile {
   format: typeof CAMPAIGN_FORMAT | typeof DEMONSTRATION_CAMPAIGN_FORMAT;
   // campaign/2 : commit de gel des critères, corrections admises après lui,
   // mesures abandonnées.
   criteriaFreeze?: string;
+  // Second gel (spec 07, ADR 0016) : G2, et les changements de score/ entre
+  // G1 et G2. Les corrections admises sont celles d'après G1, #270 et #272
+  // comprises.
+  secondFreeze?: string;
+  betweenFreezes?: BetweenFreezesChange[];
+  // Campagne dont elle reprend des configurations (l'AS-IS), à son sha256, et
+  // toutes ses mesures comptées : la relecture de cette campagne n'exempte
+  // que celles-ci (revue de conception de #310, point 5).
+  previousCampaign?: { file: string; digest: string };
+  measures?: ListedMeasure[];
+  // Le kit de la campagne, sous prompts/framing/, quand elle a un second gel
+  // (score/kit-campaign.ts, kitCampaignPath).
+  kitCampaign?: string;
+  // Les fichiers de ses configurations, quand elle a un second gel : elle en
+  // reprend qui nomment une autre campagne (revue de conception de #310,
+  // point 1).
+  configurations?: string[];
+  // Les relevés de conditions refusés de results/conditions/, tous (revue de
+  // conception de #310, point 8 ; score/conditions.ts).
+  refusedConditions?: string[];
   admittedFixes?: AdmittedFix[];
   abandoned?: AbandonedMeasures[];
   benchCommit: string;
@@ -97,6 +134,9 @@ export interface CampaignInputs {
   // campaign/2 : le relevé des exécutions d'étalonnage, le résultat cité et
   // les faits Git (score/calibration-runs-git.ts).
   calibrationRuns?: { campaignPath: string; snapshot: { path: string; text: string }; calibrationText: string; facts: CalibrationFacts };
+  // Le sha256 de chaque fichier du dossier d'une mesure versionnée : exigé
+  // pour une campagne qui a un second gel, qui liste ses mesures.
+  measureFiles?: (path: string) => Readonly<Record<string, string>> | undefined;
 }
 
 export interface Campaign {
@@ -111,7 +151,7 @@ export interface Campaign {
 // Contrôle une campagne contre les mesures versionnées. `versioned` porte au
 // moins toutes les mesures comptées du candidat de référence du dépôt : une
 // mesure de son commit qu'elle ne liste pas la fait refuser (point A2).
-export function checkCampaign(file: CampaignFile, versioned: readonly VersionedMeasure[], { table = CRITERIA_TABLE, traps = TRAPS, legacy, calibrationRuns }: CampaignInputs = {}): Campaign {
+export function checkCampaign(file: CampaignFile, versioned: readonly VersionedMeasure[], { table = CRITERIA_TABLE, traps = TRAPS, legacy, calibrationRuns, measureFiles }: CampaignInputs = {}): Campaign {
   if (file.format === DEMONSTRATION_CAMPAIGN_FORMAT) {
     if (file.demonstration !== true) throw new ScoreError(`${DEMONSTRATION_CAMPAIGN_FORMAT} is read only for a demonstration campaign: a counted campaign is in ${CAMPAIGN_FORMAT}`);
   } else if (file.format !== CAMPAIGN_FORMAT) {
@@ -125,6 +165,7 @@ export function checkCampaign(file: CampaignFile, versioned: readonly VersionedM
     return found;
   };
   if (file.format === CAMPAIGN_FORMAT) checkFreezeFields(file, find);
+  checkSecondFreezeFields(file, versioned, measureFiles);
   const references = file.references.map(find);
   // En campaign/2, les relances des runs se listent aussi (G1) : elles ne
   // sont pas des références.
@@ -222,6 +263,72 @@ function checkFreezeFields(file: CampaignFile, find: (path: string) => ScoreInpu
       if (benchCommit(measure) !== group.benchCommit) throw new ScoreError(`Abandoned measure ${measure.measureId} has bench commit ${benchCommit(measure)}, where its group declares ${group.benchCommit}`);
     }
   }
+}
+
+// Une campagne qui a un second gel liste exactement les configurations qu'on
+// lui donne ; une autre n'en liste aucune (point 1 de la revue de #310).
+export function checkCampaignConfigurations(file: Pick<CampaignFile, "secondFreeze" | "configurations">, given: readonly string[]): void {
+  if (file.secondFreeze === undefined) {
+    if (file.configurations !== undefined) throw new ScoreError("A campaign without a second freeze lists no configuration: each names it");
+    return;
+  }
+  const listed = Array.isArray(file.configurations) ? file.configurations.toSorted() : [];
+  const sorted = [...given].toSorted();
+  if (JSON.stringify(listed) !== JSON.stringify(sorted)) throw new ScoreError(`The campaign lists the configurations ${listed.length === 0 ? "none" : listed.join(", ")}, where ${sorted.join(", ")} are given`);
+}
+
+const SECOND_FREEZE_FIELDS = ["betweenFreezes", "configurations", "kitCampaign", "previousCampaign", "measures", "refusedConditions"] as const;
+const CONDITIONS_FOLDER = "results/conditions/";
+
+// Les champs du second gel (revue de conception de #310, points 1, 5, 6, 8 et
+// 11) : leur forme, et la liste de toutes les mesures comptées du commit du
+// banc, à leurs empreintes. Leur confrontation à Git est dans score/freeze.ts.
+export function checkSecondFreezeFields(file: CampaignFile, versioned: readonly VersionedMeasure[], measureFiles: CampaignInputs["measureFiles"]): void {
+  if (file.secondFreeze === undefined) {
+    const carried = SECOND_FREEZE_FIELDS.filter((field) => file[field] !== undefined);
+    if (carried.length > 0) throw new ScoreError(`A campaign without a second freeze carries ${carried.join(", ")}: they are of a campaign with one`);
+    return;
+  }
+  if (typeof file.secondFreeze !== "string" || !COMMIT.test(file.secondFreeze)) throw new ScoreError("The campaign gives no commit of the second freeze (secondFreeze)");
+  if (!Array.isArray(file.betweenFreezes)) throw new ScoreError("The campaign gives no list of its changes between the freezes (betweenFreezes)");
+  for (const change of file.betweenFreezes) {
+    const files = change.files as unknown;
+    if (typeof change.commit !== "string" || !COMMIT.test(change.commit) || !Number.isInteger(change.pr) || change.pr <= 0 || !Array.isArray(files) || files.length === 0 || !files.every((path) => typeof path === "string" && path !== "") || typeof change.reason !== "string" || change.reason === "") {
+      throw new ScoreError(`The campaign lists a change between the freezes without commit, pull request, files or reason: ${JSON.stringify(change)}`);
+    }
+  }
+  const previous = file.previousCampaign;
+  // La campagne AS-IS, dont elle reprend les configurations sans cadrage.
+  if (previous === undefined || typeof previous.file !== "string" || typeof previous.digest !== "string" || !/^sha256:[0-9a-f]{64}$/.test(previous.digest)) throw new ScoreError("The campaign gives a previous campaign without its file and sha256");
+  if (!Array.isArray(file.refusedConditions)) throw new ScoreError("The campaign gives no list of its refused readings of conditions (refusedConditions)");
+  for (const path of file.refusedConditions) {
+    if (typeof path !== "string" || !path.startsWith(CONDITIONS_FOLDER) || path.split("/").length !== 4 || path.split("/").some((part) => part === "" || part === "." || part === "..")) throw new ScoreError(`The campaign lists a refused reading out of ${CONDITIONS_FOLDER}: ${String(path)}`);
+  }
+  if (measureFiles === undefined) throw new ScoreError("The digests of the measures of a campaign with a second freeze are not given");
+  if (!Array.isArray(file.measures)) throw new ScoreError("The campaign gives no list of its measures (measures)");
+  const counted = new Set(versioned.filter(({ input: { measure } }) => measure.counted && benchCommit(measure) === file.benchCommit).map(({ path }) => path));
+  const listed = new Set<string>();
+  const sorted = (record: Readonly<Record<string, string>>) => JSON.stringify(Object.entries(record).toSorted(([a], [b]) => a.localeCompare(b)));
+  for (const { path, files } of file.measures) {
+    if (listed.has(path)) throw new ScoreError(`The campaign lists ${path} twice in its measures`);
+    listed.add(path);
+    if (!counted.has(path)) throw new ScoreError(`The campaign lists ${path} in its measures, which is not a counted measure of its bench commit`);
+    const actual = measureFiles(path);
+    if (actual === undefined || typeof files !== "object" || files === null || sorted(files) !== sorted(actual)) throw new ScoreError(`The campaign lists ${path} with other files or digests than it has`);
+  }
+  for (const path of counted) if (!listed.has(path)) throw new ScoreError(`The campaign leaves out ${path}, a counted measure of its bench commit, from its measures`);
+}
+
+// Une campagne qui en suit une autre garde son G1 et reprend ses corrections
+// admises telles qu'elles sont, en tête des siennes (spec 07, « Entre G1
+// (e86130b) et G2 » ; revue de la spec de #310) : un G1 plus tardif
+// raccourcirait la fenêtre que betweenFreezes contrôle.
+export function checkPreviousCampaign(file: CampaignFile, previous: CampaignFile): void {
+  const path = file.previousCampaign?.file ?? "the previous campaign";
+  if (file.criteriaFreeze !== previous.criteriaFreeze) throw new ScoreError(`The campaign has criteria freeze ${file.criteriaFreeze}, where ${path}, which it follows, has ${previous.criteriaFreeze}`);
+  const theirs = previous.admittedFixes ?? [];
+  const head = (file.admittedFixes ?? []).slice(0, theirs.length);
+  if (JSON.stringify(head) !== JSON.stringify(theirs)) throw new ScoreError(`The admitted fixes of the campaign do not start with those of ${path}, as they are`);
 }
 
 function checkDemonstration(file: CampaignFile): void {

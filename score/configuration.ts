@@ -38,6 +38,12 @@
 // - #256 : la passerelle fait foi de la même façon pour un outil au relais,
 //   où la réponse du fournisseur peut faire une substitution.
 //
+// `framingKit` (spec 07, « Le kit de cadrage » ; revue de conception de #310,
+// point 10, changé par Karim le 16/12) : une configuration cadrée déclare les
+// empreintes de ses deux skills, de la notice et de la pile fournie. Champ
+// déclaré ; le score les recalcule depuis les fichiers versionnés, et chaque
+// relevé de lancement les répète.
+//
 // Fonctions pures, sur des fichiers déjà lus.
 import { cited, sha256 } from "../shared/digest.ts";
 import type { Campaign, VersionedMeasure } from "./campaign-file.ts";
@@ -48,7 +54,15 @@ import type { GatewayCalls } from "./gateway-models.ts";
 import { GATEWAY_FILE, relayed, ROLLOUT_FILE, TOOL_LOG_FILE, type SessionContext, type SessionModels, type Substitution, sessionModels, sessionStart, substitution } from "./session-models.ts";
 
 export const CONFIGURATION_FORMAT = "configuration/2";
+// Le cadrage d'une configuration cadrée (score/hypothesis.json).
+export const WITH_FRAMING = "with-framing";
 export const CANDIDATES = "candidates/";
+export const CONFIGURATIONS = "results/configurations/";
+
+// Le fichier d'une configuration, d'après son identifiant.
+export function configurationPath(id: string): string {
+  return `${CONFIGURATIONS}${id}.json`;
+}
 export const AGENT_RUN_FORMAT = "agent-run/1";
 // Relevé d'agent-run, dans le dossier d'un run.
 export const AGENT_RUN_FILE = "provenance/agent-run.json";
@@ -107,6 +121,45 @@ export interface Kit {
   copyDigest: string;
 }
 
+// Empreintes du kit de cadrage : deux skills par leur nom, la notice, la pile
+// fournie (sa description, le code qui la construit et la lance, le service
+// d'archivage de son contexte, l'identifiant de ses images).
+export interface FramingKit {
+  skills: Record<string, string>;
+  notice: string;
+  providedStack: string;
+}
+
+// Les fichiers versionnés du kit de cadrage, par leur sha256
+// (score/configuration-git.ts les lit).
+export interface FramingFiles {
+  // Fichiers de chaque skill, chemin relatif à son dossier.
+  skills: Record<string, Record<string, string>>;
+  // sha256 de la notice, absent si elle manque.
+  notice?: string;
+  // Fichiers de la pile fournie, chemin relatif à la racine du dépôt.
+  providedStack: Record<string, string>;
+}
+
+// L'empreinte d'un ensemble de fichiers : le sha256 du JSON des paires
+// (chemin, sha256), triées par chemin.
+export function treeDigest(files: Readonly<Record<string, string>>): string {
+  return cited(sha256(JSON.stringify(Object.entries(files).toSorted(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))));
+}
+
+export function framingKitOf(files: FramingFiles): FramingKit {
+  return {
+    skills: Object.fromEntries(Object.entries(files.skills).map(([name, tree]) => [name, treeDigest(tree)])),
+    notice: files.notice ?? "",
+    providedStack: treeDigest(files.providedStack),
+  };
+}
+
+const sameFramingKit = (a: FramingKit | undefined, b: FramingKit | undefined) => canonical(a) === canonical(b);
+function canonical(kit: FramingKit | undefined): string {
+  return kit === undefined ? "none" : JSON.stringify([Object.entries(kit.skills).toSorted(([a], [b]) => (a < b ? -1 : 1)), kit.notice, kit.providedStack]);
+}
+
 export interface ConfigurationFile {
   format: typeof CONFIGURATION_FORMAT;
   // Identifiant cité par la déclaration des indicateurs (score/hypothesis.json).
@@ -139,6 +192,8 @@ export interface ConfigurationFile {
   // Accès local (#236, B4) : le modèle que sert la machine.
   localModel?: LocalModel;
   kit: Kit;
+  // Configuration cadrée seulement (#310).
+  framingKit?: FramingKit;
   // Runs comptés dans N, chemins de leurs candidats.
   runs: string[];
   // Runs au modèle substitué, hors de N.
@@ -197,6 +252,7 @@ export interface AgentRunRecord extends Evidence {
   configuration: string;
   run: string;
   kit: Kit;
+  framingKit?: FramingKit;
   startedAt: string;
   endedAt: string;
   stoppedAtCeiling: boolean;
@@ -212,6 +268,7 @@ export interface InterruptionRecord extends Evidence {
   configuration: string;
   run: string;
   kit: Kit;
+  framingKit?: FramingKit;
   startedAt: string;
   stoppedAt: string;
   cause: "interrupted" | "bench";
@@ -230,6 +287,8 @@ export interface InterruptionRecord extends Evidence {
 // de results/interruptions/<configuration>/ avec leurs fichiers.
 export interface ConfigurationTree {
   candidateDirs: readonly string[];
+  // Les fichiers du kit de cadrage, lus pour une configuration cadrée.
+  framing?: FramingFiles;
   provenance: (candidate: string) => Provenance;
   interruptions: readonly { path: string; files: Readonly<Record<string, string>> }[];
 }
@@ -240,6 +299,10 @@ export interface Provenance {
   gateway?: string;
   rollout?: string;
   toolLog?: string;
+  // Lancement cadré (#310, score/conditions.ts) : le relevé des conditions et
+  // le journal de la passerelle du prompt minimal.
+  conditions?: string;
+  probeGateway?: string;
 }
 
 // Durées mesurées par le banc (#236, D4) : le lancement, et pour un accès
@@ -298,8 +361,16 @@ export interface Configuration {
 export function checkConfiguration(file: ConfigurationFile, campaign: { path: string; campaign: Campaign }, versioned: readonly VersionedMeasure[], tree: ConfigurationTree): Configuration {
   checkDeclaration(file);
   if (file.offCampaign === true) throw new ScoreError(`Configuration ${file.id} is off campaign: it is never scored`);
+  if (file.framing === WITH_FRAMING) {
+    if (tree.framing === undefined) throw new ScoreError(`Configuration ${file.id} is framed and its framing files are not read`);
+    if (!sameFramingKit(file.framingKit, framingKitOf(tree.framing))) throw new ScoreError(`Configuration ${file.id} declares a framing kit that is not the digests of the versioned framing files: ${JSON.stringify(file.framingKit)}, where the files give ${JSON.stringify(framingKitOf(tree.framing))}`);
+  }
   if (file.campaign === undefined) throw new ScoreError(`Configuration ${file.id} names no campaign`);
-  if (file.campaign !== campaign.path) throw new ScoreError(`The configuration names campaign ${file.campaign}, where ${campaign.path} is given`);
+  // Une configuration nomme sa première campagne ; une campagne qui la
+  // reprend la liste (revue de conception de #310, point 1).
+  if (file.campaign !== campaign.path && !(campaign.campaign.file.configurations ?? []).includes(configurationPath(file.id))) {
+    throw new ScoreError(`The configuration names campaign ${file.campaign}, where ${campaign.path} is given, which does not list it`);
+  }
   // Le répertoire est un dossier de candidates/ : un run rangé ailleurs ne
   // compte jamais pour un outil (revue de spec de #202).
   if (!isPlainPath(file.directory, 2) || !file.directory.startsWith(CANDIDATES)) throw new ScoreError(`Directory ${file.directory} is not a folder of ${CANDIDATES}`);
@@ -355,7 +426,7 @@ export function checkConfiguration(file: ConfigurationFile, campaign: { path: st
   checkServerVersions([...[...evidence.values()].map(({ record }) => record.modelServer), ...stopped.servers]);
   const { servers: _, ...runsStopped } = stopped;
   const agent: AgentRuns = { ...runsStopped, substituted: [...substituted, ...stopped.substituted] };
-  return { file: { id: file.id, tool: file.tool, framing: file.framing, access: file.access.mode, campaign: file.campaign, directory: file.directory, runs: file.runs }, campaignPath: campaign.path, campaign: campaign.campaign, runs, agent };
+  return { file: { id: file.id, tool: file.tool, framing: file.framing, access: file.access.mode, campaign: campaign.path, directory: file.directory, runs: file.runs }, campaignPath: campaign.path, campaign: campaign.campaign, runs, agent };
 }
 
 // Les configurations d'une campagne ont le même kit (B1).
@@ -364,6 +435,11 @@ export function checkSameKit(files: readonly ConfigurationFile[]): void {
   if (first === undefined) return;
   for (const file of files) {
     if (!sameKit(file.kit, first.kit)) throw new ScoreError(`Configuration ${file.id} declares kit ${JSON.stringify(file.kit)}, where ${first.id} declares ${JSON.stringify(first.kit)}: the configurations of a campaign share one kit`);
+  }
+  // Un seul kit de cadrage pour toute configuration cadrée (spec 07, Q3).
+  const framed = files.filter(({ framing }) => framing === WITH_FRAMING);
+  for (const file of framed) {
+    if (!sameFramingKit(file.framingKit, framed[0]?.framingKit)) throw new ScoreError(`Configuration ${file.id} declares framing kit ${JSON.stringify(file.framingKit)}, where ${framed[0]?.id} declares ${JSON.stringify(framed[0]?.framingKit)}: the framed configurations of a campaign share one framing kit`);
   }
 }
 
@@ -383,6 +459,11 @@ function checkDeclaration(file: ConfigurationFile): void {
   for (const list of [file.runs, file.substituted, file.interruptions]) {
     if (!Array.isArray(list)) throw new ScoreError(`Configuration ${file.id} lacks a list of runs, substituted runs or interruptions`);
   }
+  if (file.framing !== WITH_FRAMING) {
+    if (file.framingKit !== undefined) throw new ScoreError(`Configuration ${file.id} is without framing and declares a framing kit`);
+  } else if (!isFramingKit(file.framingKit)) {
+    throw new ScoreError(`Configuration ${file.id} is framed and declares no framing kit of two skills, a notice and a provided stack, each a sha256 digest`);
+  }
   const served = file.localModel;
   if (file.access.mode !== "local") {
     if (served !== undefined) throw new ScoreError(`Configuration ${file.id} declares a served model, which only a local access declares`);
@@ -392,6 +473,16 @@ function checkDeclaration(file: ConfigurationFile): void {
 }
 
 const positive = (value: unknown) => Number.isInteger(value) && (value as number) > 0;
+
+function isFramingKit(value: unknown): value is FramingKit {
+  if (typeof value !== "object" || value === null) return false;
+  const kit = value as Record<string, unknown>;
+  if (Object.keys(kit).toSorted().join(",") !== "notice,providedStack,skills") return false;
+  const skills = kit["skills"];
+  if (typeof skills !== "object" || skills === null || Array.isArray(skills)) return false;
+  const digests = Object.values(skills);
+  return digests.length === 2 && [...digests, kit["notice"], kit["providedStack"]].every((digest) => typeof digest === "string" && DIGEST.test(digest));
+}
 
 function durationsOf(start: string, end: string, modelApiMs: number | undefined): BankDurations {
   const durationMs = Date.parse(end) - Date.parse(start);
@@ -458,10 +549,12 @@ function parse<T>(text: string, what: string): T {
 
 // Le relevé d'un lancement (agent-run ou interruption) est celui de cette
 // configuration, de ce run, et de son kit (B2).
-function checkRecord(file: ConfigurationFile, path: string, name: string, record: { configuration: string; run: string; kit: Kit }): void {
+function checkRecord(file: ConfigurationFile, path: string, name: string, record: { configuration: string; run: string; kit: Kit; framingKit?: FramingKit }): void {
   if (record.configuration !== file.id) throw new ScoreError(`${path} is a record of configuration ${record.configuration}, where ${file.id} is expected`);
   if (record.run !== name) throw new ScoreError(`${path} is a record of run ${record.run}, where ${name} is expected`);
   if (!sameKit(record.kit, file.kit)) throw new ScoreError(`${path} was launched with kit ${JSON.stringify(record.kit)}, where the configuration declares ${JSON.stringify(file.kit)}`);
+  // Le relevé répète le kit de cadrage, et seulement pour un run cadré (#310).
+  if (!sameFramingKit(record.framingKit, file.framingKit)) throw new ScoreError(`${path} was launched with framing kit ${JSON.stringify(record.framingKit)}, where the configuration declares ${JSON.stringify(file.framingKit)}`);
 }
 
 interface RunEvidence {
@@ -645,7 +738,9 @@ export interface ConfigurationHistory {
 }
 
 // Champs déclarés, immuables (A2) ; la campagne et les listes s'allongent.
-const DECLARED_FIELDS = ["format", "id", "tool", "framing", "directory", "model", "apiModel", "servedModels", "customModel", "annexModels", "effort", "access", "localModel", "kit"] as const;
+// `framingKit` (#310) : absent des configurations sans cadrage, il ne change
+// pas leur empreinte.
+const DECLARED_FIELDS = ["format", "id", "tool", "framing", "directory", "model", "apiModel", "servedModels", "customModel", "annexModels", "effort", "access", "localModel", "kit", "framingKit"] as const;
 
 function declared(file: ConfigurationFile): string {
   return JSON.stringify(DECLARED_FIELDS.map((field) => file[field]));

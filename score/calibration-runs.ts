@@ -119,6 +119,13 @@ const time = (value: string, what: string) => {
   return parsed;
 };
 
+// Le gel dont partent les étalonnages d'une campagne : G2 s'il existe (spec
+// 07, « Le second gel » ; revue de conception de #310, point 11), sinon le gel
+// des critères. Le score, le chargeur et le contrôle en ligne lisent celui-ci.
+export function calibrationFreeze(file: { criteriaFreeze?: string; secondFreeze?: string }): string | undefined {
+  return file.secondFreeze ?? file.criteriaFreeze;
+}
+
 // Dernière exécution créée avant le gel (A2), parmi celles données.
 export function anchorRun<R extends { run_number: number; created_at: string }>(runs: readonly R[], frozenAt: string): R {
   const freeze = time(frozenAt, "The date of the criteria freeze");

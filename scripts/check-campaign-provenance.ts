@@ -12,7 +12,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { calibrationRunsPath, type CalibrationRunsDeclaration, type CalibrationSnapshot, checkCalibrationRuns, proposedAttempts, SNAPSHOT_SUFFIX } from "../score/calibration-runs.ts";
-import { calibrationFacts, readRegularFile } from "../score/calibration-runs-git.ts";
+import { campaignCalibrationFacts, readRegularFile } from "../score/calibration-runs-git.ts";
 import type { CampaignFile } from "../score/campaign-file.ts";
 import { ScoreError } from "../score/input.ts";
 import { cited, sha256 } from "../shared/digest.ts";
@@ -87,11 +87,12 @@ async function check(): Promise<void> {
   for (const path of toCheck) {
     const campaign = json(path) as unknown as CampaignFile;
     const report = (problem: string) => problems.push(`${path}: ${problem}`);
-    if (campaign.criteriaFreeze === undefined) {
+    // Ancrés sur G2 s'il existe, sinon sur G1, comme le chargeur (#310, point 11).
+    const facts = campaignCalibrationFacts(ROOT, campaign);
+    if (facts === undefined) {
       report("no criteriaFreeze: the calibration runs have no start");
       continue;
     }
-    const facts = calibrationFacts(ROOT, { freeze: campaign.criteriaFreeze, benchCommit: campaign.benchCommit });
     const producedBy = { runId: required("GITHUB_RUN_ID"), attempt: Number(required("GITHUB_RUN_ATTEMPT")) };
     const fresh = await collectSnapshot(ghApi, repository, facts.frozenAt, producedBy, new Date().toISOString());
 
