@@ -8,7 +8,8 @@
 // fichiers surveillés et les paquets de mesure (A5), et jamais « rien à
 // contrôler » sur un historique incomplet (A6).
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync, unlinkSync, readFileSync } from "node:fs";
+import { mkdtempSync, writeFileSync, unlinkSync, readFileSync } from "node:fs";
+import { readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
@@ -193,18 +194,26 @@ describe("the allowlist on the history of this repository", () => {
   });
 });
 
+// Retrait de 17 clones : 2,0 s en série et 1,5 s en parallèle en local
+// (relevé du 17/12) ; plus de 10 s en série en CI.
+const CLEANUP_TIMEOUT_MS = 120_000;
+
 // Témoins sur un vrai dépôt : un clone local de celui-ci, à la tête courante.
 describe("the allowlist witnesses, on a clone of this repository", () => {
-  const dirs: string[] = [];
-  afterAll(() => {
-    for (const dir of dirs) rmSync(dir, { recursive: true, force: true });
-  });
+  // Un seul dossier parent, dont les clones sont retirés en parallèle. Le délai
+  // du hook est propre au nettoyage : en CI, retirer les clones l'un après
+  // l'autre dépassait les 10 s par défaut, alors que tous les tests passaient
+  // (CI de #334, deux fois). Aucune assertion ni aucun témoin ne change.
+  const parent = mkdtempSync(join(tmpdir(), "mb-allowlist-"));
+  afterAll(async () => {
+    await Promise.all((await readdir(parent)).map((name) => rm(join(parent, name), { recursive: true, force: true })));
+    await rm(parent, { recursive: true, force: true });
+  }, CLEANUP_TIMEOUT_MS);
   const head = git(ROOT, "rev-parse", "HEAD");
   // Clone partagé (les objets restent ceux de ce dépôt) : la tête courante y
   // est, même détachée comme la référence de fusion d'une PR en CI.
   const clone = () => {
-    const dir = mkdtempSync(join(tmpdir(), "mb-allowlist-"));
-    dirs.push(dir);
+    const dir = mkdtempSync(join(parent, "clone-"));
     git(tmpdir(), "clone", "-q", "--shared", "--no-checkout", ROOT, dir);
     git(dir, "checkout", "-q", "--detach", head);
     return dir;
@@ -273,8 +282,7 @@ describe("the allowlist witnesses, on a clone of this repository", () => {
   it("fails on a shallow clone, never « nothing to check »", () => {
     const source = clone();
     git(source, "switch", "-q", "-c", "witness-shallow");
-    const dir = mkdtempSync(join(tmpdir(), "mb-allowlist-shallow-"));
-    dirs.push(dir);
+    const dir = mkdtempSync(join(parent, "shallow-"));
     git(tmpdir(), "clone", "-q", "--depth", "50", "--branch", "witness-shallow", `file://${source}`, dir);
     expect(git(dir, "rev-parse", "--is-shallow-repository")).toBe("true");
     expect(() => check(dir)).toThrow(/shallow/);
