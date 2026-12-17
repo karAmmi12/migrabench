@@ -81,6 +81,9 @@ function campaign(edit: (value: ConditionsCampaign) => void = () => {}): Conditi
     plain: [{ id: "claude-code-without-framing", tool: "claude-code", runs: CLAUDE }],
     refused: [],
     listed: [],
+    secondFreeze: "c040",
+    isAncestor: (a, b) => Number(a.slice(1)) <= Number(b.slice(1)),
+    deleted: [],
   };
   edit(value);
   return value;
@@ -240,7 +243,21 @@ describe("the readings refused by agent-run (point 8)", () => {
     },
     PROBE_429,
   );
-  const refused = (value: Reading, probe = value === unverified ? PROBE_429 : PROBE) => ({ path: "results/conditions/claude-code-with-framing/20261220T100000Z", configuration: FRAMED_ID, text: JSON.stringify(value), ...(value.probe === undefined ? {} : { probeGateway: probe }) });
+  const refused = (value: Reading, probe = value === unverified ? PROBE_429 : PROBE) => ({ path: "results/conditions/claude-code-with-framing/20261220T100000Z", configuration: FRAMED_ID, text: JSON.stringify(value), addedIn: "c050", rewrittenIn: [] as string[], ...(value.probe === undefined ? {} : { probeGateway: probe }) });
+
+  it("are added after G2, once, and never deleted (witnesses, Gemini review of #333)", () => {
+    const at = (edit: (entry: ReturnType<typeof refused>) => void) => {
+      const entry = refused(unverified);
+      edit(entry);
+      return campaign((value) => ((value.refused = [entry]), (value.listed = [entry.path])));
+    };
+    expect(() => checkCampaignConditions(at(() => {}))).not.toThrow();
+    for (const commit of ["c040", "c030"]) {
+      expect(() => checkCampaignConditions(at((entry) => (entry.addedIn = commit))), commit).toThrow(`results/conditions/claude-code-with-framing/20261220T100000Z is added in ${commit}, which does not follow the second freeze c040`);
+    }
+    expect(() => checkCampaignConditions(at((entry) => (entry.rewrittenIn = ["c060"])))).toThrow("results/conditions/claude-code-with-framing/20261220T100000Z is rewritten in c060: a reading of conditions is written once");
+    expect(() => checkCampaignConditions(campaign((value) => (value.deleted = ["results/conditions/claude-code-with-framing/x/conditions.json"])))).toThrow("The history deletes results/conditions/claude-code-with-framing/x/conditions.json: a reading of conditions never leaves the history");
+  });
 
   it("are listed by the campaign, every one", () => {
     expect(() => checkCampaignConditions(campaign((value) => ((value.refused = [refused(unverified)]), (value.listed = [refused(unverified).path]))))).not.toThrow();

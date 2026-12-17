@@ -308,6 +308,21 @@ describe("the measures of a later campaign, seen from the AS-IS campaign (point 
     expect(() => checkCriteriaFreeze(inputs(campaign(), { exemptions: [{ ...exemption!, measures: [{ path: stray.path, files }] }], versioned: [stray], measureFiles: () => files }), history())).toThrow(`results/campaigns/later.json lists ${stray.path}, a measure of candidates/other/run-01/candidate, which is not a candidate it exempts`);
   });
 
+  it("exempts the abandoned measures of that campaign, of its candidates (witness, Gemini review of #333)", () => {
+    const abandoned = measure("abandoned-reference", REFERENCE_CANDIDATE, c(85));
+    const group = { benchCommit: c(85), measures: [abandoned.path], reason: "phase D restarted", fix: c(88) };
+    const next = later({ file: AS_IS, digest: cited(sha256(text)) });
+    const exemptions = laterExemptions({ path: AS_IS, text }, [{ ...next, file: { ...next.file, abandoned: [group] } }]);
+    expect(exemptions[1]).toEqual({ source: "results/campaigns/later.json", benchCommit: c(85), candidates: [measuredPath(FRAMED), REFERENCE_CANDIDATE], measures: [{ path: abandoned.path }] });
+    // La relecture de l'AS-IS : sans G2, ses seules configurations sans cadrage.
+    const { secondFreeze: _, betweenFreezes: _between, ...asIs } = campaign();
+    const replay = (extra: Partial<FreezeInputs>) => inputs(asIs, { configurations: [inputs(asIs).configurations[0]!], measureFiles: () => ({}), ...extra });
+    expect(() => checkCriteriaFreeze(replay({ versioned: [abandoned] }), history())).toThrow(`Measure ${abandoned.path} is at bench commit ${c(85)}, after the criteria freeze, and is not listed as abandoned`);
+    expect(() => checkCriteriaFreeze(replay({ versioned: [abandoned], exemptions: [exemptions[1]!] }), history())).not.toThrow();
+    const stray = measure("abandoned-stray", "candidates/other/run-01/candidate", c(85));
+    expect(() => checkCriteriaFreeze(replay({ versioned: [stray], exemptions: [{ ...exemptions[1]!, measures: [{ path: stray.path }] }] }), history())).toThrow(`results/campaigns/later.json lists ${stray.path}, a measure of candidates/other/run-01/candidate, which is not a candidate it exempts`);
+  });
+
   it("refuses a campaign that follows it without the list of its measures", () => {
     const { measures: _, ...rest } = later({ file: AS_IS, digest: cited(sha256(text)) }).file;
     expect(() => laterExemptions({ path: AS_IS, text }, [{ path: "results/campaigns/later.json", file: rest, runs: [FRAMED] }])).toThrow("results/campaigns/later.json follows another campaign and does not list its measures");

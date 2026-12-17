@@ -109,7 +109,9 @@ export interface Exemption {
   source: string;
   benchCommit: string;
   candidates?: readonly string[];
-  measures: readonly ListedMeasure[];
+  // Sans `files` : une mesure abandonnée d'une campagne suivante, que son
+  // fichier liste par son seul chemin (relecture Gemini de #333).
+  measures: readonly (ListedMeasure | { path: string; files?: undefined })[];
 }
 
 const under = (file: string, paths: readonly string[]) => paths.some((path) => file.startsWith(path));
@@ -228,7 +230,7 @@ function exemptedPaths({ source, benchCommit: commit, candidates, measures }: Ex
     const actual = measureFiles?.(path);
     if (measure === undefined || actual === undefined) throw new ScoreError(`${source} lists ${path}, which is not a versioned measure`);
     const sorted = (record: Readonly<Record<string, string>>) => JSON.stringify(Object.entries(record).toSorted(([a], [b]) => a.localeCompare(b)));
-    if (sorted(files) !== sorted(actual)) throw new ScoreError(`${source} lists ${path} with other files or digests than it has`);
+    if (files !== undefined && sorted(files) !== sorted(actual)) throw new ScoreError(`${source} lists ${path} with other files or digests than it has`);
     if (!measure.counted) throw new ScoreError(`${source} lists ${path}, which is not a counted measure`);
     if (benchCommit(measure) !== commit) throw new ScoreError(`${source} lists ${path}, a measure of bench commit ${benchCommit(measure)}, where it exempts measures of ${commit}`);
     if (candidates !== undefined && !candidates.includes(measure.candidate.path)) throw new ScoreError(`${source} lists ${path}, a measure of ${measure.candidate.path}, which is not a candidate it exempts`);
@@ -298,6 +300,10 @@ export function laterExemptions(campaign: { path: string; text: string }, campai
     if (previous?.file !== campaign.path) return [];
     if (previous.digest !== actual) throw new ScoreError(`${path} follows ${campaign.path} at digest ${previous.digest}, where the file has ${actual}`);
     if (file.measures === undefined) throw new ScoreError(`${path} follows another campaign and does not list its measures`);
-    return [{ source: path, benchCommit: file.benchCommit, candidates: [...runs.map(measuredPath), REFERENCE_CANDIDATE], measures: checkListed(file.measures, path) }];
+    const candidates = [...runs.map(measuredPath), REFERENCE_CANDIDATE];
+    // Ses mesures abandonnées aussi, de ses mêmes candidats (relecture Gemini
+    // de #333) : ses propres contrôles les situent dans son historique.
+    const abandoned = (file.abandoned ?? []).map((group): Exemption => ({ source: path, benchCommit: group.benchCommit, candidates, measures: group.measures.map((measure) => ({ path: measure })) }));
+    return [{ source: path, benchCommit: file.benchCommit, candidates, measures: checkListed(file.measures, path) }, ...abandoned];
   });
 }

@@ -10,6 +10,7 @@ import { existsSync, lstatSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { cited, sha256 } from "../shared/digest.ts";
 import { AGENT_RUN_FILE, type ConfigurationFile, type ConfigurationHistory, type ConfigurationTree, type FramingFiles, INTERRUPTIONS, WITH_FRAMING } from "./configuration.ts";
+import { CONDITIONS } from "./campaign-checks.ts";
 import { CONDITIONS_FILE, PROBE_GATEWAY_FILE } from "./conditions.ts";
 import { journalName } from "./cost.ts";
 import { git, gitOut, isAncestor } from "./git.ts";
@@ -104,6 +105,27 @@ export function framingFiles(root: string): FramingFiles {
   for (const [path, digest] of code) providedStack[`${PROVIDED_STACK_CODE}/${path}`] = digest;
   const notice = tracked.get(FRAMING_NOTICE);
   return { skills, ...(notice === undefined ? {} : { notice }), providedStack };
+}
+
+// Les relevés refusés d'une configuration cadrée (results/conditions/<id>/),
+// lus au commit qui ajoute chacun, comme les relevés d'interruption, avec
+// les commits qui le touchent ensuite (relecture Gemini de #333, bloquant 2).
+export function conditionsReadings(root: string, id: string): { path: string; addedIn: string; rewrittenIn: string[]; files: Record<string, string> }[] {
+  const folder = `${CONDITIONS}${id}`;
+  return folders(join(root, folder)).map((name) => {
+    const path = `${folder}/${name}`;
+    const commits = lines(gitOut(root, ["log", "--format=%H", "--", `${path}/`]));
+    const addedIn = commits.at(-1);
+    if (addedIn === undefined) throw new ScoreError(`${path} has no commit`);
+    const names = lines(gitOut(root, ["ls-tree", "--name-only", addedIn, `${path}/`])).map((entry) => entry.slice(path.length + 1));
+    return { path, addedIn, rewrittenIn: commits.slice(0, -1), files: Object.fromEntries(names.map((entry) => [entry, shown(root, addedIn, `${path}/${entry}`) ?? ""])) };
+  });
+}
+
+// Les fichiers que l'historique supprime de results/conditions/, sans
+// détection des déplacements.
+export function deletedConditions(root: string): string[] {
+  return [...new Set(lines(gitOut(root, ["log", "--no-renames", "--diff-filter=D", "--name-only", "--format=", "--", CONDITIONS])))].toSorted();
 }
 
 // Dossiers de runs et de relevés de l'arbre de travail ; provenance des runs

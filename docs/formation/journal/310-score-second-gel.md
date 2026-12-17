@@ -90,6 +90,9 @@ L'étape 7 réutilise les dix runs sans cadrage de décembre et ajoute dix runs 
 - **Relecture Gemini de `69620b1`, gel et corrections**, chaque point avec un témoin rouge d'abord :
   - **fichiers gelés lus dans l'arbre de travail** (bloquant 1) : `prompts/framing/campaign.json` et `exempted-measures.json` étaient lus sur le disque au moment du score. Ils se lisent désormais au commit de G2 (`frozenFile`), et toute différence à HEAD ou dans l'arbre est refusée. Le témoin couvre aussi un changement commité puis annulé dans l'arbre ;
   - **corrections admises avant G2** (bloquant 4) : une entrée d'`admittedFixes` antérieure à G2 sautait le contrôle de `betweenFreezes`. Seules les corrections de la campagne précédente (#270, #272) restent admises avant G2. Toute autre est refusée, même listée dans `betweenFreezes`.
+- **Relecture Gemini de `69620b1`, relevés refusés et mesures abandonnées**, chaque point avec un témoin rouge d'abord :
+  - **relevés de `results/conditions/` lus dans l'arbre** (bloquant 2) : un relevé refusé pouvait être réécrit, supprimé, ou ajouté avant G2. Chaque dossier se lit désormais à son commit d'ajout (`conditionsReadings`), comme les relevés d'interruption. Un commit qui le touche ensuite, un fichier supprimé (`deletedConditions`) ou un ajout qui ne suit pas G2 sont refusés ;
+  - les mesures abandonnées (`abandoned`) de la campagne cadrée auraient été prises pour des mesures non listées à la relecture de l'AS-IS. `laterExemptions` les exempte désormais, pour les seuls candidats de cette campagne et le candidat de référence.
 
 ## Leçons
 

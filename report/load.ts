@@ -13,7 +13,7 @@ import { type AgentCost, agentCost, journalName, jsonLines, runCost } from "../s
 import { CONDITIONS, campaignRuns, checkCampaignRuns, type OtherConfiguration, othersOwning } from "../score/campaign-checks.ts";
 import { checkCampaignConditions, CONDITIONS_FILE, type ConditionsCampaign, type FramedLaunch, PROBE_GATEWAY_FILE } from "../score/conditions.ts";
 import { checkConfiguration, checkConfigurationHistory, checkSameKit, type Configuration, type ConfigurationFile, configurationPath, type ConfigurationTree, INTERRUPTION_FILE, INTERRUPTIONS, measuredPath, type Provenance, WITH_FRAMING } from "../score/configuration.ts";
-import { configurationHistory, configurationTree } from "../score/configuration-git.ts";
+import { conditionsReadings, configurationHistory, configurationTree, deletedConditions } from "../score/configuration-git.ts";
 import { campaignCalibrationFacts, readRegularFile } from "../score/calibration-runs-git.ts";
 import { type LaunchQueueNote, launchQueue } from "./launch-queue.ts";
 import { GATEWAY_FILE, relayed } from "../score/session-models.ts";
@@ -137,7 +137,7 @@ export function loadReportInputs(root: string, report: ReportFile = readJson<Rep
     const others = othersOwning(otherConfigurations(root, report.configurations), { framedIds, later, isAncestor: freezeHistory(root).isAncestor });
     checkCampaignRuns(campaignRuns(kit, checked, { candidateFolders: [...facts.candidates], interruptionConfigurations: folders(join(root, INTERRUPTIONS)), conditionsConfigurations: folders(join(root, CONDITIONS)), others, corrections: (candidate) => candidateHistory(root, candidate).corrections }));
     // Le relevé des conditions de chaque lancement cadré (#310, points 7 et 8).
-    if (campaignFile.secondFreeze !== undefined) checkCampaignConditions(conditionsCampaign(root, kit, [...trees.values()], campaignFile.refusedConditions ?? []));
+    if (campaignFile.secondFreeze !== undefined) checkCampaignConditions(conditionsCampaign(root, kit, [...trees.values()], campaignFile.refusedConditions ?? [], campaignFile.secondFreeze));
   }
   // Le gel des critères d'une campagne comptée (#233, G2 à G4), et le second
   // gel (#310) ; les mesures exemptées par une liste (#310, points 3 à 5).
@@ -213,17 +213,19 @@ function previousCampaign(root: string, file: CampaignFile, configurations: read
 
 // Les lancements cadrés et les runs sans cadrage, pour le contrôle des
 // conditions (#310, points 7 et 8), lus par score/configuration-git.ts.
-function conditionsCampaign(root: string, kit: ConditionsCampaign["kit"], entries: readonly { file: ConfigurationFile; tree: ConfigurationTree; checked: Configuration }[], listed: readonly string[]): ConditionsCampaign {
+function conditionsCampaign(root: string, kit: ConditionsCampaign["kit"], entries: readonly { file: ConfigurationFile; tree: ConfigurationTree; checked: Configuration }[], listed: readonly string[], secondFreeze: string): ConditionsCampaign {
   const framed = entries.filter(({ file }) => file.framing === WITH_FRAMING);
   const runLaunch = (tree: ConfigurationTree, path: string): FramedLaunch => {
     const { agentRun, gateway, conditions, probeGateway } = tree.provenance(path);
     return { path, kind: "run", ...(agentRun === undefined ? {} : { record: agentRun }), ...(gateway === undefined ? {} : { gateway }), ...(conditions === undefined ? {} : { conditions }), ...(probeGateway === undefined ? {} : { probeGateway }) };
   };
+  // Lus au commit qui les ajoute (relecture Gemini de #333, bloquant 2).
   const refused = framed.flatMap(({ file }) =>
-    folders(join(root, CONDITIONS, file.id)).map((name) => {
-      const path = `${CONDITIONS}${file.id}/${name}`;
-      const probe = existsSync(join(root, path, PROBE_GATEWAY_FILE)) ? readRegularFile(root, `${path}/${PROBE_GATEWAY_FILE}`) : undefined;
-      return { path, configuration: file.id, text: readRegularFile(root, `${path}/${CONDITIONS_FILE}`), ...(probe === undefined ? {} : { probeGateway: probe }) };
+    conditionsReadings(root, file.id).map(({ path, addedIn, rewrittenIn, files }) => {
+      const text = files[CONDITIONS_FILE];
+      if (text === undefined) throw new ScoreError(`${path} has no ${CONDITIONS_FILE} at the commit that adds it, ${addedIn}`);
+      const probe = files[PROBE_GATEWAY_FILE];
+      return { path, configuration: file.id, text, addedIn, rewrittenIn, ...(probe === undefined ? {} : { probeGateway: probe }) };
     }),
   );
   return {
@@ -243,6 +245,9 @@ function conditionsCampaign(root: string, kit: ConditionsCampaign["kit"], entrie
     plain: entries.filter(({ file }) => file.framing !== WITH_FRAMING).map(({ file, tree }) => ({ id: file.id, tool: file.tool, runs: file.runs.map((path) => runLaunch(tree, path)) })),
     refused,
     listed,
+    secondFreeze,
+    isAncestor: freezeHistory(root).isAncestor,
+    deleted: deletedConditions(root),
   };
 }
 

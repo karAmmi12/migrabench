@@ -187,9 +187,15 @@ export interface ConditionsCampaign {
   kit: KitCampaign;
   framed: { id: string; tool: string; launches: FramedLaunch[]; substituted: string[] }[];
   plain: { id: string; tool: string; runs: { path: string; record?: string; gateway?: string }[] }[];
-  // Les relevés refusés de results/conditions/, et ceux que liste la campagne.
-  refused: { path: string; configuration: string; text: string; probeGateway?: string }[];
+  // Les relevés refusés de results/conditions/, lus au commit qui les ajoute,
+  // avec les commits qui les touchent ensuite ; et ceux que liste la campagne.
+  refused: { path: string; configuration: string; text: string; probeGateway?: string; addedIn: string; rewrittenIn: string[] }[];
   listed: readonly string[];
+  // L'historique (relecture Gemini de #333, bloquant 2) : G2, l'ordre des
+  // commits et les fichiers supprimés de results/conditions/.
+  secondFreeze: string;
+  isAncestor: (ancestor: string, descendant: string) => boolean;
+  deleted: readonly string[];
 }
 
 // Les valeurs du modèle et du niveau de service, relues dans le journal de la
@@ -210,6 +216,13 @@ export function checkCampaignConditions(campaign: ConditionsCampaign): void {
   const listed = [...campaign.listed].toSorted();
   const held = campaign.refused.map(({ path }) => path).toSorted();
   if (canonical(listed) !== canonical(held)) throw new ScoreError(`The campaign lists the refused readings ${listed.length === 0 ? "none" : listed.join(", ")}, where results/conditions/ holds ${held.length === 0 ? "none" : held.join(", ")}`);
+  // Un relevé refusé s'écrit une fois, après G2, et ne quitte jamais
+  // l'historique (relecture Gemini de #333, bloquant 2).
+  if (campaign.deleted.length > 0) throw new ScoreError(`The history deletes ${campaign.deleted.join(", ")}: a reading of conditions never leaves the history`);
+  for (const { path, addedIn, rewrittenIn } of campaign.refused) {
+    if (addedIn === campaign.secondFreeze || !campaign.isAncestor(campaign.secondFreeze, addedIn)) throw new ScoreError(`${path} is added in ${addedIn}, which does not follow the second freeze ${campaign.secondFreeze}`);
+    if (rewrittenIn.length > 0) throw new ScoreError(`${path} is rewritten in ${rewrittenIn.join(", ")}: a reading of conditions is written once`);
+  }
 
   // Rien d'examiné n'est jamais réussi (revue de #310).
   if (campaign.framed.length === 0) throw new ScoreError("The campaign has no framed configuration: its conditions are not evaluable");
