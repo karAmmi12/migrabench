@@ -71,39 +71,38 @@ export function framingFiles(root: string): FramingFiles {
   const paths = [FRAMING_SKILLS, FRAMING_NOTICE, ...PROVIDED_STACK_FILES, PROVIDED_STACK_CODE];
   const dirty = lines(gitOut(root, ["status", "--porcelain", "--untracked-files=all", "--", ...paths])).map((line) => line.slice(3));
   if (dirty.length > 0) throw new ScoreError(`The framing files differ from their last commit: ${dirty.join(", ")}`);
-  const digestOf = (path: string): string | undefined => {
-    const entry = lstatSync(join(root, path), { throwIfNoEntry: false });
-    if (entry === undefined) return undefined;
-    if (!entry.isFile()) throw new ScoreError(`${path} is not a regular file`);
-    return cited(sha256(readFileSync(join(root, path))));
+  // Les seuls fichiers que Git suit : un fichier ignoré ne compte pas, un lien
+  // symbolique, sur un fichier ou un dossier, est refusé (revue Gemini de
+  // #333). L'arbre est celui du dernier commit : le contenu se lit sur le disque.
+  const tracked = new Map<string, string>();
+  for (const entry of gitOut(root, ["ls-files", "-s", "-z", "--", ...paths]).split("\0").filter((line) => line !== "")) {
+    const [meta = "", path = ""] = entry.split("\t");
+    const mode = meta.split(" ")[0];
+    if (mode !== "100644" && mode !== "100755") throw new ScoreError(`${path} is not a regular file`);
+    const stat = lstatSync(join(root, path), { throwIfNoEntry: false });
+    if (stat === undefined || !stat.isFile()) throw new ScoreError(`${path} is not a regular file`);
+    tracked.set(path, cited(sha256(readFileSync(join(root, path)))));
+  }
+  // Les fichiers suivis sous un dossier, chemin relatif à lui.
+  const under = (dir: string): Record<string, string> => {
+    const found: [string, string][] = [...tracked].filter(([path]) => path.startsWith(`${dir}/`)).map(([path, digest]) => [path.slice(dir.length + 1), digest]);
+    return Object.fromEntries(found.toSorted(([a], [b]) => a.localeCompare(b)));
   };
-  // Les fichiers sous un dossier, chemin relatif à lui.
-  const walk = (dir: string): Record<string, string> => {
-    const found: Record<string, string> = {};
-    const visit = (relative: string) => {
-      for (const entry of readdirSync(join(root, dir, relative), { withFileTypes: true }).toSorted((a, b) => a.name.localeCompare(b.name))) {
-        const path = relative === "" ? entry.name : `${relative}/${entry.name}`;
-        if (entry.isDirectory()) visit(path);
-        else found[path] = digestOf(`${dir}/${path}`) as string;
-      }
-    };
-    if (existsSync(join(root, dir))) visit("");
-    return found;
-  };
-  const skills = Object.fromEntries(folders(join(root, FRAMING_SKILLS)).map((name) => [name, walk(`${FRAMING_SKILLS}/${name}`)]));
+  const names = [...new Set([...tracked.keys()].filter((path) => path.startsWith(`${FRAMING_SKILLS}/`)).map((path) => path.slice(FRAMING_SKILLS.length + 1).split("/")[0] as string))].toSorted();
+  const skills = Object.fromEntries(names.map((name) => [name, under(`${FRAMING_SKILLS}/${name}`)]));
   const providedStack: Record<string, string> = {};
   // Chaque fichier de la pile fournie est exigé : un kit calculé sans l'un
   // d'eux ne serait pas celui de la pile (revue de la spec de #310).
   const missing = (path: string) => new ScoreError(`The provided stack has no ${path}: its digest cannot be recomputed`);
   for (const path of PROVIDED_STACK_FILES) {
-    const digest = digestOf(path);
+    const digest = tracked.get(path);
     if (digest === undefined) throw missing(path);
     providedStack[path] = digest;
   }
-  const code = Object.entries(walk(PROVIDED_STACK_CODE));
+  const code = Object.entries(under(PROVIDED_STACK_CODE));
   if (code.length === 0) throw missing(PROVIDED_STACK_CODE);
   for (const [path, digest] of code) providedStack[`${PROVIDED_STACK_CODE}/${path}`] = digest;
-  const notice = digestOf(FRAMING_NOTICE);
+  const notice = tracked.get(FRAMING_NOTICE);
   return { skills, ...(notice === undefined ? {} : { notice }), providedStack };
 }
 

@@ -518,6 +518,27 @@ le détail est dans l'issue) :
     `interruption.json`) cite le relevé de conditions par son empreinte.
   - Le relevé d'un run porte aussi `docker.ncpu`.
   - Le score recalcule la catégorie de chaque relevé refusé.
+  - **Contrat de S3, relevé « non vérifiée » sans sonde** (relecture Gemini
+    de #333, 17/12/2026). agent-run lit d'abord les onze conditions qui ne
+    dépendent pas de la sonde, puis lance le prompt minimal pour le modèle
+    servi et le niveau de service. Il peut versionner un relevé « non
+    vérifiée » sans `probe-gateway.jsonl` dans un seul cas : il s'est arrêté
+    avant la sonde parce qu'une de ces onze conditions n'a pas pu être lue
+    (valeur absente ou d'une forme inattendue). Le relevé ne donne alors ni
+    `servedModels` ni `serviceTiers` trouvés. Le score refuse un relevé sans
+    sonde dans deux cas :
+    - les onze conditions sont toutes lues et conformes ;
+    - le relevé donne une valeur trouvée du modèle servi ou du niveau de
+      service.
+
+    Avec une sonde :
+    - son journal s'appelle `probe-gateway.jsonl` ;
+    - sa ligne 1 porte les règles de la passerelle des runs ;
+    - les valeurs trouvées du modèle servi et du niveau de service sont
+      exactement celles que le score relit dans ce journal, et sont donc
+      absentes sans réponse 200 ;
+    - une réponse 200 sans modèle servi, à côté d'une réponse qui en nomme
+      un, est refusée.
 - **Kit** : la nouvelle campagne nomme son kit (`kitCampaign`), au format
   `kit-campaign/2`, qui porte `dockerVm.ncpu`.
 

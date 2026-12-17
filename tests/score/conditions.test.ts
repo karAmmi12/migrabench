@@ -128,6 +128,13 @@ describe("the served model and service tier", () => {
     expect(servedConditions(PROBE)).toEqual({ servedModels: ["claude-sonnet-5-5"], serviceTiers: ["standard"] });
   });
 
+  it("refuse an answer 200 without served model next to a served model: a deviation could hide (witness, Gemini review of #333)", () => {
+    const answered = PROBE.split("\n").filter((line) => line.includes('"status":200'));
+    const blind = answered[0]!.replace('"served":"claude-sonnet-5-5",', "");
+    expect(blind).not.toContain('"served"');
+    expect(() => servedConditions(`${PROBE}${blind}\n`)).toThrow("The gateway answers 200 without served model, next to claude-sonnet-5-5: a different model could hide");
+  });
+
   it("are missing when no request was answered: a 429, a 401, nothing", () => {
     expect(servedConditions('{"kind":"started","rules":{}}\n{"kind":"request","status":429}\n')).toEqual({});
     expect(servedConditions("")).toEqual({});
@@ -180,6 +187,16 @@ describe("a framed launch", () => {
     const probe = PROBE.replaceAll('"served":"claude-sonnet-5-5"', '"served":"claude-haiku-5-5"');
     const served = launch(reading(expectedConditions(CLAUDE, KIT), () => {}, probe), { probe });
     expect(() => checkCampaignConditions(campaign((value) => (value.framed[0]!.launches = [served])))).toThrow("the reading gives servedModels");
+  });
+
+  it("refuses a probe log of another name, or whose rules are not those of the runs (witnesses, Gemini review of #333)", () => {
+    const named = launch(reading(undefined, (value) => (value.probe!.gateway.file = "gateway.jsonl")));
+    expect(() => checkCampaignConditions(campaign((value) => (value.framed[0]!.launches = [named])))).toThrow("candidates/claude-code-with-framing/run-01 cites gateway.jsonl as the log of its probe, where probe-gateway.jsonl is expected");
+    const [first, ...rest] = PROBE.split("\n");
+    const started = JSON.parse(first!) as { rules: Record<string, unknown> };
+    const loose = [JSON.stringify({ ...started, rules: { ...started.rules, extra: true } }), ...rest].join("\n");
+    const rules = launch(reading(undefined, () => {}, loose), { probe: loose });
+    expect(() => checkCampaignConditions(campaign((value) => (value.framed[0]!.launches = [rules])))).toThrow("candidates/claude-code-with-framing/run-01: the log of its probe runs with gateway rules");
   });
 
   it("refuses a reading of another digest, configuration or launch, or whose expected values are not those of the five runs (witnesses)", () => {
@@ -264,6 +281,29 @@ describe("the readings refused by agent-run (point 8)", () => {
       delete value.probe;
     });
     expect(() => checkCampaignConditions(campaign((value) => ((value.refused = [refused(blind)]), (value.listed = [refused(blind).path]))))).toThrow("results/conditions/claude-code-with-framing/20261220T100000Z is unverified without the log of its probe: not evaluable");
+  });
+
+  it("refuse a served model or service tier found while the probe got no answer 200 (witness, Gemini review of #333)", () => {
+    const told = reading(
+      undefined,
+      (value) => {
+        value.outcome = "unverified";
+        found(value, "serviceTiers", undefined);
+      },
+      PROBE_429,
+    );
+    expect(() => checkCampaignConditions(campaign((value) => ((value.refused = [refused(told, PROBE_429)]), (value.listed = [refused(told, PROBE_429).path]))))).toThrow('results/conditions/claude-code-with-framing/20261220T100000Z: the reading gives servedModels ["claude-sonnet-5-5"], where its probe shows none');
+  });
+
+  it("let an unverified reading go without probe when a condition read before it is missing (contract of S3, Gemini review of #333)", () => {
+    const early = reading(undefined, (value) => {
+      value.outcome = "unverified";
+      found(value, "toolVersion", undefined);
+      found(value, "servedModels", undefined);
+      found(value, "serviceTiers", undefined);
+      delete value.probe;
+    });
+    expect(() => checkCampaignConditions(campaign((value) => ((value.refused = [refused(early)]), (value.listed = [refused(early).path]))))).not.toThrow();
   });
 
   it("refuse a refused reading whose values all conform: the comparison of agent-run is wrong", () => {

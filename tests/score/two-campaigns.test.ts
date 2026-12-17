@@ -70,7 +70,7 @@ describe("the configurations of another campaign, seen from a campaign (point 2)
   const FRAMED_IDS = ["claude-code-with-framing", "antigravity-cli-with-framing"];
   const G2 = "c040";
   const isAncestor = (a: string, b: string) => Number(a.slice(1)) <= Number(b.slice(1));
-  const other = (id: string, declarationCommit = "c030"): OtherConfiguration => ({ id, path: configurationPath(id), owned: [`candidates/${id}/run-01`], declarationCommit });
+  const other = (id: string, declarationCommit = "c030"): OtherConfiguration => ({ id, path: configurationPath(id), framed: true, owned: [`candidates/${id}/run-01`], declarationCommit });
   const laterCampaign = (configurations: string[]) => ({ path: LATER, file: { secondFreeze: G2, configurations } });
 
   it("before the later campaign file: own runs if the configuration has a framed identifier of the declaration", () => {
@@ -96,11 +96,11 @@ describe("the runs and records of the campaign, with other configurations (point
   const runs = (edit: (value: CampaignRuns) => void = () => {}): CampaignRuns => {
     const value: CampaignRuns = {
       kit: { format: KIT_CAMPAIGN_FORMAT, ceilingMs: 3_600_000, n: 1, dockerVm: { memoryBytes: 8216887296, desktop: DOCKER_VM_OF_04_12.desktop }, phaseD: [] },
-      configurations: [{ id: ID, n: 1, owned: [`${DIRECTORY}/run-01`], launches: [{ path: `${DIRECTORY}/run-01`, conditions: structuredClone(CONDITIONS) }] }],
+      configurations: [{ id: ID, framed: false, n: 1, owned: [`${DIRECTORY}/run-01`], launches: [{ path: `${DIRECTORY}/run-01`, conditions: structuredClone(CONDITIONS) }] }],
       candidateFolders: [`${DIRECTORY}/run-01`, "candidates/claude-code-with-framing/run-01"],
       interruptionConfigurations: ["claude-code-with-framing"],
       conditionsConfigurations: ["claude-code-with-framing"],
-      others: [{ id: "claude-code-with-framing", path: configurationPath("claude-code-with-framing"), owned: ["candidates/claude-code-with-framing/run-01"], declarationCommit: "c030" }],
+      others: [{ id: "claude-code-with-framing", path: configurationPath("claude-code-with-framing"), framed: true, owned: ["candidates/claude-code-with-framing/run-01"], declarationCommit: "c030" }],
       corrections: () => [],
     };
     edit(value);
@@ -116,6 +116,8 @@ describe("the runs and records of the campaign, with other configurations (point
     expect(() => checkCampaignRuns(runs((value) => (value.others = [])))).toThrow("Runs of candidates/ are in no configuration: candidates/claude-code-with-framing/run-01");
     expect(() => checkCampaignRuns(runs((value) => value.interruptionConfigurations.push("stray")))).toThrow("results/interruptions/stray/ is of no configuration of the campaign");
     expect(() => checkCampaignRuns(runs((value) => value.conditionsConfigurations!.push("stray")))).toThrow("results/conditions/stray/ is of no configuration of the campaign");
+    // Un relevé de conditions est celui d'un lancement cadré (revue Gemini de #333).
+    expect(() => checkCampaignRuns(runs((value) => value.conditionsConfigurations!.push("claude-code-without-framing")))).toThrow("results/conditions/claude-code-without-framing/ is of a configuration without framing: a reading of conditions is of a framed launch");
   });
 
   it("refuses a run owned by the campaign and by another configuration", () => {

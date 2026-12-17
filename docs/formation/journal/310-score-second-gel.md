@@ -57,7 +57,7 @@ L'étape 7 réutilise les dix runs sans cadrage de décembre et ajoute dix runs 
   - un relevé refusé dont toutes les valeurs sont conformes est refusé (la comparaison d'agent-run serait fausse) ;
   - un G2 sans configuration cadrée, ou une configuration cadrée sans lancement, est « non évaluable » ;
   - deux configurations sans cadrage du même outil sont refusées, au lieu de laisser l'ordre choisir les valeurs attendues ;
-  - un relevé refusé « non vérifiée » exige le journal de sa sonde ;
+  - un relevé refusé « non vérifiée » exige le journal de sa sonde. La relecture Gemini a montré que ce choix refusait à tort un arrêt d'agent-run avant la sonde : il est restreint (voir « Difficultés rencontrées ») ;
   - un G1 de la nouvelle campagne différent de celui de l'AS-IS est refusé.
 
 ## Difficultés rencontrées
@@ -80,6 +80,13 @@ L'étape 7 réutilise les dix runs sans cadrage de décembre et ajoute dix runs 
   - les mesures d'une campagne suivante n'étaient pas rapportées à ses candidats. Elles le sont désormais ;
   - un relevé refusé « non vérifiée » sans journal de sa sonde passait sans que rien ne soit relu. Il est maintenant refusé ;
   - G1 et les corrections admises de la nouvelle campagne n'étaient pas ancrés sur l'AS-IS. Ils le sont désormais.
+- **Relecture Gemini de `69620b1`, conditions et kit**. Chaque point a eu un témoin rouge d'abord :
+  - **sonde exigée à tort** (bloquant 3) : le choix « un relevé non vérifiée exige sa sonde » refusait un arrêt d'agent-run avant la sonde. La sonde n'est plus exigée que si les onze conditions lues avant elle sont présentes et conformes, ou si le relevé donne une valeur de la sonde. Les cas permis sont écrits dans la spec 07, comme contrat de S3 ;
+  - une réponse 200 sans modèle servi, à côté d'un modèle servi, rendait « non vérifiée » et pouvait cacher un autre modèle. `servedConditions` la refuse désormais. Aucun des dix journaux de décembre n'a de réponse 200 sans `served` ;
+  - `probeValues` ne vérifiait ni le nom du journal de la sonde ni sa ligne de règles, et laissait passer un modèle servi « trouvé » sans réponse 200. Ces trois cas sont maintenant refusés ;
+  - `framingFiles` sautait un lien symbolique sur un dossier de skill, et comptait les fichiers ignorés par Git. Il lit désormais `git ls-files -s` : un lien (mode `120000`) est refusé, et un fichier ignoré ne change aucune empreinte ;
+  - `secondFreeze` manquait aux champs que la provenance des campagnes confronte à l'API, alors qu'il ancre l'étalonnage. Il y est ajouté ;
+  - un dossier de `results/conditions/` au nom d'une configuration sans cadrage était admis. Il est désormais refusé.
 
 ## Leçons
 
@@ -87,6 +94,9 @@ L'étape 7 réutilise les dix runs sans cadrage de décembre et ajoute dix runs 
 - **« Recalculer » couvre tout le chemin du fichier jusqu'au gel.** Recalculer `framingKit` ne suffisait pas : le code de la pile n'était pas gelé, et un fichier manquant était sauté sans bruit (revue de la spec). Un kit recalculé doit être gelé entier et exiger chacun de ses fichiers.
 - **Une contre-épreuve montre qu'un test d'intégration détecte.** Sans le branchement des autres configurations dans `report/load.ts`, deux des trois tests de `framing-as-is-replay` échouent ; le code a ensuite été remis à l'identique. On la garde pour tout test écrit après le code.
 - **Un fichier produit se régénère sur un arbre propre, dans un commit à part.** `exempted-measures.json` cite le commit du script (`78f3d5e`), et le script relancé après la correction ne l'a pas changé.
+
+- **Une règle « pas de sonde, pas de verdict » doit dire quand la sonde n'a pas pu avoir lieu.** Exiger la sonde partout refusait un arrêt légitime avant elle (relecture Gemini, bloquant 3). Une exigence se borne aux cas où l'étape précédente a réussi, et ces cas s'écrivent dans le contrat du producteur (S3).
+- **Un fichier compté par le score est un fichier suivi par Git.** Parcourir le disque comptait des fichiers ignorés et suivait un lien sur dossier (relecture Gemini). `git ls-files -s` donne la liste et le mode de chaque fichier.
 
 ## Vérifier soi-même
 

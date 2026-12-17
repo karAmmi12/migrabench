@@ -189,7 +189,7 @@ function otherConfigurations(root: string, inCampaign: readonly string[]): Other
       const file = readJson<ConfigurationFile>(root, path);
       if (configurationPath(file.id) !== path) throw new ScoreError(`${path} declares configuration ${file.id}, whose file is ${configurationPath(file.id)}`);
       const { declarationCommit } = checkConfigurationHistory(file, configurationHistory(root, path, file));
-      return { id: file.id, path, owned: [...file.runs, ...file.substituted], declarationCommit };
+      return { id: file.id, path, framed: file.framing === WITH_FRAMING, owned: [...file.runs, ...file.substituted], declarationCommit };
     });
 }
 

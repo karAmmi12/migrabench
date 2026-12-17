@@ -183,6 +183,13 @@ describe("the campaigns a pull request has to check against the API", () => {
     expect(check(["results/campaigns/x.calibration-runs.json"], campaign, campaign)).toEqual(["results/campaigns/x.json"]);
   });
 
+  // L'ancre de l'étalonnage d'une campagne avec G2 est G2 (#310,
+  // calibrationFreeze) : le changer change les exécutions à confronter.
+  it("are those whose second freeze changes (witness, Gemini review of #333)", () => {
+    expect(check(["results/campaigns/x.json"], { ...campaign, secondFreeze: "g" }, campaign)).toEqual(["results/campaigns/x.json"]);
+    expect(check(["results/campaigns/x.json"], { ...campaign, secondFreeze: "g" }, { ...campaign, secondFreeze: "h" })).toEqual(["results/campaigns/x.json"]);
+  });
+
   // Passé 90 jours, l'API ne rend plus rien : le relevé versionné vaut.
   it("are not those whose other fields change, with the snapshot untouched", () => {
     expect(check(["results/campaigns/x.json"], { ...campaign, remeasured: [1] }, campaign)).toEqual([]);

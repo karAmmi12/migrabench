@@ -93,6 +93,10 @@ export function servedConditions(gateway: string): Partial<Pick<ConditionValues,
   const answered = lines(gateway).filter((line) => line["kind"] === "request" && line["status"] === 200);
   if (answered.length === 0) return {};
   const served = answered.map((line) => line["served"]);
+  // Une réponse 200 sans modèle servi, à côté d'un modèle servi, pourrait
+  // cacher un autre modèle : refus, jamais « non vérifiée » (revue Gemini de #333).
+  const named = [...new Set(served.filter((value) => typeof value === "string"))];
+  if (named.length > 0 && served.some((value) => typeof value !== "string")) throw new ScoreError(`The gateway answers 200 without served model, next to ${named.join(", ")}: a different model could hide`);
   const tiers = answered.map((line) => {
     const usage = (line["usage"] ?? {}) as Json;
     return usage["service_tier"] ?? usage["serviceTier"];
@@ -190,10 +194,15 @@ export interface ConditionsCampaign {
 
 // Les valeurs du modèle et du niveau de service, relues dans le journal de la
 // sonde, à l'empreinte que cite le relevé.
-function probeValues(reading: ConditionsReading, text: string | undefined, what: string): Partial<ConditionValues> {
+// Le journal porte son nom, et la ligne 1 les règles de la passerelle des
+// runs (revue Gemini de #333).
+function probeValues(reading: ConditionsReading, text: string | undefined, what: string, expected: ConditionValues): Partial<ConditionValues> {
   const ref = reading.probe?.gateway;
   if (ref === undefined) return {};
+  if (ref.file !== PROBE_GATEWAY_FILE) throw new ScoreError(`${what} cites ${String(ref.file)} as the log of its probe, where ${PROBE_GATEWAY_FILE} is expected`);
   if (text === undefined || cited(sha256(text)) !== ref.digest) throw new ScoreError(`${what} cites ${ref.file} with digest ${ref.digest}, which the file does not have`);
+  const first = lines(text)[0];
+  if (first?.["kind"] !== "started" || !same(first["rules"], expected.gatewayRules)) throw new ScoreError(`${what}: the log of its probe runs with gateway rules ${canonical(first?.["rules"])}, where the runs without framing have ${canonical(expected.gatewayRules)}`);
   return servedConditions(text);
 }
 
@@ -223,18 +232,29 @@ export function checkCampaignConditions(campaign: ConditionsCampaign): void {
     const reading = checkReading(text, `${path}/${CONDITIONS_FILE}`);
     if (reading.configuration !== configuration) throw new ScoreError(`${path} is a reading of configuration ${reading.configuration}, where ${configuration} is expected`);
     expectations(reading, expected, path);
-    const probe = probeValues(reading, probeGateway, path);
-    for (const name of PROBE_CONDITIONS) {
-      const value = valuesOf(reading, "found")[name];
-      if (probe[name] !== undefined && !same(value, probe[name])) throw new ScoreError(`${path}: the reading gives ${name} ${canonical(value)}, where its probe shows ${canonical(probe[name])}`);
+    const probe = probeValues(reading, probeGateway, path, expected);
+    const foundValues = valuesOf(reading, "found");
+    // Avec une sonde, ses valeurs sont exactement celles trouvées : sans
+    // réponse 200, aucune (revue Gemini de #333).
+    if (reading.probe !== undefined) {
+      for (const name of PROBE_CONDITIONS) {
+        const value = foundValues[name];
+        if (!same(value, probe[name])) throw new ScoreError(`${path}: the reading gives ${name} ${value === undefined ? "none" : canonical(value)}, where its probe shows ${probe[name] === undefined ? "none" : canonical(probe[name])}`);
+      }
     }
     const category = readingCategory(reading, expected);
     if (category === "deviation") throw new ScoreError(`${path} is a deviation (${deviations(reading, expected).join(", ")}): the reuse of the runs without framing is closed for the campaign`);
     if (category === "conforming") throw new ScoreError(`${path} is a refused reading whose values all conform: the comparison of agent-run is wrong`);
     if (reading.outcome !== category) throw new ScoreError(`${path} says ${String(reading.outcome)}, where its values make it ${category}`);
-    // Non vérifiée : le score relit le modèle servi dans la sonde, sans
-    // croire le relevé (revue de la spec de #310).
-    if (reading.probe === undefined) throw new ScoreError(`${path} is unverified without the log of its probe: not evaluable`);
+    // Non vérifiée sans sonde : seulement si agent-run s'est arrêté avant elle,
+    // sur une condition absente (contrat de S3, spec 07). Si toutes les
+    // conditions lues avant la sonde sont là et conformes, ou si le relevé
+    // donne une valeur de la sonde, le score relit la sonde sans croire le
+    // relevé (revue Gemini de #333).
+    const before = CONDITION_NAMES.filter((name) => !PROBE_CONDITIONS.includes(name));
+    const complete = before.every((name) => foundValues[name] !== undefined && same(foundValues[name], expected[name]));
+    const told = PROBE_CONDITIONS.some((name) => foundValues[name] !== undefined);
+    if (reading.probe === undefined && (complete || told)) throw new ScoreError(`${path} is unverified without the log of its probe: not evaluable`);
   }
 }
 
@@ -265,7 +285,7 @@ function checkLaunch(configuration: string, launch: FramedLaunch, expected: Cond
   }
   // Ce que le lancement dit de lui-même, et ce que la sonde a servi : un run
   // le dit en entier, un relevé d'interruption ce qu'il porte.
-  const own = { ...recordConditions(record, launch.gateway), ...probeValues(reading, launch.probeGateway, what) };
+  const own = { ...recordConditions(record, launch.gateway), ...probeValues(reading, launch.probeGateway, what, expected) };
   for (const condition of CONDITION_NAMES) {
     const value = own[condition];
     if (value === undefined) {

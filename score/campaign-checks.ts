@@ -18,7 +18,7 @@
 // avant le fichier de la campagne qui suit celle-ci, la configuration porte un
 // identifiant cadré de score/hypothesis.json ; ensuite, cette campagne la
 // liste, et sa déclaration précède son second gel.
-import { CANDIDATES, type Configuration, INTERRUPTIONS } from "./configuration.ts";
+import { CANDIDATES, type Configuration, INTERRUPTIONS, WITH_FRAMING } from "./configuration.ts";
 import { ScoreError } from "./input.ts";
 import { CONTAINER_PIDS_LIMIT, containerMemoryBytes, FRAMING_KIT_CAMPAIGN_FORMAT, type KitCampaign, type LaunchConditions } from "./kit-campaign.ts";
 
@@ -28,6 +28,7 @@ export const CONDITIONS = "results/conditions/";
 export interface OtherConfiguration {
   id: string;
   path: string;
+  framed: boolean;
   owned: string[];
   // Dernier commit qui change un champ déclaré (score/configuration.ts).
   declarationCommit: string;
@@ -52,6 +53,7 @@ export interface CampaignRuns {
   kit: KitCampaign;
   configurations: {
     id: string;
+    framed: boolean;
     n: number;
     // Runs de candidates/ de la configuration : en N et substitués.
     owned: string[];
@@ -83,9 +85,14 @@ export function checkCampaignRuns(runs: CampaignRuns): void {
   if (shared.length > 0) throw new ScoreError(`Runs belong to several configurations: ${shared.map(([run, ids]) => `${run} (${ids.join(", ")})`).join(", ")}`);
   const orphans = runs.candidateFolders.filter((folder) => !owners.has(folder));
   if (orphans.length > 0) throw new ScoreError(`Runs of ${CANDIDATES} are in no configuration: ${orphans.join(", ")}`);
-  const ids = [...runs.configurations, ...others].map(({ id }) => id);
+  const all = [...runs.configurations, ...others];
+  const ids = all.map(({ id }) => id);
   for (const [folder, configurations] of [[INTERRUPTIONS, runs.interruptionConfigurations], [CONDITIONS, runs.conditionsConfigurations ?? []]] as const) {
     for (const id of configurations) if (!ids.includes(id)) throw new ScoreError(`${folder}${id}/ is of no configuration of the campaign`);
+  }
+  // Un relevé de conditions est celui d'un lancement cadré (revue Gemini de #333).
+  for (const id of runs.conditionsConfigurations ?? []) {
+    if (all.some((configuration) => configuration.id === id && !configuration.framed)) throw new ScoreError(`${CONDITIONS}${id}/ is of a configuration without framing: a reading of conditions is of a framed launch`);
   }
 
   // Les corrections humaines : celles des runs de la campagne.
@@ -114,6 +121,7 @@ export function campaignRuns(kit: KitCampaign, configurations: readonly Configur
     kit,
     configurations: configurations.map(({ file, runs, agent }) => ({
       id: file.id,
+      framed: file.framing === WITH_FRAMING,
       n: runs.length + (agent?.counted.length ?? 0),
       owned: [...runs.map(({ candidate }) => candidate), ...(agent?.substituted ?? []).map(({ run }) => run).filter((run) => run.startsWith(CANDIDATES))],
       launches: [

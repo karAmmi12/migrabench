@@ -180,6 +180,33 @@ describe("the Git reader of the framing files, on a throwaway repository", () =>
     }
   });
 
+  it("refuses a symbolic link to a folder, committed (witness, Gemini review of #333)", () => {
+    symlinkSync("screen-migration", join(root, "prompts/framing/skills/linked"));
+    git("add", "-A");
+    git("commit", "-q", "-m", "linked skill");
+    try {
+      expect(() => framingFiles(root)).toThrow("prompts/framing/skills/linked is not a regular file");
+    } finally {
+      git("rm", "-q", "prompts/framing/skills/linked");
+      git("commit", "-q", "-m", "unlink");
+    }
+  });
+
+  it("counts only the files Git follows: an ignored file changes no digest (witness, Gemini review of #333)", () => {
+    const before = framingFiles(root);
+    write(".gitignore", "*.log\n");
+    git("add", ".gitignore");
+    git("commit", "-q", "-m", "ignore");
+    write("runner/provided-stack/build.log", "local");
+    write("prompts/framing/skills/struts-inventory/notes.log", "local");
+    try {
+      expect(framingFiles(root)).toEqual(before);
+    } finally {
+      rmSync(join(root, "runner/provided-stack/build.log"));
+      rmSync(join(root, "prompts/framing/skills/struts-inventory/notes.log"));
+    }
+  });
+
   it("refuses a provided stack without one of its files, or without its code (witnesses, spec review of #310)", () => {
     for (const path of ["prompts/framing/provided-stack-images.json", "prompts/framing/provided-stack.json", "fixtures/archive-service/server.ts", "runner/provided-stack"]) {
       git("rm", "-q", "-r", path);
