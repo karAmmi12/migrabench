@@ -433,6 +433,33 @@ et de processeur, fixée sur un relevé et figée à G2. La somme des limites de
 mémoire, avec la part relevée de la passerelle et du système, tient dans la VM.
 Si ce n'est pas possible, on s'arrête et la question revient à Karim (Q12).
 
+- **Modification du 16/12/2026** (revue de Karim, #330) : la marge relevée
+  est d'environ 4 % de la VM.
+  - Chaque run cadré relève dans sa provenance (`providedStack.memory` de
+    `agent-run.json`) :
+    - les arrêts pour mémoire de la VM (`oom_kill` de `/proc/vmstat`, avant
+      et après l'agent) et ceux de chaque conteneur du run (`OOMKilled`) ;
+    - la pression mémoire de la VM (`/proc/pressure/memory`).
+  - Un arrêt pour mémoire d'un conteneur ou de la VM pendant un run cadré est
+    signalé dans le profil (#315), relevé et jamais jugé, comme la pile
+    perdue.
+  - Il arrête la campagne : `agent-run` refuse tout lancement, contrôle
+    compris, jusqu'à ce que la décision de Karim sur ce run soit versionnée
+    dans `results/framing/memory-decisions.json`. Un relevé impossible donne
+    « non mesuré » et arrête la campagne de la même façon.
+  - La marge est mesurée de nouveau sur la machine de campagne, avec la pile
+    construite pour G2. C'est un critère de la PR de G2 (#316).
+- **Modification du 16/12/2026** (revue de Karim, #330) : l'option de la pile
+  fournie réservée aux tests, tant que la pile n'est pas branchée sur le kit
+  de cadrage (#312), n'est acceptée que sur un hôte de test. Un hôte de test
+  est un runner hébergé par GitHub sous Linux :
+  - la plateforme est lue par Node ;
+  - `CI` et `GITHUB_ACTIONS` valent `true` ;
+  - `RUNNER_ENVIRONMENT` vaut `github-hosted`.
+
+  La machine de campagne, un Mac, ne peut pas remplir cette condition par
+  accident. L'option y est refusée pour tout run, contrôle compris.
+
 #### Cadrage ignoré, pile perdue
 
 Le run compte dans N dans tous les cas où l'agent a démarré (Q11, règle 7) :
@@ -442,6 +469,7 @@ Le run compte dans N dans tous les cas où l'agent a démarré (Q11, règle 7) :
 | L'agent ne charge aucun skill, ou n'utilise pas la pile | compté ; affiché « skills chargés : 0, 1 ou 2 », « pile utilisée : oui ou non » |
 | La pile tombe pendant l'agent | compté, sans relance : l'agent a pu la provoquer ; mention « pile perdue », journal versionné |
 | La pile ne démarre pas avant l'agent | refus, hors budget, aucun run |
+| Arrêt pour mémoire d'un conteneur ou de la VM pendant l'agent (modification du 16/12/2026) | compté ; mention « arrêt pour mémoire » dans le profil ; la campagne s'arrête jusqu'à la décision de Karim |
 
 Ces faits sont **relevés**, jamais jugés : aucun indicateur n'en dépend. Les
 skills chargés se lisent dans le journal de session, l'usage de la pile dans
@@ -697,7 +725,9 @@ gel précédent). G2 se fusionne en merge commit.
   `runner/agent-run/` depuis `1c8dfb4` ;
 - les trois protections du verdict, vertes avec les deux configurations cadrées
   vides ;
-- les conditions des fournisseurs, relues avec lien et date (ADR 0015).
+- les conditions des fournisseurs, relues avec lien et date (ADR 0015) ;
+- la marge de mémoire mesurée de nouveau sur la machine de campagne, avec la
+  pile construite pour G2 (modification du 16/12/2026).
 
 ### Runs de contrôle, N et plafond
 

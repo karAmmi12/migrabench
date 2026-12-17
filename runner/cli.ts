@@ -20,6 +20,7 @@
 // `migrabench agent-run <configuration> <run>` : un run compté d'agent, lancé
 // par Karim sur son Mac (spec de l'étape 6, runner/agent-run/run.ts).
 // `--control <configuration> <kit>` : un run de contrôle, jamais compté.
+// `--build-provided-stack` : les images de la pile fournie (#311).
 // `--recover` : le relevé d'un lancement tué sans relevé. `--build <outil>` :
 // l'image de l'adaptateur. Code 0 quand le lancement est versionné (run,
 // substitution, interruption ou panne du banc), 3 pour un signal reçu avant
@@ -44,6 +45,7 @@ const USAGE = [
   "       migrabench agent-run --control <configuration file> <kit directory>",
   "       migrabench agent-run --recover",
   "       migrabench agent-run --build <tool>",
+  "       migrabench agent-run --build-provided-stack",
   "       migrabench report",
 ].join("\n");
 
@@ -55,22 +57,32 @@ function refuse(message: string): never {
 
 let parsed;
 try {
-  parsed = parseArgs({ allowPositionals: true, options: { candidate: { type: "string" }, counted: { type: "boolean" }, "timeout-cap-ms": { type: "string" }, readings: { type: "string" }, "under-load-readings": { type: "string" }, part: { type: "string" }, assemble: { type: "string" }, control: { type: "boolean" }, recover: { type: "boolean" }, build: { type: "string" } } });
+  parsed = parseArgs({ allowPositionals: true, options: { candidate: { type: "string" }, counted: { type: "boolean" }, "timeout-cap-ms": { type: "string" }, readings: { type: "string" }, "under-load-readings": { type: "string" }, part: { type: "string" }, assemble: { type: "string" }, control: { type: "boolean" }, recover: { type: "boolean" }, "build-provided-stack": { type: "boolean" }, build: { type: "string" } } });
 } catch (error) {
   refuse((error as Error).message);
 }
 const { positionals, values } = parsed;
 
 if (positionals[0] === "agent-run") {
-  const { control, recover, build, ...others } = values;
-  if (Object.keys(others).length > 0) refuse("agent-run takes only --control, --recover or --build");
+  const { control, recover, build, "build-provided-stack": buildStack, ...others } = values;
+  if (Object.keys(others).length > 0) refuse("agent-run takes only --control, --recover, --build or --build-provided-stack");
   const { realHost } = await import("./agent-run/real-host.ts");
-  const { agentRun, buildImage, recoverRun } = await import("./agent-run/run.ts");
+  const { agentRun, buildImage, buildProvidedStack, recoverRun } = await import("./agent-run/run.ts");
   const host = realHost();
   const args = positionals.slice(1);
   if (build !== undefined) {
     if (args.length > 0 || control === true || recover === true) refuse("agent-run --build takes only the tool");
     await buildImage(host, build);
+    process.exit(0);
+  }
+  if (buildStack === true) {
+    if (args.length > 0 || control === true || recover === true) refuse("agent-run --build-provided-stack takes no argument");
+    const built = await buildProvidedStack(host);
+    if (built.status === "refused") {
+      console.error(`refused: ${built.problems.join("\n")}`);
+      process.exit(4);
+    }
+    console.log(JSON.stringify(built, null, 2));
     process.exit(0);
   }
   if (recover === true && (args.length > 0 || control === true)) refuse("agent-run --recover takes no argument");

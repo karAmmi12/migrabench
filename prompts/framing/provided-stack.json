@@ -1,0 +1,32 @@
+{
+  "format": "provided-stack/1",
+  "services": {
+    "application": "application",
+    "archive": "archivage"
+  },
+  "frozenDate": "2025-11-22",
+  "archiveToken": "9a4ae7176afe18f2ac3f702edb8fa0ab",
+  "archiveSalt": "e52ce414550c04ad0802cca3abfbca6c7e48fb18738c4c1de6b19dc6817b1ab5",
+  "users": [
+    {
+      "username": "agente",
+      "password": "22KcPhmbg166FIT0",
+      "role": "agent"
+    },
+    {
+      "username": "instructrice",
+      "password": "T4h_MjVkxpqKBrRb",
+      "role": "instructeur"
+    }
+  ],
+  "limits": {
+    "application": {
+      "memoryBytes": 628097024,
+      "cpus": 1
+    },
+    "archive": {
+      "memoryBytes": 40894464,
+      "cpus": 1
+    }
+  }
+}

@@ -7,6 +7,9 @@ import type { BenchFailureReason, Kit, ModelServer } from "../../score/configura
 import type { GatewayRules } from "../agents/gateway/gateway.ts";
 import type { ModelServerFacts } from "./model-server.ts";
 import type { DockerVm } from "../../score/kit-campaign.ts";
+import type { StackDocker } from "../provided-stack/stack.ts";
+import type { CheckDocker } from "./stack-checks.ts";
+import type { MemoryEvents } from "./memory-events.ts";
 
 export interface MachineLoad {
   // Charge moyenne sur 1, 5 et 15 minutes (os.loadavg).
@@ -49,6 +52,13 @@ export interface AgentFacts {
   // Mémoire disponible au plus bas relevé pendant l'agent d'un accès local.
   minAvailableMemoryBytes?: number;
   loadEnd: MachineLoad;
+  // La pile fournie arrêtée ou disparue pendant l'agent (#311) : « pile
+  // perdue », le run est compté sans relance.
+  providedStackLost?: string;
+  // L'état de la pile ne se lit pas : « inconnu », jamais « non perdue ».
+  providedStackLostUnknown?: string;
+  // Arrêts pour mémoire et pression mémoire de la VM pendant l'agent (#330).
+  providedStackMemory?: MemoryEvents;
 }
 
 // Lancement en cours, écrit avant l'agent et effacé après le commit : un
@@ -83,6 +93,9 @@ export interface RunState {
   gateway?: { name: string; network: string; logPath: string };
   rolloutPath?: string;
   modelServer?: ModelServer;
+  // La pile fournie (#311) : ses conteneurs, le réseau du run, le dossier de
+  // l'hôte qui reçoit son journal d'accès, et le relevé de ses contrôles.
+  providedStack?: { names: string[]; network: string; logDir: string; reportPath: string };
   agent?: AgentFacts;
 }
 
@@ -120,6 +133,9 @@ export interface Host {
   docker: {
     image(name: string): Promise<{ present: boolean; id?: string; dockerfileDigest?: string }>;
     build(image: string, dockerfileDir: string, labels: Readonly<Record<string, string>>): Promise<void>;
+    // Construction depuis un contexte hors du dépôt (pile fournie, #311).
+    buildContext(image: string, contextDir: string, dockerfile: string): Promise<void>;
+    removeImage(image: string): Promise<void>;
     version(image: string, command: readonly string[]): Promise<string>;
     // VM de Docker : mémoire en octets (`docker info`) et plateforme du
     // serveur (`docker version`).
@@ -136,7 +152,14 @@ export interface Host {
     startGateway(name: string, network: string, rules: GatewayRules): Promise<void>;
     gatewayRunning(name: string): Promise<boolean>;
     gatewayLog(name: string): Promise<string | undefined>;
-    removeGateway(name: string, network: string): Promise<void>;
+    // Rend le motif de l'échec si le réseau reste après `docker network rm`
+    // (relecture Gemini de #330) ; rien s'il n'existe plus.
+    removeGateway(name: string, network: string): Promise<string | undefined>;
+    removeNetwork(network: string): Promise<string | undefined>;
+    // Conteneurs et réseaux nommés `agent-run-…` : restes d'un lancement tué
+    // avant d'écrire son état, lus sous le verrou du banc.
+    launchContainers(): Promise<string[]>;
+    launchNetworks(): Promise<string[]>;
     // Les fichiers `.jsonl` d'un dossier d'un conteneur arrêté, bout à bout.
     sessionFiles(container: string, directory: string): Promise<string | undefined>;
   };
@@ -156,12 +179,16 @@ export interface Host {
     availableMemory(): number;
   };
   stack: { stop(): Promise<void>; up(): Promise<void> };
+  // Conteneurs de la pile fournie (#311).
+  providedStack: StackDocker & CheckDocker;
   lock: { acquire(): LockTaken };
   machine: {
     load(): MachineLoad;
     pmsetLog(): string;
     // Empêche la veille tant que la fonction rendue n'est pas appelée.
     keepAwake(): () => void;
+    // Plateforme lue par Node (os.platform), jamais dans le shell.
+    platform: NodeJS.Platform;
     home: string;
     user: string;
     host: string;
