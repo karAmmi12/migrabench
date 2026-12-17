@@ -66,6 +66,7 @@ const inputs = (file: CampaignFile, extra: Partial<FreezeInputs> = {}): FreezeIn
     { id: "claude-code-with-framing", framed: true, declarationCommit: c(30), added: [c(50)], candidates: [FRAMED] },
   ],
   versioned: [],
+  previousAdmitted: [],
   ...extra,
 });
 
@@ -129,7 +130,22 @@ describe("what changes between G1 and G2", () => {
       { commit: c(20), files: ["gates/audit.ts", "score/profile.ts"] },
       { commit: c(25), files: ["gates/tools/osv/db.json", "score/maven/db.json"] },
     ]);
-    expect(() => checkCriteriaFreeze(inputs(campaign({ admittedFixes: [{ commit: c(20), pr: 270, reason: "bug fix" }] })), changes)).not.toThrow();
+    expect(() => checkCriteriaFreeze(inputs(campaign({ admittedFixes: [{ commit: c(20), pr: 270, reason: "bug fix" }] }), { previousAdmitted: [c(20)] }), changes)).not.toThrow();
+  });
+
+  it("admits between the freezes only the admitted fixes of the previous campaign (witnesses, Gemini review of #333)", () => {
+    const changes = history([
+      { commit: c(20), files: ["gates/audit.ts", "score/profile.ts"] },
+      { commit: c(22), files: ["score/freeze.ts"] },
+    ]);
+    const fixes = [
+      { commit: c(20), pr: 270, reason: "bug fix" },
+      { commit: c(22), pr: 400, reason: "another fix" },
+    ];
+    expect(() => checkCriteriaFreeze(inputs(campaign({ admittedFixes: fixes }), { previousAdmitted: [c(20)] }), changes)).toThrow(`Commit ${c(22)} is an admitted fix before the second freeze ${G2}, where only the admitted fixes of the previous campaign are: a change between the freezes is listed in betweenFreezes`);
+    expect(() => checkCriteriaFreeze(inputs(campaign({ admittedFixes: fixes, betweenFreezes: [listed(c(22), ["score/freeze.ts"])] }), { previousAdmitted: [c(20)] }), changes)).toThrow(`Commit ${c(22)} is an admitted fix before the second freeze`);
+    const { previousAdmitted: _, ...without } = inputs(campaign({ admittedFixes: [fixes[0]!] }));
+    expect(() => checkCriteriaFreeze(without, changes)).toThrow("The admitted fixes of the previous campaign are not given: the fixes between the freezes cannot be checked");
   });
 
   it("lets prompts/framing/ change before G2", () => {

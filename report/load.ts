@@ -18,7 +18,7 @@ import { campaignCalibrationFacts, readRegularFile } from "../score/calibration-
 import { type LaunchQueueNote, launchQueue } from "./launch-queue.ts";
 import { GATEWAY_FILE, relayed } from "../score/session-models.ts";
 import { checkCriteriaFreeze, EXEMPTED_MEASURES_PATH, type Exemption, exemptedMeasures, type FreezeInputs, laterExemptions } from "../score/freeze.ts";
-import { freezeHistory, measureFileDigests } from "../score/freeze-git.ts";
+import { freezeHistory, frozenFile, measureFileDigests } from "../score/freeze-git.ts";
 import { candidateHistory, declarationFacts } from "../score/declaration-git.ts";
 import { checkDemonstration, DEMONSTRATIONS, type DemonstrationFile, type DemonstrationMeasureText, trialSession } from "../score/demonstration.ts";
 import { HYPOTHESIS_FILE, type HypothesisFile } from "../score/hypothesis.ts";
@@ -128,7 +128,9 @@ export function loadReportInputs(root: string, report: ReportFile = readJson<Rep
     // Le kit vient de la campagne (#310, point 11).
     const kitPath = kitCampaignPath(campaignFile);
     if (!existsSync(join(root, kitPath))) throw new ScoreError(`${kitPath} is missing: the N and the Docker VM of the campaign cannot be checked`);
-    const kit = checkKitCampaign(readJson<unknown>(root, kitPath), kitPath);
+    // Avec G2, le kit est celui de G2 (relecture Gemini de #333, bloquant 1).
+    const kitText = campaignFile.secondFreeze === undefined ? readRegularFile(root, kitPath) : frozenFile(root, campaignFile.secondFreeze, kitPath);
+    const kit = checkKitCampaign(JSON.parse(kitText) as unknown, kitPath);
     if (campaignFile.secondFreeze !== undefined && kit.format !== FRAMING_KIT_CAMPAIGN_FORMAT) throw new ScoreError(`${kitPath} is in format ${kit.format}, where a campaign with a second freeze has a kit in ${FRAMING_KIT_CAMPAIGN_FORMAT}`);
     const checked = configurations.map(({ configuration }) => configuration);
     const framedIds = [...declaration.pairs.framing, ...declaration.pairs.tool].filter((id) => id.endsWith(`-${WITH_FRAMING}`));
@@ -141,8 +143,9 @@ export function loadReportInputs(root: string, report: ReportFile = readJson<Rep
   // gel (#310) ; les mesures exemptées par une liste (#310, points 3 à 5).
   if (campaignFile.format === CAMPAIGN_FORMAT) {
     const exemptions: Exemption[] = [...laterExemptions({ path: report.campaign, text: readRegularFile(root, report.campaign) }, later)];
-    if (campaignFile.secondFreeze !== undefined) exemptions.push(...previousExemptions(root, campaignFile, [...trees.values()].map(({ file }) => file)));
-    checkCriteriaFreeze({ campaign: campaignFile, hypothesisCommit: facts.commit, configurations: frozen, versioned: counted, exemptions, measureFiles }, freezeHistory(root));
+    const previous = campaignFile.secondFreeze === undefined ? undefined : previousCampaign(root, campaignFile, [...trees.values()].map(({ file }) => file));
+    if (previous !== undefined) exemptions.push(...previous.exemptions);
+    checkCriteriaFreeze({ campaign: campaignFile, hypothesisCommit: facts.commit, configurations: frozen, versioned: counted, exemptions, measureFiles, ...(previous === undefined ? {} : { previousAdmitted: previous.admitted }) }, freezeHistory(root));
   }
   return {
     campaign,
@@ -193,16 +196,19 @@ function otherConfigurations(root: string, inCampaign: readonly string[]): Other
     });
 }
 
-// Les mesures de décembre que la liste gelée par G2 exempte (#310, point 3) :
-// celles de la campagne que celle-ci suit.
-function previousExemptions(root: string, file: CampaignFile, configurations: readonly ConfigurationFile[]): Exemption[] {
+// La campagne que celle-ci suit : les mesures de décembre que la liste gelée
+// par G2 exempte (#310, point 3), et ses corrections admises.
+function previousCampaign(root: string, file: CampaignFile, configurations: readonly ConfigurationFile[]): { exemptions: Exemption[]; admitted: string[] } {
   const previous = file.previousCampaign;
   if (previous === undefined) throw new ScoreError("A campaign with a second freeze gives no previous campaign");
   const text = readRegularFile(root, previous.file);
   if (cited(sha256(text)) !== previous.digest) throw new ScoreError(`The campaign cites ${previous.file} with digest ${previous.digest}, where the file has ${cited(sha256(text))}`);
-  checkPreviousCampaign(file, JSON.parse(text) as CampaignFile);
+  const before = JSON.parse(text) as CampaignFile;
+  checkPreviousCampaign(file, before);
   const runs = configurations.filter(({ campaign }) => campaign === previous.file).flatMap((configuration) => [...configuration.runs, ...configuration.substituted].map(measuredPath));
-  return exemptedMeasures(JSON.parse(readRegularFile(root, EXEMPTED_MEASURES_PATH)), { path: previous.file, text, runs });
+  // La liste gelée par G2, lue à G2 (relecture Gemini de #333, bloquant 1).
+  const list = frozenFile(root, file.secondFreeze as string, EXEMPTED_MEASURES_PATH);
+  return { exemptions: exemptedMeasures(JSON.parse(list), { path: previous.file, text, runs }), admitted: (before.admittedFixes ?? []).map(({ commit }) => commit) };
 }
 
 // Les lancements cadrés et les runs sans cadrage, pour le contrôle des

@@ -98,6 +98,9 @@ export interface FreezeInputs {
   exemptions?: readonly Exemption[];
   // Le sha256 de chaque fichier du dossier d'une mesure versionnée.
   measureFiles?: (path: string) => Readonly<Record<string, string>> | undefined;
+  // Les commits des corrections admises de la campagne précédente : exigés
+  // avec un second gel (revue Gemini de #333).
+  previousAdmitted?: readonly string[];
 }
 
 // Une liste d'exemption : ses mesures, du commit du banc et des candidats
@@ -111,7 +114,7 @@ export interface Exemption {
 
 const under = (file: string, paths: readonly string[]) => paths.some((path) => file.startsWith(path));
 
-export function checkCriteriaFreeze({ campaign, hypothesisCommit, configurations, versioned, exemptions = [], measureFiles }: FreezeInputs, history: FreezeHistory): void {
+export function checkCriteriaFreeze({ campaign, hypothesisCommit, configurations, versioned, exemptions = [], measureFiles, previousAdmitted }: FreezeInputs, history: FreezeHistory): void {
   const freeze = campaign.criteriaFreeze;
   if (freeze === undefined) throw new ScoreError("The campaign gives no commit of the criteria freeze");
   const bench = campaign.benchCommit;
@@ -141,6 +144,13 @@ export function checkCriteriaFreeze({ campaign, hypothesisCommit, configurations
       if (!admitted.has(commit)) throw new ScoreError(`Commit ${commit} changes ${frozen.join(", ")} after the criteria freeze ${freeze}, and is not an admitted fix of the campaign`);
     }
   } else {
+    // Avant G2, seules les corrections admises de la campagne précédente
+    // (#270, #272) ; un autre changement passe par betweenFreezes (revue
+    // Gemini de #333).
+    if (previousAdmitted === undefined) throw new ScoreError("The admitted fixes of the previous campaign are not given: the fixes between the freezes cannot be checked");
+    for (const commit of admitted) {
+      if (history.isAncestor(commit, second) && !previousAdmitted.includes(commit)) throw new ScoreError(`Commit ${commit} is an admitted fix before the second freeze ${second}, where only the admitted fixes of the previous campaign are: a change between the freezes is listed in betweenFreezes`);
+    }
     checkBetweenFreezes(campaign, history, admitted, changing);
     for (const { commit, frozen } of frozenChanges(history, second, bench, [...FROZEN_PATHS, ...FRAMING_KIT_PATHS])) {
       changing.add(commit);

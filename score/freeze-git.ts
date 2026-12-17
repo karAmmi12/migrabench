@@ -4,7 +4,7 @@ import { lstatSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { cited, sha256 } from "../shared/digest.ts";
 import { type FreezeHistory } from "./freeze.ts";
-import { gitOut, isAncestor } from "./git.ts";
+import { git, gitOut, isAncestor } from "./git.ts";
 import { ScoreError } from "./input.ts";
 
 // Le sha256 de chaque fichier du dossier d'une mesure versionnée, chemin
@@ -45,4 +45,20 @@ export function freezeHistory(root: string): FreezeHistory {
       return found.filter(({ files }) => files.length > 0).reverse();
     },
   };
+}
+
+// Un fichier gelé par G2 (le kit de la campagne, la liste des mesures
+// exemptées) : lu au commit de G2, et le même à HEAD et dans l'arbre de
+// travail (relecture Gemini de #333, bloquant 1).
+export function frozenFile(root: string, second: string, path: string): string {
+  const at = (revision: string) => {
+    const result = git(root, ["show", `${revision}:${path}`]);
+    return result.status === 0 ? result.stdout : undefined;
+  };
+  const frozen = at(second);
+  if (frozen === undefined) throw new ScoreError(`${path} is not in the second freeze ${second}`);
+  const tree = lstatSync(join(root, path), { throwIfNoEntry: false });
+  const current = tree?.isFile() === true ? readFileSync(join(root, path), "utf8") : undefined;
+  if (at("HEAD") !== frozen || current !== frozen) throw new ScoreError(`${path} differs from its version at the second freeze ${second}`);
+  return frozen;
 }

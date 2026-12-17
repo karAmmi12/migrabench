@@ -87,6 +87,9 @@ L'étape 7 réutilise les dix runs sans cadrage de décembre et ajoute dix runs 
   - `framingFiles` sautait un lien symbolique sur un dossier de skill, et comptait les fichiers ignorés par Git. Il lit désormais `git ls-files -s` : un lien (mode `120000`) est refusé, et un fichier ignoré ne change aucune empreinte ;
   - `secondFreeze` manquait aux champs que la provenance des campagnes confronte à l'API, alors qu'il ancre l'étalonnage. Il y est ajouté ;
   - un dossier de `results/conditions/` au nom d'une configuration sans cadrage était admis. Il est désormais refusé.
+- **Relecture Gemini de `69620b1`, gel et corrections**, chaque point avec un témoin rouge d'abord :
+  - **fichiers gelés lus dans l'arbre de travail** (bloquant 1) : `prompts/framing/campaign.json` et `exempted-measures.json` étaient lus sur le disque au moment du score. Ils se lisent désormais au commit de G2 (`frozenFile`), et toute différence à HEAD ou dans l'arbre est refusée. Le témoin couvre aussi un changement commité puis annulé dans l'arbre ;
+  - **corrections admises avant G2** (bloquant 4) : une entrée d'`admittedFixes` antérieure à G2 sautait le contrôle de `betweenFreezes`. Seules les corrections de la campagne précédente (#270, #272) restent admises avant G2. Toute autre est refusée, même listée dans `betweenFreezes`.
 
 ## Leçons
 
@@ -97,6 +100,8 @@ L'étape 7 réutilise les dix runs sans cadrage de décembre et ajoute dix runs 
 
 - **Une règle « pas de sonde, pas de verdict » doit dire quand la sonde n'a pas pu avoir lieu.** Exiger la sonde partout refusait un arrêt légitime avant elle (relecture Gemini, bloquant 3). Une exigence se borne aux cas où l'étape précédente a réussi, et ces cas s'écrivent dans le contrat du producteur (S3).
 - **Un fichier compté par le score est un fichier suivi par Git.** Parcourir le disque comptait des fichiers ignorés et suivait un lien sur dossier (relecture Gemini). `git ls-files -s` donne la liste et le mode de chaque fichier.
+
+- **Un fichier gelé se lit au commit du gel.** Lire `campaign.json` sur le disque permettait de le changer puis de le remettre (relecture Gemini, bloquant 1). La règle d'or : un contrôle de gel lit Git au commit du gel, et compare HEAD et l'arbre à ce contenu.
 
 ## Vérifier soi-même
 
