@@ -32,6 +32,10 @@ const ANTIGRAVITY = runs("antigravity-cli");
 const FRAMED_ID = "claude-code-with-framing";
 const FRAMING_KIT = { skills: { a: cited(sha256("a")), b: cited(sha256("b")) }, notice: cited(sha256("n")), providedStack: cited(sha256("p")) };
 const PROBE = CLAUDE[1]!.gateway;
+// Une sonde refusée par le quota : la ligne 1 d'un vrai journal de Claude
+// Code et une vraie réponse 429, tirée du journal d'Antigravity
+// candidates/antigravity-cli-without-framing/run-03/provenance/gateway.jsonl.
+const PROBE_429 = [PROBE.split("\n")[0], read("candidates/antigravity-cli-without-framing/run-03/provenance/gateway.jsonl").split("\n").find((line) => line.includes('"status":429'))].join("\n") + "\n";
 
 type Reading = { format: string; configuration: string; launch: string; checkedAt: string; outcome: string; conditions: { name: string; expected: unknown; found?: unknown; attempts: { at: string; result: string }[] }[]; probe?: { gateway: { file: string; digest: string } } };
 
@@ -210,13 +214,16 @@ describe("a framed launch", () => {
 });
 
 describe("the readings refused by agent-run (point 8)", () => {
-  const unverified = reading(undefined, (value) => {
-    value.outcome = "unverified";
-    found(value, "servedModels", undefined);
-    found(value, "serviceTiers", undefined);
-    delete value.probe;
-  });
-  const refused = (value: Reading) => ({ path: "results/conditions/claude-code-with-framing/20261220T100000Z", configuration: FRAMED_ID, text: JSON.stringify(value), ...(value.probe === undefined ? {} : { probeGateway: PROBE }) });
+  const unverified = reading(
+    undefined,
+    (value) => {
+      value.outcome = "unverified";
+      found(value, "servedModels", undefined);
+      found(value, "serviceTiers", undefined);
+    },
+    PROBE_429,
+  );
+  const refused = (value: Reading, probe = value === unverified ? PROBE_429 : PROBE) => ({ path: "results/conditions/claude-code-with-framing/20261220T100000Z", configuration: FRAMED_ID, text: JSON.stringify(value), ...(value.probe === undefined ? {} : { probeGateway: probe }) });
 
   it("are listed by the campaign, every one", () => {
     expect(() => checkCampaignConditions(campaign((value) => ((value.refused = [refused(unverified)]), (value.listed = [refused(unverified).path]))))).not.toThrow();
@@ -248,6 +255,15 @@ describe("the readings refused by agent-run (point 8)", () => {
       delete value.probe;
     });
     expect(() => checkCampaignConditions(campaign((value) => ((value.refused = [refused(claimed)]), (value.listed = [refused(claimed).path]))))).toThrow("results/conditions/claude-code-with-framing/20261220T100000Z says conforming, where its values make it unverified");
+  });
+
+  it("refuse an unverified reading without the log of its probe: nothing re-read the served values (witness, spec review of #310)", () => {
+    const blind = reading(undefined, (value) => {
+      value.outcome = "unverified";
+      found(value, "servedModels", undefined);
+      delete value.probe;
+    });
+    expect(() => checkCampaignConditions(campaign((value) => ((value.refused = [refused(blind)]), (value.listed = [refused(blind).path]))))).toThrow("results/conditions/claude-code-with-framing/20261220T100000Z is unverified without the log of its probe: not evaluable");
   });
 
   it("refuse a refused reading whose values all conform: the comparison of agent-run is wrong", () => {

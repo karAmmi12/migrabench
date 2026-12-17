@@ -8,7 +8,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { type CampaignFile, checkCampaign, checkSecondFreezeFields } from "../../score/campaign-file.ts";
+import { type CampaignFile, checkCampaign, checkPreviousCampaign, checkSecondFreezeFields } from "../../score/campaign-file.ts";
 import { ROOT } from "../../shared/root.ts";
 import { versionedMeasures } from "./score-variants.ts";
 
@@ -72,5 +72,25 @@ describe("the fields of a campaign with a second freeze", () => {
   it("are checked by checkCampaign, before anything else of the second freeze (witness)", () => {
     const { secondFreeze: _, ...rest } = framed();
     expect(() => checkCampaign(rest, versioned)).toThrow("A campaign without a second freeze carries");
+  });
+});
+
+describe("the first freeze of a campaign that follows the AS-IS one (spec review of #310)", () => {
+  const next = (extra: Partial<CampaignFile> = {}) => framed({ benchCommit: "3".repeat(40), ...extra });
+
+  it("is G1 of the AS-IS campaign, with its two admitted fixes as they are", () => {
+    expect(() => checkPreviousCampaign(next(), asIs)).not.toThrow();
+    expect(() => checkPreviousCampaign(next({ admittedFixes: [...asIs.admittedFixes!, { commit: "4".repeat(40), pr: 400, reason: "fix" }] }), asIs)).not.toThrow();
+  });
+
+  it("refuses another G1: a later one shortens the window of betweenFreezes (witness)", () => {
+    expect(() => checkPreviousCampaign(next({ criteriaFreeze: "5".repeat(40) }), asIs)).toThrow(`The campaign has criteria freeze ${"5".repeat(40)}, where ${AS_IS}, which it follows, has ${asIs.criteriaFreeze}`);
+  });
+
+  it("refuses admitted fixes that leave out or change those of the AS-IS campaign (witnesses)", () => {
+    const [first, second] = asIs.admittedFixes!;
+    for (const admittedFixes of [[second!], [{ ...first!, reason: "other" }, second!], []]) {
+      expect(() => checkPreviousCampaign(next({ admittedFixes }), asIs), JSON.stringify(admittedFixes)).toThrow(`The admitted fixes of the campaign do not start with those of ${AS_IS}, as they are`);
+    }
   });
 });

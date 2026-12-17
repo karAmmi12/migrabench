@@ -180,6 +180,18 @@ describe("the Git reader of the framing files, on a throwaway repository", () =>
     }
   });
 
+  it("refuses a provided stack without one of its files, or without its code (witnesses, spec review of #310)", () => {
+    for (const path of ["prompts/framing/provided-stack-images.json", "prompts/framing/provided-stack.json", "fixtures/archive-service/server.ts", "runner/provided-stack"]) {
+      git("rm", "-q", "-r", path);
+      git("commit", "-q", "-m", `without ${path}`);
+      try {
+        expect(() => framingFiles(root), path).toThrow(`The provided stack has no ${path}: its digest cannot be recomputed`);
+      } finally {
+        git("revert", "--no-edit", "HEAD");
+      }
+    }
+  });
+
   it("refuses a framing file reached through a symbolic link (witness)", () => {
     // Commité : un lien non commité est déjà refusé comme un changement.
     symlinkSync(join(root, "prompts/framing/pile.md"), join(root, "prompts/framing/skills/struts-inventory/link.md"));

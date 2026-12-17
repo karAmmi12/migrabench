@@ -319,6 +319,18 @@ export function checkSecondFreezeFields(file: CampaignFile, versioned: readonly 
   for (const path of counted) if (!listed.has(path)) throw new ScoreError(`The campaign leaves out ${path}, a counted measure of its bench commit, from its measures`);
 }
 
+// Une campagne qui en suit une autre garde son G1 et reprend ses corrections
+// admises telles qu'elles sont, en tête des siennes (spec 07, « Entre G1
+// (e86130b) et G2 » ; revue de la spec de #310) : un G1 plus tardif
+// raccourcirait la fenêtre que betweenFreezes contrôle.
+export function checkPreviousCampaign(file: CampaignFile, previous: CampaignFile): void {
+  const path = file.previousCampaign?.file ?? "the previous campaign";
+  if (file.criteriaFreeze !== previous.criteriaFreeze) throw new ScoreError(`The campaign has criteria freeze ${file.criteriaFreeze}, where ${path}, which it follows, has ${previous.criteriaFreeze}`);
+  const theirs = previous.admittedFixes ?? [];
+  const head = (file.admittedFixes ?? []).slice(0, theirs.length);
+  if (JSON.stringify(head) !== JSON.stringify(theirs)) throw new ScoreError(`The admitted fixes of the campaign do not start with those of ${path}, as they are`);
+}
+
 function checkDemonstration(file: CampaignFile): void {
   const demonstration: unknown = file.demonstration;
   if (demonstration !== undefined && demonstration !== true) throw new ScoreError(`The campaign has demonstration ${String(demonstration)}, where only true is read`);

@@ -232,6 +232,9 @@ export function checkCampaignConditions(campaign: ConditionsCampaign): void {
     if (category === "deviation") throw new ScoreError(`${path} is a deviation (${deviations(reading, expected).join(", ")}): the reuse of the runs without framing is closed for the campaign`);
     if (category === "conforming") throw new ScoreError(`${path} is a refused reading whose values all conform: the comparison of agent-run is wrong`);
     if (reading.outcome !== category) throw new ScoreError(`${path} says ${String(reading.outcome)}, where its values make it ${category}`);
+    // Non vérifiée : le score relit le modèle servi dans la sonde, sans
+    // croire le relevé (revue de la spec de #310).
+    if (reading.probe === undefined) throw new ScoreError(`${path} is unverified without the log of its probe: not evaluable`);
   }
 }
 

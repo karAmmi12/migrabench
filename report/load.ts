@@ -8,7 +8,7 @@ import { existsSync, lstatSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { JSONReport } from "@playwright/test/reporter";
 import { cited, sha256 } from "../shared/digest.ts";
-import { CAMPAIGN_FORMAT, type CampaignFile, type CampaignInputs, checkCampaign, checkCampaignConfigurations, type VersionedMeasure } from "../score/campaign-file.ts";
+import { CAMPAIGN_FORMAT, type CampaignFile, type CampaignInputs, checkCampaign, checkCampaignConfigurations, checkPreviousCampaign, type VersionedMeasure } from "../score/campaign-file.ts";
 import { type AgentCost, agentCost, journalName, jsonLines, runCost } from "../score/cost.ts";
 import { CONDITIONS, campaignRuns, checkCampaignRuns, type OtherConfiguration, othersOwning } from "../score/campaign-checks.ts";
 import { checkCampaignConditions, CONDITIONS_FILE, type ConditionsCampaign, type FramedLaunch, PROBE_GATEWAY_FILE } from "../score/conditions.ts";
@@ -157,7 +157,7 @@ export function loadReportInputs(root: string, report: ReportFile = readJson<Rep
 
 // Les fichiers `campaign/2` de results/campaigns/ qui suivent cette campagne
 // (`previousCampaign`), sans les relevés d'étalonnage ni les journaux.
-function laterCampaigns(root: string, path: string): { path: string; file: CampaignFile }[] {
+function laterCampaigns(root: string, path: string): { path: string; file: CampaignFile; runs: string[] }[] {
   if (!existsSync(join(root, CAMPAIGNS))) return [];
   return readdirSync(join(root, CAMPAIGNS))
     .filter((name) => name.endsWith(".json"))
@@ -166,7 +166,13 @@ function laterCampaigns(root: string, path: string): { path: string; file: Campa
     .flatMap((other) => {
       const value: unknown = JSON.parse(readRegularFile(root, other));
       const file = value as Partial<CampaignFile>;
-      return file.format === CAMPAIGN_FORMAT && file.previousCampaign?.file === path ? [{ path: other, file: value as CampaignFile }] : [];
+      if (file.format !== CAMPAIGN_FORMAT || file.previousCampaign?.file !== path) return [];
+      // Les runs de ses configurations, dont ses mesures sont celles (#310).
+      const runs = (file.configurations ?? []).flatMap((configuration) => {
+        const { runs: own, substituted } = readJson<ConfigurationFile>(root, configuration);
+        return [...own, ...substituted];
+      });
+      return [{ path: other, file: value as CampaignFile, runs }];
     });
 }
 
@@ -194,6 +200,7 @@ function previousExemptions(root: string, file: CampaignFile, configurations: re
   if (previous === undefined) throw new ScoreError("A campaign with a second freeze gives no previous campaign");
   const text = readRegularFile(root, previous.file);
   if (cited(sha256(text)) !== previous.digest) throw new ScoreError(`The campaign cites ${previous.file} with digest ${previous.digest}, where the file has ${cited(sha256(text))}`);
+  checkPreviousCampaign(file, JSON.parse(text) as CampaignFile);
   const runs = configurations.filter(({ campaign }) => campaign === previous.file).flatMap((configuration) => [...configuration.runs, ...configuration.substituted].map(measuredPath));
   return exemptedMeasures(JSON.parse(readRegularFile(root, EXEMPTED_MEASURES_PATH)), { path: previous.file, text, runs });
 }

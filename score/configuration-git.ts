@@ -92,11 +92,17 @@ export function framingFiles(root: string): FramingFiles {
   };
   const skills = Object.fromEntries(folders(join(root, FRAMING_SKILLS)).map((name) => [name, walk(`${FRAMING_SKILLS}/${name}`)]));
   const providedStack: Record<string, string> = {};
+  // Chaque fichier de la pile fournie est exigé : un kit calculé sans l'un
+  // d'eux ne serait pas celui de la pile (revue de la spec de #310).
+  const missing = (path: string) => new ScoreError(`The provided stack has no ${path}: its digest cannot be recomputed`);
   for (const path of PROVIDED_STACK_FILES) {
     const digest = digestOf(path);
-    if (digest !== undefined) providedStack[path] = digest;
+    if (digest === undefined) throw missing(path);
+    providedStack[path] = digest;
   }
-  for (const [path, digest] of Object.entries(walk(PROVIDED_STACK_CODE))) providedStack[`${PROVIDED_STACK_CODE}/${path}`] = digest;
+  const code = Object.entries(walk(PROVIDED_STACK_CODE));
+  if (code.length === 0) throw missing(PROVIDED_STACK_CODE);
+  for (const [path, digest] of code) providedStack[`${PROVIDED_STACK_CODE}/${path}`] = digest;
   const notice = digestOf(FRAMING_NOTICE);
   return { skills, ...(notice === undefined ? {} : { notice }), providedStack };
 }

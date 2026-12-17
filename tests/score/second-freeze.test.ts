@@ -10,6 +10,7 @@ import { describe, expect, it } from "vitest";
 import { SCORE_ALLOWLIST } from "../../scripts/score-allowlist.ts";
 import type { CampaignFile, VersionedMeasure } from "../../score/campaign-file.ts";
 import { measuredPath } from "../../score/configuration.ts";
+import { REFERENCE_CANDIDATE } from "../../score/profile.ts";
 import { cited, sha256 } from "../../shared/digest.ts";
 import { BETWEEN_FREEZES_ALLOWLIST, checkCriteriaFreeze, type Exemption, exemptedMeasures, type FreezeHistory, type FreezeInputs, laterExemptions } from "../../score/freeze.ts";
 import { FULL_REGISTRY_MEASURES, variant } from "../real-fixtures.ts";
@@ -142,6 +143,13 @@ describe("what changes between G1 and G2", () => {
 });
 
 describe("what changes after G2", () => {
+  it("never admits a change of the code of the provided stack, part of the framing kit (witnesses, spec review of #310)", () => {
+    for (const file of ["runner/provided-stack/stack.ts", "fixtures/archive-service/server.ts"]) {
+      const changes = history([{ commit: c(50), files: [file] }]);
+      expect(() => checkCriteriaFreeze(inputs(campaign({ admittedFixes: [{ commit: c(50), pr: 400, reason: "fix" }] })), changes), file).toThrow(`Commit ${c(50)} changes ${file}, which no fix may change after the second freeze`);
+    }
+  });
+
   it("never admits a change of prompts/framing/, even admitted or listed (witness)", () => {
     const changes = history([{ commit: c(50), files: ["prompts/framing/skills/inventory/SKILL.md"] }]);
     expect(() => checkCriteriaFreeze(inputs(campaign()), changes)).toThrow(`Commit ${c(50)} changes prompts/framing/skills/inventory/SKILL.md, which no fix may change after the second freeze`);
@@ -267,18 +275,25 @@ describe("the measures of a later campaign, seen from the AS-IS campaign (point 
   const AS_IS = "results/campaigns/20261211-fcd6236-as-is.json";
   const text = "{}\n";
   const listedMeasure = { path: "results/counted/new-1", files: { "measure.json": `sha256:${"1".repeat(64)}` } };
-  const later = (previousCampaign: { file: string; digest: string }) => ({ path: "results/campaigns/later.json", file: campaign({ benchCommit: c(90), previousCampaign, measures: [listedMeasure] }) });
+  const later = (previousCampaign: { file: string; digest: string }) => ({ path: "results/campaigns/later.json", file: campaign({ benchCommit: c(90), previousCampaign, measures: [listedMeasure] }), runs: [FRAMED] });
 
   it("exempts the measures listed by a campaign that follows it, at its digest", () => {
-    expect(laterExemptions({ path: AS_IS, text }, [later({ file: AS_IS, digest: cited(sha256(text)) }), { path: "results/campaigns/other.json", file: campaign() }])).toEqual([{ source: "results/campaigns/later.json", benchCommit: c(90), measures: [listedMeasure] }]);
+    expect(laterExemptions({ path: AS_IS, text }, [later({ file: AS_IS, digest: cited(sha256(text)) }), { path: "results/campaigns/other.json", file: campaign(), runs: [] }])).toEqual([{ source: "results/campaigns/later.json", benchCommit: c(90), candidates: [measuredPath(FRAMED), REFERENCE_CANDIDATE], measures: [listedMeasure] }]);
   });
 
   it("refuses a campaign that follows it at another digest (witness)", () => {
     expect(() => laterExemptions({ path: AS_IS, text }, [later({ file: AS_IS, digest: `sha256:${"0".repeat(64)}` })])).toThrow(`results/campaigns/later.json follows ${AS_IS} at digest sha256:${"0".repeat(64)}, where the file has ${cited(sha256(text))}`);
   });
 
+  it("exempts only the measures of the candidates of that campaign and of the reference (witness, spec review of #310)", () => {
+    const [exemption] = laterExemptions({ path: AS_IS, text }, [later({ file: AS_IS, digest: cited(sha256(text)) })]);
+    const stray = measure("stray", "candidates/other/run-01/candidate", c(90));
+    const files = { "measure.json": `sha256:${"1".repeat(64)}` };
+    expect(() => checkCriteriaFreeze(inputs(campaign(), { exemptions: [{ ...exemption!, measures: [{ path: stray.path, files }] }], versioned: [stray], measureFiles: () => files }), history())).toThrow(`results/campaigns/later.json lists ${stray.path}, a measure of candidates/other/run-01/candidate, which is not a candidate it exempts`);
+  });
+
   it("refuses a campaign that follows it without the list of its measures", () => {
     const { measures: _, ...rest } = later({ file: AS_IS, digest: cited(sha256(text)) }).file;
-    expect(() => laterExemptions({ path: AS_IS, text }, [{ path: "results/campaigns/later.json", file: rest }])).toThrow("results/campaigns/later.json follows another campaign and does not list its measures");
+    expect(() => laterExemptions({ path: AS_IS, text }, [{ path: "results/campaigns/later.json", file: rest, runs: [FRAMED] }])).toThrow("results/campaigns/later.json follows another campaign and does not list its measures");
   });
 });

@@ -45,6 +45,9 @@ export const NEVER_ADMITTED = ["fixtures/legacy-app/", "prompts/as-is/"] as cons
 export const REFROZEN_DATABASES = ["gates/tools/osv/db.json", "score/maven/db.json"] as const;
 // Le kit de cadrage, gelé par G2 (spec 07).
 export const FRAMING_PATH = "prompts/framing/";
+// Le kit entier, tel que framingKit le recalcule : prompts/framing/ et le
+// code de la pile fournie (revue de la spec de #310).
+export const FRAMING_KIT_PATHS = [FRAMING_PATH, "runner/provided-stack/", "fixtures/archive-service/server.ts"] as const;
 // Fichiers de score/ qui peuvent changer entre G1 et G2 (spec 07, « Les trois
 // protections du verdict », point 1). Copie de SCORE_ALLOWLIST
 // (scripts/score-allowlist.ts), que score/ ne peut pas importer : un test
@@ -139,9 +142,9 @@ export function checkCriteriaFreeze({ campaign, hypothesisCommit, configurations
     }
   } else {
     checkBetweenFreezes(campaign, history, admitted, changing);
-    for (const { commit, frozen } of frozenChanges(history, second, bench, [...FROZEN_PATHS, FRAMING_PATH])) {
+    for (const { commit, frozen } of frozenChanges(history, second, bench, [...FROZEN_PATHS, ...FRAMING_KIT_PATHS])) {
       changing.add(commit);
-      const never = frozen.filter((file) => under(file, [...NEVER_ADMITTED, FRAMING_PATH]));
+      const never = frozen.filter((file) => under(file, [...NEVER_ADMITTED, ...FRAMING_KIT_PATHS]));
       if (never.length > 0) throw new ScoreError(`Commit ${commit} changes ${never.join(", ")}, which no fix may change after the second freeze`);
       if (!admitted.has(commit)) throw new ScoreError(`Commit ${commit} changes ${frozen.join(", ")} after the second freeze ${second}, and is not an admitted fix of the campaign`);
     }
@@ -276,13 +279,15 @@ export function exemptedMeasures(value: unknown, previous: { path: string; text:
 
 // Les listes des campagnes qui suivent celle-ci (`previousCampaign`), vues de
 // sa relecture : elle n'exempte que leurs mesures listées.
-export function laterExemptions(campaign: { path: string; text: string }, campaigns: readonly { path: string; file: CampaignFile }[]): Exemption[] {
+// `runs` : les runs des configurations de cette campagne ; ses mesures sont
+// celles de leurs candidats ou du candidat de référence (point 4).
+export function laterExemptions(campaign: { path: string; text: string }, campaigns: readonly { path: string; file: CampaignFile; runs: readonly string[] }[]): Exemption[] {
   const actual = cited(sha256(campaign.text));
-  return campaigns.flatMap(({ path, file }) => {
+  return campaigns.flatMap(({ path, file, runs }) => {
     const previous = file.previousCampaign;
     if (previous?.file !== campaign.path) return [];
     if (previous.digest !== actual) throw new ScoreError(`${path} follows ${campaign.path} at digest ${previous.digest}, where the file has ${actual}`);
     if (file.measures === undefined) throw new ScoreError(`${path} follows another campaign and does not list its measures`);
-    return [{ source: path, benchCommit: file.benchCommit, measures: checkListed(file.measures, path) }];
+    return [{ source: path, benchCommit: file.benchCommit, candidates: [...runs.map(measuredPath), REFERENCE_CANDIDATE], measures: checkListed(file.measures, path) }];
   });
 }
