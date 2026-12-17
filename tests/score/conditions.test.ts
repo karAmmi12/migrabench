@@ -107,6 +107,11 @@ describe("the expected conditions of a tool", () => {
     expect(() => expectedConditions([...CLAUDE.slice(0, 4), { ...CLAUDE[4]!, record: JSON.stringify(record) }], KIT)).toThrow("The runs without framing do not agree on toolVersion");
   });
 
+  it("refuse a run without its record (witness, review of #310)", () => {
+    const { record: _, ...rest } = CLAUDE[0]!;
+    expect(() => expectedConditions([rest, ...CLAUDE.slice(1)], KIT)).toThrow(`${CLAUDE[0]!.path}/provenance/agent-run.json is missing: the run gives no expected conditions`);
+  });
+
   it("refuse a run whose record lacks a condition", () => {
     const record = JSON.parse(CLAUDE[4]!.record) as Record<string, any>;
     delete record["image"];
@@ -185,6 +190,20 @@ describe("a framed launch", () => {
     expect(() => checkCampaignConditions(campaign((value) => (value.plain = [])))).toThrow(`Configuration ${FRAMED_ID} has no configuration without framing of claude-code: its conditions have no expected values`);
   });
 
+  it("refuses a campaign whose conditions nothing examines: no framed configuration, or one without launch (witnesses, review of #310)", () => {
+    expect(() => checkCampaignConditions(campaign((value) => (value.framed = [])))).toThrow("The campaign has no framed configuration: its conditions are not evaluable");
+    expect(() => checkCampaignConditions(campaign((value) => (value.framed[0]!.launches = [])))).toThrow(`Configuration ${FRAMED_ID} has no launch: its conditions are not evaluable`);
+  });
+
+  it("refuses two configurations without framing of the tool: the expected values would depend on their order (witness, review of #310)", () => {
+    expect(() => checkCampaignConditions(campaign((value) => value.plain.push({ id: "claude-code-without-framing-2", tool: "claude-code", runs: CLAUDE })))).toThrow(`Configuration ${FRAMED_ID} has 2 configurations without framing of claude-code: claude-code-without-framing, claude-code-without-framing-2`);
+  });
+
+  it("refuses a launch without its record, by that name (witness, review of #310)", () => {
+    const { record: _, ...rest } = launch();
+    expect(() => checkCampaignConditions(campaign((value) => (value.framed[0]!.launches = [rest])))).toThrow("candidates/claude-code-with-framing/run-01 has no record of its launch");
+  });
+
   it("refuses a framed configuration with a substituted run: the served model changed (witness)", () => {
     expect(() => checkCampaignConditions(campaign((value) => (value.framed[0]!.substituted = ["candidates/claude-code-with-framing/run-02"])))).toThrow(`Configuration ${FRAMED_ID} has a substituted run (candidates/claude-code-with-framing/run-02): the served model changed, a deviation that closes the reuse of the runs without framing`);
   });
@@ -221,6 +240,14 @@ describe("the readings refused by agent-run (point 8)", () => {
     expect(readingCategory(asReading(tier), expectedConditions(CLAUDE, KIT))).toBe("unverified");
     expect(readingCategory(asReading(unverified), expectedConditions(CLAUDE, KIT))).toBe("unverified");
     expect(readingCategory(asReading(reading()), expectedConditions(CLAUDE, KIT))).toBe("conforming");
+  });
+
+  it("refuse a refused reading whose outcome is not its category recomputed (witness, review of #310)", () => {
+    const claimed = reading(undefined, (value) => {
+      found(value, "serviceTiers", ["priority"]);
+      delete value.probe;
+    });
+    expect(() => checkCampaignConditions(campaign((value) => ((value.refused = [refused(claimed)]), (value.listed = [refused(claimed).path]))))).toThrow("results/conditions/claude-code-with-framing/20261220T100000Z says conforming, where its values make it unverified");
   });
 
   it("refuse a refused reading whose values all conform: the comparison of agent-run is wrong", () => {

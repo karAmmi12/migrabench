@@ -15,10 +15,10 @@ import { EXEMPTED_MEASURES_FORMAT, EXEMPTED_MEASURES_PATH, type ExemptedMeasures
 import { measureFileDigests } from "../score/freeze-git.ts";
 import { cited, sha256 } from "../shared/digest.ts";
 import { ROOT } from "../shared/root.ts";
+import { AS_IS_CAMPAIGN } from "./score-allowlist.ts";
 
 const COUNTED = "results/counted";
 const CONFIGURATIONS = "results/configurations";
-export const AS_IS_CAMPAIGN = "results/campaigns/20261211-fcd6236-as-is.json";
 
 export function exemptedMeasuresFile(root: string, campaignPath: string): ExemptedMeasuresFile {
   const text = (path: string) => readFileSync(join(root, path), "utf8");

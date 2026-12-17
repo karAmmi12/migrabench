@@ -204,7 +204,7 @@ function conditionsCampaign(root: string, kit: ConditionsCampaign["kit"], entrie
   const framed = entries.filter(({ file }) => file.framing === WITH_FRAMING);
   const runLaunch = (tree: ConfigurationTree, path: string): FramedLaunch => {
     const { agentRun, gateway, conditions, probeGateway } = tree.provenance(path);
-    return { path, kind: "run", record: agentRun ?? "{}", ...(gateway === undefined ? {} : { gateway }), ...(conditions === undefined ? {} : { conditions }), ...(probeGateway === undefined ? {} : { probeGateway }) };
+    return { path, kind: "run", ...(agentRun === undefined ? {} : { record: agentRun }), ...(gateway === undefined ? {} : { gateway }), ...(conditions === undefined ? {} : { conditions }), ...(probeGateway === undefined ? {} : { probeGateway }) };
   };
   const refused = framed.flatMap(({ file }) =>
     folders(join(root, CONDITIONS, file.id)).map((name) => {
@@ -223,7 +223,7 @@ function conditionsCampaign(root: string, kit: ConditionsCampaign["kit"], entrie
         ...[...file.runs, ...file.substituted].map((path) => runLaunch(tree, path)),
         ...tree.interruptions.map(({ path, files }): FramedLaunch => {
           const { [INTERRUPTION_FILE]: record, [GATEWAY_FILE]: gateway, [CONDITIONS_FILE]: conditions, [PROBE_GATEWAY_FILE]: probeGateway } = files;
-          return { path, kind: "interruption", record: record ?? "{}", ...(gateway === undefined ? {} : { gateway }), ...(conditions === undefined ? {} : { conditions }), ...(probeGateway === undefined ? {} : { probeGateway }) };
+          return { path, kind: "interruption", ...(record === undefined ? {} : { record }), ...(gateway === undefined ? {} : { gateway }), ...(conditions === undefined ? {} : { conditions }), ...(probeGateway === undefined ? {} : { probeGateway }) };
         }),
       ],
     })),

@@ -126,10 +126,11 @@ function recordConditions(record: Json, gateway: string | undefined): Partial<Co
 // Les valeurs attendues d'un outil : les cinq runs sans cadrage, identiques
 // entre eux sur chaque condition. NCPU vient du kit : les relevés de décembre
 // ne le portent pas (spec 07).
-export function expectedConditions(runs: readonly { path: string; record: string; gateway?: string }[], kit: KitCampaign): ConditionValues {
+export function expectedConditions(runs: readonly { path: string; record?: string; gateway?: string }[], kit: KitCampaign): ConditionValues {
   if (runs.length === 0) throw new ScoreError("No run without framing gives the expected conditions");
   const each = runs.map(({ path, record, gateway }) => {
     const where = `${path}/provenance/agent-run.json`;
+    if (record === undefined) throw new ScoreError(`${where} is missing: the run gives no expected conditions`);
     const values = { ...recordConditions(parse(record, where), gateway), ...servedConditions(gateway ?? "") };
     for (const name of CONDITION_NAMES) if (values[name] === undefined) throw new ScoreError(`${where} gives no ${name}`);
     return { ...values, dockerVm: { memoryBytes: (values.dockerVm as Json)["memoryBytes"], ncpu: kit.dockerVm.ncpu } } as ConditionValues;
@@ -171,8 +172,8 @@ const deviations = (reading: ConditionsReading, expected: ConditionValues) => {
 export interface FramedLaunch {
   path: string;
   kind: "run" | "interruption";
-  // agent-run.json ou interruption.json.
-  record: string;
+  // agent-run.json ou interruption.json ; absent, le lancement est refusé.
+  record?: string;
   gateway?: string;
   conditions?: string;
   probeGateway?: string;
@@ -181,7 +182,7 @@ export interface FramedLaunch {
 export interface ConditionsCampaign {
   kit: KitCampaign;
   framed: { id: string; tool: string; launches: FramedLaunch[]; substituted: string[] }[];
-  plain: { id: string; tool: string; runs: { path: string; record: string; gateway?: string }[] }[];
+  plain: { id: string; tool: string; runs: { path: string; record?: string; gateway?: string }[] }[];
   // Les relevés refusés de results/conditions/, et ceux que liste la campagne.
   refused: { path: string; configuration: string; text: string; probeGateway?: string }[];
   listed: readonly string[];
@@ -201,10 +202,15 @@ export function checkCampaignConditions(campaign: ConditionsCampaign): void {
   const held = campaign.refused.map(({ path }) => path).toSorted();
   if (canonical(listed) !== canonical(held)) throw new ScoreError(`The campaign lists the refused readings ${listed.length === 0 ? "none" : listed.join(", ")}, where results/conditions/ holds ${held.length === 0 ? "none" : held.join(", ")}`);
 
+  // Rien d'examiné n'est jamais réussi (revue de #310).
+  if (campaign.framed.length === 0) throw new ScoreError("The campaign has no framed configuration: its conditions are not evaluable");
   const expectedOf = new Map<string, ConditionValues>();
   for (const { id, tool, launches, substituted } of campaign.framed) {
+    if (launches.length === 0) throw new ScoreError(`Configuration ${id} has no launch: its conditions are not evaluable`);
     if (substituted.length > 0) throw new ScoreError(`Configuration ${id} has a substituted run (${substituted.join(", ")}): the served model changed, a deviation that closes the reuse of the runs without framing`);
-    const plain = campaign.plain.find((entry) => entry.tool === tool);
+    const plains = campaign.plain.filter((entry) => entry.tool === tool);
+    if (plains.length > 1) throw new ScoreError(`Configuration ${id} has ${plains.length} configurations without framing of ${tool}: ${plains.map((entry) => entry.id).join(", ")}`);
+    const plain = plains[0];
     if (plain === undefined) throw new ScoreError(`Configuration ${id} has no configuration without framing of ${tool}: its conditions have no expected values`);
     const expected = expectedConditions(plain.runs, campaign.kit);
     expectedOf.set(id, expected);
@@ -225,6 +231,7 @@ export function checkCampaignConditions(campaign: ConditionsCampaign): void {
     const category = readingCategory(reading, expected);
     if (category === "deviation") throw new ScoreError(`${path} is a deviation (${deviations(reading, expected).join(", ")}): the reuse of the runs without framing is closed for the campaign`);
     if (category === "conforming") throw new ScoreError(`${path} is a refused reading whose values all conform: the comparison of agent-run is wrong`);
+    if (reading.outcome !== category) throw new ScoreError(`${path} says ${String(reading.outcome)}, where its values make it ${category}`);
   }
 }
 
@@ -239,6 +246,7 @@ function expectations(reading: ConditionsReading, expected: ConditionValues, wha
 function checkLaunch(configuration: string, launch: FramedLaunch, expected: ConditionValues): void {
   const what = launch.path;
   const name = launch.path.split("/").at(-1) as string;
+  if (launch.record === undefined) throw new ScoreError(`${what} has no record of its launch`);
   const record = parse(launch.record, `${what}: its record`);
   const ref = record["conditions"] as { file?: unknown; digest?: unknown } | undefined;
   if (ref === undefined || launch.conditions === undefined) throw new ScoreError(`${what} has no reading of its conditions`);
