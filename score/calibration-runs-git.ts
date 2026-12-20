@@ -3,7 +3,8 @@
 // une erreur, jamais « d'autres entrées ».
 import { readFileSync, realpathSync } from "node:fs";
 import { join } from "node:path";
-import { type CalibrationFacts } from "./calibration-runs.ts";
+import { calibrationFreeze, type CalibrationFacts } from "./calibration-runs.ts";
+import type { CampaignFile } from "./campaign-file.ts";
 import { git, gitOut, isAncestor } from "./git.ts";
 import { ScoreError } from "./input.ts";
 
@@ -22,6 +23,14 @@ export function calibrationFacts(root: string, { freeze, benchCommit }: { freeze
     descendsFrom: (commit, ancestor) => isAncestor(root, ancestor, commit),
     onMainLine: (commit) => gitOut(root, ["rev-list", "--first-parent", benchCommit]).split("\n").includes(commit),
   };
+}
+
+// Les faits Git d'une campagne, ancrés sur son gel des étalonnages (G2 s'il
+// existe, sinon G1 ; revue de conception de #310, point 11) : le chargeur et
+// le contrôle en ligne passent tous deux par ici. Absents sans gel.
+export function campaignCalibrationFacts(root: string, file: Pick<CampaignFile, "criteriaFreeze" | "secondFreeze" | "benchCommit">): CalibrationFacts | undefined {
+  const freeze = calibrationFreeze(file);
+  return freeze === undefined ? undefined : calibrationFacts(root, { freeze, benchCommit: file.benchCommit });
 }
 
 // Un fichier de campagne, son relevé ou un résultat d'étalonnage, lus dans

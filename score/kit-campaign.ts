@@ -8,11 +8,32 @@
 // qui l'a donnée. Cause probable d'un écart selon Karim, non relevée : une
 // mise à jour de Docker Desktop, qui changerait de quelques Mo la mémoire
 // vue par la VM à réglage égal. La version est relevée pour la nommer.
+//
+// `kit-campaign/2` (spec 07 ; revue de conception de #310, point 11) : le kit
+// d'une campagne qui a un second gel, sous prompts/framing/. Il porte aussi le
+// nombre de processeurs de la VM (NCPU), relevé avant le premier run de
+// contrôle cadré : les relevés de décembre ne le portent pas.
+import type { CampaignFile } from "./campaign-file.ts";
 import { CAMPAIGN_REFERENCES } from "./campaign.ts";
 import { ScoreError } from "./input.ts";
 
 export const KIT_CAMPAIGN_FORMAT = "kit-campaign/1";
+export const FRAMING_KIT_CAMPAIGN_FORMAT = "kit-campaign/2";
+// Le kit de la campagne AS-IS, celui de toute campagne sans second gel.
 export const KIT_CAMPAIGN_PATH = "prompts/as-is/campaign.json";
+const FRAMING_KITS = "prompts/framing/";
+
+// Le kit d'une campagne : celui qu'elle nomme si elle a un second gel, sinon
+// celui de l'AS-IS.
+export function kitCampaignPath(file: Pick<CampaignFile, "secondFreeze" | "kitCampaign">): string {
+  if (file.secondFreeze === undefined) {
+    if (file.kitCampaign !== undefined) throw new ScoreError(`A campaign without a second freeze has the kit of prompts/as-is/ and names none: it names ${file.kitCampaign}`);
+    return KIT_CAMPAIGN_PATH;
+  }
+  const path = file.kitCampaign;
+  if (typeof path !== "string" || !path.startsWith(FRAMING_KITS) || path.includes("..")) throw new ScoreError(`A campaign with a second freeze names its kit under ${FRAMING_KITS} (kitCampaign): it names ${String(path)}`);
+  return path;
+}
 
 // Limites du conteneur de l'agent (revue de #234) : la mémoire est une part
 // fixe de la VM de Docker, le nombre de processus est borné.
@@ -22,6 +43,8 @@ export const CONTAINER_PIDS_LIMIT = 4096;
 export interface DockerVm {
   // MemTotal de `docker info`.
   memoryBytes: number;
+  // NCPU de `docker info`, en kit-campaign/2 seulement.
+  ncpu?: number;
   // Plateforme du serveur dans `docker version` (« Docker Desktop 4.55.0
   // (213807) »).
   desktop: string;
@@ -33,7 +56,7 @@ export interface DockerVm {
 export type PhaseDEntry = { reference: number } | { configuration: string; rank: number };
 
 export interface KitCampaign {
-  format: typeof KIT_CAMPAIGN_FORMAT;
+  format: typeof KIT_CAMPAIGN_FORMAT | typeof FRAMING_KIT_CAMPAIGN_FORMAT;
   ceilingMs: number;
   n: number;
   dockerVm: DockerVm;
@@ -62,12 +85,14 @@ export function launchConditions(record: { container?: unknown; docker?: unknown
 
 export function checkKitCampaign(value: unknown, path: string): KitCampaign {
   const kit = value as Partial<KitCampaign> | null;
-  if (kit?.format !== KIT_CAMPAIGN_FORMAT) throw new ScoreError(`${path} is in format ${String(kit?.format)}, where ${KIT_CAMPAIGN_FORMAT} is expected`);
+  if (kit?.format !== KIT_CAMPAIGN_FORMAT && kit?.format !== FRAMING_KIT_CAMPAIGN_FORMAT) throw new ScoreError(`${path} is in format ${String(kit?.format)}, where ${KIT_CAMPAIGN_FORMAT} or ${FRAMING_KIT_CAMPAIGN_FORMAT} is expected`);
   if (!isPositiveInteger(kit.ceilingMs) || !isPositiveInteger(kit.n)) throw new ScoreError(`${path} gives no ceiling and no N`);
   const vm = kit.dockerVm;
   if (!isPositiveInteger(vm?.memoryBytes) || typeof vm?.desktop !== "string" || vm.desktop === "") throw new ScoreError(`${path} gives no Docker VM: its memory in bytes and the version of Docker Desktop`);
+  if (kit.format === FRAMING_KIT_CAMPAIGN_FORMAT && !isPositiveInteger(vm.ncpu)) throw new ScoreError(`${path} gives no number of processors of the Docker VM (ncpu)`);
+  if (kit.format === KIT_CAMPAIGN_FORMAT && vm.ncpu !== undefined) throw new ScoreError(`${path} gives the number of processors of the Docker VM, which ${KIT_CAMPAIGN_FORMAT} does not carry`);
   const phaseD = checkPhaseD(kit.phaseD, kit.n, path);
-  return { format: kit.format, ceilingMs: kit.ceilingMs, n: kit.n, dockerVm: { memoryBytes: vm.memoryBytes, desktop: vm.desktop }, phaseD };
+  return { format: kit.format, ceilingMs: kit.ceilingMs, n: kit.n, dockerVm: { memoryBytes: vm.memoryBytes, desktop: vm.desktop, ...(vm.ncpu === undefined ? {} : { ncpu: vm.ncpu }) }, phaseD };
 }
 
 // Forme de l'ordre de la phase D (G6) : cinq références numérotées de 1 à 5

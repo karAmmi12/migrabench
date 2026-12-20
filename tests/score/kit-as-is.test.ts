@@ -3,6 +3,12 @@
 // déclaration. Le plafond et N sont recalculés ici depuis les fichiers
 // versionnés des runs de contrôle, par les règles de la revue de conception
 // de #237 (G2, G3, G4, validées par Karim le 05/12 ; G9 et G10 le 07/12).
+//
+// Étape 7 (revue de conception de #310, point 12) : les configurations
+// cadrées rejoignent results/configurations/. Les contrôles de la campagne
+// AS-IS portent sur ses configurations, celles sans cadrage, et restent
+// aussi stricts ; les cadrées sont exactement les deux de la déclaration,
+// avec la déclaration de leur outil sans cadrage et un `framingKit`.
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
@@ -11,7 +17,9 @@ import { checkKitCampaign, KIT_CAMPAIGN_PATH } from "../../score/kit-campaign.ts
 
 const read = <T>(path: string): T => JSON.parse(readFileSync(path, "utf8")) as T;
 const kit = checkKitCampaign(read<unknown>(KIT_CAMPAIGN_PATH), KIT_CAMPAIGN_PATH);
-const configurations = readdirSync("results/configurations").map((name) => read<ConfigurationFile>(`results/configurations/${name}`));
+const all = readdirSync("results/configurations").map((name) => read<ConfigurationFile>(`results/configurations/${name}`));
+const configurations = all.filter((file) => file.framing === "without-framing");
+const framed = all.filter((file) => file.framing !== "without-framing");
 const byTool = (tool: string) => configurations.find((file) => file.tool === tool)!;
 
 // Runs de contrôle derrière la passerelle, sur le kit prompts/as-is (G1).
@@ -185,5 +193,43 @@ describe("the declaration (ADR 0012, ADR 0013)", () => {
     const declaration = read<{ pairs: { framing: string[]; tool: string[] } }>("score/hypothesis.json");
     expect(declaration.pairs.tool).toEqual(["claude-code-with-framing", `${byTool("antigravity-cli").tool}-with-framing`]);
     expect(declaration.pairs.framing).toEqual(["claude-code-without-framing", "claude-code-with-framing"]);
+  });
+});
+
+// Une configuration cadrée (#310, point 12) : la déclaration de son outil sans
+// cadrage, sauf l'identifiant, le cadrage et le répertoire, plus le kit de
+// cadrage ; ni campagne avant la phase D, ni autre champ.
+const FRAMED_IDS = ["claude-code-with-framing", "antigravity-cli-with-framing"];
+function expectFramedConfiguration(file: ConfigurationFile): void {
+  const { runs, substituted, interruptions, campaign: _, framingKit, ...declaration } = file;
+  expect(FRAMED_IDS).toContain(file.id);
+  const tool = file.id.replace(/-with-framing$/, "");
+  expect(declaration).toEqual({ ...DECLARATIONS[`${tool}-without-framing`], id: file.id, framing: "with-framing", directory: `candidates/${file.id}` });
+  expect(framingKit).toMatchObject({ notice: expect.stringMatching(/^sha256:[0-9a-f]{64}$/), providedStack: expect.stringMatching(/^sha256:[0-9a-f]{64}$/) });
+  expect(Object.values(framingKit!.skills)).toHaveLength(2);
+  for (const list of [runs, substituted, interruptions]) expect(Array.isArray(list)).toBe(true);
+}
+
+describe("the framed configurations (#310, point 12)", () => {
+  const kitOfFraming = { skills: { "struts-inventory": `sha256:${"1".repeat(64)}`, "screen-migration": `sha256:${"2".repeat(64)}` }, notice: `sha256:${"3".repeat(64)}`, providedStack: `sha256:${"4".repeat(64)}` };
+  const { campaign: _, ...plain } = byTool("claude-code");
+  const example: ConfigurationFile = { ...plain, id: "claude-code-with-framing", framing: "with-framing", directory: "candidates/claude-code-with-framing", framingKit: kitOfFraming, runs: [], substituted: [], interruptions: [] };
+
+  it("are the two of the declaration at most, each with the declaration of its tool and a framing kit", () => {
+    expect(framed.map((file) => file.id).filter((id) => !FRAMED_IDS.includes(id))).toEqual([]);
+    for (const file of framed) expectFramedConfiguration(file);
+    expect(() => expectFramedConfiguration(example)).not.toThrow();
+  });
+
+  it("refuse a framed configuration whose declaration differs from its tool without framing, or without a framing kit (witnesses)", () => {
+    const { framingKit: _kit, ...withoutKit } = example;
+    for (const change of [{ model: "claude-opus-5-5" }, { effort: "medium" }, { kit: { ...example.kit, brief: `sha256:${"0".repeat(64)}` } }, { id: "codex-cli-with-framing" }, { directory: "candidates/other" }]) {
+      expect(() => expectFramedConfiguration({ ...example, ...change }), JSON.stringify(change)).toThrow();
+    }
+    expect(() => expectFramedConfiguration(withoutKit)).toThrow();
+  });
+
+  it("leave the checks of the AS-IS configurations as strict: a framed configuration is not one of them (witness)", () => {
+    expect(() => expectCampaignConfiguration(example)).toThrow();
   });
 });
