@@ -22,6 +22,7 @@ function campaign(edit: (runs: CampaignRuns) => void = () => {}): CampaignRuns {
   const configuration = (id: string) => ({
     id,
     n: 2,
+    framed: id.endsWith("-with-framing"),
     owned: [runOf(id, "run-01"), runOf(id, "run-02")],
     launches: [runOf(id, "run-01"), runOf(id, "run-02")].map((path) => ({ path, conditions: structuredClone(CONDITIONS) })),
   });
@@ -157,6 +158,7 @@ describe("the inputs of the checks, read in the records of a configuration", () 
     expect(runs.configurations).toEqual([
       {
         id: ID,
+        framed: false,
         n: 3,
         owned: [run(1), run(2)],
         launches: [run(1), run(2), interruptionPath(ID, "run-03"), interruptionPath(ID, "run-04")].map((path) => ({ path, conditions: CONDITIONS })),

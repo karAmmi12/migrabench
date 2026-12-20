@@ -1,0 +1,118 @@
+{
+  "format": "exempted-measures/1",
+  "campaign": {
+    "file": "results/campaigns/20261211-fcd6236-as-is.json",
+    "digest": "sha256:8dfd2e365b3350e0f6f4768eca216e6c49f706b74d2f1d21fc8ed1c38431b5fc"
+  },
+  "measures": [
+    {
+      "path": "results/counted/20261211T172301Z-fcd6236-claude-code-without-framing-run-01-candidate-ci48835291918.1-1",
+      "files": {
+        "measure.json": "sha256:610aa10c64fffdfb1168cabd44f7c4c8844c708ee0852c572de8b9cfe7ccec4e",
+        "oracle.json": "sha256:3f1d26f4f3fd9423cc34f54fd870bd0fe18a72d0eec1b9c7647ab371e22379ac"
+      }
+    },
+    {
+      "path": "results/counted/20261211T172400Z-fcd6236-antigravity-cli-without-framing-run-01-candidate-ci48835523347.1-1",
+      "files": {
+        "evidence.json": "sha256:ea6b74eab40ecddd7627c15f6cc587aaf37092ae210dd321f72a942c3b2082df",
+        "measure.json": "sha256:6854df8cc5e9f33fa6698198d29d82c534b57365b111264448202c86bdab2573",
+        "oracle.json": "sha256:db6096d2b49fa41f18ec05a55bf123a495ee03ea1147434db2a2f7117d29dd48"
+      }
+    },
+    {
+      "path": "results/counted/20261211T172531Z-fcd6236-antigravity-cli-without-framing-run-02-candidate-ci48835757206.1-1",
+      "files": {
+        "evidence.json": "sha256:fd01d3ee763b9a9c1d1d41230c689a479088f2b503295a8797b1f168dfb007eb",
+        "measure.json": "sha256:5b4cc9b3cc0bb980a6b3fe69a6a067d4c244a26ada3a8146d98e32dd3e51110d",
+        "oracle.json": "sha256:3212677f5c40e7f9745e97c08d47cba356beba8548c0b306aab1d7ee1d2a86d0"
+      }
+    },
+    {
+      "path": "results/counted/20261211T172749Z-fcd6236-claude-code-without-framing-run-02-candidate-ci48836215985.1-1",
+      "files": {
+        "measure.json": "sha256:d9c0f609b7ce9ae6a7291197fdc4aa8e45565067df225def4ee0399a4146b197",
+        "oracle.json": "sha256:086c87305b0b3e86c837888fb61f92c08c70e2c0cc73fa5f816bc7b613813e8a"
+      }
+    },
+    {
+      "path": "results/counted/20261211T172852Z-fcd6236-claude-code-without-framing-run-03-candidate-ci48836442597.1-1",
+      "files": {
+        "measure.json": "sha256:95b5ce50b4967d89f02bf1088014a34547e219947b88e7a7157b64f0a360e445",
+        "oracle.json": "sha256:8502196044051d2c257ae5288239a86b47df8b6ad1d1382360205ae522d28dcc"
+      }
+    },
+    {
+      "path": "results/counted/20261211T173602Z-fcd6236-antigravity-cli-without-framing-run-03-candidate-ci48836671197.1-1",
+      "files": {
+        "measure.json": "sha256:2a9dcce7d0f0a93f6c8ad80bd3faf346343cdb7145c486a40d2e1121f6039d92",
+        "oracle.json": "sha256:dd76a9337796d444faac376e49ac39d7ab7c50a39e5e9b4e39492cfe20e8fe24"
+      }
+    },
+    {
+      "path": "results/counted/20261211T174055Z-fcd6236-antigravity-cli-without-framing-run-04-candidate-ci48837141703.1-1",
+      "files": {
+        "measure.json": "sha256:e2b44665a5b4285400ad2daa9a0aa7881c221958507c2123d03fa31c0da6f966",
+        "oracle.json": "sha256:51953cf5fc7f7cba33eae40abefcdc81469489ab0f2e4c509e40413257f65dec"
+      }
+    },
+    {
+      "path": "results/counted/20261211T174346Z-fcd6236-claude-code-without-framing-run-04-candidate-ci48837371742.1-1",
+      "files": {
+        "measure.json": "sha256:a018547eecb6648376403a743521e77b286261f9dc33ef09519d0f152709ee75",
+        "oracle.json": "sha256:280dc3b2bfdbd1047272b65c2ed5c9add8d12ba6b4b28cf1e4c8f7c1d12664d2"
+      }
+    },
+    {
+      "path": "results/counted/20261211T174620Z-fcd6236-claude-code-without-framing-run-05-candidate-ci48837828609.1-1",
+      "files": {
+        "measure.json": "sha256:9206166d8e79a16b6c386629a9215595f83a552593b638b2c441a75268ef266c",
+        "oracle.json": "sha256:194527c9d83a055edbdbb8c3ac09241975d50deef0a888fd4ce15fea620e6870"
+      }
+    },
+    {
+      "path": "results/counted/20261211T175231Z-fcd6236-antigravity-cli-without-framing-run-05-candidate-ci48838057733.1-1",
+      "files": {
+        "measure.json": "sha256:f7197853730128514677b2cb0c405cbedb96d9f43a9466957bfcaeb51eb573f9",
+        "oracle.json": "sha256:1cc630673f8e8871b80a2fd43556d47b5155dd443a4df586e98786078367410e"
+      }
+    }
+  ],
+  "references": [
+    {
+      "path": "results/counted/20261211T172136Z-fcd6236-reference-candidate-ci48835057672.1-1",
+      "files": {
+        "measure.json": "sha256:1ef4daf3a564459c902802774195c6aabe260b647a281fe9d7b7cd4b5baebab9",
+        "oracle.json": "sha256:e6bdf80e1a812738140221a865a20959a00b219dfa12b877952a842bedb4e1b9"
+      }
+    },
+    {
+      "path": "results/counted/20261211T172625Z-fcd6236-reference-candidate-ci48835984950.1-1",
+      "files": {
+        "measure.json": "sha256:83da14a3206855df2c8585198e8e6e4ce46d83a07c9a6f0adb96c7b811e817cc",
+        "oracle.json": "sha256:b9f508c6871e13015547901153ab2a2f318bf9845b34fcbbc60657e87453ceee"
+      }
+    },
+    {
+      "path": "results/counted/20261211T173947Z-fcd6236-reference-candidate-ci48836898081.1-1",
+      "files": {
+        "measure.json": "sha256:57bc685e36b0bf35685d25db99be0ded18dfe7394b60db14b8d954fdcf642b2b",
+        "oracle.json": "sha256:aaad874fc76a740663cb4937f7efb85ff466c7a7b7f54aed1d0f888b8e643495"
+      }
+    },
+    {
+      "path": "results/counted/20261211T174531Z-fcd6236-reference-candidate-ci48837599519.1-1",
+      "files": {
+        "measure.json": "sha256:99fad777777f58a38bd4241e3687a9310f24076cb73c2f80b2345f81e1198e07",
+        "oracle.json": "sha256:4341cf8c7e8047916f183e89c27cac5df53d39fcc72389568991328cdc2ca906"
+      }
+    },
+    {
+      "path": "results/counted/20261211T175407Z-fcd6236-reference-candidate-ci48838287618.1-1",
+      "files": {
+        "measure.json": "sha256:287dfc3cac9b6f0bd3ab84f8d05875c5ed5c06c6e1276c6a36b65a06e82617af",
+        "oracle.json": "sha256:37a6307036b3257f4d8543b0a6edafd3981c5e73fc4c5483caf5afef6349f0bd"
+      }
+    }
+  ]
+}

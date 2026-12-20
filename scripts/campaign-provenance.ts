@@ -180,7 +180,8 @@ export function changedPaths(root: string, base: string, head: string, paths: re
 }
 
 // Les champs d'un fichier de campagne que seule l'API peut confirmer.
-const CHECKED_FIELDS = ["format", "benchCommit", "criteriaFreeze", "calibration", "calibrationRuns", "abandoned"] as const;
+// `secondFreeze` : l'ancre de l'étalonnage d'une campagne avec G2 (#310).
+const CHECKED_FIELDS = ["format", "benchCommit", "criteriaFreeze", "secondFreeze", "calibration", "calibrationRuns", "abandoned"] as const;
 
 // Les campagnes `campaign/2` qu'une PR doit confronter à l'API : celles qu'elle
 // ajoute, dont elle change un de ces champs, ou le relevé. Les autres
