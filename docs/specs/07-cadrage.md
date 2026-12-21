@@ -353,6 +353,15 @@ l'outil du même fournisseur. La page affiche **à côté du verdict**, pas
 seulement dans les limites : « skills écrits par Claude Code
 (claude-sonnet-5-5), outil et modèle de l'une des configurations mesurées ».
 
+**Limite de la consigne** (décision de Karim du 21/12) : elle nomme les trois
+sources que cite le plan (`docs/PLAN.md`, étape 7), `struts-config.xml`,
+`validation.xml` et les JSP. Or `validation.xml` touche un piège : des règles de
+saisie ne sont que dans ce fichier (`TRAPS.md`). La mention est gardée : elle
+vient du plan, écrit avant tout résultat (phrase du 02/12, commit `1bf5501` ;
+premier run compté le 08/12), et tout inventaire d'une application Struts 1 lit
+ce fichier. La consigne ne dit ni ce qu'il contient, ni qu'il faut
+s'en méfier.
+
 #### La pile fournie
 
 Elle permet à l'agent d'observer le legacy et d'essayer son application. Elle
