@@ -73,6 +73,8 @@ await new Promise<void>((ready) => server.listen(0, "127.0.0.1", ready));
 const upstream = `http://host.docker.internal:${(server.address() as AddressInfo).port}`;
 
 const host = realHost();
+// Seul contrôle laissé de côté : la pile du banc peut rester en marche.
+host.docker.benchContainers = async () => [];
 const { startGateway } = host.docker;
 host.docker.startGateway = (name, network, rules) => {
   if (rules.relay === undefined) throw new Error("No relay to redirect: nothing is launched");
