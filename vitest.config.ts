@@ -26,9 +26,13 @@ const LEGACY_RESTART = "tests/seam-a/access-log.test.ts";
 // complet, qui ralentirait les tests du Seam A en parallèle. Son propre
 // groupe, après LEGACY_RESTART ; il ne touche pas à la pile.
 const LEGACY_COPY_BUILD = "tests/legacy-copy/legacy-copy-builds.test.ts";
+// Les deux piles démarrées ensemble (#311) : la pile de mesure, la pile
+// fournie et une passerelle. Son propre groupe, le dernier : il ne tourne
+// qu'avec MIGRABENCH_PROVIDED_STACK_TESTS=1.
+const TWO_STACKS = "tests/provided-stack/two-stacks.test.ts";
 
 // Ordre des groupes : pure et stack, puis BENCH_TOOLS, FOREIGN_STACK, RUNNER_ERRORS,
-// INTERRUPTED, INTERRUPTED_CALIBRATION, LEGACY_RESTART et LEGACY_COPY_BUILD. Aucun en 0 : avec un seul worker (runner de la CI), Vitest range les fichiers d'un
+// INTERRUPTED, INTERRUPTED_CALIBRATION, LEGACY_RESTART, LEGACY_COPY_BUILD et TWO_STACKS. Aucun en 0 : avec un seul worker (runner de la CI), Vitest range les fichiers d'un
 // projet en groupOrder 0 dans un groupe séquentiel placé après tous les autres
 // (groupSpecs de Vitest 5), et pure et stack passeraient en dernier (#67).
 
@@ -37,7 +41,7 @@ const LEGACY_COPY_BUILD = "tests/legacy-copy/legacy-copy-builds.test.ts";
 // refus de tout Vitest lancé hors de `npm test` (#163), puis le marqueur du
 // Seam A, tiré une fois par exécution (#67).
 const STACK_SETUP = ["tests/bench-lock-held.setup.ts", "tests/seam-a-marker.setup.ts"];
-const SPECIAL = [BENCH_TOOLS, FOREIGN_STACK, RUNNER_ERRORS, INTERRUPTED, INTERRUPTED_CALIBRATION, LEGACY_RESTART, LEGACY_COPY_BUILD];
+const SPECIAL = [BENCH_TOOLS, FOREIGN_STACK, RUNNER_ERRORS, INTERRUPTED, INTERRUPTED_CALIBRATION, LEGACY_RESTART, LEGACY_COPY_BUILD, TWO_STACKS];
 const stack = (name: string, include: string[], groupOrder: number, exclude: string[] = configDefaults.exclude) => ({
   extends: true as const,
   test: { name, include, exclude, globalSetup: STACK_SETUP, sequence: { groupOrder } },
@@ -57,6 +61,7 @@ export default defineConfig({
       stack("interrupted-calibration", [INTERRUPTED_CALIBRATION], 6),
       stack("legacy-restart", [LEGACY_RESTART], 7),
       stack("legacy-copy-build", [LEGACY_COPY_BUILD], 8),
+      stack("two-stacks", [TWO_STACKS], 9),
     ],
   },
 });

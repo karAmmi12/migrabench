@@ -1,0 +1,5 @@
+        <Valve className="org.apache.catalina.valves.rewrite.RewriteValve" />
+        <Valve className="org.apache.catalina.valves.AccessLogValve"
+               directory="/var/log/acces" prefix="application" suffix=".log"
+               rotatable="false" buffered="false"
+               pattern="%{yyyy-MM-dd'T'HH:mm:ss.SSSZ}t %{localPort}r %a &quot;%r&quot; %s &quot;%{User-Agent}i&quot;" />

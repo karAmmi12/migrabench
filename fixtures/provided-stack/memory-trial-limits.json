@@ -1,0 +1,38 @@
+{
+  "format": "provided-stack-memory/1",
+  "at": "2026-12-15T22:51:48.334Z",
+  "benchCommit": "cad926bb3b1c24ebf51314f9c4c67a6c7699cab9",
+  "treeClean": true,
+  "images": {
+    "application": "sha256:02117618ea8689ff2ab893a3da85857a1655d490cadf170d8ae146f9aa1d368a",
+    "archive": "sha256:1e90e3a8e0aadd1a770c03261c51d74b6f78632480cd8c2ad3bb4db378cdd3e2"
+  },
+  "gatewayImage": "sha256:a1da41ac3a711ada3ab35b2d74a8a074a250ee942c00dafd190f4d4f045ef7d5",
+  "limits": {
+    "application": {
+      "memoryBytes": 1073741824,
+      "cpus": 1
+    },
+    "archive": {
+      "memoryBytes": 268435456,
+      "cpus": 1
+    }
+  },
+  "rounds": 10,
+  "requests": 940,
+  "samples": 33,
+  "loadMs": 4215,
+  "durationMs": 65336,
+  "vm": {
+    "totalBytes": 8216887296,
+    "lowestAvailableBytes": 6670508032,
+    "vmUsedBytes": 1546379264,
+    "containersBytes": 397158646,
+    "systemBytes": 1149220618
+  },
+  "peaks": {
+    "application": 418172109,
+    "archive": 26780631,
+    "gateway": 56235131
+  }
+}

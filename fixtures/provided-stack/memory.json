@@ -1,0 +1,47 @@
+{
+  "format": "provided-stack-memory/1",
+  "at": "2026-12-15T22:54:44.514Z",
+  "benchCommit": "4a36692399e0438ea5b364104021dbd84f5b7e9a",
+  "treeClean": true,
+  "images": {
+    "application": "sha256:02117618ea8689ff2ab893a3da85857a1655d490cadf170d8ae146f9aa1d368a",
+    "archive": "sha256:1e90e3a8e0aadd1a770c03261c51d74b6f78632480cd8c2ad3bb4db378cdd3e2"
+  },
+  "gatewayImage": "sha256:a1da41ac3a711ada3ab35b2d74a8a074a250ee942c00dafd190f4d4f045ef7d5",
+  "limits": {
+    "application": {
+      "memoryBytes": 628097024,
+      "cpus": 1
+    },
+    "archive": {
+      "memoryBytes": 40894464,
+      "cpus": 1
+    }
+  },
+  "rounds": 10,
+  "requests": 940,
+  "samples": 33,
+  "loadMs": 4225,
+  "durationMs": 65435,
+  "vm": {
+    "totalBytes": 8216887296,
+    "lowestAvailableBytes": 6721093632,
+    "vmUsedBytes": 1495793664,
+    "containersBytes": 507269611,
+    "systemBytes": 988524053
+  },
+  "oomKilled": {
+    "application": false,
+    "archive": false
+  },
+  "statuses": {
+    "200": 941,
+    "401": 1,
+    "403": 2
+  },
+  "peaks": {
+    "application": 430755021,
+    "archive": 23928504,
+    "gateway": 56193188
+  }
+}
