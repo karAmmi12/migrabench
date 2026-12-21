@@ -326,6 +326,25 @@ au plus, toutes versionnées ; au-delà, la question revient à Karim. Un sujet
 couvert par un piège et cité par le skill de lui-même n'est pas un motif de
 refus : l'auteur ne connaissait pas les pièges.
 
+**Modification du 21/12/2026** (revue de conception de #313, cas 1 et 5,
+décision de Karim) :
+
+- **Session coupée.** Dès que le modèle a répondu, une tentative compte parmi
+  les trois, même coupée (limite d'usage, signal, panne, plafond). Une session
+  coupée, sortie en erreur ou servie par un autre modèle est « non
+  évaluable » : elle est versionnée et jamais gardée, même si les deux fichiers
+  existent, car ils peuvent être inachevés. Ce n'est pas un sixième motif : il
+  juge la session, pas le skill. Sans cette règle, on pourrait couper une
+  session dont le début déplaît. Un refus avant le conteneur de l'agent, ou
+  une session où le modèle n'a jamais répondu, n'est pas une tentative ; son
+  relevé est versionné quand même.
+- **Fichier annexe** (`references/`, `scripts/`). Sa présence n'est pas un
+  motif de refus : il est gardé avec le skill. Il est soumis aux mêmes motifs
+  de contenu que le skill (3, 4 et 5 : commande qui demande le réseau ou un
+  outil absent, nom d'outil ou commande propre à un CLI, mention du banc), et
+  fait refuser la tentative s'il en viole un. Les bornes de 500 lignes et de
+  24 000 octets ne portent que sur `SKILL.md`.
+
 **Versionnés avant G2** : l'agent auteur, son modèle, son effort, son image,
 sa consigne, ses journaux et toutes ses tentatives.
 
