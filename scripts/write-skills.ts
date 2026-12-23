@@ -53,8 +53,9 @@ const CONTAINER = "skill-author";
 const GATEWAY = `${CONTAINER}-gateway`;
 const NETWORK = `${CONTAINER}-net`;
 
-// La sonde des runs, pour un /work vide au lieu de la copie et du brief.
-const RUN_WORK = '[ "$files" = "brief.md legacy-app " ]';
+// La sonde des runs, pour un /work vide. Son argument $6 ne le permet pas :
+// vide, il reprend le contenu attendu d'un run.
+const RUN_WORK = '[ "$files" = "$expected" ]';
 export const AUTHOR_ISOLATION_SCRIPT = GATEWAY_ISOLATION_SCRIPT.replace(RUN_WORK, '[ -z "$files" ]');
 if (AUTHOR_ISOLATION_SCRIPT === GATEWAY_ISOLATION_SCRIPT) throw new Error("The isolation probe of the runs no longer checks /work as expected");
 

@@ -225,7 +225,7 @@ it("the isolation probe wants an empty /work", () => {
   clean.push(dir);
   const lines = AUTHOR_ISOLATION_SCRIPT.split("\n");
   const at = lines.findIndex((line) => line.startsWith("files="));
-  const check = () => execFileSync("sh", ["-c", `status=0\n${lines.slice(at, at + 2).join("\n").replaceAll("/work |", `"${dir}" |`)}\necho "status $status"`], { encoding: "utf8" });
+  const check = () => execFileSync("sh", ["-c", `status=0\n${lines.slice(at, at + 3).join("\n").replaceAll("/work |", `"${dir}" |`)}\necho "status $status"`], { encoding: "utf8" });
   expect(check()).toContain("status 0");
   writeFileSync(join(dir, "brief.md"), "");
   expect(check()).toMatch(/LEAK[\s\S]*status 1/);
@@ -240,6 +240,8 @@ it("the skills of the kit are those of the admissible attempt, byte for byte", (
   const tree = (root: string) => Object.fromEntries(SKILL_NAMES.flatMap((name) => readdirSync(join(root, name), { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile()).map((entry) => join(entry.parentPath, entry.name))).map((file) => [file.slice(root.length + 1), readFileSync(file, "utf8")]));
   const skills = tree(join(ATTEMPTS, kept[0] as string, "work/skills"));
   expect(tree(FRAMING_SKILLS)).toEqual(skills);
+  // Les octets, qu'un décodage en UTF-8 pourrait confondre.
+  for (const file of Object.keys(skills)) expect(readFileSync(join(FRAMING_SKILLS, file)).equals(readFileSync(join(ATTEMPTS, kept[0] as string, "work/skills", file))), file).toBe(true);
   expect(readdirSync(FRAMING_SKILLS).toSorted()).toEqual([...SKILL_NAMES].toSorted());
   expect(admissibility(Object.fromEntries(Object.entries(skills).map(([file, text]) => [`skills/${file}`, text])), SKILL_NAMES)).toEqual([]);
 });

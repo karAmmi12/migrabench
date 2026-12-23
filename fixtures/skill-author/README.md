@@ -4,7 +4,8 @@ Spec 07, « L'écriture des skills » ; revue de conception et décisions de Kar
 dans les commentaires de #313. Script : `scripts/write-skills.ts` ; contrôle de
 recevabilité : `scripts/skill-admissibility.ts`.
 
-**État au 21/12 : aucune tentative lancée.**
+**État au 23/12 : une tentative, recevable, gardée.** Lancée par Karim sur
+`0a1d6b5`, sorties commitées en `4dd8820`. Aucune autre ne peut être lancée.
 
 ## Fichiers
 
@@ -42,6 +43,12 @@ avant toute écriture : il s'affiche et n'est pas versionné.
 - **Le contrôle lit les commandes, pas la prose** : « ouvrir un navigateur »
   passe, une commande citée pour la déconseiller est refusée. `$ARGUMENTS` et le
   dossier `.agents` ne font pas refuser.
+- **Le motif 3 ne lit pas un bloc sans langage.** Aucun bloc de commandes des deux
+  skills gardés ne porte `sh`, `bash`, `shell` ou `console` : le contrôle n'y a lu
+  que le code en ligne. Relus à part, étiquetés `sh`, ces blocs ne donnent aucun
+  motif (preuve de session du 23/12, avec un témoin `mvn` refusé). Le contrôle
+  n'est pas modifié : son empreinte est dans le relevé, et le changer demande une
+  décision de Karim.
 - **Le registre npm est joignable**, comme pendant un run.
 - **Les skills intégrés de Claude Code** sont dans la session de l'auteur, comme
   dans celles des runs.
