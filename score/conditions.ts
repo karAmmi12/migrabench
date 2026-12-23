@@ -107,6 +107,19 @@ export function servedConditions(gateway: string): Partial<Pick<ConditionValues,
   return { ...(servedModels === undefined ? {} : { servedModels }), ...(serviceTiers === undefined ? {} : { serviceTiers }) };
 }
 
+// La même lecture pour un relevé refusé, dont aucun run n'est parti (décision
+// de Karim du 23/12, #312) : une réponse 200 sans modèle servi, à côté de
+// réponses qui portent toutes le modèle attendu, laisse les deux valeurs
+// absentes, donc le relevé « non vérifié ». Une seule réponse d'un autre modèle
+// donne les modèles nommés, donc un écart. Jamais pour le relevé d'un run :
+// `servedConditions` y refuse ce journal.
+export function refusedServedConditions(gateway: string, expected: ConditionValues): ReturnType<typeof servedConditions> {
+  const answered = lines(gateway).filter((line) => line["kind"] === "request" && line["status"] === 200);
+  const named = [...new Set(answered.flatMap((line) => (typeof line["served"] === "string" ? [line["served"]] : [])))].toSorted();
+  if (named.length === 0 || answered.every((line) => typeof line["served"] === "string")) return servedConditions(gateway);
+  return named.every((model) => same([model], expected.servedModels)) ? {} : { servedModels: named };
+}
+
 // Les refus de la passerelle pour une requête au modèle, tunnels exclus
 // (revue de conception de #312, cas 4, décision de Karim du 15/12) : le même
 // outil dans la même image se comporte autrement. Le relevé est « non
@@ -211,14 +224,14 @@ export interface ConditionsCampaign {
 // sonde, à l'empreinte que cite le relevé.
 // Le journal porte son nom, et la ligne 1 les règles de la passerelle des
 // runs (revue Gemini de #333).
-function probeValues(reading: ConditionsReading, text: string | undefined, what: string, expected: ConditionValues): Partial<ConditionValues> {
+function probeValues(reading: ConditionsReading, text: string | undefined, what: string, expected: ConditionValues, read: (gateway: string, expected: ConditionValues) => Partial<ConditionValues> = servedConditions): Partial<ConditionValues> {
   const ref = reading.probe?.gateway;
   if (ref === undefined) return {};
   if (ref.file !== PROBE_GATEWAY_FILE) throw new ScoreError(`${what} cites ${String(ref.file)} as the log of its probe, where ${PROBE_GATEWAY_FILE} is expected`);
   if (text === undefined || cited(sha256(text)) !== ref.digest) throw new ScoreError(`${what} cites ${ref.file} with digest ${ref.digest}, which the file does not have`);
   const first = lines(text)[0];
   if (first?.["kind"] !== "started" || !same(first["rules"], expected.gatewayRules)) throw new ScoreError(`${what}: the log of its probe runs with gateway rules ${canonical(first?.["rules"])}, where the runs without framing have ${canonical(expected.gatewayRules)}`);
-  return servedConditions(text);
+  return read(text, expected);
 }
 
 export function checkCampaignConditions(campaign: ConditionsCampaign): void {
@@ -254,7 +267,7 @@ export function checkCampaignConditions(campaign: ConditionsCampaign): void {
     const reading = checkReading(text, `${path}/${CONDITIONS_FILE}`);
     if (reading.configuration !== configuration) throw new ScoreError(`${path} is a reading of configuration ${reading.configuration}, where ${configuration} is expected`);
     expectations(reading, expected, path);
-    const probe = probeValues(reading, probeGateway, path, expected);
+    const probe = probeValues(reading, probeGateway, path, expected, refusedServedConditions);
     const foundValues = valuesOf(reading, "found");
     // Avec une sonde, ses valeurs sont exactement celles trouvées : sans
     // réponse 200, aucune (revue Gemini de #333).

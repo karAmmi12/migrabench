@@ -33,6 +33,7 @@ Un run cadré se compare aux runs sans cadrage de décembre. La comparaison ne v
 - **Un lancement cadré n'accepte que le kit `prompts/as-is`.** Raison : un dossier mal tapé aurait donné d'autres empreintes, donc un écart définitif.
 - **Un arrêt garde sa cause, et l'écart est noté à côté** (`deviation`). Écarté : classer le run interrompu en run substitué, qui aurait changé les catégories du score.
 - **Sans aucun journal de la passerelle du prompt minimal, refus sans relevé.** Raison : le score refuse comme non évaluable un relevé sans sonde quand les autres conditions sont conformes.
+- **Une réponse 200 sans modèle servi, à côté d'une réponse conforme**, est lue par le score dans un relevé refusé seulement, comme « non vérifiée » (décision de Karim du 23/12). Une seule réponse d'un autre modèle en fait un écart. Écarté : la refuser partout, car un refus versionné d'`agent-run` aurait rendu la campagne non évaluable.
 
 ## Difficultés rencontrées
 

@@ -595,6 +595,15 @@ le détail est dans l'issue) :
       absentes sans réponse 200 ;
     - une réponse 200 sans modèle servi, à côté d'une réponse qui en nomme
       un, est refusée.
+
+    **Modification du 23/12/2026** (décision de Karim, PR #337 de #312) : ce
+    dernier cas est accepté dans un relevé **refusé** seulement. Le relevé
+    est « non vérifié », sans valeur trouvée du modèle servi ni du niveau de
+    service, si toutes les réponses qui portent un modèle servi portent le
+    modèle attendu. Une seule réponse servie par un autre modèle en fait un
+    écart. Le relevé d'un run, lui, reste refusé. Raison : sans cela, un
+    refus « non vérifié » d'`agent-run`, une fois versionné, rendait la
+    campagne non évaluable.
 - **Kit** : la nouvelle campagne nomme son kit (`kitCampaign`), au format
   `kit-campaign/2`, qui porte `dockerVm.ncpu`.
 

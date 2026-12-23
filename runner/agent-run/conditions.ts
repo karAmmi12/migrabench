@@ -12,7 +12,7 @@
 import { existsSync, readdirSync, readFileSync, realpathSync } from "node:fs";
 import { join } from "node:path";
 import { AGENT_RUN_FILE, type ConfigurationFile, type Kit, WITH_FRAMING } from "../../score/configuration.ts";
-import { CONDITION_NAMES, CONDITIONS_FORMAT, type ConditionName, type ConditionsReading, type ConditionValues, expectedConditions, PROBE_GATEWAY_FILE, readingCategory, refusedRequests, servedConditions } from "../../score/conditions.ts";
+import { CONDITION_NAMES, CONDITIONS_FORMAT, type ConditionName, type ConditionsReading, type ConditionValues, expectedConditions, PROBE_GATEWAY_FILE, readingCategory, refusedRequests, refusedServedConditions } from "../../score/conditions.ts";
 import { jsonLines } from "../../score/cost.ts";
 import { ScoreError } from "../../score/input.ts";
 import { CONTAINER_PIDS_LIMIT, containerMemoryBytes } from "../../score/kit-campaign.ts";
@@ -220,20 +220,6 @@ async function interruptible(wait: Promise<void>, abort: AbortSignal): Promise<v
   abort.removeEventListener("abort", stop);
 }
 
-// Cas 3 : une réponse 200 d'un autre modèle est un écart, même à côté d'une
-// réponse sans modèle servi, que le lecteur du score refuse de lire ; celle-ci
-// seule laisse la condition absente.
-function served(log: string, expected: ConditionValues): ReturnType<typeof servedConditions> {
-  try {
-    return servedConditions(log);
-  } catch (error) {
-    if (!(error instanceof ScoreError)) throw error;
-    const named = log.split("\n").flatMap((line) => jsonLines(line) ?? []).filter((line) => line["kind"] === "request" && line["status"] === 200).flatMap((line) => (typeof line["served"] === "string" ? [line["served"]] : []));
-    const servedModels = [...new Set(named)].toSorted();
-    return servedModels.every((model) => (expected.servedModels as string[]).includes(model)) ? {} : { servedModels };
-  }
-}
-
 export interface ReadingSource {
   configuration: string;
   launch: string;
@@ -252,7 +238,9 @@ function categoryWithout(skipped: readonly ConditionName[], reading: ConditionsR
 const uncompared = (control: boolean): ConditionName[] => (control ? ["ceilingMs"] : []);
 
 export function conditionsReading({ configuration, launch, checkedAt, expected, local, control, probe }: ReadingSource): ConditionsReading {
-  const answers = probe === undefined ? {} : served(probe.log, expected);
+  // Cas 3 : lu comme le score lit un relevé refusé ; une valeur absente ne laisse
+  // partir aucun run.
+  const answers = probe === undefined ? {} : refusedServedConditions(probe.log, expected);
   const attempts = probe?.attempts ?? [{ at: checkedAt, result: "minimal prompt not sent" }];
   const reads: Record<ConditionName, ConditionRead> = {
     ...local,
