@@ -107,6 +107,14 @@ export function servedConditions(gateway: string): Partial<Pick<ConditionValues,
   return { ...(servedModels === undefined ? {} : { servedModels }), ...(serviceTiers === undefined ? {} : { serviceTiers }) };
 }
 
+// Les refus de la passerelle pour une requête au modèle, tunnels exclus
+// (revue de conception de #312, cas 4, décision de Karim du 15/12) : le même
+// outil dans la même image se comporte autrement. Le relevé est « non
+// vérifié », même si une autre requête a reçu une réponse conforme.
+export function refusedRequests(gateway: string): string[] {
+  return lines(gateway).flatMap((line) => (line["kind"] === "request" && line["allowed"] === false ? [String(line["refusal"] ?? "no reason given")] : []));
+}
+
 // Les conditions qu'un relevé d'agent-run et la ligne 1 du journal de sa
 // passerelle donnent ; NCPU se lit dans le relevé s'il le porte.
 function recordConditions(record: Json, gateway: string | undefined): Partial<ConditionValues> {
@@ -157,12 +165,13 @@ function checkReading(text: string, what: string): ConditionsReading {
 
 const valuesOf = (reading: ConditionsReading, field: "expected" | "found"): Partial<ConditionValues> => Object.fromEntries(reading.conditions.flatMap((entry) => (entry[field] === undefined ? [] : [[entry.name, entry[field]]])));
 
-// La catégorie d'un relevé, refaite sur ses valeurs trouvées.
-export function readingCategory(reading: ConditionsReading, expected: ConditionValues): ReadingCategory {
+// La catégorie d'un relevé, refaite sur ses valeurs trouvées et sur les refus
+// de la passerelle de sa sonde.
+export function readingCategory(reading: ConditionsReading, expected: ConditionValues, refusals: readonly string[] = []): ReadingCategory {
   const found = valuesOf(reading, "found");
   const differing = CONDITION_NAMES.filter((name) => found[name] !== undefined && !same(found[name], expected[name]));
   if (differing.some((name) => !NOT_A_DEVIATION.includes(name))) return "deviation";
-  if (differing.length > 0 || CONDITION_NAMES.some((name) => found[name] === undefined)) return "unverified";
+  if (refusals.length > 0 || differing.length > 0 || CONDITION_NAMES.some((name) => found[name] === undefined)) return "unverified";
   return "conforming";
 }
 
@@ -255,7 +264,7 @@ export function checkCampaignConditions(campaign: ConditionsCampaign): void {
         if (!same(value, probe[name])) throw new ScoreError(`${path}: the reading gives ${name} ${value === undefined ? "none" : canonical(value)}, where its probe shows ${probe[name] === undefined ? "none" : canonical(probe[name])}`);
       }
     }
-    const category = readingCategory(reading, expected);
+    const category = readingCategory(reading, expected, reading.probe === undefined ? [] : refusedRequests(probeGateway ?? ""));
     if (category === "deviation") throw new ScoreError(`${path} is a deviation (${deviations(reading, expected).join(", ")}): the reuse of the runs without framing is closed for the campaign`);
     if (category === "conforming") throw new ScoreError(`${path} is a refused reading whose values all conform: the comparison of agent-run is wrong`);
     if (reading.outcome !== category) throw new ScoreError(`${path} says ${String(reading.outcome)}, where its values make it ${category}`);
@@ -296,6 +305,8 @@ function checkLaunch(configuration: string, launch: FramedLaunch, expected: Cond
   for (const condition of CONDITION_NAMES) {
     if (!same(found[condition], expected[condition])) throw new ScoreError(`${what}: the reading of its conditions says conforming, and ${condition} is ${canonical(found[condition])}, where ${canonical(expected[condition])} is expected`);
   }
+  const refusals = refusedRequests(launch.probeGateway ?? "");
+  if (refusals.length > 0) throw new ScoreError(`${what}: the gateway refused a request of its probe (${refusals.join("; ")}): the reading is unverified, never conforming`);
   // Ce que le lancement dit de lui-même, et ce que la sonde a servi : un run
   // le dit en entier, un relevé d'interruption ce qu'il porte.
   const own = { ...recordConditions(record, launch.gateway), ...probeValues(reading, launch.probeGateway, what, expected) };
