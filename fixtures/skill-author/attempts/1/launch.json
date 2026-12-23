@@ -1,0 +1,8 @@
+{
+  "startedAt": "2026-12-23T14:04:36.957Z",
+  "brief": "sha256:94c5cf053e1ba3305241cecffc3ba99a46fe0144a48102bfa303e254b5e2fe27",
+  "control": {
+    "scripts/skill-admissibility.ts": "sha256:5e28011365a5324019f3cc5a76f6dc0c85d7c414e7e29f63f88eae65c9b25a70",
+    "fixtures/skill-author/container-commands.txt": "sha256:b12ceb9860489c2043c003b368b5adb8acf2a8ab85582551504cd0e2339638c2"
+  }
+}

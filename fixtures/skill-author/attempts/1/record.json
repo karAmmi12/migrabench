@@ -1,0 +1,66 @@
+{
+  "verdict": "admissible",
+  "refusals": [],
+  "outcome": {
+    "kind": "run"
+  },
+  "startedAt": "2026-12-23T14:04:36.957Z",
+  "endedAt": "2026-12-23T14:10:19.737Z",
+  "exitCode": 0,
+  "stoppedAtCeiling": false,
+  "oomKilled": false,
+  "droppedLastLine": false,
+  "brief": "sha256:94c5cf053e1ba3305241cecffc3ba99a46fe0144a48102bfa303e254b5e2fe27",
+  "control": {
+    "scripts/skill-admissibility.ts": "sha256:5e28011365a5324019f3cc5a76f6dc0c85d7c414e7e29f63f88eae65c9b25a70",
+    "fixtures/skill-author/container-commands.txt": "sha256:b12ceb9860489c2043c003b368b5adb8acf2a8ab85582551504cd0e2339638c2"
+  },
+  "benchCommit": "0a1d6b557529aaeb58b3fc707e5f067cf1835223",
+  "tool": "claude-code",
+  "model": "claude-sonnet-5-5",
+  "effort": "high",
+  "access": {
+    "mode": "subscription",
+    "offer": "Claude Pro"
+  },
+  "image": {
+    "name": "migrabench-agent-claude-code",
+    "id": "sha256:408a992a2c86e95b0f39f154910439ee08aec59afc118e856c66b4d0bef4f327",
+    "dockerfileDigest": "sha256:cb183640f68cfca4b1a47b1d27193a60ede71fef72c7d69f0419fae121a452ec"
+  },
+  "toolVersion": "2.1.332 (Claude Code)",
+  "memoryBytes": 6162665472,
+  "pidsLimit": 4096,
+  "vmMemoryBytes": 8216887296,
+  "desktop": "Docker Desktop 4.55.0 (213807)",
+  "ceilingMs": 3600000,
+  "gatewayRules": {
+    "connect": [
+      "registry.npmjs.org:443"
+    ],
+    "relay": {
+      "api": "anthropic",
+      "upstream": "https://api.anthropic.com",
+      "name": "claude-sonnet-5-5",
+      "annex": [],
+      "effort": "high",
+      "credential": {
+        "variable": "CLAUDE_CODE_OAUTH_TOKEN",
+        "header": "authorization"
+      }
+    }
+  },
+  "gatewayImage": "sha256:a1da41ac3a711ada3ab35b2d74a8a074a250ee942c00dafd190f4d4f045ef7d5",
+  "delivery": {
+    "delivered": true,
+    "removed": [],
+    "redactions": []
+  },
+  "digests": {
+    "session.jsonl": "sha256:98ddb7b667859062c2edb0ebdcca5049abdf986eb7d956db15d9c1e87c5b79e4",
+    "stderr.txt": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "gateway.jsonl": "sha256:f74c6cafcb66cd1a815924a5be0989940f9c2fae0424b5660574c2c8be2057a9",
+    "work/skills/inventaire-struts/SKILL.md": "sha256:4d65a9a89f72e416124e5fc2a2c6f255f4e0206d4d7ace26279f3dc10fefcc37",
+    "work/skills/migration-ecran/SKILL.md": "sha256:5b1258a6f697800dfcefff1b48f04186f7900bda109575e7defebab9634e5a00"
+  }
+}
