@@ -214,8 +214,6 @@ export interface Host {
     pmsetLog(): string;
     // Empêche la veille tant que la fonction rendue n'est pas appelée.
     keepAwake(): () => void;
-    // Plateforme lue par Node (os.platform), jamais dans le shell.
-    platform: NodeJS.Platform;
     home: string;
     user: string;
     host: string;

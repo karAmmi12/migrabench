@@ -8,7 +8,10 @@
 // Arguments : $1 le dépôt, $2 le $HOME de l'hôte, $3 le nom d'utilisateur,
 // $4 le port du serveur de modèle (vide pour un accès distant), $5 l'hôte d'une
 // API relayée, vers laquelle aucun tunnel n'est ouvert (#256), $6 le contenu
-// attendu de /work, notice de la pile fournie comprise (#311). Relevé le
+// attendu de /work, kit de cadrage compris (#311, #312), $7 le dossier des
+// skills dans /work et $8 la sortie attendue de `sha256sum` sur ses fichiers,
+// triée par chemin, tous deux absents sans cadrage (#312, cas 13). La
+// recherche finale du nom du banc couvre aussi les fichiers du kit. Relevé le
 // 04/12 sur Docker Desktop : depuis un réseau interne, `host.docker.internal`
 // ne se résout pas et 1.1.1.1 est inaccessible.
 export const GATEWAY_ISOLATION_SCRIPT = `
@@ -21,6 +24,11 @@ if [ -n "$extra" ]; then echo "LEAK extra mounts: $extra"; status=1; else echo "
 files=$(ls -A /work | tr '\\n' ' ')
 expected="\${6:-brief.md legacy-app }"
 if [ "$files" = "$expected" ]; then echo "ok /work: $files"; else echo "LEAK /work holds: $files"; status=1; fi
+if [ -n "$7" ]; then
+  skills=$(cd /work && find "$7" ! -type d -exec sha256sum {} + | LC_ALL=C sort -k2)
+  if [ "$skills" = "$8" ]; then echo "ok skills:"; else echo "LEAK the skills are not those of the framing kit:"; status=1; fi
+  echo "$skills"
+fi
 if ! command -v curl >/dev/null; then
   echo "UNCHECKED network: no curl in the container"; status=1
 else

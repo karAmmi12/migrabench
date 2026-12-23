@@ -28,6 +28,9 @@ import {
   AGENT_RUN_FILE,
   AGENT_RUN_FORMAT,
   type ConfigurationFile,
+  type FramingFiles,
+  type FramingKit,
+  framingKitOf,
   INTERRUPTION_FILE,
   INTERRUPTION_FORMAT,
   INTERRUPTIONS,
@@ -36,12 +39,13 @@ import {
   MEASURED_FOLDER,
   type ModelServer,
 } from "../../score/configuration.ts";
+import { CONDITIONS_FILE, type ConditionsReading, PROBE_GATEWAY_FILE, servedConditions } from "../../score/conditions.ts";
 import { ScoreError } from "../../score/input.ts";
 import { GATEWAY_FILE, ROLLOUT_FILE, served } from "../../score/session-models.ts";
-import { checkKitCampaign, CONTAINER_PIDS_LIMIT, containerMemoryBytes, dockerVmProblem, KIT_CAMPAIGN_PATH, type DockerVm, type KitCampaign } from "../../score/kit-campaign.ts";
+import { checkKitCampaign, CONTAINER_PIDS_LIMIT, containerMemoryBytes, dockerVmProblem, type DockerVm, type KitCampaign } from "../../score/kit-campaign.ts";
 import type { AgentAdapter } from "../agents/adapter.ts";
 import { ADAPTERS } from "../agents/index.ts";
-import { GATEWAY_IMAGE } from "../agents/gateway/gateway.ts";
+import { GATEWAY_IMAGE, type GatewayRules } from "../agents/gateway/gateway.ts";
 import { GATEWAY_ISOLATION_SCRIPT } from "./isolation.ts";
 import { modelRequests, modelServerProblems, OLLAMA_URL_VARIABLE, serverFailure, serverUrlProblem } from "./model-server.ts";
 import type { AgentFacts, Host, RunState } from "./host.ts";
@@ -54,7 +58,9 @@ import { DATASET, NOTICE_FILE, NOTICE_TEMPLATE, renderNotice } from "../provided
 import { leftovers, prepareLogDir, PROVIDED_IMAGES, removeStack, stackLost, startStack } from "../provided-stack/stack.ts";
 import { buildContext, writeContext } from "../provided-stack/context.ts";
 import { checkStack } from "./stack-checks.ts";
-import { isCiTestHost } from "./test-host.ts";
+import { conditionsReading, type Expected, expectedOf, localCategory, minimalPrompt, type Probe, readLocalConditions } from "./conditions.ts";
+import { depositSkills, DOCKER_VM_FILE, framingKitProblems, isFramed, kitCampaignPathOf, parseProvidedStackImages, PROVIDED_STACK_IMAGES_FILE, readDockerVmRecord, skillListing } from "./framing.ts";
+import { blockingRefusals, refusalFolder } from "./refusals.ts";
 import { campaignStopProblems, MEMORY_DECISIONS_FILE, MEMORY_DECISIONS_FORMAT, memoryEvents, parseVmMemory, VM_MEMORY_COMMAND } from "./memory-events.ts";
 import { PROVIDED_STACK_LABEL } from "../provided-stack/containers.ts";
 import { type Material, probeValues, readMeasureValues } from "./value-probe.ts";
@@ -82,23 +88,13 @@ export const GATEWAY_DIRECTORY = "runner/agents/gateway";
 const MODEL_SERVER_MISSES = 3;
 const SERVER_LOG_FILE = "ollama.log";
 
-// Option réservée aux tests du banc (#311) : la pile fournie, avec les
-// identifiants de ses images ; ses limites sont celles de sa description.
-// Elle n'est pas encore branchée sur le kit de cadrage (#312) : la CLI ne la
-// donne pas, un run compté la refuse, et tout run aussi hors de la CI
-// (runner/agent-run/test-host.ts).
-export interface ProvidedStackTrial {
-  images: StackLaunch["images"];
-}
+export type AgentRunRequest = { mode: "counted"; configuration: string; run: string } | { mode: "control"; configuration: string; kit: string };
 
-export type AgentRunRequest = ({ mode: "counted"; configuration: string; run: string } | { mode: "control"; configuration: string; kit: string }) & { providedStack?: ProvidedStackTrial };
-
+// Le prompt minimal du contrôle des conditions, versionné et figé à G2.
+export const MINIMAL_PROMPT_FILE = "prompts/framing/minimal-prompt.md";
 // Fichiers de la pile fournie à côté du journal (#311).
 const STACK_REPORT_FILE = "provided-stack.txt";
 const STACK_LOG_FOLDER = "provided-stack";
-// Contenu de /work vu par la sonde d'isolement, `ls -A` joint par des espaces.
-const WORK_WITH_NOTICE = `brief.md legacy-app ${NOTICE_FILE} `;
-
 
 export type AgentRunResult =
   | { status: "refused"; problems: string[] }
@@ -198,6 +194,98 @@ function actualKit(host: Host, kitDir: string): Kit {
   return { prompt: fileDigest(host, `${kitDir}/prompt.md`), brief: fileDigest(host, `${kitDir}/brief.md`), copyDigest: `sha256:${copyDigest(host.legacyCopy())}` };
 }
 
+// Ce qu'un lancement cadré ajoute, lu avant toute action (#312).
+interface FramingLaunch {
+  kit: FramingKit;
+  files: FramingFiles;
+  skillsDirectory: string;
+  // Le dossier de l'outil à la racine de /work (`.claude`, `.agents`).
+  skillsRoot: string;
+  stack: ProvidedStack;
+  images: StackLaunch["images"];
+  vm: ReturnType<typeof readDockerVmRecord> & object;
+  expected: Expected;
+  rules: GatewayRules;
+}
+
+// Les refus qui ne lisent aucune condition : ils ne ferment pas la
+// réutilisation des runs sans cadrage (cas 10).
+function prepareFraming(host: Host, adapter: AgentAdapter, configuration: ConfigurationFile): FramingLaunch | { problems: string[] } {
+  const { skillsDirectory, network } = adapter;
+  if (skillsDirectory === undefined || network === undefined) return { problems: [`${adapter.name} has no framed launch: it needs a skills folder and the gateway of the bench`] };
+  const blocking = blockingRefusals(host);
+  if (blocking.length > 0) return { problems: blocking };
+  try {
+    const files = host.repo.framingFiles();
+    const kit = framingKitOf(files);
+    const differing = framingKitProblems(configuration.framingKit, kit);
+    if (differing.length > 0) return { problems: differing };
+    if (!existsSync(join(host.root, PROVIDED_STACK_IMAGES_FILE))) return { problems: [`No ${PROVIDED_STACK_IMAGES_FILE}: npm run migrabench -- agent-run --build-provided-stack`] };
+    const vm = readDockerVmRecord(host.root);
+    if (vm === undefined) return { problems: [`No ${DOCKER_VM_FILE}: npm run migrabench -- agent-run --record-docker-vm, then commit it by a pull request`] };
+    return {
+      kit,
+      files,
+      skillsDirectory,
+      skillsRoot: skillsDirectory.split("/")[0] as string,
+      stack: parseProvidedStack(readFileSync(join(host.root, PROVIDED_STACK_FILE), "utf8")),
+      images: parseProvidedStackImages(readFileSync(join(host.root, PROVIDED_STACK_IMAGES_FILE), "utf8")),
+      vm,
+      expected: expectedOf(host.root, adapter, vm.ncpu),
+      rules: network(configuration, host.modelServer.upstream()).rules,
+    };
+  } catch (error) {
+    return { problems: [`The framed launch cannot be prepared: ${(error as Error).message}`] };
+  }
+}
+
+// Expurgation des journaux d'avant l'agent, comme celle de sa provenance.
+function redaction(host: Host, adapter: AgentAdapter, configuration: ConfigurationFile): (text: string) => string {
+  const replacements = journalReplacements(host, secretsOf(host, adapter, configuration), host.root, "");
+  return (text) => redactLog(text, replacements).text;
+}
+
+const readingText = (reading: ConditionsReading, redact: (text: string) => string) => redact(`${JSON.stringify(reading, null, 2)}\n`);
+
+// Un relevé refusé : gardé hors du dépôt, puis versionné sur sa branche, dont
+// agent-run ouvre la PR (cas 8). Aucun run ni relance n'est consommé.
+function refuseConditions(host: Host, reading: ConditionsReading, { control, redact, probe }: { control: boolean; redact: (text: string) => string; probe?: Probe }): AgentRunResult {
+  const stamp = compactStamp(host.now());
+  const folder = refusalFolder(reading.configuration, control, stamp);
+  const contents = { [CONDITIONS_FILE]: readingText(reading, redact), ...(probe === undefined ? {} : { [PROBE_GATEWAY_FILE]: probe.log }) };
+  const kept = host.temp("agent-run-refusal-");
+  for (const [name, content] of Object.entries(contents)) writeFileSync(join(kept, name), content);
+  // Hors du niveau de service, une valeur trouvée et différente ; sinon, ce
+  // qui n'a pas pu être vérifié, avec le dernier essai.
+  const differing = reading.conditions.filter(({ name, expected, found }) => (found === undefined ? !(control && name === "ceilingMs") : JSON.stringify(found) !== JSON.stringify(expected)));
+  const lines = differing.map(({ name, expected, found, attempts }) => redact(`${name}: ${found === undefined ? `not verified (${attempts.at(-1)?.result ?? "no attempt"})` : `found ${JSON.stringify(found)}`}, expected ${JSON.stringify(expected)}`));
+  const refusedByGateway = probe?.attempts.at(-1)?.result;
+  if (lines.length === 0 && refusedByGateway !== undefined) lines.push(refusedByGateway);
+  const what = reading.outcome === "deviation" ? "a deviation: every framed launch is refused from now on, the reuse of the runs without framing is closed for the campaign" : "unverified: launch again once its cause is lifted and its pull request merged";
+  const summary = `The conditions of ${reading.configuration} ${reading.launch} are ${what}`;
+  const branch = `conditions/${reading.configuration}-${stamp}`;
+  const problems = [`${summary}\n${lines.join("\n")}`];
+  try {
+    host.repo.publishRefusal({ branch, title: `reading of ${reading.configuration} refused, ${reading.outcome}`, body: `${summary}.\n\n${lines.map((line) => `- ${line}`).join("\n")}\n\nWritten by \`migrabench agent-run\` (spec 07, #312). No framed launch goes until this pull request is merged.`, files: Object.fromEntries(Object.entries(contents).map(([name, content]) => [`${folder}/${name}`, content])) });
+    problems.push(`Its reading is on branch ${branch}, whose pull request is open: merge it before any framed launch`);
+  } catch (error) {
+    problems.push(`Its reading is not published (${(error as Error).message}): it is kept in ${kept} and must go to ${folder}/ by a pull request from branch ${branch} before any framed launch`);
+  }
+  return refused(problems);
+}
+
+// Les niveaux de service servis pendant le run (cas 6) : relevés, sans suite.
+function tiersOf(gateway: string | undefined): string[] | undefined {
+  try {
+    return servedConditions(gateway ?? "").serviceTiers as string[] | undefined;
+  } catch (error) {
+    if (error instanceof ScoreError) return undefined;
+    throw error;
+  }
+}
+
+const compactStamp = (date: Date) => date.toISOString().replace(/[-:]/g, "").replace(/\.\d+Z$/, "Z");
+
 export async function agentRun(host: Host, request: AgentRunRequest): Promise<AgentRunResult> {
   // Étape 0 : la configuration, l'adaptateur, les prérequis ; rien ne touche
   // encore à la pile.
@@ -205,21 +293,19 @@ export async function agentRun(host: Host, request: AgentRunRequest): Promise<Ag
   const found = loaded(host, configurationPath);
   if ("status" in found) return found;
   const { configuration, adapter } = found;
-  let providedStack: ProvidedStack | undefined;
-  if (request.providedStack !== undefined) {
-    if (request.mode === "counted") return refused(["The provided stack is not wired to the framing kit yet (#312): a counted run cannot use it"]);
-    if (!isCiTestHost(host.machine.platform, host.env)) return refused(["The provided stack is not wired to the framing kit yet (#312): it is reserved to the CI, a GitHub-hosted runner on Linux; refused for any run here, control included"]);
-    if (adapter.network === undefined) return refused([`The provided stack lives on the network of the gateway, which ${adapter.name} does not use`]);
-    providedStack = parseProvidedStack(readFileSync(join(host.root, PROVIDED_STACK_FILE), "utf8"));
-  }
   const leftover = host.state.read();
   if (leftover !== undefined) return refused([`Run ${leftover.run} of ${leftover.configuration}, launched ${leftover.startedAt}, has no record: npm run migrabench -- agent-run --recover`]);
   // #330 : un OOM, ou une mémoire non mesurée, pendant un run cadré arrête la
   // campagne, tout lancement compris, jusqu'à la décision de Karim.
   const stop = campaignStop(host);
   if (stop.length > 0) return refused(stop);
+  // #312 : un lancement cadré, contrôles compris, porte le kit de cadrage et
+  // la pile fournie, et passe par le contrôle des conditions.
+  const framed = isFramed(configuration);
   const dockerfileDigest = imageDigest(host.root, adapter.dockerfileDir);
-  const image = await host.docker.image(adapter.image);
+  // L'image d'un lancement cadré est une condition : une autre image est un
+  // écart versionné, jamais un simple refus.
+  let image = framed ? { present: true, dockerfileDigest } : await host.docker.image(adapter.image);
   const prerequisites = prerequisiteProblems(adapter, configuration, { env: host.env, image, dockerfileDigest });
   if (prerequisites.length > 0) return refused(prerequisites);
   // Étape 1 : l'arbre, le commit, le kit, le nom du run, N, la version.
@@ -229,29 +315,42 @@ export async function agentRun(host: Host, request: AgentRunRequest): Promise<Ag
   const repository = repositoryProblems({ counted, dirty: host.repo.dirty(), head, originMain: counted ? host.repo.originMain() : head });
   if (repository.length > 0) return refused(repository);
   const kitDir = request.mode === "counted" ? AS_IS_KIT : request.kit;
+  let framing: FramingLaunch | undefined;
+  if (framed) {
+    if (resolve(host.root, kitDir) !== join(host.root, AS_IS_KIT)) return refused([`A framed launch takes the kit ${AS_IS_KIT}, where ${kitDir} is given`]);
+    const prepared = prepareFraming(host, adapter, configuration);
+    if ("problems" in prepared) return refused(prepared.problems);
+    framing = prepared;
+  }
   const kit = actualKit(host, kitDir);
-  const kitIssues = kitProblems(configuration.kit, kit);
+  const kitIssues = framed ? [] : kitProblems(configuration.kit, kit);
   if (kitIssues.length > 0) return refused(kitIssues);
   let ceilingMs = CONTROL_CEILING_MS;
   let run: string;
-  let vm: DockerVm;
-  try {
-    vm = await host.docker.vm();
-  } catch (error) {
-    return refused([`Docker gives no VM: ${(error as Error).message}`]);
+  let vm: DockerVm | undefined;
+  if (!framed) {
+    try {
+      vm = await host.docker.vm();
+    } catch (error) {
+      return refused([`Docker gives no VM: ${(error as Error).message}`]);
+    }
   }
   if (request.mode === "counted") {
     if (configuration.id !== request.configuration) return refused([`${configurationPath} declares id ${configuration.id}`]);
     let campaign: KitCampaign;
     try {
-      campaign = checkKitCampaign(readJson<unknown>(host, KIT_CAMPAIGN_PATH), KIT_CAMPAIGN_PATH);
+      const campaignPath = kitCampaignPathOf(configuration);
+      if (!existsSync(join(host.root, campaignPath))) return refused([`No campaign file ${campaignPath}`]);
+      campaign = checkKitCampaign(readJson<unknown>(host, campaignPath), campaignPath);
+      const recorded = framing?.vm;
+      if (recorded !== undefined && (campaign.dockerVm.ncpu !== recorded.ncpu || campaign.dockerVm.memoryBytes !== recorded.memoryBytes || campaign.dockerVm.desktop !== recorded.desktop)) return refused([`${campaignPath} fixes the Docker VM ${JSON.stringify(campaign.dockerVm)}, where ${DOCKER_VM_FILE} has ${JSON.stringify(recorded)}`]);
     } catch (error) {
       if (error instanceof ScoreError) return refused([error.message]);
       throw error;
     }
     // C1 de la revue de #250 : la VM a la mémoire du kit, à l'octet ; le refus
     // tombe avant la pile, sans relevé ni relance consommée.
-    const vmIssue = dockerVmProblem(campaign.dockerVm, vm);
+    const vmIssue = vm === undefined ? undefined : dockerVmProblem(campaign.dockerVm, vm);
     if (vmIssue !== undefined) return refused([vmIssue]);
     ceilingMs = campaign.ceilingMs;
     const used = host.repo.usedRunNames(configuration.id);
@@ -271,11 +370,31 @@ export async function agentRun(host: Host, request: AgentRunRequest): Promise<Ag
     if (already >= campaign.n) return refused([`Configuration ${configuration.id} has ${already} runs in N already, N is ${campaign.n}`]);
     run = request.run;
   } else {
-    run = host.now().toISOString().replace(/[-:]/g, "").replace(/\.\d+Z$/, "Z");
+    run = compactStamp(host.now());
   }
-  const toolVersion = await host.docker.version(adapter.image, adapter.versionCommand);
-  const versionIssue = toolVersionProblem(toolVersion, previousVersions(host, configuration));
-  if (versionIssue !== undefined) return refused([versionIssue]);
+  let toolVersion: string;
+  let readingSource: Omit<Parameters<typeof conditionsReading>[0], "checkedAt" | "probe"> | undefined;
+  if (framing === undefined) {
+    toolVersion = await host.docker.version(adapter.image, adapter.versionCommand);
+    const versionIssue = toolVersionProblem(toolVersion, previousVersions(host, configuration));
+    if (versionIssue !== undefined) return refused([versionIssue]);
+  } else {
+    // Ordre de la revue de conception (cas 7) : les conditions de la machine,
+    // puis la pile fournie et ses sondes, puis le prompt minimal.
+    const local = await readLocalConditions(host, { adapter, configuration, kit: () => actualKit(host, kitDir), rules: framing.rules, ceilingMs: counted ? ceilingMs : undefined });
+    readingSource = { configuration: configuration.id, launch: run, expected: framing.expected.values, local, control: !counted };
+    const checkedAt = host.now().toISOString();
+    if (localCategory({ ...readingSource, checkedAt }) !== "conforming") return refuseConditions(host, conditionsReading({ ...readingSource, checkedAt }), { control: !counted, redact: redaction(host, adapter, configuration) });
+    // Le kit est celui de décembre : une déclaration qui en diffère est une
+    // faute du fichier, pas un écart.
+    const declared = kitProblems(configuration.kit, kit);
+    if (declared.length > 0) return refused(declared);
+    toolVersion = local.toolVersion.found as string;
+    image = { present: true, ...(local.image.found as { id: string; dockerfileDigest: string }) };
+    vm = { ...(local.dockerVm.found as { memoryBytes: number; ncpu: number }), desktop: local.dockerDesktop.found as string };
+  }
+  if (vm === undefined) throw new Error("The Docker VM was not read");
+  const dockerVm = vm;
   // En dernier avant le verrou : un lancement refusé pour une autre raison ne
   // charge aucun modèle.
   let modelServer: ModelServer | undefined;
@@ -302,6 +421,8 @@ export async function agentRun(host: Host, request: AgentRunRequest): Promise<Ag
   let phase: "prepare" | "agent" | "finishing" = "prepare";
   let pending: NodeJS.Signals | undefined;
   const agentAbort = new AbortController();
+  // Un signal pendant le prompt minimal arrête son conteneur.
+  const prepareAbort = new AbortController();
   // Le premier arrêt détecté pendant l'agent l'emporte : un signal après la
   // perte du verrou ne fait pas une interruption, et une commande Docker sans
   // réponse en supprimant le conteneur après un signal ne fait pas une panne
@@ -322,8 +443,10 @@ export async function agentRun(host: Host, request: AgentRunRequest): Promise<Ag
     }
   };
   const stopListening = host.signals.listen((signal) => {
-    if (phase === "prepare") pending ??= signal;
-    else if (phase === "agent") {
+    if (phase === "prepare") {
+      pending ??= signal;
+      prepareAbort.abort();
+    } else if (phase === "agent") {
       if (benchFailure === undefined && silent === undefined) interruption ??= signal;
       agentAbort.abort();
     } else host.print(`agent-run: ${signal} received after the end of the agent, the run is finished first`);
@@ -369,17 +492,22 @@ export async function agentRun(host: Host, request: AgentRunRequest): Promise<Ag
     }
     writeFileSync(join(workDir, "brief.md"), readFileSync(join(host.root, kitDir, "brief.md")));
     const prompt = readFileSync(join(host.root, kitDir, "prompt.md"), "utf8");
-    if (providedStack !== undefined) writeFileSync(join(workDir, NOTICE_FILE), renderNotice(readFileSync(join(host.root, NOTICE_TEMPLATE), "utf8"), providedStack, copy));
+    const providedStack = framing?.stack;
+    if (framing !== undefined) {
+      writeFileSync(join(workDir, NOTICE_FILE), renderNotice(readFileSync(join(host.root, NOTICE_TEMPLATE), "utf8"), framing.stack, copy));
+      depositSkills(host.root, workDir, framing.skillsDirectory, framing.files);
+    }
     checkpoint();
 
     // Étape 4 : sonde d'isolement à chaque run.
-    const memoryBytes = containerMemoryBytes(vm.memoryBytes);
+    const memoryBytes = containerMemoryBytes(dockerVm.memoryBytes);
     const credentials = adapter.credentials(configuration.access.mode);
-    const containerArgs = (name: string, extra: string[]) => ["run", "--name", name, "--hostname", "workstation", "--cap-drop", "ALL", "--security-opt", "no-new-privileges", "--memory", String(memoryBytes), "--pids-limit", String(CONTAINER_PIDS_LIMIT), "--mount", `type=bind,source=${workDir},target=${AGENT_WORKDIR}`, ...extra];
+    const containerArgs = (name: string, extra: string[], source = workDir) => ["run", "--name", name, "--hostname", "workstation", "--cap-drop", "ALL", "--security-opt", "no-new-privileges", "--memory", String(memoryBytes), "--pids-limit", String(CONTAINER_PIDS_LIMIT), "--mount", `type=bind,source=${source},target=${AGENT_WORKDIR}`, ...extra];
     const network = adapter.network?.(configuration, host.modelServer.upstream());
     // Avec la pile fournie, ses deux noms ne passent pas par la passerelle.
     const agentEnv = network === undefined ? {} : { ...network.env, ...(providedStack === undefined ? {} : { NO_PROXY: [network.env["NO_PROXY"], providedStack.services.application, providedStack.services.archive].join(",") }) };
-    const attached = network === undefined ? [] : ["--network", networkName, ...Object.entries(agentEnv).flatMap(([name, value]) => ["-e", `${name}=${value}`])];
+    const attachedTo = (name: string) => network === undefined ? [] : ["--network", name, ...Object.entries(agentEnv).flatMap(([name, value]) => ["-e", `${name}=${value}`])];
+    const attached = attachedTo(networkName);
     const startGateway = async () => {
       if (network === undefined) return;
       gatewayStarted = true;
@@ -392,8 +520,9 @@ export async function agentRun(host: Host, request: AgentRunRequest): Promise<Ag
     const relay = network?.rules.relay;
     // $4 le port d'un serveur de modèle, $5 l'hôte d'une API relayée.
     const ports = relay !== undefined ? ["", new URL(relay.upstream).host] : network?.rules.model === undefined ? [] : [host.modelServer.port()];
-    // $6 le contenu attendu de /work, notice de la pile comprise.
-    const probeArgs = providedStack === undefined ? ports : [ports[0] ?? "", ports[1] ?? "", WORK_WITH_NOTICE];
+    // $6 le contenu attendu de /work, kit de cadrage compris, $7 et $8 les
+    // fichiers des skills et leurs empreintes.
+    const probeArgs = framing === undefined ? ports : [ports[0] ?? "", ports[1] ?? "", `${framing.skillsRoot} brief.md legacy-app ${NOTICE_FILE} `, framing.skillsRoot, skillListing(framing.skillsDirectory, framing.files)];
     const isolation = await host.docker.probe([...containerArgs(`${container}-isolation`, ["--rm", ...attached]), adapter.image, "sh", "-c", script, "isolation", host.root, host.machine.home, host.machine.user, ...probeArgs]);
     const isolationPath = join(journalDir, "isolation.txt");
     writeFileSync(isolationPath, isolation.output);
@@ -404,12 +533,12 @@ export async function agentRun(host: Host, request: AgentRunRequest): Promise<Ag
       await startGateway();
     }
     let stackState: RunState["providedStack"];
-    if (providedStack !== undefined && request.providedStack !== undefined) {
+    if (framing !== undefined && providedStack !== undefined) {
       // Après la passerelle neuve, dont le retrait emporte le réseau du run.
       const logDir = realpathSync(host.temp("agent-run-stack-log-"));
       prepareLogDir(logDir);
       stackNames = [];
-      const started = await startStack(host.providedStack, providedStack, { prefix: container, network: networkName, logDir, limits: providedStack.limits }, request.providedStack.images);
+      const started = await startStack(host.providedStack, providedStack, { prefix: container, network: networkName, logDir, limits: providedStack.limits }, framing.images);
       stackNames = started.names;
       if (!started.ok) return refused([`The provided stack does not start, out of budget, nothing was launched: ${started.problem}`]);
       const [application, archive] = started.names as [string, string];
@@ -435,6 +564,22 @@ export async function agentRun(host: Host, request: AgentRunRequest): Promise<Ag
       } finally {
         await host.docker.remove(probeName);
       }
+    }
+    checkpoint();
+    let framingState: RunState["framing"];
+    if (framing !== undefined && readingSource !== undefined) {
+      const redact = redaction(host, adapter, configuration);
+      const probe = await minimalPrompt(host, { adapter, configuration, prompt: readFileSync(join(host.root, MINIMAL_PROMPT_FILE), "utf8"), rules: framing.rules, prefix: container, containerArgs: (name, source, on) => containerArgs(name, attachedTo(on), source), abort: prepareAbort.signal, redact });
+      const reading = probe === undefined ? undefined : conditionsReading({ ...readingSource, checkedAt: host.now().toISOString(), probe });
+      // Un écart lu avant le signal se verse quand même.
+      if (reading?.outcome !== "deviation") checkpoint();
+      if (probe === undefined || reading === undefined) return refused(["There is no log of the minimal prompt after its attempts: the served model is not evaluable, nothing was launched and nothing is recorded"]);
+      if (reading.outcome !== "conforming") return refuseConditions(host, reading, { control: !counted, redact, probe });
+      const conditionsPath = join(journalDir, CONDITIONS_FILE);
+      const probePath = join(journalDir, PROBE_GATEWAY_FILE);
+      writeFileSync(conditionsPath, readingText(reading, redact));
+      writeFileSync(probePath, probe.log);
+      framingState = { kit: framing.kit, conditionsPath, probePath, sessionVersion: framing.expected.sessionVersion };
     }
     checkpoint();
     if (counted) host.repo.startBranch(`agent-run/${configuration.id}/${run}`, `Run ${run} of ${configuration.id}`);
@@ -467,11 +612,12 @@ export async function agentRun(host: Host, request: AgentRunRequest): Promise<Ag
       ceilingMs,
       memoryBytes,
       pidsLimit: CONTAINER_PIDS_LIMIT,
-      dockerVm: vm,
+      dockerVm,
       loadStart,
       ...(network === undefined ? {} : { gateway: { name: gatewayName, network: networkName, logPath: join(journalDir, GATEWAY_FILE) }, rolloutPath: join(journalDir, ROLLOUT_FILE) }),
       ...(modelServer === undefined ? {} : { modelServer }),
       ...(stackState === undefined ? {} : { providedStack: stackState }),
+      ...(framingState === undefined ? {} : { framing: framingState }),
     };
     host.state.write(state);
     phase = "agent";
@@ -731,7 +877,7 @@ function finish(host: Host, adapter: AgentAdapter, configuration: ConfigurationF
   const gatewayLog = read(state.gateway?.logPath);
   const rolloutText = read(state.rolloutPath);
   const toolLog = adapter.toolLog === undefined ? undefined : read(state.stderrPath);
-  const outcome = classify(adapter, configuration, { ...(gatewayLog === undefined ? {} : { gateway: gatewayLog }), ...(rolloutText === undefined ? {} : { rollout: rolloutText }), ...(toolLog === undefined ? {} : { toolLog }), modelServerStopped: agent.modelServerLost !== undefined && agent.modelServerLost.logPath === undefined, journal, exitCode: agent.exit.exitCode, stoppedAtCeiling: agent.exit.stoppedAtCeiling, oomKilled: agent.exit.oomKilled, slept: agent.slept, ...(agent.interruption === undefined ? {} : { interruption: agent.interruption }), ...(agent.benchFailure === undefined ? {} : { benchFailure: agent.benchFailure }) });
+  const outcome = classify(adapter, configuration, { ...(gatewayLog === undefined ? {} : { gateway: gatewayLog }), ...(rolloutText === undefined ? {} : { rollout: rolloutText }), ...(toolLog === undefined ? {} : { toolLog }), ...(state.framing === undefined ? {} : { sessionVersion: state.framing.sessionVersion }), modelServerStopped: agent.modelServerLost !== undefined && agent.modelServerLost.logPath === undefined, journal, exitCode: agent.exit.exitCode, stoppedAtCeiling: agent.exit.stoppedAtCeiling, oomKilled: agent.exit.oomKilled, slept: agent.slept, ...(agent.interruption === undefined ? {} : { interruption: agent.interruption }), ...(agent.benchFailure === undefined ? {} : { benchFailure: agent.benchFailure }) });
 
   const secrets = secretsOf(host, adapter, configuration);
   const replacements = journalReplacements(host, secrets, state.workDir, journal);
@@ -754,6 +900,12 @@ function finish(host: Host, adapter: AgentAdapter, configuration: ConfigurationF
     const content = redactedFile(path);
     if (content !== undefined) beside[name] = content;
   }
+  // Expurgés avant d'être cités par le relevé : versionnés tels quels, à
+  // l'empreinte qu'il donne.
+  if (state.framing !== undefined) {
+    beside[CONDITIONS_FILE] = readFileSync(state.framing.conditionsPath, "utf8");
+    beside[PROBE_GATEWAY_FILE] = readFileSync(state.framing.probePath, "utf8");
+  }
   const refOf = (name: string) => (beside[name] === undefined ? undefined : { file: name, digest: cited(sha256(beside[name])) });
   const evidence = {
     ...(refOf(GATEWAY_FILE) === undefined ? {} : { gateway: refOf(GATEWAY_FILE) }),
@@ -763,7 +915,9 @@ function finish(host: Host, adapter: AgentAdapter, configuration: ConfigurationF
   };
   const lost = refOf(SERVER_LOG_FILE) === undefined ? undefined : { log: refOf(SERVER_LOG_FILE), memory: { availableBytes: agent.modelServerLost?.availableMemoryBytes } };
   const stackFacts = state.providedStack === undefined ? {} : { providedStack: { ...(agent.providedStackLostUnknown !== undefined ? { lost: "unknown", detail: agent.providedStackLostUnknown } : agent.providedStackLost !== undefined ? { lost: true, detail: agent.providedStackLost } : { lost: false }), accessLog: stackLogs.flatMap((name) => refOf(name) ?? []), ...(agent.providedStackMemory === undefined ? {} : { memory: agent.providedStackMemory }) } };
-  const facts = { ...launchFacts(adapter, configuration, state, agent, journal), ...evidence, ...stackFacts };
+  const tiers = state.framing === undefined ? undefined : tiersOf(gatewayLog);
+  const framingFacts = state.framing === undefined ? {} : { framingKit: state.framing.kit, conditions: refOf(CONDITIONS_FILE), ...(tiers === undefined ? {} : { serviceTiers: tiers }) };
+  const facts = { ...launchFacts(adapter, configuration, state, agent, journal), ...evidence, ...stackFacts, ...framingFacts };
 
   const delivered = outcome.kind === "run" || outcome.kind === "substituted";
   const dir = delivered ? state.runDir : state.recordDir;
@@ -809,6 +963,8 @@ function finish(host: Host, adapter: AgentAdapter, configuration: ConfigurationF
   if (state.mode === "counted") host.repo.push();
   host.state.clear();
   host.print(`agent-run: ${configuration.id} ${state.run}: ${outcome.kind}, committed ${commit}`);
+  if (tiers !== undefined) host.print(`agent-run: ${configuration.id} ${state.run}: service tiers ${tiers.join(", ")}`);
+  if (state.framing !== undefined && outcome.kind === "substituted") host.print(`agent-run: ${configuration.id} ${state.run} is substituted, a deviation: every framed launch is now refused, the campaign is stopped`);
   return { status: "done", outcome, ...(delivered ? { runDir: dir } : { recordDir: dir }), commit };
 }
 
@@ -834,7 +990,7 @@ function launchFacts(adapter: AgentAdapter, configuration: ConfigurationFile, st
     exitCode: agent.exit.exitCode,
     oomKilled: agent.exit.oomKilled,
     container: { memoryBytes: state.memoryBytes, pidsLimit: state.pidsLimit },
-    ...(state.dockerVm === undefined ? {} : { docker: { vmMemoryBytes: state.dockerVm.memoryBytes, desktop: state.dockerVm.desktop } }),
+    ...(state.dockerVm === undefined ? {} : { docker: { vmMemoryBytes: state.dockerVm.memoryBytes, desktop: state.dockerVm.desktop, ...(state.framing === undefined ? {} : { ncpu: state.dockerVm.ncpu }) } }),
     machineLoad: { start: state.loadStart, end: agent.loadEnd },
   };
 }

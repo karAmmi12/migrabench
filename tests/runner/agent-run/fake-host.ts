@@ -84,8 +84,6 @@ export interface FakeOptions {
   wakeFails?: boolean;
   // Pile fournie (#311) : remplace des méthodes du Docker factice de la pile.
   providedStack?: Partial<Host["providedStack"]>;
-  // Plateforme de la machine : celle de la campagne, un Mac, par défaut.
-  platform?: NodeJS.Platform;
   // Conteneurs et réseaux nommés `agent-run-…` restés sur Docker, et l'échec
   // du retrait d'un réseau (relecture Gemini de #330).
   launchLeftovers?: { containers: string[]; networks: string[] };
@@ -271,7 +269,6 @@ export function fakeHost(options: FakeOptions = {}): FakeHost {
       load: (): MachineLoad => ({ loadAverage: [1, 1, 1], freeMemoryBytes: 1024, totalMemoryBytes: 2048 }),
       pmsetLog: () => (options.slept === true ? "2026-12-10 09:00:30 +0100 Sleep               \tEntering Sleep state due to 'Clamshell Sleep'\n" : ""),
       keepAwake: () => () => undefined,
-      platform: options.platform ?? "darwin",
       home: "/Users/someone",
       user: "someone",
       host: "workstation-of-someone",

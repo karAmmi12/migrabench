@@ -10,6 +10,8 @@
 // 3. le journal : session jamais ouverte, accès autre que celui déclaré,
 //    limite d'usage avant toute réponse du modèle (C2, C3) : panne du banc ;
 // 4. modèle ou effort autres que la déclaration : run substitué (C4) ;
+//    ou, pour un lancement cadré, une session d'une autre version de l'outil
+//    que les runs sans cadrage (#312, cas 5) ;
 // 5. sinon, un run de N, quel que soit son code de sortie (C1), arrêté ou non
 //    au plafond, ou par la limite d'usage après la première réponse (C3).
 //
@@ -39,11 +41,14 @@ export interface LaunchFacts {
   toolLog?: string;
   // Serveur de modèle tombé sans journal à relever : le run compte (C3).
   modelServerStopped?: boolean;
+  // Lancement cadré (#312) : version de l'outil que montrent les sessions des
+  // runs sans cadrage.
+  sessionVersion?: string;
 }
 
 export type Outcome =
   | { kind: "run"; stoppedBy?: StopCause }
-  | { kind: "substituted"; models: string[]; effort?: string }
+  | { kind: "substituted"; models: string[]; effort?: string; toolVersion?: string }
   | { kind: "interrupted"; signal: string }
   | { kind: "bench"; reason: BenchFailureReason; detail: string };
 
@@ -99,6 +104,7 @@ export function classify(adapter: AgentAdapter, configuration: ConfigurationFile
     if (answered) return { kind: "run" };
     return { kind: "bench", reason: "access-mismatch", detail: error.message };
   }
+  if (facts.sessionVersion !== undefined && session.toolVersion !== undefined && session.toolVersion !== facts.sessionVersion) return { kind: "substituted", models: found.models, toolVersion: session.toolVersion };
   if (found.substituted) return { kind: "substituted", models: found.models, ...(found.effort === undefined ? {} : { effort: found.effort }) };
   const stoppedBy: StopCause | undefined = facts.modelServerStopped === true ? "model-server" : session.usageLimit === true ? "usage-limit" : undefined;
   return stoppedBy === undefined ? { kind: "run" } : { kind: "run", stoppedBy };

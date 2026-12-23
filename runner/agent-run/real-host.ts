@@ -431,7 +431,6 @@ export function realHost(): Host {
         const child = spawn("caffeinate", ["-i", "-s", "-w", String(process.pid)], { stdio: "ignore" });
         return () => void child.kill();
       },
-      platform: platform(),
       home: homedir(),
       user: userInfo().username,
       host: hostname(),
