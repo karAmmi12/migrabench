@@ -110,6 +110,34 @@ describe("motive 3, a command that asks for the network or for a missing tool", 
   });
 });
 
+// Correction du 23/12 : aucun bloc de commandes de la tentative 1 n'avait de
+// langage, et le motif 3 ne les lisait pas.
+describe("motive 3, a code block without a language, whose lines may be commands", () => {
+  const bare = (code: string) => `\`\`\`\n${code}\n\`\`\``;
+
+  it.each([
+    ["a missing tool", bare("mvn package")],
+    ["a missing tool after a prompt", bare("$ mvn package")],
+    ["a missing tool after a pipe", bare("cat a.json | jq .")],
+    ["a missing tool given to xargs, on a continued line", bare("find . -name '*.xml' \\\n  | xargs xmllint --noout")],
+    ["a missing tool after a line of prose with an apostrophe", bare("Construire l'application\nmvn package")],
+    ["a missing tool in an indented block", `1. Construire :\n\n   \`\`\`\n   mvn package\n   \`\`\``],
+    ["a missing tool in a block of tildes", "~~~\nmvn package\n~~~"],
+    ["another host", bare("curl -s https://struts.apache.org/a")],
+    ["a browser to download", bare("npx playwright install chromium")],
+  ])("refuses %s", (_, body) => {
+    expect(withBody(body)).toEqual([3]);
+  });
+
+  it.each([
+    ["the tools of the container", bare("find . -name '*.jsp' -print0 | xargs -0 perl a.pl > b.tsv\nnpm install -D vitest\nnpx tsc --noEmit")],
+    ["a tree of files", bare("src/ecrans/<ecran>/\n  types.ts          contrat : valeurs, erreurs\n  api.ts            interface + implémentation")],
+    ["a template of prose", bare("### <identifiant> (<URL d'entrée>)\n- Vue : JSP final, mise en page (tuiles), fragments inclus\n- Complexité : faible, moyenne ou élevée")],
+  ])("accepts %s", (_, body) => {
+    expect(withBody(body)).toEqual([]);
+  });
+});
+
 describe("motive 4, a name or a command of one agent CLI", () => {
   it("knows every tool that both real journals list, and those declared to the model", () => {
     const claude = first("candidates/claude-code-without-framing/run-01/provenance/session.jsonl");
