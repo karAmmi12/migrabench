@@ -257,7 +257,7 @@ function succeeded(journal: string): boolean {
 }
 
 // Les fichiers d'un dossier, par chemin relatif ; un lien n'est jamais suivi.
-function filesOf(root: string): { texts: Record<string, string>; links: string[] } {
+export function filesOf(root: string): { texts: Record<string, string>; links: string[] } {
   const entries = readdirSync(root, { recursive: true, withFileTypes: true }).map((entry) => ({ entry, path: relative(root, join(entry.parentPath, entry.name)) }));
   return {
     texts: Object.fromEntries(entries.filter(({ entry }) => entry.isFile()).map(({ path }) => [path, readFileSync(join(root, path), "utf8")])),

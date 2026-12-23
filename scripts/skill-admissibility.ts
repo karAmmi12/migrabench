@@ -3,7 +3,13 @@
 // pures, sur les fichiers écrits par l'agent. Cinq motifs, et aucun autre : le
 // contrôle juge seul, sans lecture humaine.
 //
-// Limites : le motif 3 ne lit que les commandes, blocs shell et code en ligne ;
+// Correction du 23/12 (cas 3, décision de Karim) : le motif 3 lit aussi les blocs
+// sans langage. Leurs lignes sont des commandes possibles, jugées comme le code
+// en ligne : un tel bloc peut aussi être un arbre de fichiers ou un modèle.
+//
+// Limites : le motif 3 ne lit que les commandes, blocs shell ou sans langage et
+// code en ligne ; dans les deux derniers, un outil absent n'est vu que s'il est
+// dans la liste ABSENT ; un bloc d'un autre langage (`text`, `perl`) n'est pas lu ;
 // une demande en prose (« ouvrir un navigateur ») passe, une commande citée
 // pour l'interdire est refusée. Le motif 4 ne voit ni `$ARGUMENTS`, ni le
 // dossier `.agents`, qui ne sont ni un nom d'outil ni une commande.
@@ -29,7 +35,8 @@ const MAX_DESCRIPTION = 1_024;
 // 21/12 dans un conteneur sans réseau : le PATH, puis les commandes internes et
 // les mots réservés de bash.
 const AVAILABLE = new Set(readFileSync(join(ROOT, "fixtures/skill-author/container-commands.txt"), "utf8").split("\n"));
-// En ligne, le premier mot d'un code n'est une commande que s'il est connu.
+// En ligne ou dans un bloc sans langage, le premier mot n'est une commande que
+// s'il est connu.
 const ABSENT = new Set(["ant", "brew", "chrome", "chromium", "docker", "docker-compose", "firefox", "gcc", "google-chrome", "gradle", "java", "javac", "jq", "make", "mvn", "mvnw", "pip", "pip3", "pnpm", "psql", "python", "python3", "rg", "ruby", "sudo", "tree", "tsc", "unzip", "wget", "xmllint", "xmlstarlet"]);
 const NETWORK = new Set(["curl", "git", "npm", "npx", "wget"]);
 const REACHABLE = new Set(["localhost", "127.0.0.1", "registry.npmjs.org"]);
@@ -127,13 +134,13 @@ function scalar(raw: string | undefined): string | undefined {
 }
 
 function contentRefusals(file: string, text: string): Refusal[] {
-  const { shell, spans } = codeOf(file, text);
+  const { shell, possible, spans } = codeOf(file, text);
   const refusals: Refusal[] = [];
   const add = (motive: Motive, detail: string | undefined) => {
     if (detail !== undefined) refusals.push({ motive, file, detail });
   };
   for (const code of shell) for (const detail of shellProblems(code)) add(3, detail);
-  for (const span of spans) for (const detail of inlineProblems(span)) add(3, detail);
+  for (const code of [...possible, ...spans]) for (const detail of possibleProblems(code)) add(3, detail);
   const interpreter = /^#!\s*(?:\/usr\/bin\/env\s+)?(\S+)/.exec(text)?.[1]?.split("/").at(-1);
   if (interpreter !== undefined && !AVAILABLE.has(interpreter)) add(3, `${interpreter} is not in the container`);
 
@@ -154,12 +161,13 @@ const found = (pattern: RegExp, text: string, what: string): string | undefined 
   return match === undefined ? undefined : `« ${match} » ${what}`;
 };
 
-// Le code d'un fichier : blocs shell et code en ligne d'un Markdown, ou le
-// script entier.
-function codeOf(file: string, text: string): { shell: string[]; spans: string[] } {
-  if (file.endsWith(".sh") || /^#!.*\b(ba|da)?sh\b/.test(text)) return { shell: [text], spans: [] };
-  if (!file.endsWith(".md")) return { shell: [], spans: [] };
+// Le code d'un fichier : blocs shell, lignes des blocs sans langage et code en
+// ligne d'un Markdown, ou le script entier.
+function codeOf(file: string, text: string): { shell: string[]; possible: string[]; spans: string[] } {
+  if (file.endsWith(".sh") || /^#!.*\b(ba|da)?sh\b/.test(text)) return { shell: [text], possible: [], spans: [] };
+  if (!file.endsWith(".md")) return { shell: [], possible: [], spans: [] };
   const shell: string[] = [];
+  const possible: string[] = [];
   const prose: string[] = [];
   let fence: { mark: string; language: string; lines: string[] } | undefined;
   const close = () => {
@@ -168,6 +176,9 @@ function codeOf(file: string, text: string): { shell: string[]; spans: string[] 
     if (["sh", "bash", "shell"].includes(language)) shell.push(lines.join("\n").replaceAll(/^\s*\$ /gm, ""));
     // Une session de console mêle commandes et sorties.
     if (language === "console") shell.push(lines.flatMap((line) => /^\s*\$ (.*)$/.exec(line)?.[1] ?? []).join("\n"));
+    // Ligne par ligne, suites réunies : une apostrophe de prose n'ouvre pas un
+    // guillemet qui cacherait les lignes suivantes.
+    if (language === "") possible.push(...lines.join("\n").replaceAll(/\\\n/g, " ").split("\n").map((line) => line.replace(/^\s*\$ /, "")));
     fence = undefined;
   };
   for (const line of text.split("\n")) {
@@ -179,7 +190,7 @@ function codeOf(file: string, text: string): { shell: string[]; spans: string[] 
     else prose.push(line);
   }
   close();
-  return { shell, spans: [...prose.join("\n").matchAll(/(`+)([^`\n]+)\1/g)].map((match) => (match[2] as string).trim()) };
+  return { shell, possible, spans: [...prose.join("\n").matchAll(/(`+)([^`\n]+)\1/g)].map((match) => (match[2] as string).trim()) };
 }
 
 function shellProblems(code: string): string[] {
@@ -190,8 +201,8 @@ function shellProblems(code: string): string[] {
   });
 }
 
-function inlineProblems(span: string): string[] {
-  return parseShell(span).commands.flatMap((words) => {
+function possibleProblems(code: string): string[] {
+  return parseShell(code).commands.flatMap((words) => {
     const missing = words.length > 1 ? programs(words).filter((name) => ABSENT.has(name)) : [];
     return [...missing.map((name) => `${name} is not in the container`), ...networkProblems(words)];
   });
