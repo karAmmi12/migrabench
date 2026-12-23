@@ -124,6 +124,9 @@ export const ANTIGRAVITY_CLI: AgentAdapter = {
   image: "migrabench-agent-antigravity-cli",
   dockerfileDir: "runner/agents/antigravity-cli",
   journalName: "session.jsonl",
+  // https://antigravity.google/docs/skills, lue le 14/12 ; chargement en `-p`
+  // vérifié par la sonde de #324.
+  skillsDirectory: ".agents/skills",
   toolLog: "tool.log",
   needsApiModel: true,
   canDeclareCustomModel: true,
