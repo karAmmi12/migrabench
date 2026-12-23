@@ -1,115 +1,33 @@
-// La pile fournie dans agent-run, sur un hôte factice (#311, spec 07, « La
-// pile fournie », « Cadrage ignoré, pile perdue ») : une option réservée aux
-// tests, refusée en mode compté et pour un run de contrôle ; restes refusés,
-// sondes avant l'agent, NO_PROXY exact, notice dans /work, « pile perdue »
-// relevée, journal d'accès versionné, retrait avant le réseau, et --recover.
+// La pile fournie dans un lancement cadré, sur un hôte factice (#311, #312,
+// spec 07, « La pile fournie », « Cadrage ignoré, pile perdue ») : absente
+// d'un lancement sans cadrage ; restes refusés, sondes avant l'agent, NO_PROXY
+// exact, notice dans /work, « pile perdue » relevée, journal d'accès
+// versionné, retrait avant le réseau, et --recover.
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { expurgate, readLegacyFiles, copyDigest } from "../../../scripts/legacy-copy.ts";
 import { agentRun, recoverRun } from "../../../runner/agent-run/run.ts";
-import type { Host, RunState } from "../../../runner/agent-run/host.ts";
-import { httpRequests, httpScript } from "../../../runner/agent-run/stack-checks.ts";
-import { MEMORY_DECISIONS_FILE, VM_MEMORY_COMMAND } from "../../../runner/agent-run/memory-events.ts";
-import { PROVIDED_STACK_FILE, parseProvidedStack } from "../../../runner/provided-stack/description.ts";
-import { networkChecks } from "../../../runner/provided-stack/network-probe.ts";
-import { NOTICE_TEMPLATE } from "../../../runner/provided-stack/notice.ts";
-import { PROVIDED_IMAGES } from "../../../runner/provided-stack/stack.ts";
+import type { RunState } from "../../../runner/agent-run/host.ts";
+import { MEMORY_DECISIONS_FILE } from "../../../runner/agent-run/memory-events.ts";
 import { ROOT } from "../../../shared/root.ts";
-import { ACCOUNT, configuration, type FakeHost, fakeHost, type FakeOptions, ID, readJson, TOKEN } from "./fake-host.ts";
+import { configuration, type FakeHost, readJson } from "./fake-host.ts";
+import { CONTROL, framedHost, type FramedOptions, PLAIN, PLAIN_ID as ID, stack } from "./framed-host.ts";
 
-const stack = parseProvidedStack(readFileSync(join(ROOT, PROVIDED_STACK_FILE), "utf8"));
-const copy = expurgate(readLegacyFiles(ROOT));
-const numbers = (JSON.parse(copy.find((file) => file.path === "src/main/resources/dossiers.json")!.content) as { dossiers: { number: string }[] }).dossiers.map((dossier) => dossier.number);
-const TRIAL = { images: { application: `sha256:${PROVIDED_IMAGES.application}`, archive: `sha256:${PROVIDED_IMAGES.archive}` } };
-const CONTROL = { mode: "control" as const, configuration: `results/configurations/${ID}.json`, kit: "fixtures/dev-kit", providedStack: TRIAL };
-const COUNTED = { mode: "counted" as const, configuration: ID, run: "run-01", providedStack: TRIAL };
-const okLines = networkChecks(stack).map((check) => `ok ${check.id}`).join("\n");
-const requests = httpRequests(stack, numbers);
-const httpOk = requests.map((request, index) => `@@@ ${request.source}\nHTTP/1.1 ${index === 0 ? '401\r\nWWW-Authenticate: Basic realm="dossiers"' : "200"}\r\n\r\nok\n`).join("");
 const benchToken = () => /^ARCHIVE_TOKEN=(.*)$/m.exec(readFileSync(join(ROOT, ".env"), "utf8"))![1]!;
 
-// Un runner hébergé par GitHub, seul hôte de test de la pile fournie.
-const CI = { CI: "true", GITHUB_ACTIONS: "true", RUNNER_ENVIRONMENT: "github-hosted" };
 const hosts: FakeHost[] = [];
 afterEach(() => {
   for (const host of hosts.splice(0)) host.dispose();
 });
-
-// Un hôte qui a les valeurs de la mesure, la vraie copie, et une pile fournie
-// séparée : chaque sonde répond comme une pile saine.
-// Mémoire de la VM lue depuis la passerelle, au format relevé le 16/12 :
-// `oom_kill` passe de `vmOomKills[0]` au premier relevé à `vmOomKills[1]`
-// ensuite.
-const vmMemory = (oomKills: number) => `oom_kill ${oomKills}\nsome avg10=0.00 avg60=0.00 avg300=0.00 total=4391\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=3328\n`;
-function host(options: FakeOptions & { logs?: Record<string, string>; vmOomKills?: [number, number]; vmUnreadable?: "start" | "end" } = {}): FakeHost {
-  let vmReads = 0;
-  const logs = options.logs ?? { "application.log": "2026-12-15T10:00:00.000+0000 8080 10.0.0.3 \"GET / HTTP/1.1\" 401 \"curl/8\"\n" };
-  const h = fakeHost({
-    platform: "linux",
-    env: { CLAUDE_CODE_OAUTH_TOKEN: TOKEN, MIGRABENCH_CAMPAIGN_ACCOUNT: ACCOUNT, ...CI },
-    ...options,
-    providedStack: {
-      exec: async (name, command) => {
-        h.calls.push(`provided exec ${name}`);
-        const script = command.at(-1)!;
-        if (JSON.stringify(command) === JSON.stringify(VM_MEMORY_COMMAND)) {
-          const first = vmReads++ === 0;
-          if (options.vmUnreadable === (first ? "start" : "end")) return { code: 1, output: "cat: /proc/pressure/memory: No such file or directory\n" };
-          const [before, after] = options.vmOomKills ?? [0, 0];
-          return { code: 0, output: vmMemory(first ? before : after) };
-        }
-        if (script === httpScript(stack, requests)) return { code: 0, output: httpOk };
-        return { code: 0, output: command[0] === "node" && !script.includes("const checks") ? "" : okLines };
-      },
-      networks: async (name) => (name.endsWith("-gateway") ? ["bridge", name.replace(/-gateway$/, "-net")] : [name.replace(/-(application|archivage|stack-probe)$/, "-net")]),
-      run: async (args) => {
-        const name = args[args.indexOf("--name") + 1]!;
-        h.calls.push(`provided run ${name}`);
-        const source = args[args.indexOf("--mount") + 1]!.split(",")[1]!.slice("source=".length);
-        if (name.endsWith("-application")) for (const [file, content] of Object.entries(logs)) writeFileSync(join(source, file), content);
-        return { code: 0, output: "" };
-      },
-      ...options.providedStack,
-    },
-  });
-  hosts.push(h);
-  for (const path of [".env", "fixtures/users.json", "fixtures/legacy-app/src/main/resources/dossiers.json", NOTICE_TEMPLATE, PROVIDED_STACK_FILE]) {
-    mkdirSync(dirname(join(h.root, path)), { recursive: true });
-    writeFileSync(join(h.root, path), readFileSync(join(ROOT, path)));
-  }
-  writeFileSync(join(h.root, ".dev-archive-salt"), `${"5".repeat(64)}\n`);
-  h.legacyCopy = () => copy;
-  writeFileSync(join(h.root, `results/configurations/${ID}.json`), JSON.stringify(configuration({ kit: { ...configuration().kit, copyDigest: `sha256:${copyDigest(copy)}` } })));
-  const probe = h.docker.probe;
-  h.docker.probe = async (args) => (args.includes(`--name`) && args[args.indexOf("--name") + 1]!.endsWith("-stack-probe") ? (h.calls.push(`docker probe stack ${args.join(" ")}`), { code: 0, output: "" }) : probe(args));
-  return h;
-}
+const host = (options: FramedOptions = {}) => (hosts.push(framedHost(options)), hosts.at(-1) as FakeHost);
 
 const agentRunArgs = (h: FakeHost) => h.calls.find((call) => call.startsWith("docker run")) ?? "";
 
-describe("the option of the provided stack, reserved to the tests", () => {
-  it("is refused for a counted run, before any action on the stack", async () => {
-    const h = host();
-    expect(await agentRun(h, COUNTED)).toMatchObject({ status: "refused", problems: [expect.stringContaining("counted run")] });
-    expect(h.calls.filter((call) => /^(lock|stack|docker)/.test(call))).toEqual([]);
-  });
-
-  it.each([
-    ["the campaign machine, a Mac, even with the variables of the CI", { platform: "darwin" as const }],
-    ["a Linux machine outside the CI", { env: { CLAUDE_CODE_OAUTH_TOKEN: TOKEN, MIGRABENCH_CAMPAIGN_ACCOUNT: ACCOUNT } }],
-    ["a self-hosted runner", { env: { CLAUDE_CODE_OAUTH_TOKEN: TOKEN, MIGRABENCH_CAMPAIGN_ACCOUNT: ACCOUNT, ...CI, RUNNER_ENVIRONMENT: "self-hosted" } }],
-  ])("is refused for a control run on %s, before any action on the stack (witness)", async (_, options) => {
-    const h = host(options);
-    expect(await agentRun(h, CONTROL)).toMatchObject({ status: "refused", problems: [expect.stringContaining("reserved to the CI")] });
-    expect(h.calls.filter((call) => /^(lock|stack|docker)/.test(call))).toEqual([]);
-  });
-
+describe("a launch without framing", () => {
   it("leaves a launch without it as it was: no stack, NO_PROXY=gateway, /work without notice", async () => {
     const h = host();
-    const { providedStack: _, ...plain } = CONTROL;
-    expect(await agentRun(h, plain)).toMatchObject({ status: "done" });
+    expect(await agentRun(h, PLAIN)).toMatchObject({ status: "done" });
     expect(h.calls.filter((call) => call.startsWith("provided"))).toEqual([]);
     expect(agentRunArgs(h)).toContain("-e NO_PROXY=gateway ");
     const isolation = h.calls.find((call) => call.startsWith("docker probe")) as string;
@@ -123,7 +41,8 @@ describe("a run with the provided stack", () => {
     const result = await agentRun(h, CONTROL);
     expect(result).toMatchObject({ status: "done", outcome: { kind: "run" } });
     const order = h.calls.filter((call) => /^(gateway|provided run|provided rm|docker probe stack|docker run)/.test(call)).map((call) => call.split(" ").slice(0, 2).join(" "));
-    expect(order).toEqual(["gateway remove", "gateway start", "gateway remove", "gateway start", "provided run", "provided run", "docker probe", "docker run", "provided rm", "provided rm", "gateway remove"]);
+    // Le trio du milieu est la passerelle à part du prompt minimal (#312).
+    expect(order).toEqual(["gateway remove", "gateway start", "gateway remove", "gateway start", "provided run", "provided run", "docker probe", "gateway remove", "gateway start", "gateway remove", "docker run", "provided rm", "provided rm", "gateway remove"]);
     expect(agentRunArgs(h)).toContain(`-e NO_PROXY=gateway,${stack.services.application},${stack.services.archive} `);
     const isolation = h.calls.find((call) => call.startsWith("docker probe ") && call.includes("isolation")) as string;
     expect(isolation).toContain("brief.md legacy-app pile.md ");
@@ -152,8 +71,7 @@ describe("a run with the provided stack", () => {
 
   it("refuses a launch without the option too, while containers of a provided stack remain", async () => {
     const h = host({ providedStack: { labeled: async () => ["agent-run-old-application"] } });
-    const { providedStack: _, ...plain } = CONTROL;
-    expect(await agentRun(h, plain)).toMatchObject({ status: "refused", problems: [expect.stringContaining("agent-run --recover")] });
+    expect(await agentRun(h, PLAIN)).toMatchObject({ status: "refused", problems: [expect.stringContaining("agent-run --recover")] });
     expect(h.calls.filter((call) => call.startsWith("docker run"))).toEqual([]);
   });
 
@@ -198,13 +116,12 @@ describe("the memory of the VM during a framed run (Karim, 16/12)", () => {
     const first = (await agentRun(h, CONTROL)) as { status: string; runDir: string };
     expect(first.status).toBe("done");
     expect(readJson<Record<string, unknown>>(h, `${first.runDir}/provenance/agent-run.json`)).toMatchObject({ providedStack: { memory: { status: "measured", oom: true, vmOomKills: 1 } } });
-    const { providedStack: _, ...plain } = CONTROL;
-    const stopped = await agentRun(h, plain);
+    const stopped = await agentRun(h, PLAIN);
     expect(stopped).toMatchObject({ status: "refused", problems: [`${first.runDir}: out of memory during a framed run (VM 1, containers none): the campaign stops until Karim decides, recorded in ${MEMORY_DECISIONS_FILE}`] });
-    expect(await agentRun(h, { mode: "counted", configuration: ID, run: "run-01" })).toMatchObject({ status: "refused", problems: [expect.stringContaining("out of memory during a framed run")] });
+    expect(await agentRun(h, { mode: "counted", configuration: ID, run: "run-06" })).toMatchObject({ status: "refused", problems: [expect.stringContaining("out of memory during a framed run")] });
     mkdirSync(join(h.root, "results/framing"), { recursive: true });
     writeFileSync(join(h.root, MEMORY_DECISIONS_FILE), JSON.stringify({ format: "memory-decisions/1", decisions: [{ run: first.runDir, decidedOn: "2026-12-16", decision: "continue: the stack was rebuilt with a lower limit" }] }));
-    expect(await agentRun(h, plain)).toMatchObject({ status: "done" });
+    expect(await agentRun(h, PLAIN)).toMatchObject({ status: "done" });
   });
 
   it("counts a run whose stack container was killed by its limit, as an OOM", async () => {
@@ -255,16 +172,20 @@ describe("the memory of the VM during a framed run (Karim, 16/12)", () => {
 
 describe("the gateway, unchanged by the provided stack", () => {
   it("gets the rules of a launch without it, whose list is the one of December", async () => {
-    const rulesOf = async (request: typeof CONTROL | Omit<typeof CONTROL, "providedStack">) => {
+    const rulesOf = async (request: typeof CONTROL) => {
       const h = host();
       const seen: unknown[] = [];
-      h.docker.startGateway = async (_, __, rules) => void seen.push(rules);
+      const start = h.docker.startGateway;
+      h.docker.startGateway = async (name, network, rules) => (seen.push(rules), start(name, network, rules));
       await agentRun(h, request);
       return seen;
     };
-    const { providedStack: _, ...plain } = CONTROL;
     const withStack = await rulesOf(CONTROL);
-    expect(withStack).toEqual(await rulesOf(plain));
+    // La sonde d'isolement et l'agent, puis, cadré, le prompt minimal : les
+    // mêmes règles partout.
+    const plain = await rulesOf(PLAIN);
+    expect(plain).toHaveLength(2);
+    expect(withStack).toEqual([...plain, plain[0]]);
     // Relevé du 04/12, fixtures/agent-probes/claude-code-relay/20261204T212504Z/gateway.jsonl.
     const december = JSON.parse(readFileSync(join(ROOT, "fixtures/agent-probes/claude-code-relay/20261204T212504Z/gateway.jsonl"), "utf8").split("\n").find((line) => line.includes('"rules"'))!).rules;
     expect(withStack[0]).toMatchObject({ connect: december.connect, relay: { api: december.relay.api, upstream: december.relay.upstream, credential: december.relay.credential } });

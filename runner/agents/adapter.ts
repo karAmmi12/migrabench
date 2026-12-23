@@ -68,6 +68,9 @@ export interface AgentAdapter {
   // `modelServer` : le serveur de modèle local,
   // vu de la passerelle.
   network?(configuration: ConfigurationFile, modelServer: string): AgentNetwork;
+  // Où l'outil lit les skills d'un projet, depuis son dossier de travail (spec
+  // 07, « Le kit de cadrage ») ; absent, l'outil n'a pas de run cadré.
+  skillsDirectory?: string;
   // Dossier des fichiers de session de l'outil dans le conteneur.
   sessionDirectory?: string;
   // Nom du journal de l'outil versionné à côté de son journal, quand l'outil

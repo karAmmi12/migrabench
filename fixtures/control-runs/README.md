@@ -40,3 +40,25 @@ cite ce fichier. Le run de contrôle de Google se fait sur
 `antigravity-cli-flash-lite-as-is.json`, Gemini 3.5 Flash Lite déclaré en
 modèle personnalisé (ADR 0013), après la sonde réseau
 `node scripts/probe-relay-antigravity.ts`.
+
+## Runs de contrôle cadrés (spec 07, #312)
+
+`claude-code-framed.json` et `antigravity-cli-flash-lite-framed.json` portent
+le cadrage : mêmes champs que les configurations sans cadrage de la campagne
+AS-IS, plus `framingKit`, les empreintes des skills, de la notice et de la pile
+fournie. Un changement de ces fichiers oblige à refaire les empreintes.
+
+```sh
+npm run migrabench -- agent-run --control fixtures/control-runs/claude-code-framed.json prompts/as-is
+npm run migrabench -- agent-run --control fixtures/control-runs/antigravity-cli-flash-lite-framed.json prompts/as-is
+```
+
+Avant le premier, `npm run migrabench -- agent-run --record-docker-vm` écrit
+`prompts/framing/docker-vm.json`, à commiter par une PR.
+
+- `<configuration>/<heure UTC>/provenance/` porte aussi `conditions.json` (le
+  relevé conforme) et `probe-gateway.jsonl` (la passerelle du prompt minimal).
+- `<configuration>/conditions/<heure UTC>/` : un relevé de conditions refusé.
+  Il arrive par une PR qu'ouvre `agent-run`, à fusionner avant tout autre
+  lancement cadré. Un écart, même d'un run de contrôle, ferme la réutilisation
+  des runs sans cadrage.

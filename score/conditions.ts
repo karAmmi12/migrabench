@@ -107,6 +107,27 @@ export function servedConditions(gateway: string): Partial<Pick<ConditionValues,
   return { ...(servedModels === undefined ? {} : { servedModels }), ...(serviceTiers === undefined ? {} : { serviceTiers }) };
 }
 
+// La même lecture pour un relevé refusé, dont aucun run n'est parti (décision
+// de Karim du 23/12, #312) : une réponse 200 sans modèle servi, à côté de
+// réponses qui portent toutes le modèle attendu, laisse les deux valeurs
+// absentes, donc le relevé « non vérifié ». Une seule réponse d'un autre modèle
+// donne les modèles nommés, donc un écart. Jamais pour le relevé d'un run :
+// `servedConditions` y refuse ce journal.
+export function refusedServedConditions(gateway: string, expected: ConditionValues): ReturnType<typeof servedConditions> {
+  const answered = lines(gateway).filter((line) => line["kind"] === "request" && line["status"] === 200);
+  const named = [...new Set(answered.flatMap((line) => (typeof line["served"] === "string" ? [line["served"]] : [])))].toSorted();
+  if (named.length === 0 || answered.every((line) => typeof line["served"] === "string")) return servedConditions(gateway);
+  return named.every((model) => same([model], expected.servedModels)) ? {} : { servedModels: named };
+}
+
+// Les refus de la passerelle pour une requête au modèle, tunnels exclus
+// (revue de conception de #312, cas 4, décision de Karim du 15/12) : le même
+// outil dans la même image se comporte autrement. Le relevé est « non
+// vérifié », même si une autre requête a reçu une réponse conforme.
+export function refusedRequests(gateway: string): string[] {
+  return lines(gateway).flatMap((line) => (line["kind"] === "request" && line["allowed"] === false ? [String(line["refusal"] ?? "no reason given")] : []));
+}
+
 // Les conditions qu'un relevé d'agent-run et la ligne 1 du journal de sa
 // passerelle donnent ; NCPU se lit dans le relevé s'il le porte.
 function recordConditions(record: Json, gateway: string | undefined): Partial<ConditionValues> {
@@ -130,7 +151,7 @@ function recordConditions(record: Json, gateway: string | undefined): Partial<Co
 // Les valeurs attendues d'un outil : les cinq runs sans cadrage, identiques
 // entre eux sur chaque condition. NCPU vient du kit : les relevés de décembre
 // ne le portent pas (spec 07).
-export function expectedConditions(runs: readonly { path: string; record?: string; gateway?: string }[], kit: KitCampaign): ConditionValues {
+export function expectedConditions(runs: readonly { path: string; record?: string; gateway?: string }[], kit: { dockerVm: Pick<KitCampaign["dockerVm"], "ncpu"> }): ConditionValues {
   if (runs.length === 0) throw new ScoreError("No run without framing gives the expected conditions");
   const each = runs.map(({ path, record, gateway }) => {
     const where = `${path}/provenance/agent-run.json`;
@@ -157,12 +178,13 @@ function checkReading(text: string, what: string): ConditionsReading {
 
 const valuesOf = (reading: ConditionsReading, field: "expected" | "found"): Partial<ConditionValues> => Object.fromEntries(reading.conditions.flatMap((entry) => (entry[field] === undefined ? [] : [[entry.name, entry[field]]])));
 
-// La catégorie d'un relevé, refaite sur ses valeurs trouvées.
-export function readingCategory(reading: ConditionsReading, expected: ConditionValues): ReadingCategory {
+// La catégorie d'un relevé, refaite sur ses valeurs trouvées et sur les refus
+// de la passerelle de sa sonde.
+export function readingCategory(reading: ConditionsReading, expected: ConditionValues, refusals: readonly string[] = []): ReadingCategory {
   const found = valuesOf(reading, "found");
   const differing = CONDITION_NAMES.filter((name) => found[name] !== undefined && !same(found[name], expected[name]));
   if (differing.some((name) => !NOT_A_DEVIATION.includes(name))) return "deviation";
-  if (differing.length > 0 || CONDITION_NAMES.some((name) => found[name] === undefined)) return "unverified";
+  if (refusals.length > 0 || differing.length > 0 || CONDITION_NAMES.some((name) => found[name] === undefined)) return "unverified";
   return "conforming";
 }
 
@@ -202,14 +224,14 @@ export interface ConditionsCampaign {
 // sonde, à l'empreinte que cite le relevé.
 // Le journal porte son nom, et la ligne 1 les règles de la passerelle des
 // runs (revue Gemini de #333).
-function probeValues(reading: ConditionsReading, text: string | undefined, what: string, expected: ConditionValues): Partial<ConditionValues> {
+function probeValues(reading: ConditionsReading, text: string | undefined, what: string, expected: ConditionValues, read: (gateway: string, expected: ConditionValues) => Partial<ConditionValues> = servedConditions): Partial<ConditionValues> {
   const ref = reading.probe?.gateway;
   if (ref === undefined) return {};
   if (ref.file !== PROBE_GATEWAY_FILE) throw new ScoreError(`${what} cites ${String(ref.file)} as the log of its probe, where ${PROBE_GATEWAY_FILE} is expected`);
   if (text === undefined || cited(sha256(text)) !== ref.digest) throw new ScoreError(`${what} cites ${ref.file} with digest ${ref.digest}, which the file does not have`);
   const first = lines(text)[0];
   if (first?.["kind"] !== "started" || !same(first["rules"], expected.gatewayRules)) throw new ScoreError(`${what}: the log of its probe runs with gateway rules ${canonical(first?.["rules"])}, where the runs without framing have ${canonical(expected.gatewayRules)}`);
-  return servedConditions(text);
+  return read(text, expected);
 }
 
 export function checkCampaignConditions(campaign: ConditionsCampaign): void {
@@ -245,7 +267,7 @@ export function checkCampaignConditions(campaign: ConditionsCampaign): void {
     const reading = checkReading(text, `${path}/${CONDITIONS_FILE}`);
     if (reading.configuration !== configuration) throw new ScoreError(`${path} is a reading of configuration ${reading.configuration}, where ${configuration} is expected`);
     expectations(reading, expected, path);
-    const probe = probeValues(reading, probeGateway, path, expected);
+    const probe = probeValues(reading, probeGateway, path, expected, refusedServedConditions);
     const foundValues = valuesOf(reading, "found");
     // Avec une sonde, ses valeurs sont exactement celles trouvées : sans
     // réponse 200, aucune (revue Gemini de #333).
@@ -255,7 +277,7 @@ export function checkCampaignConditions(campaign: ConditionsCampaign): void {
         if (!same(value, probe[name])) throw new ScoreError(`${path}: the reading gives ${name} ${value === undefined ? "none" : canonical(value)}, where its probe shows ${probe[name] === undefined ? "none" : canonical(probe[name])}`);
       }
     }
-    const category = readingCategory(reading, expected);
+    const category = readingCategory(reading, expected, reading.probe === undefined ? [] : refusedRequests(probeGateway ?? ""));
     if (category === "deviation") throw new ScoreError(`${path} is a deviation (${deviations(reading, expected).join(", ")}): the reuse of the runs without framing is closed for the campaign`);
     if (category === "conforming") throw new ScoreError(`${path} is a refused reading whose values all conform: the comparison of agent-run is wrong`);
     if (reading.outcome !== category) throw new ScoreError(`${path} says ${String(reading.outcome)}, where its values make it ${category}`);
@@ -296,6 +318,8 @@ function checkLaunch(configuration: string, launch: FramedLaunch, expected: Cond
   for (const condition of CONDITION_NAMES) {
     if (!same(found[condition], expected[condition])) throw new ScoreError(`${what}: the reading of its conditions says conforming, and ${condition} is ${canonical(found[condition])}, where ${canonical(expected[condition])} is expected`);
   }
+  const refusals = refusedRequests(launch.probeGateway ?? "");
+  if (refusals.length > 0) throw new ScoreError(`${what}: the gateway refused a request of its probe (${refusals.join("; ")}): the reading is unverified, never conforming`);
   // Ce que le lancement dit de lui-même, et ce que la sonde a servi : un run
   // le dit en entier, un relevé d'interruption ce qu'il porte.
   const own = { ...recordConditions(record, launch.gateway), ...probeValues(reading, launch.probeGateway, what, expected) };

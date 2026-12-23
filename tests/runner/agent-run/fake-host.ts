@@ -2,15 +2,15 @@
 // verrou du banc est notée dans `calls`, sans rien lancer. Le dépôt est un
 // dossier temporaire ; l'agent est une fonction qui écrit son journal et sa
 // livraison, et peut attendre un signal.
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { EXPANDED_WAR_FILE } from "../../../runner/agent-run/stack-checks.ts";
-import type { AgentExit, Host, MachineLoad, RunState } from "../../../runner/agent-run/host.ts";
+import type { AgentExit, Host, MachineLoad, Refusal, RunState } from "../../../runner/agent-run/host.ts";
 import type { ModelServerFacts } from "../../../runner/agent-run/model-server.ts";
 import { cited, sha256 } from "../../../shared/digest.ts";
 import type { DockerVm } from "../../../score/kit-campaign.ts";
-import type { ConfigurationFile } from "../../../score/configuration.ts";
+import type { ConfigurationFile, FramingFiles } from "../../../score/configuration.ts";
 import { RELAY_LOG } from "../../score/relay-fixtures.ts";
 import { configurationFile, DOCKER_VM_OF_04_12, TRIAL_JOURNAL } from "../../score/agent-records.ts";
 
@@ -39,6 +39,8 @@ export interface AgentScript {
 export interface FakeHost extends Host {
   calls: string[];
   printed: string[];
+  waits: number[];
+  refusals: Refusal[];
   emit(signal: NodeJS.Signals): void;
   lockLost: boolean;
   dispose(): void;
@@ -82,12 +84,20 @@ export interface FakeOptions {
   wakeFails?: boolean;
   // Pile fournie (#311) : remplace des méthodes du Docker factice de la pile.
   providedStack?: Partial<Host["providedStack"]>;
-  // Plateforme de la machine : celle de la campagne, un Mac, par défaut.
-  platform?: NodeJS.Platform;
   // Conteneurs et réseaux nommés `agent-run-…` restés sur Docker, et l'échec
   // du retrait d'un réseau (relecture Gemini de #330).
   launchLeftovers?: { containers: string[]; networks: string[] };
   networkRemoval?: string;
+  // Lancement cadré (#312) : le journal de la passerelle de chaque essai du
+  // prompt minimal, dans l'ordre (le dernier se répète) ; une erreur lève au
+  // démarrage de sa passerelle.
+  minimalPrompt?: (string | Error)[];
+  framingFiles?: FramingFiles;
+  refusedReadings?: { path: string; text: string }[];
+  pendingRefusals?: string[];
+  framedDeviations?: string[];
+  githubDown?: boolean;
+  publishFails?: boolean;
 }
 
 // VM de Docker relevée le 04/12 sur la machine de campagne (`docker info`,
@@ -109,6 +119,13 @@ export function fakeHost(options: FakeOptions = {}): FakeHost {
   const listeners = new Set<(signal: NodeJS.Signals) => void>();
   const calls: string[] = [];
   const printed: string[] = [];
+  const waits: number[] = [];
+  const refusals: Refusal[] = [];
+  let probed = 0;
+  const minimalPrompt = () => options.minimalPrompt?.[Math.min(probed, options.minimalPrompt.length) - 1];
+  const github = () => {
+    if (options.githubDown === true) throw new Error("gh: could not resolve host github.com");
+  };
   let state = options.state;
   let clock = Date.parse("2026-12-10T08:00:00Z");
   const write = (path: string, content: string) => {
@@ -131,6 +148,8 @@ export function fakeHost(options: FakeOptions = {}): FakeHost {
     env: options.env ?? { CLAUDE_CODE_OAUTH_TOKEN: TOKEN, MIGRABENCH_CAMPAIGN_ACCOUNT: ACCOUNT },
     calls,
     printed,
+    waits,
+    refusals,
     lockLost: false,
     now: () => new Date((clock += 1000)),
     print: (line) => void printed.push(line),
@@ -146,6 +165,15 @@ export function fakeHost(options: FakeOptions = {}): FakeHost {
         return "abc1234";
       },
       push: () => void calls.push("git push"),
+      framingFiles: () => options.framingFiles ?? { skills: {}, providedStack: {} },
+      refusedReadings: () => (github(), options.refusedReadings ?? []),
+      pendingRefusals: () => (github(), [...(options.pendingRefusals ?? []), ...refusals.map(({ branch }) => branch)]),
+      framedDeviations: () => options.framedDeviations ?? [],
+      publishRefusal: (refusal) => {
+        calls.push(`git refusal ${refusal.branch}`);
+        refusals.push(refusal);
+        if (options.publishFails === true) throw new Error("git push failed (128): could not read from remote repository");
+      },
     },
     docker: {
       image: async () => options.image ?? { present: true, id: "sha256:image-of-the-test", dockerfileDigest },
@@ -163,7 +191,11 @@ export function fakeHost(options: FakeOptions = {}): FakeHost {
         return { code: options.probeCode ?? 0, output: `ok absent: ${root}\nok absent: /Users/someone\n` };
       },
       benchContainers: async () => [],
-      runAgent: async ({ args, workDir, journalPath, stderrPath, ceilingMs, abort }) => {
+      runAgent: async ({ args, container, workDir, journalPath, stderrPath, ceilingMs, abort }) => {
+        if (container.endsWith("-conditions")) {
+          calls.push(`docker conditions ${args.join(" ")} :: ${readdirSync(workDir).join(" ")}`);
+          return { exitCode: 0, stoppedAtCeiling: false, oomKilled: false };
+        }
         calls.push(`docker run ${args.join(" ")}`);
         const script = options.agent ?? {};
         for (const [path, content] of Object.entries(script.files ?? { "nouvelle-application/package.json": "{}\n" })) {
@@ -177,9 +209,15 @@ export function fakeHost(options: FakeOptions = {}): FakeHost {
         return { exitCode: stopped ? 143 : 0, stoppedAtCeiling: false, oomKilled: false, ...script.exit, ceilingMs } as AgentExit & { ceilingMs: number };
       },
       remove: async (name) => void calls.push(`docker rm ${name}`),
-      startGateway: async (name, network, rules) => void calls.push(`gateway start ${name} ${network} ${JSON.stringify(rules.connect)}`),
+      startGateway: async (name, network, rules) => {
+        calls.push(`gateway start ${name} ${network} ${JSON.stringify(rules.connect)}`);
+        if (!name.endsWith("-conditions-gateway")) return;
+        probed += 1;
+        const log = minimalPrompt();
+        if (log instanceof Error) throw log;
+      },
       gatewayRunning: async () => options.gatewayDown !== true,
-      gatewayLog: async () => ("gatewayLog" in options ? options.gatewayLog : RELAY_LOG),
+      gatewayLog: async (name) => (name.endsWith("-conditions-gateway") ? (minimalPrompt() as string | undefined) : "gatewayLog" in options ? options.gatewayLog : RELAY_LOG),
       removeGateway: async (name) => (calls.push(`gateway remove ${name}`), options.networkRemoval),
       removeNetwork: async (name) => (calls.push(`network rm ${name}`), options.networkRemoval),
       launchContainers: async () => options.launchLeftovers?.containers ?? [],
@@ -231,7 +269,6 @@ export function fakeHost(options: FakeOptions = {}): FakeHost {
       load: (): MachineLoad => ({ loadAverage: [1, 1, 1], freeMemoryBytes: 1024, totalMemoryBytes: 2048 }),
       pmsetLog: () => (options.slept === true ? "2026-12-10 09:00:30 +0100 Sleep               \tEntering Sleep state due to 'Clamshell Sleep'\n" : ""),
       keepAwake: () => () => undefined,
-      platform: options.platform ?? "darwin",
       home: "/Users/someone",
       user: "someone",
       host: "workstation-of-someone",
@@ -242,6 +279,7 @@ export function fakeHost(options: FakeOptions = {}): FakeHost {
         return () => void listeners.delete(handler);
       },
     },
+    wait: async (ms) => void waits.push(ms),
     temp: (prefix) => {
       const dir = mkdtempSync(join(tmpdir(), prefix));
       temps.push(dir);

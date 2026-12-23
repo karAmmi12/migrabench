@@ -20,7 +20,10 @@
 // `migrabench agent-run <configuration> <run>` : un run compté d'agent, lancé
 // par Karim sur son Mac (spec de l'étape 6, runner/agent-run/run.ts).
 // `--control <configuration> <kit>` : un run de contrôle, jamais compté.
-// `--build-provided-stack` : les images de la pile fournie (#311).
+// `--build-provided-stack` : les images de la pile fournie (#311), et leurs
+// identifiants dans prompts/framing/provided-stack-images.json (#312).
+// `--record-docker-vm` : la mémoire et les processeurs de la VM de Docker, à
+// commiter avant le premier run de contrôle cadré (#312).
 // `--recover` : le relevé d'un lancement tué sans relevé. `--build <outil>` :
 // l'image de l'adaptateur. Code 0 quand le lancement est versionné (run,
 // substitution, interruption ou panne du banc), 3 pour un signal reçu avant
@@ -46,6 +49,7 @@ const USAGE = [
   "       migrabench agent-run --recover",
   "       migrabench agent-run --build <tool>",
   "       migrabench agent-run --build-provided-stack",
+  "       migrabench agent-run --record-docker-vm",
   "       migrabench report",
 ].join("\n");
 
@@ -57,19 +61,30 @@ function refuse(message: string): never {
 
 let parsed;
 try {
-  parsed = parseArgs({ allowPositionals: true, options: { candidate: { type: "string" }, counted: { type: "boolean" }, "timeout-cap-ms": { type: "string" }, readings: { type: "string" }, "under-load-readings": { type: "string" }, part: { type: "string" }, assemble: { type: "string" }, control: { type: "boolean" }, recover: { type: "boolean" }, "build-provided-stack": { type: "boolean" }, build: { type: "string" } } });
+  parsed = parseArgs({ allowPositionals: true, options: { candidate: { type: "string" }, counted: { type: "boolean" }, "timeout-cap-ms": { type: "string" }, readings: { type: "string" }, "under-load-readings": { type: "string" }, part: { type: "string" }, assemble: { type: "string" }, control: { type: "boolean" }, recover: { type: "boolean" }, "build-provided-stack": { type: "boolean" }, "record-docker-vm": { type: "boolean" }, build: { type: "string" } } });
 } catch (error) {
   refuse((error as Error).message);
 }
 const { positionals, values } = parsed;
 
 if (positionals[0] === "agent-run") {
-  const { control, recover, build, "build-provided-stack": buildStack, ...others } = values;
-  if (Object.keys(others).length > 0) refuse("agent-run takes only --control, --recover, --build or --build-provided-stack");
+  const { control, recover, build, "build-provided-stack": buildStack, "record-docker-vm": recordVm, ...others } = values;
+  if (Object.keys(others).length > 0) refuse("agent-run takes only --control, --recover, --build, --build-provided-stack or --record-docker-vm");
   const { realHost } = await import("./agent-run/real-host.ts");
   const { agentRun, buildImage, buildProvidedStack, recoverRun } = await import("./agent-run/run.ts");
+  const { PROVIDED_STACK_IMAGES_FILE, recordDockerVm, writeProvidedStackImages } = await import("./agent-run/framing.ts");
   const host = realHost();
   const args = positionals.slice(1);
+  if (recordVm === true) {
+    if (args.length > 0 || control === true || recover === true || build !== undefined || buildStack === true) refuse("agent-run --record-docker-vm takes no argument");
+    const recorded = await recordDockerVm(host);
+    if (recorded.status === "refused") {
+      console.error(`refused: ${recorded.problems.join("\n")}`);
+      process.exit(4);
+    }
+    console.log(`written: ${recorded.path}, to commit by a pull request`);
+    process.exit(0);
+  }
   if (build !== undefined) {
     if (args.length > 0 || control === true || recover === true) refuse("agent-run --build takes only the tool");
     await buildImage(host, build);
@@ -82,7 +97,9 @@ if (positionals[0] === "agent-run") {
       console.error(`refused: ${built.problems.join("\n")}`);
       process.exit(4);
     }
+    writeProvidedStackImages(host.root, built.images);
     console.log(JSON.stringify(built, null, 2));
+    console.log(`written: ${PROVIDED_STACK_IMAGES_FILE}, covered by framingKit`);
     process.exit(0);
   }
   if (recover === true && (args.length > 0 || control === true)) refuse("agent-run --recover takes no argument");

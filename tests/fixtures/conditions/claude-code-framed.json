@@ -1,0 +1,227 @@
+{
+  "format": "conditions/1",
+  "configuration": "claude-code-framed",
+  "launch": "20261223T152306Z",
+  "checkedAt": "2026-12-23T15:23:53.209Z",
+  "outcome": "conforming",
+  "conditions": [
+    {
+      "name": "toolVersion",
+      "expected": "2.1.332 (Claude Code)",
+      "found": "2.1.332 (Claude Code)",
+      "attempts": [
+        {
+          "at": "2026-12-23T15:23:06.508Z",
+          "result": "read"
+        }
+      ]
+    },
+    {
+      "name": "image",
+      "expected": {
+        "id": "sha256:408a992a2c86e95b0f39f154910439ee08aec59afc118e856c66b4d0bef4f327",
+        "dockerfileDigest": "sha256:cb183640f68cfca4b1a47b1d27193a60ede71fef72c7d69f0419fae121a452ec"
+      },
+      "found": {
+        "id": "sha256:408a992a2c86e95b0f39f154910439ee08aec59afc118e856c66b4d0bef4f327",
+        "dockerfileDigest": "sha256:cb183640f68cfca4b1a47b1d27193a60ede71fef72c7d69f0419fae121a452ec"
+      },
+      "attempts": [
+        {
+          "at": "2026-12-23T15:23:06.436Z",
+          "result": "read"
+        }
+      ]
+    },
+    {
+      "name": "kit",
+      "expected": {
+        "prompt": "sha256:2c5d7ac35461299fa2b09305da5caf087e5761e51b984166484dc1060bd0ea10",
+        "brief": "sha256:2ae078ea26feca1c10bc404b5ad4274cb29d61dd2bba3ae669391ee924cffc49",
+        "copyDigest": "sha256:b40449e480f3c1158f987467487dc0f3f335b32f6cba01560d0d93c32a88450a"
+      },
+      "found": {
+        "prompt": "sha256:2c5d7ac35461299fa2b09305da5caf087e5761e51b984166484dc1060bd0ea10",
+        "brief": "sha256:2ae078ea26feca1c10bc404b5ad4274cb29d61dd2bba3ae669391ee924cffc49",
+        "copyDigest": "sha256:b40449e480f3c1158f987467487dc0f3f335b32f6cba01560d0d93c32a88450a"
+      },
+      "attempts": [
+        {
+          "at": "2026-12-23T15:23:07.203Z",
+          "result": "read"
+        }
+      ]
+    },
+    {
+      "name": "model",
+      "expected": "claude-sonnet-5-5",
+      "found": "claude-sonnet-5-5",
+      "attempts": [
+        {
+          "at": "2026-12-23T15:23:07.209Z",
+          "result": "read"
+        }
+      ]
+    },
+    {
+      "name": "effort",
+      "expected": "high",
+      "found": "high",
+      "attempts": [
+        {
+          "at": "2026-12-23T15:23:07.209Z",
+          "result": "read"
+        }
+      ]
+    },
+    {
+      "name": "access",
+      "expected": {
+        "mode": "subscription",
+        "offer": "Claude Pro"
+      },
+      "found": {
+        "mode": "subscription",
+        "offer": "Claude Pro"
+      },
+      "attempts": [
+        {
+          "at": "2026-12-23T15:23:07.209Z",
+          "result": "read"
+        }
+      ]
+    },
+    {
+      "name": "ceilingMs",
+      "expected": 3600000,
+      "attempts": [
+        {
+          "at": "2026-12-23T15:23:07.209Z",
+          "result": "not compared: a control run keeps its safety ceiling"
+        }
+      ]
+    },
+    {
+      "name": "gatewayRules",
+      "expected": {
+        "connect": [
+          "registry.npmjs.org:443"
+        ],
+        "relay": {
+          "api": "anthropic",
+          "upstream": "https://api.anthropic.com",
+          "name": "claude-sonnet-5-5",
+          "annex": [],
+          "effort": "high",
+          "credential": {
+            "variable": "CLAUDE_CODE_OAUTH_TOKEN",
+            "header": "authorization"
+          }
+        }
+      },
+      "found": {
+        "connect": [
+          "registry.npmjs.org:443"
+        ],
+        "relay": {
+          "api": "anthropic",
+          "upstream": "https://api.anthropic.com",
+          "name": "claude-sonnet-5-5",
+          "annex": [],
+          "effort": "high",
+          "credential": {
+            "variable": "CLAUDE_CODE_OAUTH_TOKEN",
+            "header": "authorization"
+          }
+        }
+      },
+      "attempts": [
+        {
+          "at": "2026-12-23T15:23:07.209Z",
+          "result": "read"
+        }
+      ]
+    },
+    {
+      "name": "container",
+      "expected": {
+        "memoryBytes": 6162665472,
+        "pidsLimit": 4096
+      },
+      "found": {
+        "memoryBytes": 6162665472,
+        "pidsLimit": 4096
+      },
+      "attempts": [
+        {
+          "at": "2026-12-23T15:23:06.739Z",
+          "result": "read"
+        }
+      ]
+    },
+    {
+      "name": "dockerVm",
+      "expected": {
+        "memoryBytes": 8216887296,
+        "ncpu": 14
+      },
+      "found": {
+        "memoryBytes": 8216887296,
+        "ncpu": 14
+      },
+      "attempts": [
+        {
+          "at": "2026-12-23T15:23:06.739Z",
+          "result": "read"
+        }
+      ]
+    },
+    {
+      "name": "dockerDesktop",
+      "expected": "Docker Desktop 4.55.0 (213807)",
+      "found": "Docker Desktop 4.55.0 (213807)",
+      "attempts": [
+        {
+          "at": "2026-12-23T15:23:06.739Z",
+          "result": "read"
+        }
+      ]
+    },
+    {
+      "name": "servedModels",
+      "expected": [
+        "claude-sonnet-5-5"
+      ],
+      "found": [
+        "claude-sonnet-5-5"
+      ],
+      "attempts": [
+        {
+          "at": "2026-12-23T15:23:52.015Z",
+          "result": "read"
+        }
+      ]
+    },
+    {
+      "name": "serviceTiers",
+      "expected": [
+        "standard"
+      ],
+      "found": [
+        "standard"
+      ],
+      "attempts": [
+        {
+          "at": "2026-12-23T15:23:52.015Z",
+          "result": "read"
+        }
+      ]
+    }
+  ],
+  "probe": {
+    "gateway": {
+      "file": "probe-gateway.jsonl",
+      "digest": "sha256:81c2e9db2c8ea8a2fee5e8016c9c3af054ab574f27c89e25f19f104a7c5cb410"
+    }
+  }
+}
