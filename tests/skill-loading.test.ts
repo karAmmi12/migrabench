@@ -7,9 +7,9 @@ import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { probeSkillLoading } from "../scripts/probe-skill-loading.ts";
 import { PROBE_DIRECTORY, readTrace, SKILL_NAME, skillValue, verdict } from "../scripts/skill-loading.ts";
-import { cited, sha256 } from "../shared/digest.ts";
 import { RELAY_LOG } from "./score/relay-fixtures.ts";
-import { configuration, fakeHost, type FakeHost, type FakeOptions, TOKEN, VM_OF_04_12 } from "./runner/agent-run/fake-host.ts";
+import { fakeHost, type FakeHost, type FakeOptions, TOKEN, VM_OF_04_12 } from "./runner/agent-run/fake-host.ts";
+import { IMAGE, writeReferenceRuns } from "./runner/agent-run/reference-runs.ts";
 
 const text = (name: string) => readFileSync(join(PROBE_DIRECTORY, name), "utf8");
 const SKILL = text("skill/SKILL.md");
@@ -62,17 +62,14 @@ describe("the result of a tool", () => {
 });
 
 // La sonde entière sur l'hôte factice d'agent-run : aucun conteneur, aucun
-// modèle. Les relevés des runs sont des copies d'un vrai relevé, où ce que
-// l'hôte factice fixe autrement est remplacé : image, limites, commit.
-const IMAGE = { present: true, id: "sha256:image-of-the-test", dockerfileDigest: cited(sha256("FROM node\n")) };
+// modèle.
 const OTHER_IMAGE = { ...IMAGE, id: "sha256:other" };
-const RUNS = [1, 2, 3, 4, 5].map((rank) => `candidates/claude-code-without-framing/run-0${rank}`);
 const OUT = `${PROBE_DIRECTORY}/claude-code`;
 
 let host: FakeHost;
 afterEach(() => host?.dispose());
 
-function bench(options: FakeOptions = {}, change: (record: any, rank: number) => void = () => undefined): FakeHost {
+function bench(options: FakeOptions = {}, change?: Parameters<typeof writeReferenceRuns>[1]): FakeHost {
   host = fakeHost({ image: IMAGE, ...options });
   const write = (path: string, content: string) => {
     mkdirSync(dirname(join(host.root, path)), { recursive: true });
@@ -80,14 +77,7 @@ function bench(options: FakeOptions = {}, change: (record: any, rank: number) =>
   };
   write(`${PROBE_DIRECTORY}/skill/SKILL.md`, SKILL);
   write(`${PROBE_DIRECTORY}/prompt.md`, PROMPT);
-  write("results/configurations/claude-code-without-framing.json", JSON.stringify(configuration({ model: "claude-sonnet-5-5", effort: "high", annexModels: [], access: { mode: "subscription", offer: "Claude Pro" }, runs: RUNS })));
-  RUNS.forEach((run, rank) => {
-    const record = JSON.parse(readFileSync(`${run}/provenance/agent-run.json`, "utf8"));
-    record.image = { ...record.image, id: IMAGE.id, dockerfileDigest: IMAGE.dockerfileDigest };
-    change(record, rank);
-    write(`${run}/provenance/agent-run.json`, JSON.stringify(record));
-    write(`${run}/provenance/gateway.jsonl`, readFileSync(`${run}/provenance/gateway.jsonl`, "utf8"));
-  });
+  writeReferenceRuns(host, change);
   return host;
 }
 const agentCalls = () => host.calls.filter((call) => call.startsWith("docker run "));

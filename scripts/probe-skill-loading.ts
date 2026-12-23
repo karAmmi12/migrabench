@@ -36,7 +36,7 @@ const RECORD_FILE = "releve.json";
 
 export type ProbeResult = { status: "refused"; problems: string[] } | { status: "checked" } | { status: "done"; result: Result; out: string; commit: string };
 
-interface Conditions {
+export interface Conditions {
   image: { name: string; id: string; dockerfileDigest: string };
   toolVersion: string;
   memoryBytes: number;
@@ -77,23 +77,20 @@ function conditionsOf(host: Host, run: string): Conditions {
 const differences = (expected: Conditions, found: Conditions, where: string): string[] =>
   (Object.keys(expected) as (keyof Conditions)[]).flatMap((key) => (isDeepStrictEqual(expected[key], found[key]) ? [] : [`${key}: ${where} gives ${JSON.stringify(found[key])}, where the runs without framing have ${JSON.stringify(expected[key])}`]));
 
-export async function probeSkillLoading(host: Host, tool: ProbedTool, { checkOnly = false } = {}): Promise<ProbeResult> {
-  const adapter = ADAPTERS.get(tool) as AgentAdapter;
-  const configuration = readJson<ConfigurationFile>(host, `${CONFIGURATIONS}/${tool}-without-framing.json`);
-  const out = `${PROBE_DIRECTORY}/${tool}`;
-  if (existsSync(join(host.root, out))) return { status: "refused", problems: [`${out} exists: the protocol allows one attempt per tool`] };
+// Les conditions d'un lancement : les cinq runs sans cadrage s'accordent, et la
+// machine les redonne. Partagé avec scripts/write-skills.ts (#313).
+export async function runConditions(host: Host, adapter: AgentAdapter, configuration: ConfigurationFile): Promise<{ problems: string[]; conditions?: Conditions; network: AgentNetwork; gatewayImage: string }> {
   const network = adapter.network?.(configuration, "");
   if (network === undefined) throw new Error(`${adapter.name} gives no network`);
 
-  // Conditions : les cinq runs s'accordent, et la machine les redonne.
   const runs = configuration.runs.map((run) => conditionsOf(host, run));
   const [expected] = runs;
-  if (expected === undefined || runs.length !== 5) return { status: "refused", problems: [`${configuration.id} has ${runs.length} runs, where five are expected`] };
+  if (expected === undefined || runs.length !== 5) return { problems: [`${configuration.id} has ${runs.length} runs, where five are expected`], network, gatewayImage: "" };
   const problems = runs.flatMap((run, index) => differences(expected, run, configuration.runs[index] as string));
   const image = await host.docker.image(adapter.image);
   problems.push(...prerequisiteProblems(adapter, configuration, { env: host.env, image, dockerfileDigest: imageDigest(host.root, adapter.dockerfileDir) }));
-  const gatewayImage = await host.docker.image(GATEWAY_IMAGE);
-  if (gatewayImage.dockerfileDigest !== imageDigest(host.root, GATEWAY_DIRECTORY)) problems.push(`Image ${GATEWAY_IMAGE} is not the one of ${GATEWAY_DIRECTORY}: stop here, nothing is rebuilt`);
+  const gateway = await host.docker.image(GATEWAY_IMAGE);
+  if (gateway.dockerfileDigest !== imageDigest(host.root, GATEWAY_DIRECTORY)) problems.push(`Image ${GATEWAY_IMAGE} is not the one of ${GATEWAY_DIRECTORY}: stop here, nothing is rebuilt`);
   const vm = await host.docker.vm();
   const found: Conditions = {
     image: { name: adapter.image, id: image.id ?? "", dockerfileDigest: image.dockerfileDigest ?? "" },
@@ -110,7 +107,16 @@ export async function probeSkillLoading(host: Host, tool: ProbedTool, { checkOnl
   if (dirty.length > 0) problems.push(`The tree is modified, commit first:\n${dirty.join("\n")}`);
   const running = await host.docker.benchContainers();
   if (running.length > 0) problems.push(`Bench containers still run, stop them first (docker compose stop): ${running.join(", ")}`);
-  if (problems.length > 0) return { status: "refused", problems };
+  return { problems, conditions: expected, network, gatewayImage: gateway.id ?? "" };
+}
+
+export async function probeSkillLoading(host: Host, tool: ProbedTool, { checkOnly = false } = {}): Promise<ProbeResult> {
+  const adapter = ADAPTERS.get(tool) as AgentAdapter;
+  const configuration = readJson<ConfigurationFile>(host, `${CONFIGURATIONS}/${tool}-without-framing.json`);
+  const out = `${PROBE_DIRECTORY}/${tool}`;
+  if (existsSync(join(host.root, out))) return { status: "refused", problems: [`${out} exists: the protocol allows one attempt per tool`] };
+  const { problems, conditions: expected, network, gatewayImage } = await runConditions(host, adapter, configuration);
+  if (problems.length > 0 || expected === undefined) return { status: "refused", problems };
   if (checkOnly) return { status: "checked" };
 
   const benchCommit = host.repo.head();
@@ -136,7 +142,7 @@ export async function probeSkillLoading(host: Host, tool: ProbedTool, { checkOnl
     if (Object.keys(launches).length === 0) return { status: "refused", problems: [`Interrupted by ${interruption} before any launch`] };
     const result = verdict(launches.essai, launches.temoin);
     const digest = (text: string) => cited(sha256(text));
-    const record = { tool, result, benchCommit, protocol: { file: "protocole.md", prompt: digest(prompt), skill: digest(skill), value }, ...expected, gatewayImage: gatewayImage.id, launches };
+    const record = { tool, result, benchCommit, protocol: { file: "protocole.md", prompt: digest(prompt), skill: digest(skill), value }, ...expected, gatewayImage, launches };
     writeFileSync(join(host.root, out, RECORD_FILE), `${JSON.stringify(record, null, 2)}\n`);
     const commit = host.repo.commit([out], `test(agent-probes): raw output of the skill loading probe on ${tool} (#324)`);
     return { status: "done", result, out, commit };
@@ -145,6 +151,11 @@ export async function probeSkillLoading(host: Host, tool: ProbedTool, { checkOnl
     stopListening();
     lock.release();
   }
+}
+
+// Les options de conteneur d'agent-run (runner/agent-run/run.ts).
+export function containerArgs({ container, workDir, networkName, network, conditions }: { container: string; workDir: string; networkName: string; network: AgentNetwork; conditions: Conditions }): string[] {
+  return ["run", "--name", container, "--hostname", "workstation", "--cap-drop", "ALL", "--security-opt", "no-new-privileges", "--memory", String(conditions.memoryBytes), "--pids-limit", String(conditions.pidsLimit), "--mount", `type=bind,source=${workDir},target=/work`, "--network", networkName, ...Object.entries(network.env).flatMap(([key, content]) => ["-e", `${key}=${content}`])];
 }
 
 interface LaunchInput {
@@ -175,8 +186,7 @@ async function launch(host: Host, { adapter, configuration, network, conditions,
   const networkName = `${container}-net`;
   const journalPath = join(journalDir, adapter.journalName);
   const stderrPath = join(journalDir, "stderr.txt");
-  // Les options de conteneur d'agent-run (runner/agent-run/run.ts).
-  const args = ["run", "--name", container, "--hostname", "workstation", "--cap-drop", "ALL", "--security-opt", "no-new-privileges", "--memory", String(conditions.memoryBytes), "--pids-limit", String(conditions.pidsLimit), "--mount", `type=bind,source=${workDir},target=/work`, "--network", networkName, ...Object.entries(network.env).flatMap(([key, content]) => ["-e", `${key}=${content}`]), conditions.image.id, ...adapter.command(prompt, configuration)];
+  const args = [...containerArgs({ container, workDir, networkName, network, conditions }), conditions.image.id, ...adapter.command(prompt, configuration)];
   await host.docker.removeGateway(gateway, networkName);
   try {
     await host.docker.startGateway(gateway, networkName, network.rules);
@@ -226,7 +236,7 @@ async function launch(host: Host, { adapter, configuration, network, conditions,
 }
 
 // Le secret de l'accès et l'adresse du compte, à ne jamais versionner.
-function secretsOf(host: Host, adapter: AgentAdapter, configuration: ConfigurationFile): Replacement[] {
+export function secretsOf(host: Host, adapter: AgentAdapter, configuration: ConfigurationFile): Replacement[] {
   const passed = adapter.credentials(configuration.access.mode).passed.map((name) => ({ label: adapter.secretLabels[name] ?? `<${name}>`, value: host.env[name] ?? "" }));
   return [...passed, { label: "<CAMPAIGN_ACCOUNT>", value: host.env[CAMPAIGN_ACCOUNT_VARIABLE] ?? "" }].filter(({ value }) => value !== "");
 }
