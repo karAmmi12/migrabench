@@ -267,6 +267,44 @@ describe("a request of the minimal prompt refused by the gateway (case 4 of the 
   });
 });
 
+// Décision de Karim du 23/12 (#312, PR #337) : une réponse 200 sans modèle
+// servi, à côté d'une réponse conforme, n'est lue que dans un relevé refusé.
+// Construit sur la vraie réponse 200 de la sonde : son modèle servi est retiré
+// ou remplacé.
+describe("an answer 200 without served model next to a named one, in the log of the minimal prompt (decision of 23/12)", () => {
+  const answered = PROBE.split("\n").find((line) => line.includes('"status":200'))!;
+  const blind = answered.replace('"served":"claude-sonnet-5-5",', "");
+  const other = answered.replace('"served":"claude-sonnet-5-5"', '"served":"claude-haiku-5-5"');
+  const BLIND = `${PROBE}${blind}\n`;
+  const BLIND_AND_OTHER = `${BLIND}${other}\n`;
+  const path = "results/conditions/claude-code-with-framing/20261223T100000Z";
+  // Ce qu'agent-run écrit : la valeur du modèle servi que le lecteur rend.
+  const refused = (probe: string, outcome: "unverified" | "deviation", servedModels?: string[]) => {
+    const value = reading(undefined, (entry) => {
+      entry.outcome = outcome;
+      for (const condition of entry.conditions) if (condition.name === "servedModels" || condition.name === "serviceTiers") delete condition.found;
+      if (servedModels !== undefined) found(entry, "servedModels", servedModels);
+    }, probe);
+    return campaign((c) => ((c.refused = [{ path, configuration: FRAMED_ID, text: JSON.stringify(value), addedIn: "c050", rewrittenIn: [], probeGateway: probe }]), (c.listed = [path])));
+  };
+
+  it("is accepted in a refused reading, as unverified (witness)", () => {
+    expect(blind).not.toContain('"served"');
+    expect(() => checkCampaignConditions(refused(BLIND, "unverified"))).not.toThrow();
+  });
+
+  it("is a deviation in a refused reading as soon as one answer names another model, whatever the reading says (witness)", () => {
+    expect(() => checkCampaignConditions(refused(BLIND_AND_OTHER, "deviation", ["claude-haiku-5-5", "claude-sonnet-5-5"]))).toThrow(`${path} is a deviation (servedModels)`);
+    // Un relevé qui tait l'autre modèle ne passe pas pour « non vérifié ».
+    expect(() => checkCampaignConditions(refused(BLIND_AND_OTHER, "unverified"))).toThrow(`${path}: the reading gives servedModels none, where its probe shows ["claude-haiku-5-5","claude-sonnet-5-5"]`);
+  });
+
+  it("is refused in the reading of a run, even one that says it conforms (witness)", () => {
+    const run = launch(reading(undefined, () => {}, BLIND), { probe: BLIND });
+    expect(() => checkCampaignConditions(campaign((c) => (c.framed[0]!.launches = [run])))).toThrow("The gateway answers 200 without served model, next to claude-sonnet-5-5: a different model could hide");
+  });
+});
+
 describe("the readings refused by agent-run (point 8)", () => {
   const unverified = reading(
     undefined,
