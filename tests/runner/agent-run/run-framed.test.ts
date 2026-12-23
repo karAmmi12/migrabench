@@ -99,6 +99,22 @@ describe("the order of the checks (case 7)", () => {
   });
 });
 
+describe("the environment of the tool (case 11)", () => {
+  it("is the one of a launch without framing, but for NO_PROXY", async () => {
+    const environment = async (request: typeof CONTROL) => {
+      const h = host();
+      await agentRun(h, request);
+      return [...h.calls.find((call) => call.startsWith("docker run "))!.matchAll(/ -e (\S+)/g)].map((match) => match[1]!);
+    };
+    const [framed, plain] = [await environment(CONTROL), await environment(PLAIN)];
+    const others = (list: string[]) => list.filter((entry) => !entry.startsWith("NO_PROXY="));
+    expect(others(plain).length).toBeGreaterThan(0);
+    expect(others(framed)).toEqual(others(plain));
+    expect(plain).toContain("NO_PROXY=gateway");
+    expect(framed).toContain("NO_PROXY=gateway,application,archivage");
+  });
+});
+
 describe("a conforming launch", () => {
   it("versions its reading, the log of its probe, the framing kit and the processors, and the score reads it", async () => {
     const h = host();
