@@ -138,7 +138,7 @@ function recordConditions(record: Json, gateway: string | undefined): Partial<Co
 // Les valeurs attendues d'un outil : les cinq runs sans cadrage, identiques
 // entre eux sur chaque condition. NCPU vient du kit : les relevés de décembre
 // ne le portent pas (spec 07).
-export function expectedConditions(runs: readonly { path: string; record?: string; gateway?: string }[], kit: KitCampaign): ConditionValues {
+export function expectedConditions(runs: readonly { path: string; record?: string; gateway?: string }[], kit: { dockerVm: Pick<KitCampaign["dockerVm"], "ncpu"> }): ConditionValues {
   if (runs.length === 0) throw new ScoreError("No run without framing gives the expected conditions");
   const each = runs.map(({ path, record, gateway }) => {
     const where = `${path}/provenance/agent-run.json`;

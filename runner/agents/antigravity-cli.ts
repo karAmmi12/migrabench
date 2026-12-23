@@ -52,6 +52,10 @@ const BASE_URL = "GOOGLE_GEMINI_BASE_URL";
 
 const AUTHENTICATED = /ChainedAuth: authenticated via \S+ \(effective: ([^)\s]+)\)/;
 const ACCESS_METHODS: Readonly<Record<string, AccessMode>> = { gemini_api_key: "api-key" };
+// Version que l'outil écrit dans son journal au démarrage (« Language server
+// version: 1.5.24 », tool.log des cinq runs de décembre). La première ligne
+// fait foi, comme pour l'accès (#312, cas 5).
+const SESSION_VERSION = /server\.go:\d+\] Language server version: (\S+)/;
 const QUOTA = /RESOURCE_EXHAUSTED/;
 const NPM_REGISTRY = "registry.npmjs.org:443";
 const API = "https://generativelanguage.googleapis.com";
@@ -109,10 +113,12 @@ function readSession(journal: string, context: SessionContext = {}): SessionRead
   const usageLimit = typeof error === "string" && QUOTA.test(error);
   const accessSeen = AUTHENTICATED.exec(context.toolLog ?? "")?.[1];
   const access = accessSeen === undefined ? undefined : ACCESS_METHODS[accessSeen];
+  const version = SESSION_VERSION.exec(context.toolLog ?? "")?.[1];
   return {
     started: true,
     ...(access === undefined ? {} : { access }),
     ...(accessSeen === undefined ? {} : { accessSeen }),
+    ...(version === undefined ? {} : { toolVersion: version }),
     modelAnswered,
     ...(usageLimit ? { usageLimit: true as const } : {}),
   };

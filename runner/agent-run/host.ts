@@ -3,7 +3,7 @@
 // L'hôte réel est runner/agent-run/real-host.ts ; les tests en donnent un
 // factice, qui note chaque action sans rien lancer.
 import type { SourceFile } from "../../scripts/legacy-copy.ts";
-import type { BenchFailureReason, Kit, ModelServer } from "../../score/configuration.ts";
+import type { BenchFailureReason, FramingFiles, FramingKit, Kit, ModelServer } from "../../score/configuration.ts";
 import type { GatewayRules } from "../agents/gateway/gateway.ts";
 import type { ModelServerFacts } from "./model-server.ts";
 import type { DockerVm } from "../../score/kit-campaign.ts";
@@ -96,7 +96,20 @@ export interface RunState {
   // La pile fournie (#311) : ses conteneurs, le réseau du run, le dossier de
   // l'hôte qui reçoit son journal d'accès, et le relevé de ses contrôles.
   providedStack?: { names: string[]; network: string; logDir: string; reportPath: string };
+  // Lancement cadré (#312) : le kit de cadrage, le relevé conforme des
+  // conditions, le journal de la passerelle du prompt minimal, et la version de
+  // l'outil que montrent les sessions des runs sans cadrage (cas 5).
+  framing?: { kit: FramingKit; conditionsPath: string; probePath: string; sessionVersion: string };
   agent?: AgentFacts;
+}
+
+// Un relevé de conditions refusé, à publier sur sa branche (#312, cas 8).
+export interface Refusal {
+  branch: string;
+  title: string;
+  body: string;
+  // Chemin depuis la racine du dépôt, et contenu.
+  files: Readonly<Record<string, string>>;
 }
 
 export type LockTaken = { ok: true; held: () => boolean; release: () => void } | { ok: false; message: string };
@@ -129,6 +142,19 @@ export interface Host {
     // Ajoute les chemins (fichiers ignorés compris), commite, et rend le commit.
     commit(paths: readonly string[], message: string): string;
     push(): void;
+    // Les fichiers du kit de cadrage suivis par Git, par leur sha256
+    // (score/configuration-git.ts) ; lève si l'arbre en diffère.
+    framingFiles(): FramingFiles;
+    // Les relevés refusés versionnés sur origin/main, et les branches
+    // `conditions/…`, locales ou distantes, dont la PR n'est pas fusionnée.
+    // Lève si GitHub ne répond pas (#312, cas 8).
+    refusedReadings(): { path: string; text: string }[];
+    pendingRefusals(): string[];
+    // Les runs cadrés substitués, branches de runs non fusionnées comprises.
+    substitutedFramedRuns(): string[];
+    // Commite les fichiers sur une branche neuve depuis origin/main, sans
+    // toucher à l'arbre de travail, la pousse et ouvre sa PR.
+    publishRefusal(refusal: Refusal): void;
   };
   docker: {
     image(name: string): Promise<{ present: boolean; id?: string; dockerfileDigest?: string }>;
@@ -137,8 +163,9 @@ export interface Host {
     buildContext(image: string, contextDir: string, dockerfile: string): Promise<void>;
     removeImage(image: string): Promise<void>;
     version(image: string, command: readonly string[]): Promise<string>;
-    // VM de Docker : mémoire en octets (`docker info`) et plateforme du
-    // serveur (`docker version`).
+    // VM de Docker : mémoire en octets et processeurs (`docker info`), et
+    // plateforme du serveur (`docker version`). `ncpu` est absent s'il ne se
+    // lit pas.
     vm(): Promise<DockerVm>;
     // Fait tourner un conteneur : la VM de Docker sort de veille, ce que
     // `docker info` ne suffit pas à faire.
@@ -194,6 +221,7 @@ export interface Host {
     host: string;
   };
   signals: { listen(handler: (signal: NodeJS.Signals) => void): () => void };
+  wait(ms: number): Promise<void>;
   // Dossier neuf, hors du dépôt et de $HOME.
   temp(prefix: string): string;
   state: { read(): RunState | undefined; write(state: RunState): void; clear(): void };
