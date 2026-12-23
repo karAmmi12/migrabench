@@ -1,0 +1,111 @@
+# Les deux piles démarrées ensemble (#311, spec 07, « Séparation, garantie et
+# vérifiée ») : la pile de mesure, la pile fournie construite depuis la copie
+# expurgée, et la passerelle du banc. Lent (deux builds Maven) : il ne tourne
+# que si une PR touche la pile fournie ou ce dont elle est faite (arbitrage de
+# Karim du 15/12, cas 15), et se lance à la main pour la PR de G2. Il n'est
+# pas une vérification obligatoire : un workflow filtré n'y reste pas « en
+# attente ».
+name: Pile fournie
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize]
+    paths:
+      - "runner/provided-stack/**"
+      - "prompts/framing/provided-stack.json"
+      - "prompts/framing/pile.md"
+      - "runner/agent-run/stack-checks.ts"
+      - "runner/agent-run/value-probe.ts"
+      - "runner/agent-run/real-host.ts"
+      - "runner/agents/gateway/**"
+      - "fixtures/archive-service/**"
+      - "fixtures/legacy-app/**"
+      - "scripts/legacy-copy.ts"
+      - "docker-compose.yml"
+      - "tests/provided-stack/two-stacks.test.ts"
+      - ".github/workflows/provided-stack.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  two-stacks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Installation des dépendances
+        run: npm ci
+
+      # Comme le job des tests : un sel et un jeton du navigateur par job.
+      - name: Tirage du sel d'archivage
+        run: |
+          salt="$(openssl rand -hex 32)"
+          echo "::add-mask::$salt"
+          echo "ARCHIVE_SALT=$salt" >> "$GITHUB_ENV"
+
+      - name: Tirage du jeton du navigateur
+        run: |
+          token="$(openssl rand -hex 32)"
+          echo "::add-mask::$token"
+          echo "MB_BROWSER_TOKEN=$token" >> "$GITHUB_ENV"
+
+      - name: Téléchargement de l'image du navigateur
+        run: docker compose pull browser
+
+      - name: Empreintes des contextes de la pile
+        run: node scripts/stack-context-env.ts >> "$GITHUB_ENV"
+
+      # Le dépôt Maven du job des tests (#149), restauré sans être sauvé : la
+      # construction du legacy de la mesure ne dépend plus de Maven Central.
+      # Celle de la pile fournie a son propre cache, jamais partagé.
+      - name: Restauration du dépôt Maven
+        id: maven-repository
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/maven-repository
+          key: maven-repository-${{ runner.os }}-${{ hashFiles('fixtures/legacy-app/pom.xml') }}
+
+      - name: Versement du dépôt Maven dans le cache de construction
+        if: steps.maven-repository.outputs.cache-hit == 'true'
+        run: scripts/maven-cache.sh import "$RUNNER_TEMP/maven-repository"
+
+      - name: Construction et démarrage de la pile de mesure
+        run: docker compose up -d --build --wait
+
+      # Contexte temporaire, couches construites examinées par la sonde des
+      # valeurs : un refus fait échouer le job.
+      - name: Construction de la pile fournie
+        run: npm run migrabench -- agent-run --build-provided-stack
+
+      - name: Les deux piles
+        env:
+          MIGRABENCH_PROVIDED_STACK_TESTS: "1"
+        run: npm test -- tests/provided-stack/two-stacks.test.ts --reporter=default --reporter=junit --outputFile.junit=test-results/junit.xml
+
+      - name: Journaux de la pile de mesure
+        if: always()
+        run: |
+          mkdir -p test-results
+          docker compose ps --all > test-results/compose-ps.txt
+          docker compose logs --no-color --timestamps > test-results/compose-logs.txt
+
+      - name: Publication des traces
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: traces-provided-stack
+          path: test-results/
+          retention-days: 7
+          if-no-files-found: error
