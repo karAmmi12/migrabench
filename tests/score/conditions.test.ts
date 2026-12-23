@@ -15,7 +15,7 @@
 //   du premier run de contrôle cadré, s'ajoute en fixture en S5 (#314).
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { type ConditionName, type ConditionsCampaign, type ConditionsReading, CONDITION_NAMES, CONDITIONS_FORMAT, checkCampaignConditions, expectedConditions, type FramedLaunch, readingCategory, servedConditions } from "../../score/conditions.ts";
+import { type ConditionName, type ConditionsCampaign, type ConditionsReading, CONDITION_NAMES, CONDITIONS_FORMAT, checkCampaignConditions, expectedConditions, type FramedLaunch, readingCategory, refusedRequests, servedConditions } from "../../score/conditions.ts";
 import { checkKitCampaign, KIT_CAMPAIGN_PATH, type KitCampaign } from "../../score/kit-campaign.ts";
 import { cited, sha256 } from "../../shared/digest.ts";
 
@@ -230,6 +230,40 @@ describe("a framed launch", () => {
 
   it("refuses a framed configuration with a substituted run: the served model changed (witness)", () => {
     expect(() => checkCampaignConditions(campaign((value) => (value.framed[0]!.substituted = ["candidates/claude-code-with-framing/run-02"])))).toThrow(`Configuration ${FRAMED_ID} has a substituted run (candidates/claude-code-with-framing/run-02): the served model changed, a deviation that closes the reuse of the runs without framing`);
+  });
+});
+
+// Revue de conception de #312, cas 4 (décision de Karim du 15/12) : une
+// requête du prompt minimal refusée par la passerelle ne vérifie rien, même à
+// côté d'une réponse 200 conforme. Le refus est construit sur une vraie
+// requête de la sonde : aucun des dix runs de décembre n'en a.
+const REFUSAL = "field service_plan is not relayed";
+const PROBE_REFUSED = (() => {
+  const request = JSON.parse(PROBE.split("\n").find((line) => line.includes('"kind":"request"'))!) as Record<string, unknown>;
+  const { served: _, usage: __, ...rest } = request;
+  return `${PROBE}${JSON.stringify({ ...rest, allowed: false, refusal: REFUSAL, status: 403, completed: false })}\n`;
+})();
+
+describe("a request of the minimal prompt refused by the gateway (case 4 of the review of #312)", () => {
+  it("is read in the log of the probe, tunnels left out", () => {
+    expect(refusedRequests(PROBE)).toEqual([]);
+    expect(refusedRequests(PROBE_REFUSED)).toEqual([REFUSAL]);
+  });
+
+  it("makes a reading whose values all conform unverified, never a deviation nor conforming (witness)", () => {
+    const expected = expectedConditions(CLAUDE, KIT);
+    expect(readingCategory(asReading(reading()), expected)).toBe("conforming");
+    expect(readingCategory(asReading(reading()), expected, [REFUSAL])).toBe("unverified");
+    expect(readingCategory(asReading(reading(expected, (value) => found(value, "servedModels", ["claude-haiku-5-5"]))), expected, [REFUSAL])).toBe("deviation");
+  });
+
+  it("is accepted as a refused reading, and refused as the reading of a launch (witnesses)", () => {
+    const value = reading(undefined, (entry) => (entry.outcome = "unverified"), PROBE_REFUSED);
+    const path = "results/conditions/claude-code-with-framing/20261220T100000Z";
+    const refusedReading = { path, configuration: FRAMED_ID, text: JSON.stringify(value), addedIn: "c050", rewrittenIn: [], probeGateway: PROBE_REFUSED };
+    expect(() => checkCampaignConditions(campaign((c) => ((c.refused = [refusedReading]), (c.listed = [path]))))).not.toThrow();
+    const conforming = launch(reading(undefined, () => {}, PROBE_REFUSED), { probe: PROBE_REFUSED });
+    expect(() => checkCampaignConditions(campaign((c) => (c.framed[0]!.launches = [conforming])))).toThrow(`candidates/claude-code-with-framing/run-01: the gateway refused a request of its probe (${REFUSAL})`);
   });
 });
 
