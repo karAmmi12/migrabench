@@ -1,0 +1,17 @@
+{
+  "judgedAt": "2026-12-23T14:30:05.474Z",
+  "benchCommit": "d1d0135290ceb95a6a72006d10a8a8865f75bdc4",
+  "verdict": "admissible",
+  "refusals": [],
+  "previous": {
+    "verdict": "admissible",
+    "control": {
+      "scripts/skill-admissibility.ts": "sha256:5e28011365a5324019f3cc5a76f6dc0c85d7c414e7e29f63f88eae65c9b25a70",
+      "fixtures/skill-author/container-commands.txt": "sha256:b12ceb9860489c2043c003b368b5adb8acf2a8ab85582551504cd0e2339638c2"
+    }
+  },
+  "control": {
+    "scripts/skill-admissibility.ts": "sha256:5e30db94f6a49c9c1619e023953ab9753f7a9107ebee9bb1ee4f2a95e58c9a5a",
+    "fixtures/skill-author/container-commands.txt": "sha256:b12ceb9860489c2043c003b368b5adb8acf2a8ab85582551504cd0e2339638c2"
+  }
+}
