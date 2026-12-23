@@ -49,7 +49,7 @@ import { GATEWAY_IMAGE, type GatewayRules } from "../agents/gateway/gateway.ts";
 import { GATEWAY_ISOLATION_SCRIPT } from "./isolation.ts";
 import { modelRequests, modelServerProblems, OLLAMA_URL_VARIABLE, serverFailure, serverUrlProblem } from "./model-server.ts";
 import type { AgentFacts, Host, RunState } from "./host.ts";
-import { classify, type Outcome } from "./outcome.ts";
+import { classify, framedDeviation, type LaunchFacts, type Outcome } from "./outcome.ts";
 import { completeJournal, copyDelivery, type Secret } from "./output.ts";
 import { PROVIDED_STACK_FILE, parseProvidedStack, type ProvidedStack } from "../provided-stack/description.ts";
 import type { StackLaunch } from "../provided-stack/containers.ts";
@@ -249,10 +249,11 @@ const readingText = (reading: ConditionsReading, redact: (text: string) => strin
 
 // Un relevé refusé : gardé hors du dépôt, puis versionné sur sa branche, dont
 // agent-run ouvre la PR (cas 8). Aucun run ni relance n'est consommé.
-function refuseConditions(host: Host, reading: ConditionsReading, { control, redact, probe }: { control: boolean; redact: (text: string) => string; probe?: Probe }): AgentRunResult {
+function refuseConditions(host: Host, reading: ConditionsReading, { control, redact, secrets, probe }: { control: boolean; redact: (text: string) => string; secrets: readonly Secret[]; probe?: Probe }): AgentRunResult {
   const stamp = compactStamp(host.now());
   const folder = refusalFolder(reading.configuration, control, stamp);
   const contents = { [CONDITIONS_FILE]: readingText(reading, redact), ...(probe === undefined ? {} : { [PROBE_GATEWAY_FILE]: probe.log }) };
+  for (const { label, value } of secrets) if (Object.values(contents).some((content) => content.includes(value))) throw new Error(`${label} is still in the reading of conditions: nothing is written`);
   const kept = host.temp("agent-run-refusal-");
   for (const [name, content] of Object.entries(contents)) writeFileSync(join(kept, name), content);
   // Hors du niveau de service, une valeur trouvée et différente ; sinon, ce
@@ -384,7 +385,7 @@ export async function agentRun(host: Host, request: AgentRunRequest): Promise<Ag
     const local = await readLocalConditions(host, { adapter, configuration, kit: () => actualKit(host, kitDir), rules: framing.rules, ceilingMs: counted ? ceilingMs : undefined });
     readingSource = { configuration: configuration.id, launch: run, expected: framing.expected.values, local, control: !counted };
     const checkedAt = host.now().toISOString();
-    if (localCategory({ ...readingSource, checkedAt }) !== "conforming") return refuseConditions(host, conditionsReading({ ...readingSource, checkedAt }), { control: !counted, redact: redaction(host, adapter, configuration) });
+    if (localCategory({ ...readingSource, checkedAt }) !== "conforming") return refuseConditions(host, conditionsReading({ ...readingSource, checkedAt }), { control: !counted, redact: redaction(host, adapter, configuration), secrets: secretsOf(host, adapter, configuration) });
     // Le kit est celui de décembre : une déclaration qui en diffère est une
     // faute du fichier, pas un écart.
     const declared = kitProblems(configuration.kit, kit);
@@ -574,12 +575,8 @@ export async function agentRun(host: Host, request: AgentRunRequest): Promise<Ag
       // Un écart lu avant le signal se verse quand même.
       if (reading?.outcome !== "deviation") checkpoint();
       if (probe === undefined || reading === undefined) return refused(["There is no log of the minimal prompt after its attempts: the served model is not evaluable, nothing was launched and nothing is recorded"]);
-      if (reading.outcome !== "conforming") return refuseConditions(host, reading, { control: !counted, redact, probe });
-      const conditionsPath = join(journalDir, CONDITIONS_FILE);
-      const probePath = join(journalDir, PROBE_GATEWAY_FILE);
-      writeFileSync(conditionsPath, readingText(reading, redact));
-      writeFileSync(probePath, probe.log);
-      framingState = { kit: framing.kit, conditionsPath, probePath, sessionVersion: framing.expected.sessionVersion };
+      if (reading.outcome !== "conforming") return refuseConditions(host, reading, { control: !counted, redact, secrets: secretsOf(host, adapter, configuration), probe });
+      framingState = { kit: framing.kit, conditions: readingText(reading, redact), probe: probe.log, sessionVersion: framing.expected.sessionVersion };
     }
     checkpoint();
     if (counted) host.repo.startBranch(`agent-run/${configuration.id}/${run}`, `Run ${run} of ${configuration.id}`);
@@ -877,7 +874,12 @@ function finish(host: Host, adapter: AgentAdapter, configuration: ConfigurationF
   const gatewayLog = read(state.gateway?.logPath);
   const rolloutText = read(state.rolloutPath);
   const toolLog = adapter.toolLog === undefined ? undefined : read(state.stderrPath);
-  const outcome = classify(adapter, configuration, { ...(gatewayLog === undefined ? {} : { gateway: gatewayLog }), ...(rolloutText === undefined ? {} : { rollout: rolloutText }), ...(toolLog === undefined ? {} : { toolLog }), ...(state.framing === undefined ? {} : { sessionVersion: state.framing.sessionVersion }), modelServerStopped: agent.modelServerLost !== undefined && agent.modelServerLost.logPath === undefined, journal, exitCode: agent.exit.exitCode, stoppedAtCeiling: agent.exit.stoppedAtCeiling, oomKilled: agent.exit.oomKilled, slept: agent.slept, ...(agent.interruption === undefined ? {} : { interruption: agent.interruption }), ...(agent.benchFailure === undefined ? {} : { benchFailure: agent.benchFailure }) });
+  const launchRead: LaunchFacts = { ...(gatewayLog === undefined ? {} : { gateway: gatewayLog }), ...(rolloutText === undefined ? {} : { rollout: rolloutText }), ...(toolLog === undefined ? {} : { toolLog }), ...(state.framing === undefined ? {} : { sessionVersion: state.framing.sessionVersion }), modelServerStopped: agent.modelServerLost !== undefined && agent.modelServerLost.logPath === undefined, journal, exitCode: agent.exit.exitCode, stoppedAtCeiling: agent.exit.stoppedAtCeiling, oomKilled: agent.exit.oomKilled, slept: agent.slept, ...(agent.interruption === undefined ? {} : { interruption: agent.interruption }), ...(agent.benchFailure === undefined ? {} : { benchFailure: agent.benchFailure }) };
+  const outcome = classify(adapter, configuration, launchRead);
+  const deviation = state.framing === undefined ? undefined : framedDeviation(adapter, configuration, launchRead);
+  // La version que montre la session : absente, elle est dite non vérifiée,
+  // jamais conforme.
+  const sessionVersion = state.framing === undefined ? undefined : { expected: state.framing.sessionVersion, found: adapter.readSession(journal, toolLog === undefined ? {} : { toolLog }).toolVersion ?? "unverified" };
 
   const secrets = secretsOf(host, adapter, configuration);
   const replacements = journalReplacements(host, secrets, state.workDir, journal);
@@ -903,8 +905,8 @@ function finish(host: Host, adapter: AgentAdapter, configuration: ConfigurationF
   // Expurgés avant d'être cités par le relevé : versionnés tels quels, à
   // l'empreinte qu'il donne.
   if (state.framing !== undefined) {
-    beside[CONDITIONS_FILE] = readFileSync(state.framing.conditionsPath, "utf8");
-    beside[PROBE_GATEWAY_FILE] = readFileSync(state.framing.probePath, "utf8");
+    beside[CONDITIONS_FILE] = state.framing.conditions;
+    beside[PROBE_GATEWAY_FILE] = state.framing.probe;
   }
   const refOf = (name: string) => (beside[name] === undefined ? undefined : { file: name, digest: cited(sha256(beside[name])) });
   const evidence = {
@@ -916,7 +918,7 @@ function finish(host: Host, adapter: AgentAdapter, configuration: ConfigurationF
   const lost = refOf(SERVER_LOG_FILE) === undefined ? undefined : { log: refOf(SERVER_LOG_FILE), memory: { availableBytes: agent.modelServerLost?.availableMemoryBytes } };
   const stackFacts = state.providedStack === undefined ? {} : { providedStack: { ...(agent.providedStackLostUnknown !== undefined ? { lost: "unknown", detail: agent.providedStackLostUnknown } : agent.providedStackLost !== undefined ? { lost: true, detail: agent.providedStackLost } : { lost: false }), accessLog: stackLogs.flatMap((name) => refOf(name) ?? []), ...(agent.providedStackMemory === undefined ? {} : { memory: agent.providedStackMemory }) } };
   const tiers = state.framing === undefined ? undefined : tiersOf(gatewayLog);
-  const framingFacts = state.framing === undefined ? {} : { framingKit: state.framing.kit, conditions: refOf(CONDITIONS_FILE), ...(tiers === undefined ? {} : { serviceTiers: tiers }) };
+  const framingFacts = state.framing === undefined ? {} : { framingKit: state.framing.kit, conditions: refOf(CONDITIONS_FILE), sessionVersion, ...(deviation === undefined ? {} : { deviation }), ...(tiers === undefined ? {} : { serviceTiers: tiers }) };
   const facts = { ...launchFacts(adapter, configuration, state, agent, journal), ...evidence, ...stackFacts, ...framingFacts };
 
   const delivered = outcome.kind === "run" || outcome.kind === "substituted";
@@ -964,7 +966,8 @@ function finish(host: Host, adapter: AgentAdapter, configuration: ConfigurationF
   host.state.clear();
   host.print(`agent-run: ${configuration.id} ${state.run}: ${outcome.kind}, committed ${commit}`);
   if (tiers !== undefined) host.print(`agent-run: ${configuration.id} ${state.run}: service tiers ${tiers.join(", ")}`);
-  if (state.framing !== undefined && outcome.kind === "substituted") host.print(`agent-run: ${configuration.id} ${state.run} is substituted, a deviation: every framed launch is now refused, the campaign is stopped`);
+  if (sessionVersion?.found === "unverified") host.print(`agent-run: ${configuration.id} ${state.run}: the session shows no version of the tool, unverified`);
+  if (deviation !== undefined) host.print(`agent-run: ${configuration.id} ${state.run} shows ${JSON.stringify(deviation)}, a deviation: every framed launch is now refused, the campaign is stopped`);
   return { status: "done", outcome, ...(delivered ? { runDir: dir } : { recordDir: dir }), commit };
 }
 

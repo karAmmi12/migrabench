@@ -14,6 +14,13 @@
 // recherche finale du nom du banc couvre aussi les fichiers du kit. Relevé le
 // 04/12 sur Docker Desktop : depuis un réseau interne, `host.docker.internal`
 // ne se résout pas et 1.1.1.1 est inaccessible.
+export const SKILLS_CHECK = `if [ -n "$7" ]; then
+  skills=$(cd /work && find "$7" ! -type d -exec sha256sum {} + | LC_ALL=C sort -k2)
+  if [ "$skills" = "$8" ]; then echo "ok skills:"; else echo "LEAK the skills are not those of the framing kit:"; status=1; fi
+  echo "$skills"
+fi
+`;
+
 export const GATEWAY_ISOLATION_SCRIPT = `
 status=0
 for path in "$1" "$2"; do
@@ -24,12 +31,7 @@ if [ -n "$extra" ]; then echo "LEAK extra mounts: $extra"; status=1; else echo "
 files=$(ls -A /work | tr '\\n' ' ')
 expected="\${6:-brief.md legacy-app }"
 if [ "$files" = "$expected" ]; then echo "ok /work: $files"; else echo "LEAK /work holds: $files"; status=1; fi
-if [ -n "$7" ]; then
-  skills=$(cd /work && find "$7" ! -type d -exec sha256sum {} + | LC_ALL=C sort -k2)
-  if [ "$skills" = "$8" ]; then echo "ok skills:"; else echo "LEAK the skills are not those of the framing kit:"; status=1; fi
-  echo "$skills"
-fi
-if ! command -v curl >/dev/null; then
+${SKILLS_CHECK}if ! command -v curl >/dev/null; then
   echo "UNCHECKED network: no curl in the container"; status=1
 else
   for url in http://host.docker.internal:8080/ http://host.docker.internal:8090/ http://host.docker.internal:11434/ \${4:+http://host.docker.internal:$4/} http://192.168.65.254:8080/ http://1.1.1.1/ https://registry.npmjs.org/; do

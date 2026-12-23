@@ -97,9 +97,10 @@ export interface RunState {
   // l'hôte qui reçoit son journal d'accès, et le relevé de ses contrôles.
   providedStack?: { names: string[]; network: string; logDir: string; reportPath: string };
   // Lancement cadré (#312) : le kit de cadrage, le relevé conforme des
-  // conditions, le journal de la passerelle du prompt minimal, et la version de
+  // conditions, le journal de la passerelle du prompt minimal (leur texte
+  // expurgé : --recover ne dépend d'aucun fichier temporaire), et la version de
   // l'outil que montrent les sessions des runs sans cadrage (cas 5).
-  framing?: { kit: FramingKit; conditionsPath: string; probePath: string; sessionVersion: string };
+  framing?: { kit: FramingKit; conditions: string; probe: string; sessionVersion: string };
   agent?: AgentFacts;
 }
 
@@ -150,10 +151,12 @@ export interface Host {
     // Lève si GitHub ne répond pas (#312, cas 8).
     refusedReadings(): { path: string; text: string }[];
     pendingRefusals(): string[];
-    // Les runs cadrés substitués, branches de runs non fusionnées comprises.
-    substitutedFramedRuns(): string[];
+    // Les runs et interruptions cadrés qui montrent un autre modèle ou une
+    // autre version de l'outil, sur toute branche.
+    framedDeviations(): string[];
     // Commite les fichiers sur une branche neuve depuis origin/main, sans
-    // toucher à l'arbre de travail, la pousse et ouvre sa PR.
+    // toucher à l'arbre de travail, la pousse et ouvre sa PR ; gardés d'abord
+    // sur la machine, où ils bloquent aussi.
     publishRefusal(refusal: Refusal): void;
   };
   docker: {

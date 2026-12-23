@@ -1,7 +1,8 @@
 // Hôte factice d'un lancement cadré (#312) : les dix vrais runs de décembre et
 // leurs configurations, le vrai kit AS-IS, les vrais skills et la vraie notice,
 // les valeurs de la mesure, et une pile fournie qui répond comme une pile
-// saine. L'agent rend le vrai journal de claude-code-without-framing/run-02.
+// saine. Le relevé de la VM est celui de `--record-docker-vm` du 23/12, au
+// commit 7abd0160. L'agent rend le vrai journal de claude-code-without-framing/run-02.
 import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { copyDigest, expurgate, readLegacyFiles } from "../../../scripts/legacy-copy.ts";
@@ -125,7 +126,7 @@ export function framedHost(options: FramedOptions = {}): FakeHost {
   write(CONTROL.configuration, JSON.stringify(framedConfiguration(CONTROL_ID)));
   write(`results/configurations/${FRAMED_ID}.json`, JSON.stringify(framedConfiguration(FRAMED_ID)));
   write(FRAMING_KIT_CAMPAIGN, framingCampaign());
-  write(DOCKER_VM_FILE, JSON.stringify({ format: "docker-vm/1", ...VM_OF_04_12, ncpu: 14 }));
+  write(DOCKER_VM_FILE, read("tests/fixtures/conditions/docker-vm.json"));
   write(PROVIDED_STACK_IMAGES_FILE, JSON.stringify({ format: "provided-stack-images/1", ...IMAGES }));
   const probe = h.docker.probe;
   h.docker.probe = async (args) => (args.includes("--name") && args[args.indexOf("--name") + 1]!.endsWith("-stack-probe") ? (h.calls.push(`docker probe stack ${args.join(" ")}`), { code: 0, output: "" }) : probe(args));

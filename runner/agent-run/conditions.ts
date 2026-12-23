@@ -31,11 +31,11 @@ const MINIMAL_PROMPT_CEILING_MS = 10 * 60_000;
 
 type Attempt = { at: string; result: string };
 type LocalName = Exclude<ConditionName, "servedModels" | "serviceTiers">;
-interface Read {
+interface ConditionRead {
   found?: unknown;
   attempts: Attempt[];
 }
-export type LocalConditions = Record<LocalName, Read>;
+export type LocalConditions = Record<LocalName, ConditionRead>;
 
 export interface Expected {
   values: ConditionValues;
@@ -106,22 +106,22 @@ export interface LocalSource {
 
 export async function readLocalConditions(host: Host, { adapter, configuration, kit, rules, ceilingMs }: LocalSource): Promise<LocalConditions> {
   const now = (result: string): Attempt[] => [{ at: host.now().toISOString(), result }];
-  const known = (found: unknown): Read => ({ found, attempts: now(READ) });
+  const known = (found: unknown): ConditionRead => ({ found, attempts: now(READ) });
   // La valeur est lue, mais incomplète : dit, et laissée absente.
-  const partial = (attempts: Attempt[], missing: string): Read => ({ attempts: attempts.map((attempt) => (attempt.result === READ ? { ...attempt, result: missing } : attempt)) });
+  const partial = (attempts: Attempt[], missing: string): ConditionRead => ({ attempts: attempts.map((attempt) => (attempt.result === READ ? { ...attempt, result: missing } : attempt)) });
 
   const image = await attempted(host, () => host.docker.image(adapter.image));
   const { present, id, dockerfileDigest } = image.value ?? { present: false };
-  const imageRead: Read = image.value === undefined ? { attempts: image.attempts } : !present ? partial(image.attempts, "the image is absent") : id === undefined || dockerfileDigest === undefined ? partial(image.attempts, "the image gives no identifier or no Dockerfile digest") : { found: { id, dockerfileDigest }, attempts: image.attempts };
+  const imageRead: ConditionRead = image.value === undefined ? { attempts: image.attempts } : !present ? partial(image.attempts, "the image is absent") : id === undefined ? partial(image.attempts, "the image gives no identifier") : { found: { id, dockerfileDigest: dockerfileDigest ?? null }, attempts: image.attempts };
   // Sans l'image, `docker run` irait la chercher sur un registre.
-  let toolVersion: Read;
+  let toolVersion: ConditionRead;
   if (!present) toolVersion = { attempts: now(image.value === undefined ? "not read: the image cannot be read" : "not read: the image is absent") };
   else {
     const version = await attempted(host, () => host.docker.version(adapter.image, adapter.versionCommand));
     toolVersion = version.value === undefined ? { attempts: version.attempts } : version.value === "" ? partial(version.attempts, "the tool gives no version") : { found: version.value, attempts: version.attempts };
   }
   const vm = await attempted(host, () => host.docker.vm());
-  const ofVm = (found: (value: NonNullable<typeof vm.value>) => unknown): Read => (vm.value === undefined ? { attempts: vm.attempts } : { found: found(vm.value), attempts: vm.attempts });
+  const ofVm = (found: (value: NonNullable<typeof vm.value>) => unknown): ConditionRead => (vm.value === undefined ? { attempts: vm.attempts } : { found: found(vm.value), attempts: vm.attempts });
   const files = await attempted(host, kit);
   return {
     toolVersion,
@@ -198,8 +198,14 @@ export async function minimalPrompt(host: Host, { adapter, configuration, prompt
     } catch (error) {
       attempts.push({ at, result: redact(`error: ${message(error)}`) });
     } finally {
-      await host.docker.remove(name);
-      await host.docker.removeGateway(gateway, network);
+      // Un nettoyage qui échoue ne fait pas perdre ce que l'essai a lu.
+      for (const clean of [() => host.docker.remove(name), () => host.docker.removeGateway(gateway, network)]) {
+        try {
+          await clean();
+        } catch (error) {
+          host.print(`agent-run: the minimal prompt is not cleaned up: ${message(error)}`);
+        }
+      }
     }
     if (!again) break;
   }
@@ -239,25 +245,27 @@ export interface ReadingSource {
   probe?: Probe;
 }
 
+// La catégorie, sans les conditions qui ne se comparent pas à ce stade.
+function categoryWithout(skipped: readonly ConditionName[], reading: ConditionsReading, expected: ConditionValues, refusals: readonly string[] = []): ConditionsReading["outcome"] {
+  return readingCategory({ ...reading, conditions: reading.conditions.map((entry) => (skipped.includes(entry.name) ? { ...entry, found: entry.expected } : entry)) }, expected, refusals);
+}
+const uncompared = (control: boolean): ConditionName[] => (control ? ["ceilingMs"] : []);
+
 export function conditionsReading({ configuration, launch, checkedAt, expected, local, control, probe }: ReadingSource): ConditionsReading {
   const answers = probe === undefined ? {} : served(probe.log, expected);
   const attempts = probe?.attempts ?? [{ at: checkedAt, result: "minimal prompt not sent" }];
-  const reads: Record<ConditionName, Read> = {
+  const reads: Record<ConditionName, ConditionRead> = {
     ...local,
     servedModels: { ...(answers.servedModels === undefined ? {} : { found: answers.servedModels }), attempts },
     serviceTiers: { ...(answers.serviceTiers === undefined ? {} : { found: answers.serviceTiers }), attempts },
   };
   const conditions = CONDITION_NAMES.map((name) => ({ name, expected: expected[name], ...(reads[name].found === undefined ? {} : { found: reads[name].found }), attempts: reads[name].attempts }));
   const reading: ConditionsReading = { format: CONDITIONS_FORMAT, configuration, launch, checkedAt, outcome: "unverified", conditions, ...(probe === undefined ? {} : { probe: { gateway: { file: PROBE_GATEWAY_FILE, digest: cited(sha256(probe.log)) } } }) };
-  const compared = control ? { ...reading, conditions: conditions.map((entry) => (entry.name === "ceilingMs" ? { ...entry, found: entry.expected } : entry)) } : reading;
-  return { ...reading, outcome: readingCategory(compared, expected, probe === undefined ? [] : refusedRequests(probe.log)) };
+  return { ...reading, outcome: categoryWithout(uncompared(control), reading, expected, probe === undefined ? [] : refusedRequests(probe.log)) };
 }
 
 // Les onze conditions lues avant le prompt minimal, sans lui : un écart ou une
 // valeur absente arrête là, sans consommer l'accès.
 export function localCategory(source: Omit<ReadingSource, "probe">): ConditionsReading["outcome"] {
-  const { expected } = source;
-  const reading = conditionsReading(source);
-  const compared = reading.conditions.map((entry) => (entry.name === "servedModels" || entry.name === "serviceTiers" || (source.control && entry.name === "ceilingMs") ? { ...entry, found: entry.expected } : entry));
-  return readingCategory({ ...reading, conditions: compared }, expected);
+  return categoryWithout(["servedModels", "serviceTiers", ...uncompared(source.control)], conditionsReading(source), source.expected);
 }

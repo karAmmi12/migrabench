@@ -45,6 +45,8 @@ function run(command: string, args: readonly string[]): string {
 
 const git = (...args: string[]) => run("git", args).trim();
 
+const refusals = refusalHistory(ROOT, join(BENCH_STATE_DIR, "refused-conditions"));
+
 function usedRunNames(configuration: string): UsedRuns {
   const prefix = `agent-run/${configuration}/`;
   const branches = run("git", ["ls-remote", "--heads", "origin", `refs/heads/${prefix}*`])
@@ -334,10 +336,10 @@ export function realHost(): Host {
       },
       push: () => void git("push"),
       framingFiles: () => framingFiles(ROOT),
-      refusedReadings: () => refusalHistory(ROOT).readings(),
-      pendingRefusals: () => refusalHistory(ROOT).pending(),
-      substitutedFramedRuns: () => refusalHistory(ROOT).substituted(),
-      publishRefusal: (refusal) => refusalHistory(ROOT).publish(refusal),
+      refusedReadings: () => refusals.readings(),
+      pendingRefusals: () => refusals.pending(),
+      framedDeviations: () => refusals.deviations(),
+      publishRefusal: (refusal) => refusals.publish(refusal),
     },
     docker: {
       image: async (name) => {

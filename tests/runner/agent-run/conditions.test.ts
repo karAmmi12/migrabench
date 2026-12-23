@@ -131,6 +131,7 @@ describe("the conditions read on the machine", () => {
     ["the version of the tool", ["toolVersion"], (h) => ((h.docker.version = async () => "2.1.333 (Claude Code)"), localOf(h))],
     ["the image", ["image"], (h) => ((h.docker.image = async () => ({ ...imageOf(expected()), id: other })), localOf(h))],
     ["the Dockerfile of the image", ["image"], (h) => ((h.docker.image = async () => ({ ...imageOf(expected()), dockerfileDigest: other })), localOf(h))],
+    ["the image, now without the label of its Dockerfile", ["image"], (h) => ((h.docker.image = async () => ({ present: true, id: other })), localOf(h))],
     ["the prompt of the kit", ["kit"], (h) => localOf(h, { kit: () => ({ ...kitOf(), prompt: other }) })],
     ["the copy of the legacy", ["kit"], (h) => localOf(h, { kit: () => ({ ...kitOf(), copyDigest: other }) })],
     ["the model", ["model"], (h) => localOf(h, { configuration: { ...file, model: "claude-opus-5-5" } })],
@@ -264,6 +265,14 @@ describe("the minimal prompt (cases 3 and 4)", () => {
     const other = ANSWERED.replace('"served":"claude-sonnet-5-5"', '"served":"claude-haiku-5-5"');
     const blind = ANSWERED.replace('"served":"claude-sonnet-5-5",', "").replace(',"served":"claude-sonnet-5-5"', "");
     for (const text of [log(other), log(ANSWERED, other), log(blind, other)]) expect((await probed(text)).reading!.outcome).toBe("deviation");
+  });
+
+  it("keeps a deviation already read when Docker no longer answers during the cleanup (review of #312, witness)", async () => {
+    const h = host({ minimalPrompt: [log(ANSWERED.replace('"served":"claude-sonnet-5-5"', '"served":"claude-haiku-5-5"'))] });
+    h.docker.remove = async () => Promise.reject(new Error("Docker did not answer"));
+    const probe = await send(h);
+    expect(conditionsReading({ configuration: "c", launch: "run-01", checkedAt: "2026-12-23T10:00:00.000Z", expected: expected(), local: await local(), control: false, probe: probe! }).outcome).toBe("deviation");
+    expect(h.printed.join("\n")).toContain("not cleaned up: Docker did not answer");
   });
 
   it("is unverified on an answer 200 without served model, or on another service tier (witnesses)", async () => {

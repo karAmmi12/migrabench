@@ -4,24 +4,26 @@
 //   origin/main, poussée, et sa PR est ouverte ; ni l'arbre de travail ni la
 //   branche courante ne changent ;
 // - tant que sa PR n'est pas fusionnée, tout lancement cadré est refusé ;
-// - un écart sur origin/main, ou un run cadré substitué, les refuse pour de bon.
+// - un écart sur origin/main, ou un run cadré, même interrompu, servi par un
+//   autre modèle ou une autre version de l'outil, les refuse pour de bon.
 //
 // Un relevé refusé d'un run compté va sous results/conditions/ ; celui d'un run
 // de contrôle sous fixtures/control-runs/<configuration>/conditions/ : le score
 // refuse sous results/conditions/ toute configuration hors campagne
 // (score/campaign-checks.ts).
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { CONDITIONS_FILE } from "../../score/conditions.ts";
-import { AGENT_RUN_FILE, type ConfigurationFile, WITH_FRAMING } from "../../score/configuration.ts";
 import type { Host, Refusal } from "./host.ts";
 
 const PREFIX = "conditions/";
 const COUNTED = "results/conditions";
 const CONTROL = "fixtures/control-runs";
-const CONFIGURATIONS = "results/configurations";
+// Les relevés de lancement, dans ces dossiers.
+const RECORD_FOLDERS = ["candidates", "results/interruptions", CONTROL];
+const RECORD = /\/(provenance\/agent-run|interruption)\.json$/;
 const READING = new RegExp(`^(${COUNTED}/[^/]+|${CONTROL}/[^/]+/conditions)/[^/]+/${CONDITIONS_FILE.replace(".", "\\.")}$`);
 
 // Le dossier d'un relevé refusé.
@@ -32,11 +34,13 @@ export function refusalFolder(configuration: string, control: boolean, stamp: st
 export interface RefusalHistory {
   readings(): { path: string; text: string }[];
   pending(): string[];
-  substituted(): string[];
+  deviations(): string[];
   publish(refusal: Refusal): void;
 }
 
-export function refusalHistory(root: string): RefusalHistory {
+// `stateDir` : hors du dépôt, commun aux worktrees. Un refus y est gardé avant
+// toute commande Git, et bloque tant que son relevé n'est pas sur origin/main.
+export function refusalHistory(root: string, stateDir: string): RefusalHistory {
   const run = (command: string, args: readonly string[], options: { input?: string; index?: string } = {}): string => {
     const result = spawnSync(command, args, { cwd: root, encoding: "utf8", maxBuffer: 256 * 1024 * 1024, ...(options.input === undefined ? {} : { input: options.input }), ...(options.index === undefined ? {} : { env: { ...process.env, GIT_INDEX_FILE: options.index } }) });
     if (result.error !== undefined) throw result.error;
@@ -58,36 +62,48 @@ export function refusalHistory(root: string): RefusalHistory {
       const local = lines(run("git", ["for-each-ref", "--format=%(refname:lstrip=2)", `refs/heads/${PREFIX}`]));
       const remote = lines(run("git", ["ls-remote", "--heads", "origin", `refs/heads/${PREFIX}*`])).map((line) => (line.split("\t")[1] as string).slice("refs/heads/".length));
       const pulls = (JSON.parse(run("gh", ["pr", "list", "--state", "all", "--limit", "5000", "--json", "headRefName,state"])) as { headRefName: string; state: string }[]).filter(({ headRefName }) => headRefName.startsWith(PREFIX));
-      const merged = new Set(pulls.filter(({ state }) => state === "MERGED").map(({ headRefName }) => headRefName));
-      return [...new Set([...local, ...remote, ...pulls.map(({ headRefName }) => headRefName)])].filter((branch) => !merged.has(branch)).toSorted();
-    },
-
-    substituted() {
       fetch();
-      // Un run dont la PR n'est pas encore fusionnée ne se lit que sur sa branche.
-      const branches = lines(run("git", ["for-each-ref", "--format=%(refname)", "refs/heads/agent-run/", "refs/remotes/origin/agent-run/"])).filter((ref) => ref.includes(`-${WITH_FRAMING}/`));
-      const listed = ["HEAD", "refs/remotes/origin/main", ...branches].flatMap((ref) =>
-        lines(run("git", ["ls-tree", "--name-only", ref, "--", `${CONFIGURATIONS}/`]))
-          .filter((path) => path.endsWith(".json"))
-          .flatMap((path) => {
-            const file = JSON.parse(run("git", ["show", `${ref}:${path}`])) as Partial<ConfigurationFile>;
-            return file.framing === WITH_FRAMING ? (file.substituted ?? []) : [];
-          }),
-      );
-      const controls = existsSync(join(root, CONTROL)) ? readdirSync(join(root, CONTROL), { withFileTypes: true }).filter((entry) => entry.isDirectory()) : [];
-      const controlled = controls.flatMap(({ name }) =>
-        readdirSync(join(root, CONTROL, name)).flatMap((launch) => {
-          const path = `${CONTROL}/${name}/${launch}`;
-          if (!existsSync(join(root, path, AGENT_RUN_FILE))) return [];
-          // Seul le relevé d'un lancement cadré cite ses conditions.
-          const record = JSON.parse(readFileSync(join(root, path, AGENT_RUN_FILE), "utf8")) as { outcome?: { kind?: string }; conditions?: unknown };
-          return record.outcome?.kind === "substituted" && record.conditions !== undefined ? [path] : [];
-        }),
-      );
-      return [...new Set([...listed, ...controlled])].toSorted();
+      const kept = (existsSync(stateDir) ? readdirSync(stateDir) : []).flatMap((name) => {
+        const { branch, files } = JSON.parse(readFileSync(join(stateDir, name), "utf8")) as Refusal;
+        const onMain = lines(run("git", ["ls-tree", "-r", "--name-only", "origin/main", "--", ...Object.keys(files)]));
+        return Object.entries(files).every(([path, content]) => onMain.includes(path) && run("git", ["show", `origin/main:${path}`]) === content) ? [] : [branch];
+      });
+      const merged = new Set(pulls.filter(({ state }) => state === "MERGED").map(({ headRefName }) => headRefName));
+      const unmerged = [...local, ...remote, ...pulls.map(({ headRefName }) => headRefName)].filter((branch) => !merged.has(branch));
+      return [...new Set([...unmerged, ...kept])].toSorted();
     },
 
-    publish({ branch, title, body, files }) {
+    deviations() {
+      fetch();
+      // Toutes les branches : un run de contrôle reste sur la sienne, et celui
+      // dont la PR n'est pas fusionnée aussi (revue de #312). Chaque arbre et
+      // chaque fichier ne sont lus qu'une fois.
+      const refs = ["HEAD", ...lines(run("git", ["for-each-ref", "--format=%(refname)", "refs/heads/", "refs/remotes/origin/"]))];
+      const asked = RECORD_FOLDERS.flatMap((folder) => refs.map((ref) => ({ folder, object: `${ref}:${folder}` })));
+      const trees = new Map<string, string>();
+      lines(run("git", ["cat-file", "--batch-check"], { input: `${asked.map(({ object }) => object).join("\n")}\n` })).forEach((line, index) => {
+        const [id = "", type] = line.split(" ");
+        if (type === "tree") trees.set(id, (asked[index] as { folder: string }).folder);
+      });
+      const records = new Map<string, string>();
+      for (const [tree, folder] of trees) {
+        for (const line of lines(run("git", ["ls-tree", "-r", tree]))) {
+          const [meta = "", path = ""] = line.split("\t");
+          if (RECORD.test(path)) records.set(`${meta.split(" ")[2]} ${folder}/${path}`, `${folder}/${path}`);
+        }
+      }
+      const found = [...records].flatMap(([key, path]) => {
+        const record = JSON.parse(run("git", ["cat-file", "blob", key.split(" ")[0] as string])) as { conditions?: unknown; deviation?: unknown; outcome?: { kind?: string } };
+        // Seul le relevé d'un lancement cadré cite ses conditions.
+        return record.conditions !== undefined && (record.deviation !== undefined || record.outcome?.kind === "substituted") ? [path.replace(RECORD, "")] : [];
+      });
+      return [...new Set(found)].toSorted();
+    },
+
+    publish(refusal) {
+      const { branch, title, body, files } = refusal;
+      mkdirSync(stateDir, { recursive: true });
+      writeFileSync(join(stateDir, `${branch.replaceAll("/", "-")}.json`), JSON.stringify(refusal, null, 2));
       const scratch = mkdtempSync(join(tmpdir(), "agent-run-refusal-"));
       const index = join(scratch, "index");
       try {
@@ -121,7 +137,7 @@ export function blockingRefusals(host: Host): string[] {
     });
     return [
       ...deviations.map(({ path }) => `${path} is a deviation: every framed launch is refused, even once the condition is restored; the reuse of the runs without framing is closed for the campaign`),
-      ...host.repo.substitutedFramedRuns().map((path) => `${path} is a substituted framed run, a deviation: every framed launch is refused, the campaign is stopped`),
+      ...host.repo.framedDeviations().map((path) => `${path} shows another model or another version of the tool, a deviation: every framed launch is refused, the campaign is stopped`),
       ...host.repo.pendingRefusals().map((branch) => `The refused reading of branch ${branch} is not merged: merge its pull request before any framed launch`),
     ];
   } catch (error) {

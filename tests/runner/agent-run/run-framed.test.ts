@@ -268,7 +268,7 @@ describe("the refusals without a reading, which leave the reuse open", () => {
     ["another framing kit (case 10)", { framingFiles: { ...FILES, notice: "sha256:other" } }, () => {}, /^framing kit, notice/],
     ["a branch of refusal not merged", { pendingRefusals: ["conditions/x-1"] }, () => {}, /conditions\/x-1 is not merged/],
     ["GitHub silent", { githubDown: true }, () => {}, /cannot be read.*could not resolve host/],
-    ["a substituted framed run (case 5)", { substitutedFramedRuns: [`candidates/${FRAMED_ID}/run-01`] }, () => {}, /substituted framed run/],
+    ["a substituted framed run (case 5)", { framedDeviations: [`candidates/${FRAMED_ID}/run-01`] }, () => {}, /another version of the tool, a deviation/],
     ["no reading of the Docker VM", {}, (h) => rmSync(join(h.root, DOCKER_VM_FILE)), /--record-docker-vm/],
     ["a campaign that differs from the reading of the Docker VM (case 12)", {}, (h) => write(h, FRAMING_KIT_CAMPAIGN, framingCampaign({ dockerVm: { ...VM_OF_04_12, ncpu: 12 } })), /12.*14/],
     ["no campaign file of the framing kit", {}, (h) => rmSync(join(h.root, FRAMING_KIT_CAMPAIGN)), /prompts\/framing\/campaign\.json/],
@@ -316,6 +316,24 @@ describe("the version of the tool in the session (case 5)", () => {
     const result = await agentRun(h, COUNTED);
     expect(result).toMatchObject({ status: "done", outcome: { kind: "substituted", toolVersion: "2.1.333" } });
     expect(readJson<{ substituted: string[] }>(h, `results/configurations/${FRAMED_ID}.json`).substituted).toEqual([`candidates/${FRAMED_ID}/run-01`]);
+    expect(h.printed.join("\n")).toContain("every framed launch is now refused");
+  });
+
+  it("absent from the session is said unverified, never passed in silence (review of #312, witness)", async () => {
+    const h = host({ agent: { journal: DECEMBER_JOURNAL.replaceAll('"claude_code_version":"2.1.332",', "").replaceAll(',"claude_code_version":"2.1.332"', "") } });
+    const { runDir } = (await agentRun(h, COUNTED)) as { runDir: string };
+    expect(readJson<Record<string, unknown>>(h, `${runDir}/provenance/agent-run.json`)).toMatchObject({ sessionVersion: { expected: "2.1.332", found: "unverified" } });
+    expect(h.printed.join("\n")).toContain("shows no version of the tool, unverified");
+  });
+
+  it.each([
+    ["another model", { gatewayLog: DECEMBER_GATEWAY.replaceAll('"served":"claude-sonnet-5-5"', '"served":"claude-haiku-5-5"') }, {}, { models: expect.arrayContaining(["claude-haiku-5-5"]) }],
+    ["another version", {}, { journal: DECEMBER_JOURNAL.replaceAll("2.1.332", "2.1.333") }, { toolVersion: "2.1.333" }],
+  ])("or the model: a run interrupted after %s keeps its cause and records the deviation (review of #312, witness)", async (_, options, agent, deviation) => {
+    const h = host({ ...options, agent: { ...agent, during: (fake) => fake.emit("SIGINT") } });
+    const result = (await agentRun(h, COUNTED)) as { recordDir: string };
+    expect(result).toMatchObject({ outcome: { kind: "interrupted" } });
+    expect(readJson<Record<string, unknown>>(h, `${result.recordDir}/interruption.json`)).toMatchObject({ cause: "interrupted", deviation });
     expect(h.printed.join("\n")).toContain("every framed launch is now refused");
   });
 

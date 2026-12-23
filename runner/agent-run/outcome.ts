@@ -55,6 +55,23 @@ export type Outcome =
 // Signal noté pour une veille de la machine.
 export const SLEEP_SIGNAL = "sleep";
 
+// Un autre modèle ou une autre version de l'outil pendant un lancement cadré,
+// même arrêté avant sa fin (revue de #312) : l'arrêt garde sa cause, et l'écart
+// est relevé à côté.
+export function framedDeviation(adapter: AgentAdapter, configuration: ConfigurationFile, facts: LaunchFacts): { models?: string[]; toolVersion?: string } | undefined {
+  const context: SessionContext = { ...declaredContext(configuration), ...(facts.gateway === undefined ? {} : { gateway: facts.gateway }), ...(facts.toolLog === undefined ? {} : { toolLog: facts.toolLog }) };
+  const { toolVersion } = adapter.readSession(facts.journal, facts.toolLog === undefined ? {} : { toolLog: facts.toolLog });
+  const otherVersion = facts.sessionVersion !== undefined && toolVersion !== undefined && toolVersion !== facts.sessionVersion;
+  let models: string[] | undefined;
+  try {
+    const found = substitution(configuration, sessionModels(configuration.tool, facts.journal, context));
+    if (found.substituted) models = found.models;
+  } catch (error) {
+    if (!(error instanceof ScoreError)) throw error;
+  }
+  return models === undefined && !otherVersion ? undefined : { ...(models === undefined ? {} : { models }), ...(otherVersion ? { toolVersion } : {}) };
+}
+
 export function classify(adapter: AgentAdapter, configuration: ConfigurationFile, facts: LaunchFacts): Outcome {
   if (facts.benchFailure !== undefined) return { kind: "bench", ...facts.benchFailure };
   if (facts.interruption !== undefined) return { kind: "interrupted", signal: facts.interruption };

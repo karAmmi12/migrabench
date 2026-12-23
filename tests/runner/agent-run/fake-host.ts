@@ -95,7 +95,7 @@ export interface FakeOptions {
   framingFiles?: FramingFiles;
   refusedReadings?: { path: string; text: string }[];
   pendingRefusals?: string[];
-  substitutedFramedRuns?: string[];
+  framedDeviations?: string[];
   githubDown?: boolean;
   publishFails?: boolean;
 }
@@ -168,7 +168,7 @@ export function fakeHost(options: FakeOptions = {}): FakeHost {
       framingFiles: () => options.framingFiles ?? { skills: {}, providedStack: {} },
       refusedReadings: () => (github(), options.refusedReadings ?? []),
       pendingRefusals: () => (github(), [...(options.pendingRefusals ?? []), ...refusals.map(({ branch }) => branch)]),
-      substitutedFramedRuns: () => options.substitutedFramedRuns ?? [],
+      framedDeviations: () => options.framedDeviations ?? [],
       publishRefusal: (refusal) => {
         calls.push(`git refusal ${refusal.branch}`);
         refusals.push(refusal);
