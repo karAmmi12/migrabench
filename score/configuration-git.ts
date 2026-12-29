@@ -9,10 +9,11 @@
 import { existsSync, lstatSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { cited, sha256 } from "../shared/digest.ts";
-import { AGENT_RUN_FILE, type ConfigurationFile, type ConfigurationHistory, type ConfigurationTree, type FramingFiles, INTERRUPTIONS, WITH_FRAMING } from "./configuration.ts";
+import { AGENT_RUN_FILE, type ConfigurationFile, type ConfigurationHistory, type ConfigurationTree, type FramingFiles, INTERRUPTIONS, SKILL_FILE, WITH_FRAMING } from "./configuration.ts";
 import { CONDITIONS } from "./campaign-checks.ts";
 import { CONDITIONS_FILE, PROBE_GATEWAY_FILE } from "./conditions.ts";
 import { journalName } from "./cost.ts";
+import { STACK_LOGS } from "./framing-usage.ts";
 import { git, gitOut, isAncestor } from "./git.ts";
 import { GATEWAY_FILE, ROLLOUT_FILE, TOOL_LOG_FILE } from "./session-models.ts";
 import { ScoreError } from "./input.ts";
@@ -107,6 +108,13 @@ export function framingFiles(root: string): FramingFiles {
   return { skills, ...(notice === undefined ? {} : { notice }), providedStack };
 }
 
+// Le kit de cadrage, et le texte de chaque skill dans le même arbre (#315).
+function framingOf(root: string): { framing: FramingFiles; skillTexts: Record<string, string> } {
+  const framing = framingFiles(root);
+  const named = Object.keys(framing.skills).filter((name) => framing.skills[name]?.[SKILL_FILE] !== undefined);
+  return { framing, skillTexts: Object.fromEntries(named.map((name) => [name, readFileSync(join(root, FRAMING_SKILLS, name, SKILL_FILE), "utf8")])) };
+}
+
 // Les relevés refusés d'une configuration cadrée (results/conditions/<id>/),
 // lus au commit qui ajoute chacun, comme les relevés d'interruption, avec
 // les commits qui le touchent ensuite (relecture Gemini de #333, bloquant 2).
@@ -138,12 +146,14 @@ export function configurationTree(root: string, file: ConfigurationFile): Config
   const interruptions = folders(join(root, records)).map((name) => {
     const path = `${records}/${name}`;
     const commit = addedIn(root, path);
-    const names = lines(gitOut(root, ["ls-tree", "--name-only", commit, `${path}/`])).map((entry) => entry.slice(path.length + 1));
+    // Sous-dossiers compris : les journaux d'accès de la pile fournie sont sous
+    // provided-stack/ (#315).
+    const names = lines(gitOut(root, ["ls-tree", "-r", "--name-only", commit, `${path}/`])).map((entry) => entry.slice(path.length + 1));
     return { path, files: Object.fromEntries(names.map((entry) => [entry, shown(root, commit, `${path}/${entry}`) ?? ""])) };
   });
   return {
     candidateDirs,
-    ...(file.framing === WITH_FRAMING ? { framing: framingFiles(root) } : {}),
+    ...(file.framing === WITH_FRAMING ? framingOf(root) : {}),
     provenance: (candidate) => {
       const commit = addedIn(root, candidate);
       const agentRun = shown(root, commit, `${candidate}/${AGENT_RUN_FILE}`);
@@ -155,7 +165,13 @@ export function configurationTree(root: string, file: ConfigurationFile): Config
       // Lancement cadré (#310) : le relevé des conditions et la sonde.
       const conditions = file.framing === WITH_FRAMING ? shown(root, commit, `${candidate}/provenance/${CONDITIONS_FILE}`) : undefined;
       const probeGateway = file.framing === WITH_FRAMING ? shown(root, commit, `${candidate}/provenance/${PROBE_GATEWAY_FILE}`) : undefined;
-      return { ...(conditions === undefined ? {} : { conditions }), ...(probeGateway === undefined ? {} : { probeGateway }), ...(toolLog === undefined ? {} : { toolLog }), ...(agentRun === undefined ? {} : { agentRun }), ...(text === undefined ? {} : { journal: text }), ...(gateway === undefined ? {} : { gateway }), ...(rollout === undefined ? {} : { rollout }) };
+      // Et les journaux d'accès de la pile fournie (#315).
+      const stackLogs: Record<string, string> = {};
+      for (const name of file.framing === WITH_FRAMING ? Object.values(STACK_LOGS) : []) {
+        const log = shown(root, commit, `${candidate}/provenance/${name}`);
+        if (log !== undefined) stackLogs[name] = log;
+      }
+      return { ...(file.framing === WITH_FRAMING ? { stackLogs } : {}), ...(conditions === undefined ? {} : { conditions }), ...(probeGateway === undefined ? {} : { probeGateway }), ...(toolLog === undefined ? {} : { toolLog }), ...(agentRun === undefined ? {} : { agentRun }), ...(text === undefined ? {} : { journal: text }), ...(gateway === undefined ? {} : { gateway }), ...(rollout === undefined ? {} : { rollout }) };
     },
     interruptions,
   };
