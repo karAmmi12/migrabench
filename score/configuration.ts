@@ -50,6 +50,7 @@ import type { Campaign, VersionedMeasure } from "./campaign-file.ts";
 import { ScoreError, type ScoreInput } from "./input.ts";
 import { benchCommit } from "./profile.ts";
 import { type LaunchConditions, launchConditions } from "./kit-campaign.ts";
+import { type FramingUsage, memoryUsage, skillsUsage, STACK_LOGS, stackLoss, stackUsage } from "./framing-usage.ts";
 import type { GatewayCalls } from "./gateway-models.ts";
 import { GATEWAY_FILE, relayed, ROLLOUT_FILE, TOOL_LOG_FILE, type SessionContext, type SessionModels, type Substitution, sessionModels, sessionStart, substitution } from "./session-models.ts";
 
@@ -66,6 +67,8 @@ export function configurationPath(id: string): string {
 export const AGENT_RUN_FORMAT = "agent-run/1";
 // Relevé d'agent-run, dans le dossier d'un run.
 export const AGENT_RUN_FILE = "provenance/agent-run.json";
+// Fichier d'un skill que l'agent lit.
+export const SKILL_FILE = "SKILL.md";
 export const INTERRUPTION_FORMAT = "interruption/1";
 export const INTERRUPTIONS = "results/interruptions/";
 export const INTERRUPTION_FILE = "interruption.json";
@@ -228,6 +231,10 @@ interface FileRef {
 
 // Ce qu'un relevé cite à côté du journal de l'outil (#236).
 interface Evidence {
+  // Pile fournie d'un lancement cadré (#311, #330) : perdue ou non, ses
+  // journaux d'accès, et la mémoire. Relu par score/framing-usage.ts, qui
+  // n'en suppose pas la forme.
+  providedStack?: { lost?: unknown; detail?: unknown; accessLog?: unknown; memory?: unknown };
   gateway?: FileRef;
   rollout?: FileRef;
   toolLog?: FileRef;
@@ -289,6 +296,8 @@ export interface ConfigurationTree {
   candidateDirs: readonly string[];
   // Les fichiers du kit de cadrage, lus pour une configuration cadrée.
   framing?: FramingFiles;
+  // Le texte du `SKILL.md` de chaque skill, lu avec ces fichiers (#315).
+  skillTexts?: Readonly<Record<string, string>>;
   provenance: (candidate: string) => Provenance;
   interruptions: readonly { path: string; files: Readonly<Record<string, string>> }[];
 }
@@ -303,6 +312,8 @@ export interface Provenance {
   // le journal de la passerelle du prompt minimal.
   conditions?: string;
   probeGateway?: string;
+  // Journaux d'accès de la pile fournie (#315), par leur nom dans STACK_LOGS.
+  stackLogs?: Readonly<Record<string, string>>;
 }
 
 // Durées mesurées par le banc (#236, D4) : le lancement, et pour un accès
@@ -320,7 +331,7 @@ export interface ConfigurationRun {
   // Mesures invalides du run, remesurées : comptées à part, jamais retirées.
   remeasured: { measure: string; reason: string }[];
   // Relevés d'agent-run ; absents pour une démonstration.
-  agent?: BankDurations & { stoppedAtCeiling: boolean; stoppedBy?: StopCause; effortChecked: boolean; annex: string[]; outputTokens?: { total: number; annex: number }; conditions?: LaunchConditions; calls?: GatewayCalls; witness?: string[] };
+  agent?: BankDurations & { stoppedAtCeiling: boolean; stoppedBy?: StopCause; effortChecked: boolean; annex: string[]; outputTokens?: { total: number; annex: number }; conditions?: LaunchConditions; calls?: GatewayCalls; witness?: string[]; framingUsage?: FramingUsage };
 }
 
 export interface StoppedRun extends BankDurations {
@@ -333,6 +344,8 @@ export interface StoppedRun extends BankDurations {
   conditions?: LaunchConditions;
   // Journal partiel, pour le coût d'un run interrompu compté.
   journal?: { path: string; text: string };
+  // Usage du cadrage d'un arrêt cadré (#315).
+  framingUsage?: FramingUsage;
 }
 
 export interface AgentRuns {
@@ -364,6 +377,9 @@ export function checkConfiguration(file: ConfigurationFile, campaign: { path: st
   if (file.framing === WITH_FRAMING) {
     if (tree.framing === undefined) throw new ScoreError(`Configuration ${file.id} is framed and its framing files are not read`);
     if (!sameFramingKit(file.framingKit, framingKitOf(tree.framing))) throw new ScoreError(`Configuration ${file.id} declares a framing kit that is not the digests of the versioned framing files: ${JSON.stringify(file.framingKit)}, where the files give ${JSON.stringify(framingKitOf(tree.framing))}`);
+  }
+  for (const [name, text] of Object.entries(tree.skillTexts ?? {})) {
+    if (cited(sha256(text)) !== tree.framing?.skills[name]?.[SKILL_FILE]) throw new ScoreError(`Configuration ${file.id}: the text of skill ${name} is not the versioned one`);
   }
   if (file.campaign === undefined) throw new ScoreError(`Configuration ${file.id} names no campaign`);
   // Une configuration nomme sa première campagne ; une campagne qui la
@@ -417,12 +433,12 @@ export function checkConfiguration(file: ConfigurationFile, campaign: { path: st
     const later = measures.filter(({ input }) => input.measure.measureId > chosen.input.measure.measureId);
     if (later.length > 0) throw new ScoreError(`Run ${candidate} has measures after ${chosen.input.measure.measureId}: ${later.map(({ path }) => path).join(", ")}`);
     const remeasured = measures.filter((entry) => entry !== chosen).map(({ path, input }) => ({ measure: path, reason: input.measure.verdict.reason }));
-    const { record, session, substitution: found } = evidence.get(candidate) as RunEvidence;
-    const agent: NonNullable<ConfigurationRun["agent"]> = { stoppedAtCeiling: record.stoppedAtCeiling, ...(record.stoppedBy === undefined ? {} : { stoppedBy: record.stoppedBy }), effortChecked: found.effortChecked, annex: session.annex, ...(session.outputTokens === undefined ? {} : { outputTokens: session.outputTokens }), ...(session.calls === undefined ? {} : { calls: session.calls }), ...(session.witness === undefined ? {} : { witness: session.witness }), ...conditionsOf(record), ...durationsOf(record.startedAt, record.endedAt, session.modelApiMs) };
+    const { record, provenance, session, substitution: found } = evidence.get(candidate) as RunEvidence;
+    const agent: NonNullable<ConfigurationRun["agent"]> = { stoppedAtCeiling: record.stoppedAtCeiling, ...(record.stoppedBy === undefined ? {} : { stoppedBy: record.stoppedBy }), effortChecked: found.effortChecked, annex: session.annex, ...(session.outputTokens === undefined ? {} : { outputTokens: session.outputTokens }), ...(session.calls === undefined ? {} : { calls: session.calls }), ...(session.witness === undefined ? {} : { witness: session.witness }), ...usageOf(file, tree, `${candidate}/${AGENT_RUN_FILE}`, record, provenance.journal, provenance.stackLogs), ...conditionsOf(record), ...durationsOf(record.startedAt, record.endedAt, session.modelApiMs) };
     return { candidate, measure: chosen.path, input: chosen.input, remeasured, agent };
   });
 
-  const stopped = stoppedRuns(file, tree.interruptions);
+  const stopped = stoppedRuns(file, tree);
   checkServerVersions([...[...evidence.values()].map(({ record }) => record.modelServer), ...stopped.servers]);
   const { servers: _, ...runsStopped } = stopped;
   const agent: AgentRuns = { ...runsStopped, substituted: [...substituted, ...stopped.substituted] };
@@ -530,6 +546,36 @@ function sameKit(a: Kit, b: Kit): boolean {
   return a.prompt === b.prompt && a.brief === b.brief && a.copyDigest === b.copyDigest;
 }
 
+// L'usage du cadrage d'un lancement (#315, score/framing-usage.ts), absent sans
+// cadrage : un profil sans cadrage ne change pas. Un journal d'accès cité et
+// absent se lit « non mesuré » ; à une autre empreinte, il est refusé.
+function usageOf(file: ConfigurationFile, tree: ConfigurationTree, path: string, record: Evidence & { startedAt: string }, journal: string | undefined, files: Readonly<Record<string, string>> = {}): { framingUsage?: FramingUsage } {
+  if (file.framing !== WITH_FRAMING) return {};
+  const stack = record.providedStack;
+  const refs = Array.isArray(stack?.accessLog) ? (stack.accessLog as unknown[]) : [];
+  const log = (name: string): string | undefined => {
+    const ref = refs.find((entry): entry is FileRef => typeof entry === "object" && entry !== null && (entry as FileRef).file === name);
+    const text = files[name];
+    if (ref === undefined || text === undefined) return undefined;
+    if (cited(sha256(text)) !== ref.digest) throw new ScoreError(`${path} cites ${name} with digest ${ref.digest}, which the file does not have`);
+    return text;
+  };
+  const application = log(STACK_LOGS.application);
+  const archive = log(STACK_LOGS.archive);
+  // Un skill déclaré dont le texte n'est pas lu reste nommé, non mesuré.
+  const texts = tree.skillTexts ?? {};
+  const names = Object.keys(file.framingKit?.skills ?? {}).toSorted();
+  const skills = names.every((name) => texts[name] !== undefined) ? skillsUsage(file.tool, journal, texts) : { loaded: [], partial: [], notLoaded: [], notMeasured: names.map((skill) => ({ skill, reason: "the text of the skills is not read" })) };
+  return {
+    framingUsage: {
+      skills,
+      stack: stackUsage({ ...(application === undefined ? {} : { application }), ...(archive === undefined ? {} : { archive }) }, record.startedAt),
+      stackLost: stackLoss(stack),
+      memory: memoryUsage(stack),
+    },
+  };
+}
+
 function conditionsOf(record: { container?: unknown; docker?: unknown }): { conditions?: LaunchConditions } {
   const conditions = launchConditions(record);
   return conditions === undefined ? {} : { conditions };
@@ -559,6 +605,7 @@ function checkRecord(file: ConfigurationFile, path: string, name: string, record
 
 interface RunEvidence {
   record: AgentRunRecord;
+  provenance: Provenance;
   session: SessionModels;
   substitution: Substitution;
 }
@@ -579,13 +626,14 @@ function runEvidence(file: ConfigurationFile, candidate: string, provenance: Pro
   const found = substitution(file, session);
   // La passerelle ne sert que les modèles et l'effort déclarés (#236, B2).
   if (file.access.mode === "local" && found.substituted) throw new ScoreError(`Run ${candidate}: the bench gateway served ${describe(found)}, which it must refuse: a fault of the bench, never a substitution`);
-  return { record, session, substitution: found };
+  return { record, provenance, session, substitution: found };
 }
 
 // Relevés d'interruption et de panne du banc, rangés (D2, C7, C8). Chaque
 // relevé est contrôlé en entier avant qu'un journal partiel n'en fasse une
 // substitution : sinon un relevé « bench » forgé passerait (revue de #233).
-function stoppedRuns(file: ConfigurationFile, folders: ConfigurationTree["interruptions"]): AgentRuns & { servers: (ModelServer | undefined)[] } {
+function stoppedRuns(file: ConfigurationFile, tree: ConfigurationTree): AgentRuns & { servers: (ModelServer | undefined)[] } {
+  const folders = tree.interruptions;
   const prefix = `${INTERRUPTIONS}${file.id}/`;
   const paths = folders.map(({ path }) => path);
   for (const path of file.interruptions) {
@@ -610,7 +658,9 @@ function stoppedRuns(file: ConfigurationFile, folders: ConfigurationTree["interr
     if (found?.substituted === true) substituted.push(substitutedRun(path, found));
     else {
       if (stopped.reason !== undefined) benchFailures.push({ ...stopped, reason: stopped.reason, diagnostic: diagnostic as string });
-      if (budgetCause(stopped)) budget.push(stopped);
+      // Un arrêt du budget a eu lieu pendant l'agent : lui seul a un usage du
+      // cadrage.
+      if (budgetCause(stopped)) budget.push({ ...stopped, ...usageOf(file, tree, `${path}/${INTERRUPTION_FILE}`, record, stopped.journal?.text, files) });
     }
   }
   const ordered = budget.toSorted((a, b) => a.stoppedAt.localeCompare(b.stoppedAt));
