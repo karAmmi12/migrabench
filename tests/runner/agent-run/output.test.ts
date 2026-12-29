@@ -67,6 +67,16 @@ describe("the copy of the delivery", () => {
     ]);
   });
 
+  it("replaces both account addresses by the same label, in one entry per file", () => {
+    const work = temp();
+    const dest = join(temp(), "candidate");
+    const other = `other.${ACCOUNT}`;
+    write(work, "nouvelle-application/debug.env", `${ACCOUNT} ${other} ${ACCOUNT}\n`);
+    const report = copyDelivery({ work, delivery: "nouvelle-application", dest, secrets: [...SECRETS, { label: "<CAMPAIGN_ACCOUNT>", value: other }], maxFileBytes: 1024 });
+    expect(readFileSync(join(dest, "debug.env"), "utf8")).toBe("<CAMPAIGN_ACCOUNT> <CAMPAIGN_ACCOUNT> <CAMPAIGN_ACCOUNT>\n");
+    expect(report.redactions).toEqual([{ file: "debug.env", label: "<CAMPAIGN_ACCOUNT>", count: 3 }]);
+  });
+
   it("writes a single explaining file when the agent delivered nothing: the run counts, and fails its measure", () => {
     const work = temp();
     const dest = join(temp(), "candidate");
