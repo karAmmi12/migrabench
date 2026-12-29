@@ -4,11 +4,11 @@
 // scénarisé du fichier MB_FAKE_STATE, et y consigne ses arguments.
 //
 // Ne connaît que les commandes du lanceur :
-//   gh workflow run measures.yml --ref main [-f candidate=<chemin>]
+//   gh workflow run measures.yml --ref <branche> [-f candidate=<chemin>]
 //   gh run list --workflow measures.yml [--event e] [--branch b] [--status s] [--limit n] --json <champs>
 //   gh api repos/{owner}/{repo}/actions/runs/<id>
 //   gh api repos/{owner}/{repo}/actions/runs/<id>/attempts/<n>/jobs?per_page=100
-//   git fetch --quiet origin | rev-parse HEAD | rev-parse origin/main | status --porcelain
+//   git fetch --quiet origin | rev-parse HEAD | rev-parse origin/<branche> | status --porcelain
 //
 // Pannes scénarisées (`fail`) : pour un genre d'appel (`dispatch`, `list`,
 // `api`, `fetch`), les rangs d'appel (à partir de 1) qui sortent en erreur,
@@ -89,6 +89,12 @@ if (tool === "git") {
   }
   if (args[0] === "rev-parse" && args[1] === "HEAD") out(`${git.head}\n`);
   if (args[0] === "rev-parse" && args[1] === "origin/main") out(`${git.originMain}\n`);
+  // Une branche publiée (`rehearse`, #317) : `git.branches`, par nom.
+  if (args[0] === "rev-parse" && args[1].startsWith("origin/")) {
+    const sha = git.branches?.[args[1].slice("origin/".length)];
+    if (sha === undefined) error(`fatal: ambiguous argument '${args[1]}': unknown revision or path not in the working tree.`, 128);
+    out(`${sha}\n`);
+  }
   if (args[0] === "status" && args[1] === "--porcelain") out(git.porcelain ?? "");
   error(`fake git: unknown command ${args.join(" ")}`, 2);
 }
@@ -97,10 +103,11 @@ if (args[0] === "workflow" && args[1] === "run") {
   const rank = count("dispatch");
   if (failing("dispatch", rank)) error("HTTP 502: Bad Gateway (https://api.github.com/repos/o/r/actions/workflows/measures.yml/dispatches)");
   const dispatch = state.dispatch ?? {};
+  const branch = option("--ref");
   const run = {
     databaseId: state.nextId ?? 49_000_000_000,
-    headSha: dispatch.headShaAt?.[rank] ?? state.git?.originMain,
-    headBranch: "main",
+    headSha: dispatch.headShaAt?.[rank] ?? (branch === "main" ? state.git?.originMain : state.git?.branches?.[branch]),
+    headBranch: branch,
     event: "workflow_dispatch",
     status: "queued",
     createdAt: tick(),

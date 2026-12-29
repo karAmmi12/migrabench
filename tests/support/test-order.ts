@@ -7,7 +7,7 @@
 // un dossier d'un seul fichier (le lanceur n'en lit que l'existence). Rien de
 // factice n'entre dans ce dépôt-ci.
 import { execFileSync } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { PhaseDEntry } from "../../score/kit-campaign.ts";
@@ -36,13 +36,16 @@ export const testKit = (phaseD: PhaseDEntry[] = TEST_ORDER, n = 5) => ({
   phaseD,
 });
 
+// `kit` nul : un dépôt sans kit de cadrage, comme avant le second gel.
 export function testOrderRepository(kit: unknown = testKit()): { root: string; benchCommit: string } {
   const dir = mkdtempSync(join(tmpdir(), "launch-order-"));
   const root = join(dir, "work");
   mkdirSync(root);
   // Le code de l'arbre de travail, tel quel.
   for (const path of ["package.json", "scripts", "shared", "score", "runner", "gates", "prompts", "results/configurations"]) cpSync(join(ROOT, path), join(root, path), { recursive: true });
-  writeFileSync(join(root, "prompts/framing/campaign.json"), `${JSON.stringify(kit, null, 2)}\n`);
+  const kitPath = join(root, "prompts/framing/campaign.json");
+  if (kit === null) rmSync(kitPath, { force: true });
+  else writeFileSync(kitPath, `${JSON.stringify(kit, null, 2)}\n`);
   for (const { id, framing } of FOUR_CONFIGURATIONS) {
     const runs = [1, 2, 3, 4, 5].map((rank) => `candidates/${id}/run-0${rank}`);
     if (framing === "with-framing") {

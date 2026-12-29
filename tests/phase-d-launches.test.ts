@@ -82,7 +82,7 @@ describe("resumePoint", () => {
   const bench = "a".repeat(40);
   const created = (databaseId: number, createdAt: string) => ({ databaseId, headSha: bench, createdAt });
   const pending = { rank: 1, launch: "reference 1", candidate: "", dispatchedAt: "2026-12-11T10:00:00.000Z", databaseId: null, headSha: null, createdAt: null, attempts: [] };
-  const journal = (beforeRunId: number | null, launches: JournalEntry[]): Journal => ({ format: JOURNAL_FORMAT, benchCommit: bench, spacingMs: 65_000, beforeRunId, launches });
+  const journal = (beforeRunId: number | null, launches: JournalEntry[]): Journal => ({ format: JOURNAL_FORMAT, kit: { path: KIT_CAMPAIGN_PATH, digest: `sha256:${"0".repeat(64)}` }, benchCommit: bench, spacingMs: 65_000, beforeRunId, launches });
 
   it("never takes a run up to beforeRunId for the launch in progress", () => {
     const point = resumePoint(journal(100, [pending]), [created(100, "2026-12-11T09:59:40Z"), created(99, "2026-12-03T00:20:46Z")]);
