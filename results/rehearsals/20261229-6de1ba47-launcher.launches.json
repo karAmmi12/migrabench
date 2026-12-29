@@ -1,0 +1,29 @@
+{
+  "format": "phase-d-launches/4",
+  "kit": {
+    "path": "prompts/as-is/campaign.json",
+    "digest": "sha256:682ccdff1205ffaf221b15378016d7b8e1dd5184d84db26be189d333f690b625"
+  },
+  "rehearsal": "feat/317-launcher-25-measures",
+  "benchCommit": "6de1ba476b297824f085a20a2fa6e5c509a06ef9",
+  "spacingMs": 65000,
+  "beforeRunId": null,
+  "launches": [
+    {
+      "rank": 2,
+      "launch": "claude-code-without-framing run-01",
+      "candidate": "candidates/claude-code-without-framing/run-01/candidate",
+      "dispatchedAt": "2026-12-29T21:37:37.169Z",
+      "databaseId": 52619195593,
+      "headSha": "6de1ba476b297824f085a20a2fa6e5c509a06ef9",
+      "createdAt": "2026-12-29T21:37:38Z",
+      "attempts": [
+        {
+          "attempt": 1,
+          "jobCreatedAt": "2026-12-29T21:37:56Z",
+          "startedAt": "2026-12-29T21:37:58Z"
+        }
+      ]
+    }
+  ]
+}

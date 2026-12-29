@@ -39,6 +39,8 @@ compte jamais.
   fichiers de tests du lanceur, sorti de `tests/launch-phase-d.test.ts`.
 - `tests/launch-order.test.ts` et `tests/launch-framing-kit.test.ts`.
 - `docs/campagne-entreprise.md` : les nouvelles commandes.
+- `results/rehearsals/20261229-6de1ba47-launcher.launches.json` : le journal de
+  la répétition réelle (exécution 52619195593).
 
 ## Les choix faits et pourquoi
 
@@ -71,6 +73,11 @@ compte jamais.
 - Deux tests sans rapport ont dépassé leur délai de 5 s quand le projet `pure`
   tournait en trois parts parallèles avec d'autres commandes. Relancés sans
   parallélisme, ils passent. Les nouveaux tests du lanceur ont un délai de 60 s.
+- La première CI de la PR a échoué (exécution 52615454122) sur un test existant
+  du lanceur, coupé à 5 s après 5,2 s : il attend 2 s un faux outil qui ne
+  répond pas, puis lance des dizaines de processus. Les nouveaux imports du
+  lanceur ont été mesurés avant d'allonger le délai : environ 10 ms de plus par
+  démarrage, donc pas la cause principale. Ce fichier a lui aussi 60 s.
 
 ## Leçons
 
@@ -78,6 +85,18 @@ compte jamais.
   liste venue d'ailleurs, ici les configurations versionnées.
 - Ce qu'on lit avant un prérequis n'est pas couvert par lui : lire le kit après
   le contrôle de l'arbre garantit que c'est celui du commit du banc.
+
+- La répétition réelle (exécution 52619195593, commit `6de1ba47`) confirme ce
+  que les faux outils supposaient : le lanceur retrouve son exécution sur la
+  branche, `starts` refuse d'écrire tant que la mesure n'a pas démarré puis lit
+  son démarrage, et la mesure du candidat est en diagnostic, non comptée,
+  terminée.
+- Elle a pris 104,6 min de jobs, un peu plus que les 50 à 100 attendues. Au
+  même coût, 25 lancements feraient environ 2 600 min, contre 2 500 prévues.
+  C'est une seule exécution, pas une fourchette.
+- Elle ne dit rien de la file d'attente, de l'espacement ni de la reprise : un
+  lancement seul a démarré 20 s après sa création. Ces points ne sont prouvés
+  que par les faux outils et par les quinze lancements de décembre.
 
 ## Vérifier soi-même
 
@@ -104,6 +123,9 @@ e86130b96994b9d8d1f2adc5dd0dc110d9749825: 43 commits examined, 6 excluded (PR
 
 ## Pour aller plus loin
 
+- Pour #319 : l'artefact `measures-reference` contient aussi toutes les mesures
+  comptées déjà versionnées, venues du checkout. Choisir la nouvelle par son
+  identifiant d'exécution (`-ci<exécution>`), pas par son dossier.
 - #319 : le plan réel, refait sur l'ordre du second gel, puis les 25
   lancements.
 - #320 : le rapport accepte et affiche les démarrages dans le désordre.

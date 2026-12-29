@@ -298,6 +298,7 @@ fichier de campagne.
    HEAD doit être la tête de cette branche, jamais `main`. La mesure est
    celle du premier candidat du kit AS-IS. Une répétition ne se reprend pas :
    `resume` refuse son journal.
+   Son journal se versionne sous `results/rehearsals/`.
 
 4. **Le fichier de campagne** (#239, étape 4). Le journal du lanceur reste
    hors du dépôt pendant les lancements, puis il est copié à côté du fichier

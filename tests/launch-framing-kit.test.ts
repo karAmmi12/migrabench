@@ -4,6 +4,7 @@
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import type { Journal } from "../scripts/phase-d-launches.ts";
 import { readJsonFixture, variant } from "./real-fixtures.ts";
 import { AS_IS, AS_IS_KIT, BENCH, candidateOf, dispatches, FRAMING, type Json, kitCitation, OTHER, sandbox } from "./support/launcher-sandbox.ts";
 import { testKit, testOrderRepository } from "./support/test-order.ts";
@@ -215,5 +216,13 @@ describe("rehearse, one diagnostic launch on a branch", () => {
     expect(result.status).toBe(1);
     expect(result.stderr).toContain("HTTP 502");
     expect(result.stderr).not.toContain("launch-phase-d.ts resume");
+  });
+
+  // Le journal de la seule répétition réelle (#317), exécution 52619195593.
+  it("ran for real on a branch: its journal holds one started launch, on the bench commit", () => {
+    const journal = JSON.parse(readFileSync(new URL("../results/rehearsals/20261229-6de1ba47-launcher.launches.json", import.meta.url), "utf8")) as Journal;
+    expect(journal).toMatchObject({ format: "phase-d-launches/4", kit: AS_IS_KIT, rehearsal: "feat/317-launcher-25-measures", spacingMs: 65_000 });
+    expect(journal.launches.map(({ rank, candidate, databaseId, headSha }) => ({ rank, candidate, databaseId, headSha }))).toEqual([{ rank: 2, candidate: A(1), databaseId: 52_619_195_593, headSha: journal.benchCommit }]);
+    expect(journal.launches[0]!.attempts).toEqual([{ attempt: 1, jobCreatedAt: "2026-12-29T21:37:56Z", startedAt: "2026-12-29T21:37:58Z" }]);
   });
 });
