@@ -1,0 +1,227 @@
+{
+  "format": "conditions/1",
+  "configuration": "antigravity-cli-flash-lite-framed",
+  "launch": "20261229T144257Z",
+  "checkedAt": "2026-12-29T14:43:52.284Z",
+  "outcome": "conforming",
+  "conditions": [
+    {
+      "name": "toolVersion",
+      "expected": "1.5.24",
+      "found": "1.5.24",
+      "attempts": [
+        {
+          "at": "2026-12-29T14:42:57.738Z",
+          "result": "read"
+        }
+      ]
+    },
+    {
+      "name": "image",
+      "expected": {
+        "id": "sha256:e62c7d9ecb06d04ad88fc87a8c9d71c9a09bb18555ad008c8c3ec0da63135112",
+        "dockerfileDigest": "sha256:f237e6ce2cda73a412aa8904983cdef82b2b7815e1e00c49c0d3d7dd6b8c5113"
+      },
+      "found": {
+        "id": "sha256:e62c7d9ecb06d04ad88fc87a8c9d71c9a09bb18555ad008c8c3ec0da63135112",
+        "dockerfileDigest": "sha256:f237e6ce2cda73a412aa8904983cdef82b2b7815e1e00c49c0d3d7dd6b8c5113"
+      },
+      "attempts": [
+        {
+          "at": "2026-12-29T14:42:57.585Z",
+          "result": "read"
+        }
+      ]
+    },
+    {
+      "name": "kit",
+      "expected": {
+        "prompt": "sha256:2c5d7ac35461299fa2b09305da5caf087e5761e51b984166484dc1060bd0ea10",
+        "brief": "sha256:2ae078ea26feca1c10bc404b5ad4274cb29d61dd2bba3ae669391ee924cffc49",
+        "copyDigest": "sha256:b40449e480f3c1158f987467487dc0f3f335b32f6cba01560d0d93c32a88450a"
+      },
+      "found": {
+        "prompt": "sha256:2c5d7ac35461299fa2b09305da5caf087e5761e51b984166484dc1060bd0ea10",
+        "brief": "sha256:2ae078ea26feca1c10bc404b5ad4274cb29d61dd2bba3ae669391ee924cffc49",
+        "copyDigest": "sha256:b40449e480f3c1158f987467487dc0f3f335b32f6cba01560d0d93c32a88450a"
+      },
+      "attempts": [
+        {
+          "at": "2026-12-29T14:42:58.858Z",
+          "result": "read"
+        }
+      ]
+    },
+    {
+      "name": "model",
+      "expected": "gemini-3.5-flash-lite",
+      "found": "gemini-3.5-flash-lite",
+      "attempts": [
+        {
+          "at": "2026-12-29T14:42:58.867Z",
+          "result": "read"
+        }
+      ]
+    },
+    {
+      "name": "effort",
+      "expected": "high",
+      "found": "high",
+      "attempts": [
+        {
+          "at": "2026-12-29T14:42:58.867Z",
+          "result": "read"
+        }
+      ]
+    },
+    {
+      "name": "access",
+      "expected": {
+        "mode": "api-key",
+        "offer": "Clé d'API Gemini, offre gratuite d'AI Studio, projet sans facturation (une entreprise : même mode, clé payante)"
+      },
+      "found": {
+        "mode": "api-key",
+        "offer": "Clé d'API Gemini, offre gratuite d'AI Studio, projet sans facturation (une entreprise : même mode, clé payante)"
+      },
+      "attempts": [
+        {
+          "at": "2026-12-29T14:42:58.867Z",
+          "result": "read"
+        }
+      ]
+    },
+    {
+      "name": "ceilingMs",
+      "expected": 3600000,
+      "attempts": [
+        {
+          "at": "2026-12-29T14:42:58.867Z",
+          "result": "not compared: a control run keeps its safety ceiling"
+        }
+      ]
+    },
+    {
+      "name": "gatewayRules",
+      "expected": {
+        "connect": [
+          "registry.npmjs.org:443"
+        ],
+        "relay": {
+          "api": "gemini",
+          "upstream": "https://generativelanguage.googleapis.com",
+          "name": "gemini-3.5-flash-lite",
+          "annex": [],
+          "effort": "high",
+          "credential": {
+            "variable": "GEMINI_API_KEY",
+            "header": "x-goog-api-key"
+          }
+        }
+      },
+      "found": {
+        "connect": [
+          "registry.npmjs.org:443"
+        ],
+        "relay": {
+          "api": "gemini",
+          "upstream": "https://generativelanguage.googleapis.com",
+          "name": "gemini-3.5-flash-lite",
+          "annex": [],
+          "effort": "high",
+          "credential": {
+            "variable": "GEMINI_API_KEY",
+            "header": "x-goog-api-key"
+          }
+        }
+      },
+      "attempts": [
+        {
+          "at": "2026-12-29T14:42:58.867Z",
+          "result": "read"
+        }
+      ]
+    },
+    {
+      "name": "container",
+      "expected": {
+        "memoryBytes": 6162665472,
+        "pidsLimit": 4096
+      },
+      "found": {
+        "memoryBytes": 6162665472,
+        "pidsLimit": 4096
+      },
+      "attempts": [
+        {
+          "at": "2026-12-29T14:42:58.292Z",
+          "result": "read"
+        }
+      ]
+    },
+    {
+      "name": "dockerVm",
+      "expected": {
+        "memoryBytes": 8216887296,
+        "ncpu": 14
+      },
+      "found": {
+        "memoryBytes": 8216887296,
+        "ncpu": 14
+      },
+      "attempts": [
+        {
+          "at": "2026-12-29T14:42:58.292Z",
+          "result": "read"
+        }
+      ]
+    },
+    {
+      "name": "dockerDesktop",
+      "expected": "Docker Desktop 4.55.0 (213807)",
+      "found": "Docker Desktop 4.55.0 (213807)",
+      "attempts": [
+        {
+          "at": "2026-12-29T14:42:58.292Z",
+          "result": "read"
+        }
+      ]
+    },
+    {
+      "name": "servedModels",
+      "expected": [
+        "gemini-3.5-flash-lite"
+      ],
+      "found": [
+        "gemini-3.5-flash-lite"
+      ],
+      "attempts": [
+        {
+          "at": "2026-12-29T14:43:44.064Z",
+          "result": "read"
+        }
+      ]
+    },
+    {
+      "name": "serviceTiers",
+      "expected": [
+        "standard"
+      ],
+      "found": [
+        "standard"
+      ],
+      "attempts": [
+        {
+          "at": "2026-12-29T14:43:44.064Z",
+          "result": "read"
+        }
+      ]
+    }
+  ],
+  "probe": {
+    "gateway": {
+      "file": "probe-gateway.jsonl",
+      "digest": "sha256:7fab8c37a7b308b8262dde0c0cd6b4279c7b0f14e57c30197532a9c965ec34a6"
+    }
+  }
+}

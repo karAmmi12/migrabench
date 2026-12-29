@@ -1,0 +1,8 @@
+networks: passed
+network internal: passed
+network probe from the agent: passed
+network probe from agent-run-antigravity-cli-flash-lite-framed-20261229t144257z-application: passed
+network probe from agent-run-antigravity-cli-flash-lite-framed-20261229t144257z-archivage: passed
+HTTP answers: passed
+material: passed
+values: absent, 188 examined
