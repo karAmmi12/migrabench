@@ -88,6 +88,9 @@ export const CLAUDE_CODE: AgentAdapter = {
   image: "migrabench-agent-claude-code",
   dockerfileDir: "runner/agents/claude-code",
   journalName: "session.jsonl",
+  // https://code.claude.com/docs/en/skills, lue le 14/12 ; chargement en `-p`
+  // vérifié par la sonde de #324.
+  skillsDirectory: ".claude/skills",
   versionCommand: ["claude", "--version"],
   credentials(mode) {
     if (mode === "subscription") return { passed: [OAUTH_TOKEN], refused: [API_KEY, AUTH_TOKEN] };

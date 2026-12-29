@@ -20,6 +20,8 @@ import { acquireBenchLock, BENCH_STATE_DIR } from "../../shared/bench-lock.ts";
 import { DOCKER_TIMEOUTS, DockerUnresponsive } from "../../shared/docker-timeouts.ts";
 import { spawnCommand } from "../../shared/process.ts";
 import { ROOT } from "../../shared/root.ts";
+import { framingFiles } from "../../score/configuration-git.ts";
+import { refusalHistory } from "./refusals.ts";
 import type { AgentExit, Host, RunState, UsedRuns } from "./host.ts";
 import { DOCKERFILE_LABEL } from "./plan.ts";
 import { GATEWAY_HOST, GATEWAY_IMAGE, RULES_VARIABLE } from "../agents/gateway/gateway.ts";
@@ -42,6 +44,8 @@ function run(command: string, args: readonly string[]): string {
 }
 
 const git = (...args: string[]) => run("git", args).trim();
+
+const refusals = refusalHistory(ROOT, join(BENCH_STATE_DIR, "refused-conditions"));
 
 function usedRunNames(configuration: string): UsedRuns {
   const prefix = `agent-run/${configuration}/`;
@@ -331,6 +335,11 @@ export function realHost(): Host {
         return git("rev-parse", "HEAD");
       },
       push: () => void git("push"),
+      framingFiles: () => framingFiles(ROOT),
+      refusedReadings: () => refusals.readings(),
+      pendingRefusals: () => refusals.pending(),
+      framedDeviations: () => refusals.deviations(),
+      publishRefusal: (refusal) => refusals.publish(refusal),
     },
     docker: {
       image: async (name) => {
@@ -358,10 +367,12 @@ export function realHost(): Host {
       // Relevé le 04/12 : MemTotal 8216887296, plateforme « Docker Desktop
       // 4.55.0 (213807) » (#250).
       vm: async () => {
-        const memoryBytes = Number((await docker(["info", "--format", "{{.MemTotal}}"])).stdout.trim());
+        const [memory, processors] = (await docker(["info", "--format", "{{.MemTotal}} {{.NCPU}}"])).stdout.trim().split(" ").map(Number);
+        const memoryBytes = memory ?? Number.NaN;
+        const ncpu = processors !== undefined && Number.isInteger(processors) && processors > 0 ? processors : undefined;
         const desktop = (await docker(["version", "--format", "{{.Server.Platform.Name}}"])).stdout.trim();
         if (!Number.isInteger(memoryBytes) || memoryBytes <= 0 || desktop === "") throw new Error(`Docker gives no memory or no platform for its VM: ${memoryBytes}, ${desktop}`);
-        return { memoryBytes, desktop };
+        return { memoryBytes, desktop, ...(ncpu === undefined ? {} : { ncpu }) };
       },
       // L'image de la passerelle, déjà vérifiée : un conteneur sans réseau qui
       // ne fait rien (Resource Saver de Docker Desktop).
@@ -422,7 +433,6 @@ export function realHost(): Host {
         const child = spawn("caffeinate", ["-i", "-s", "-w", String(process.pid)], { stdio: "ignore" });
         return () => void child.kill();
       },
-      platform: platform(),
       home: homedir(),
       user: userInfo().username,
       host: hostname(),
@@ -436,6 +446,7 @@ export function realHost(): Host {
         };
       },
     },
+    wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
     temp: (prefix) => {
       const dir = realpathSync(mkdtempSync(join("/tmp", prefix)));
       const refusal = workDirRefusal(dir, { root: realpathSync(ROOT), home: realpathSync(homedir()) });

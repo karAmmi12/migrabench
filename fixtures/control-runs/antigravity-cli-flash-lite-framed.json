@@ -1,0 +1,32 @@
+{
+  "format": "configuration/2",
+  "id": "antigravity-cli-flash-lite-framed",
+  "tool": "antigravity-cli",
+  "framing": "with-framing",
+  "directory": "candidates/antigravity-cli-flash-lite-framed",
+  "model": "gemini-3.5-flash-lite",
+  "apiModel": "gemini-3.5-flash-lite",
+  "customModel": true,
+  "annexModels": [],
+  "effort": "high",
+  "access": {
+    "mode": "api-key",
+    "offer": "Clé d'API Gemini, offre gratuite d'AI Studio, projet sans facturation (une entreprise : même mode, clé payante)"
+  },
+  "kit": {
+    "prompt": "sha256:2c5d7ac35461299fa2b09305da5caf087e5761e51b984166484dc1060bd0ea10",
+    "brief": "sha256:2ae078ea26feca1c10bc404b5ad4274cb29d61dd2bba3ae669391ee924cffc49",
+    "copyDigest": "sha256:b40449e480f3c1158f987467487dc0f3f335b32f6cba01560d0d93c32a88450a"
+  },
+  "framingKit": {
+    "skills": {
+      "inventaire-struts": "sha256:4313be4fd5507fcb4ca65f793952a39ca67faa48973779b149f51e1ed6d50246",
+      "migration-ecran": "sha256:fd33cfa1c87e16e6ae67d6920e1c1c118a07f894cb2ec63d14eb6bb0be34b643"
+    },
+    "notice": "sha256:43cda0567c7c51710204dc16145495b5d4599b6a5269ae6ed6ee90fa8ace7310",
+    "providedStack": "sha256:805089585510eebfdd0d58cbc1e0ca05f8226ccbced14f54c3fd9a5466ede4a2"
+  },
+  "runs": [],
+  "substituted": [],
+  "interruptions": []
+}
