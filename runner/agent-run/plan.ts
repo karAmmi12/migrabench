@@ -3,10 +3,8 @@
 // pures, sur des faits déjà relevés : chacune rend la liste de ses refus.
 import type { ConfigurationFile, Kit } from "../../score/configuration.ts";
 import type { AgentAdapter } from "../agents/adapter.ts";
+import { CAMPAIGN_ACCOUNT_VARIABLE, campaignAccountsProblem, MALFORMED_ACCOUNTS } from "../../shared/campaign-accounts.ts";
 
-// Adresse du compte de campagne, lue dans le shell pour l'expurgation (spec,
-// étape 7) : nécessaire en mode abonnement.
-export const CAMPAIGN_ACCOUNT_VARIABLE = "MIGRABENCH_CAMPAIGN_ACCOUNT";
 // Label de l'image : empreinte du Dockerfile dont elle est construite (A3).
 export const DOCKERFILE_LABEL = "org.migrabench.dockerfile";
 
@@ -27,7 +25,11 @@ export function prerequisiteProblems(adapter: AgentAdapter, configuration: Confi
   const set = (name: string) => (facts.env[name] ?? "") !== "";
   for (const name of passed) if (!set(name)) problems.push(`${name} is not set in this shell: ${adapter.credentialHint(mode)}`);
   for (const name of refused) if (set(name)) problems.push(`${name} is set in this shell: unset it, it would give another access than ${mode}`);
-  if (mode === "subscription" && !set(CAMPAIGN_ACCOUNT_VARIABLE)) problems.push(`${CAMPAIGN_ACCOUNT_VARIABLE} is not set in this shell: the address of the campaign account, to be redacted`);
+  // Adresses des comptes de campagne, lues dans le shell pour l'expurgation
+  // (spec 06, étape 7) : nécessaires en mode abonnement.
+  const accounts = mode === "subscription" ? campaignAccountsProblem(facts.env) : undefined;
+  if (accounts === "malformed") problems.push(`${MALFORMED_ACCOUNTS}: the addresses of the campaign accounts could not be redacted`);
+  if (accounts === "absent") problems.push(`${CAMPAIGN_ACCOUNT_VARIABLE} is not set in this shell: the address of the campaign account, to be redacted`);
   const build = `npm run migrabench -- agent-run --build ${adapter.tool}`;
   if (!facts.image.present) problems.push(`Image ${adapter.image} is not built: ${build}`);
   else if (facts.image.dockerfileDigest !== facts.dockerfileDigest) {

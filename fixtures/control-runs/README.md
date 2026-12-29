@@ -56,6 +56,20 @@ npm run migrabench -- agent-run --control fixtures/control-runs/antigravity-cli-
 Avant le premier, `npm run migrabench -- agent-run --record-docker-vm` écrit
 `prompts/framing/docker-vm.json`, à commiter par une PR.
 
+## Témoin de compte (spec 07, modification du 29/12/2026)
+
+`claude-code-account-witness.json` : un run de contrôle sans cadrage de Claude
+Code sur le compte 1, avant G2. Le compte n'est pas dans la configuration : il
+vient du jeton du shell. `checkConditions: true` le fait passer par le même
+contrôle des conditions qu'un lancement cadré, sans le cadrage : ses sorties
+portent aussi les fichiers décrits ci-dessous.
+
+```sh
+npm run migrabench -- agent-run --control fixtures/control-runs/claude-code-account-witness.json prompts/as-is
+```
+
+## Sorties d'un run de contrôle cadré
+
 - `<configuration>/<heure UTC>/provenance/` porte aussi `conditions.json` (le
   relevé conforme) et `probe-gateway.jsonl` (la passerelle du prompt minimal).
 - `<configuration>/conditions/<heure UTC>/` : un relevé de conditions refusé.

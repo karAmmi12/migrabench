@@ -134,6 +134,17 @@ describe("the refusals before the stack (steps 0 and 1)", () => {
 });
 
 describe("a complete run", () => {
+  it("redacts both addresses of a campaign on two accounts, in the journal and in the delivery", async () => {
+    const second = "second.account@example.invalid";
+    const h = host({ env: { CLAUDE_CODE_OAUTH_TOKEN: TOKEN, MIGRABENCH_CAMPAIGN_ACCOUNT: `${ACCOUNT},${second}` }, agent: { files: { "nouvelle-application/package.json": "{}\n", "nouvelle-application/notes.md": `${second} ${ACCOUNT}\n` }, journal: `${TRIAL_JOURNAL.trimEnd()}\n{"type":"note","accounts":"${ACCOUNT} ${second}"}\n` } });
+    const result = await agentRun(h, CONTROL);
+    expect(result).toMatchObject({ status: "done", outcome: { kind: "run" } });
+    const runDir = (result as { runDir: string }).runDir;
+    expect(readFileSync(join(h.root, runDir, "candidate/notes.md"), "utf8")).toBe("<CAMPAIGN_ACCOUNT> <CAMPAIGN_ACCOUNT>\n");
+    expect(readFileSync(join(h.root, runDir, "provenance/session.jsonl"), "utf8")).toContain('"accounts":"<CAMPAIGN_ACCOUNT> <CAMPAIGN_ACCOUNT>"');
+    expect(readJson<{ journal: { redactions: Record<string, number> } }>(h, `${runDir}/provenance/agent-run.json`).journal.redactions["<CAMPAIGN_ACCOUNT>"]).toBe(2);
+  });
+
   it("versions the delivery and its provenance, the journal redacted, then restarts the stack and releases the lock", async () => {
     const h = host({ agent: { files: { "nouvelle-application/package.json": "{}\n", "nouvelle-application/.env": `TOKEN=${TOKEN}\n` }, journal: `${TRIAL_JOURNAL.trimEnd()}\n{"type":"note","home":"/Users/someone","account":"${ACCOUNT}"}\n` } });
     const result = await agentRun(h, CONTROL);

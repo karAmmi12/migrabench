@@ -88,6 +88,80 @@ describe("the framing kit in /work", () => {
   });
 });
 
+// Le témoin de compte (spec 07, modification du 29/12/2026) : sans cadrage,
+// contrôlé comme un lancement cadré.
+describe("the account witness, a control run without framing whose conditions are checked", () => {
+  const WITNESS = { ...PLAIN, configuration: "fixtures/control-runs/claude-code-account-witness.json" };
+  const witnessHost = (options: FramedOptions = {}, change: object = {}) => {
+    const h = host(options);
+    write(h, WITNESS.configuration, JSON.stringify({ ...(JSON.parse(readFileSync(WITNESS.configuration, "utf8")) as object), ...change }));
+    return h;
+  };
+
+  it("versions its conforming reading, without skills, notice nor provided stack", async () => {
+    let seen: string[] = [];
+    const h = witnessHost();
+    const run = h.docker.runAgent;
+    h.docker.runAgent = async (launch) => {
+      if (!launch.container.endsWith("-conditions")) seen = readdirSync(launch.workDir).toSorted();
+      return run(launch);
+    };
+    const { runDir } = (await agentRun(h, WITNESS)) as { runDir: string };
+    expect(seen).toEqual(["brief.md", "legacy-app"]);
+    expect(h.calls.filter((call) => call.startsWith("provided run"))).toEqual([]);
+    const at = (name: string) => readFileSync(join(h.root, runDir, "provenance", name), "utf8");
+    const record = JSON.parse(at("agent-run.json")) as Record<string, unknown>;
+    expect(record).toMatchObject({ mode: "control", docker: { ncpu: 14 }, serviceTiers: ["standard"], conditions: { file: "conditions.json", digest: cited(sha256(at("conditions.json"))) } });
+    expect(record).not.toHaveProperty("framingKit");
+    expect(record).not.toHaveProperty("providedStack");
+    const found = JSON.parse(at("conditions.json")) as ConditionsReading;
+    expect(found).toMatchObject({ configuration: "claude-code-account-witness", outcome: "conforming", probe: { gateway: { digest: cited(sha256(at("probe-gateway.jsonl"))) } } });
+    expect(found.conditions).toHaveLength(13);
+    expect(h.calls.find((call) => call.includes(" isolation "))!.endsWith(`${h.root} ${h.machine.home} ${h.machine.user}  api.anthropic.com`)).toBe(true);
+  });
+
+  it("gives its agent the environment of a launch without framing", async () => {
+    const environment = (h: FakeHost) => h.calls.find((call) => call.startsWith("docker run "))!.match(/ -e \S+/g);
+    const [witness, plain] = [witnessHost(), host()];
+    await agentRun(witness, WITNESS);
+    await agentRun(plain, PLAIN);
+    expect(environment(witness)).toEqual(environment(plain));
+  });
+
+  it.each([
+    ["another version of the tool", { toolVersion: "2.1.333 (Claude Code)" }, "toolVersion"],
+    ["another image", { image: { present: true, id: "sha256:other", dockerfileDigest: "sha256:other" } }, "image"],
+    ["another served model", { minimalPrompt: [PROBE_LOG.replaceAll('"served":"claude-sonnet-5-5"', '"served":"claude-haiku-5-5"')] }, "servedModels"],
+  ])("is refused before the agent, its reading versioned, on %s (witness)", async (_, options, name) => {
+    const h = witnessHost(options);
+    expect(await agentRun(h, WITNESS)).toMatchObject({ status: "refused", problems: [expect.stringContaining(name), expect.stringContaining("whose pull request is open")] });
+    expect(reading(h).outcome).toBe("deviation");
+    expect(launched(h)).toEqual([]);
+  });
+
+  it("is refused while a refused reading is not merged", async () => {
+    const h = witnessHost({ minimalPrompt: [status(429), PROBE_LOG] });
+    await agentRun(h, WITNESS);
+    expect(await agentRun(h, WITNESS)).toMatchObject({ status: "refused", problems: [expect.stringContaining("is not merged: merge its pull request")] });
+  });
+
+  it("is refused on another kit than the one of December", async () => {
+    expect(await agentRun(witnessHost(), { ...WITNESS, kit: "fixtures/trial-kit" })).toMatchObject({ status: "refused", problems: [expect.stringContaining("takes the kit prompts/as-is")] });
+  });
+
+  it.each(["true", false, null, 1])("is refused before any call when the field is written %s: it would launch unchecked (witness)", async (checkConditions) => {
+    const h = witnessHost({}, { checkConditions });
+    expect(await agentRun(h, WITNESS)).toMatchObject({ status: "refused", problems: [expect.stringContaining("checkConditions")] });
+    expect(h.calls).toEqual([]);
+  });
+
+  it("is refused as a counted run: only a control run asks for it", async () => {
+    const h = witnessHost();
+    write(h, `results/configurations/${PLAIN_ID}.json`, JSON.stringify({ ...readJson<object>(h, `results/configurations/${PLAIN_ID}.json`), checkConditions: true }));
+    expect(await agentRun(h, { mode: "counted", configuration: PLAIN_ID, run: "run-06" })).toMatchObject({ status: "refused", problems: [expect.stringContaining("checkConditions")] });
+  });
+});
+
 describe("the order of the checks (case 7)", () => {
   it("reads the machine, starts the stack and its probes, sends the minimal prompt, then creates the branch and starts the agent", async () => {
     const h = host();

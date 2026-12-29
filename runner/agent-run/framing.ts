@@ -100,3 +100,13 @@ export function readDockerVmRecord(root: string): RecordedVm | undefined {
   if (format !== DOCKER_VM_FORMAT || !count(memoryBytes) || !count(ncpu) || typeof desktop !== "string" || desktop === "") throw new Error(`${DOCKER_VM_FILE} gives no memory, number of processors and version of Docker Desktop`);
   return { memoryBytes, ncpu, desktop };
 }
+
+// Une configuration sans cadrage qui demande le contrôle des conditions : le
+// témoin de compte (spec 07, modification du 29/12/2026). Champ lu par
+// agent-run seul, sur un run de contrôle : le score ne lit pas ces fichiers.
+export type ControlConfiguration = ConfigurationFile & { checkConditions?: unknown };
+export function checkConditionsProblem(configuration: ControlConfiguration, control: boolean): string | undefined {
+  if (configuration.checkConditions === undefined) return undefined;
+  if (configuration.checkConditions !== true) return `Configuration ${configuration.id} declares checkConditions, which can only be true: it would launch without the check`;
+  return control ? undefined : `Configuration ${configuration.id} declares checkConditions, for a control run only`;
+}

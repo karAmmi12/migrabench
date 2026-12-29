@@ -102,7 +102,8 @@ export function refusalHistory(root: string, stateDir: string): RefusalHistory {
       }
       const found = [...records].flatMap(([key, path]) => {
         const record = JSON.parse(run("git", ["cat-file", "blob", key.split(" ")[0] as string])) as { conditions?: unknown; deviation?: unknown; outcome?: { kind?: string } };
-        // Seul le relevé d'un lancement cadré cite ses conditions.
+        // Seul le relevé d'un lancement contrôlé (cadré, ou témoin de compte)
+        // cite ses conditions.
         return record.conditions !== undefined && (record.deviation !== undefined || record.outcome?.kind === "substituted") ? [path.replace(RECORD, "")] : [];
       });
       return [...new Set(found)].toSorted();

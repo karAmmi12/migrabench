@@ -14,7 +14,7 @@ Les adaptateurs des trois outils existent : Claude Code (#234), Codex CLI
 
 | Outil | Mode d'accès | Variable du shell | Refusée si présente |
 |---|---|---|---|
-| Claude Code | `subscription` (`claude setup-token`) | `CLAUDE_CODE_OAUTH_TOKEN`, et `MIGRABENCH_CAMPAIGN_ACCOUNT` (l'adresse du compte, expurgée des journaux) | `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN` |
+| Claude Code | `subscription` (`claude setup-token`) | `CLAUDE_CODE_OAUTH_TOKEN`, et `MIGRABENCH_CAMPAIGN_ACCOUNT` (l'adresse du compte, expurgée des journaux ; plusieurs comptes : adresses séparées par des virgules, sans espace) | `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN` |
 | Claude Code | `api-key` (clé Anthropic) | `ANTHROPIC_API_KEY` | `CLAUDE_CODE_OAUTH_TOKEN`, `ANTHROPIC_AUTH_TOKEN` |
 | Codex CLI | `api-key` (clé OpenAI) | `CODEX_API_KEY` | `OPENAI_API_KEY`, `CODEX_ACCESS_TOKEN` |
 | Codex CLI | `subscription` (jeton d'accès Codex d'un espace ChatGPT Business ou Enterprise) | `CODEX_ACCESS_TOKEN`, et `MIGRABENCH_CAMPAIGN_ACCOUNT` | `CODEX_API_KEY`, `OPENAI_API_KEY` |

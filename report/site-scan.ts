@@ -5,7 +5,7 @@
 // `/home/`), adresse électronique, préfixes de jetons (`sk-ant`, `AIza`, `ghp_`, `github_pat_`)
 // et `Bearer`. Motifs lus dans l'environnement, par `npm run site:scan` sur
 // la machine de la campagne : le nom de la session qui lance les runs et
-// l'adresse du compte de campagne. Le test de CI n'applique que les motifs
+// les adresses des comptes de campagne. Le test de CI n'applique que les motifs
 // fixes : son utilisateur s'appelle `runner`.
 //
 // Le compte GitHub du dépôt n'est pas un motif : il est public et figure dans
@@ -20,13 +20,15 @@
 // trouvée : les journaux de CI sont publics.
 import { type Dirent, existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
+import { EMAIL } from "../shared/campaign-accounts.ts";
 import { SITE } from "./generate.ts";
 
 
 /** Valeurs des motifs lus dans l'environnement de la machine de la campagne. */
 export interface ScanEnvironment {
   sessionName: string;
-  campaignAccount: string;
+  /** Une adresse par compte de campagne. */
+  campaignAccounts: readonly string[];
 }
 
 export interface SiteFile {
@@ -53,18 +55,6 @@ const caseless = (needle: string): Matcher => {
   const lower = needle.toLowerCase();
   return (line) => line.toLowerCase().includes(lower);
 };
-// Partie locale non vide, `@`, domaine avec au moins un point et un TLD
-// alphabétique. `@media` n'a pas de partie locale.
-const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/;
-
-// Une valeur entière qui est une adresse, au sens du motif ci-dessus : sans
-// cela, chercher l'adresse du compte de campagne ne chercherait rien (#297,
-// point 6).
-const WHOLE_EMAIL = new RegExp(`^${EMAIL.source}$`);
-export function isEmailAddress(value: string): boolean {
-  return WHOLE_EMAIL.test(value);
-}
-
 const FIXED = [
   ["path /Users/", substring("/Users/")],
   ["path /home/", substring("/home/")],
@@ -124,14 +114,15 @@ export function scanFiles(files: readonly SiteFile[], environment?: ScanEnvironm
   if (files.length === 0) return { evaluable: false, reason: `no file read under ${SITE}/` };
   if (files.every(({ text }) => text === "")) return { evaluable: false, reason: `every file read under ${SITE}/ is empty` };
   if (environment !== undefined && environment.sessionName === "") return { evaluable: false, reason: "the session name is empty" };
-  if (environment !== undefined && environment.campaignAccount === "") return { evaluable: false, reason: "the campaign account address is empty" };
+  if (environment !== undefined && environment.campaignAccounts.length === 0) return { evaluable: false, reason: "no campaign account address is given" };
+  if (environment?.campaignAccounts.includes("") === true) return { evaluable: false, reason: "a campaign account address is empty" };
   const matchers: Array<readonly [Pattern, Matcher]> = [
     ...FIXED,
     ...(environment === undefined
       ? []
       : ([
           ["session name", caseless(environment.sessionName)],
-          ["campaign account address", caseless(environment.campaignAccount)],
+          ["campaign account address", (line: string) => environment.campaignAccounts.some((account) => caseless(account)(line))],
         ] as const)),
   ];
   const findings: Finding[] = [];

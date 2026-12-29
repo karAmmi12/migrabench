@@ -16,7 +16,7 @@ const FIXTURE = join(ROOT, "tests/fixtures/site-scan-1e46fb6");
 const LEAKY = readFileSync(join(FIXTURE, "leaky/public.html"), "utf8");
 const CLEAN = readFileSync(join(FIXTURE, "clean/public.html"), "utf8");
 // Valeurs fictives des motifs lus dans l'environnement.
-const ENVIRONMENT = { sessionName: "zoemartin", campaignAccount: "campagne.temoin@example.org" };
+const ENVIRONMENT = { sessionName: "zoemartin", campaignAccounts: ["campagne.temoin@example.org"] };
 
 /** Numéro de la seule ligne de la fixture témoin qui contient le repère. */
 function lineOf(marker: string): number {
@@ -107,8 +107,9 @@ describe("the scan of site/", () => {
   it("is not evaluable when it reads no file, or when an environment pattern is empty", () => {
     expect(scanFiles([])).toEqual({ evaluable: false, reason: "no file read under site/" });
     expect(scanFiles([{ path: "site/.nojekyll", text: "" }])).toEqual({ evaluable: false, reason: "every file read under site/ is empty" });
-    expect(scanFiles([{ path: "site/a.html", text: "x" }], { sessionName: "", campaignAccount: "x@example.org" })).toEqual({ evaluable: false, reason: "the session name is empty" });
-    expect(scanFiles([{ path: "site/a.html", text: "x" }], { sessionName: "zoe", campaignAccount: "" })).toEqual({ evaluable: false, reason: "the campaign account address is empty" });
+    expect(scanFiles([{ path: "site/a.html", text: "x" }], { sessionName: "", campaignAccounts: ["x@example.org"] })).toEqual({ evaluable: false, reason: "the session name is empty" });
+    expect(scanFiles([{ path: "site/a.html", text: "x" }], { sessionName: "zoe", campaignAccounts: [] })).toEqual({ evaluable: false, reason: "no campaign account address is given" });
+    expect(scanFiles([{ path: "site/a.html", text: "x" }], { sessionName: "zoe", campaignAccounts: ["x@example.org", ""] })).toEqual({ evaluable: false, reason: "a campaign account address is empty" });
   });
 
   it("reads every file of site/, at any depth and of any extension", () => {
@@ -154,16 +155,16 @@ describe("npm run site:scan", () => {
 
   // #297, point 6 : constaté au commit 8180236, le texte littéral de la
   // procédure passait avec le code 0.
-  it.each(["<adresse du compte de campagne>", "campagne.temoin", "campagne.temoin@example", " campagne.temoin@example.org", "a@b.org c@d.org"])("is not evaluable when the campaign account is not an address, never showing it (%s)", (value) => {
+  it.each(["<adresse du compte de campagne>", "campagne.temoin", "campagne.temoin@example", " campagne.temoin@example.org", "a@b.org c@d.org", "a@b.org, c@d.org", "a@b.org;c@d.org", "a@b.org,"])("is not evaluable when the campaign account is not an address, never showing it (%s)", (value) => {
     const { code, output } = siteScanCommand(siteOf(join(FIXTURE, "clean/public.html")), { MIGRABENCH_CAMPAIGN_ACCOUNT: value }, ENVIRONMENT.sessionName);
     const shown = output.join("\n");
     expect(code).toBe(1);
-    expect(output).toEqual(["MIGRABENCH_CAMPAIGN_ACCOUNT is not an email address: the address of the campaign account cannot be looked for, the scan is not evaluable"]);
+    expect(output).toEqual(["MIGRABENCH_CAMPAIGN_ACCOUNT is not a list of email addresses separated by commas, without spaces: the addresses of the campaign accounts cannot be looked for, the scan is not evaluable"]);
     expect(shown).not.toContain(value.trim());
   });
 
   it("fails on the witness fixture, naming file, line and pattern, never the value found", () => {
-    const { code, output } = siteScanCommand(siteOf(join(FIXTURE, "leaky/public.html")), { MIGRABENCH_CAMPAIGN_ACCOUNT: ENVIRONMENT.campaignAccount }, ENVIRONMENT.sessionName);
+    const { code, output } = siteScanCommand(siteOf(join(FIXTURE, "leaky/public.html")), { MIGRABENCH_CAMPAIGN_ACCOUNT: ENVIRONMENT.campaignAccounts[0] }, ENVIRONMENT.sessionName);
     const text = output.join("\n");
     expect(code).toBe(1);
     expect(text).toContain(`site/public.html:${lineOf("Compte de campagne :")} campaign account address`);
@@ -172,9 +173,17 @@ describe("npm run site:scan", () => {
   });
 
   it("passes on the clean copy, and says how many files it read", () => {
-    const { code, output } = siteScanCommand(siteOf(join(FIXTURE, "clean/public.html")), { MIGRABENCH_CAMPAIGN_ACCOUNT: ENVIRONMENT.campaignAccount }, ENVIRONMENT.sessionName);
+    const { code, output } = siteScanCommand(siteOf(join(FIXTURE, "clean/public.html")), { MIGRABENCH_CAMPAIGN_ACCOUNT: ENVIRONMENT.campaignAccounts[0] }, ENVIRONMENT.sessionName);
     expect(code).toBe(0);
     expect(output).toEqual(["site/: 1 file read, no personal data and no secret (fixed patterns, session name, campaign account address)"]);
+  });
+
+  it("looks for every account address of a list, and says how many", () => {
+    const other = "autre.temoin@example.org";
+    const leaky = siteScanCommand(siteOf(join(FIXTURE, "leaky/public.html")), { MIGRABENCH_CAMPAIGN_ACCOUNT: `${other},${ENVIRONMENT.campaignAccounts[0]}` }, ENVIRONMENT.sessionName);
+    expect(leaky.output.join("\n")).toContain(`site/public.html:${lineOf("Compte de campagne :")} campaign account address`);
+    const clean = siteScanCommand(siteOf(join(FIXTURE, "clean/public.html")), { MIGRABENCH_CAMPAIGN_ACCOUNT: `${other},${ENVIRONMENT.campaignAccounts[0]}` }, ENVIRONMENT.sessionName);
+    expect(clean).toEqual({ code: 0, output: ["site/: 1 file read, no personal data and no secret (fixed patterns, session name, 2 campaign account addresses)"] });
   });
 
   it("is the npm script", () => {

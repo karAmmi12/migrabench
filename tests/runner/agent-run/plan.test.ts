@@ -28,6 +28,16 @@ describe("the prerequisites of the adapter, before the stack (step 0, witness of
     expect(prerequisiteProblems(CLAUDE_CODE, SUBSCRIPTION, { ...READY, env: { ...READY.env, ANTHROPIC_API_KEY: "key" } })).toEqual(["ANTHROPIC_API_KEY is set in this shell: unset it, it would give another access than subscription"]);
   });
 
+  it("takes several account addresses, separated by commas (campaign on two accounts)", () => {
+    expect(prerequisiteProblems(CLAUDE_CODE, SUBSCRIPTION, { ...READY, env: { ...READY.env, MIGRABENCH_CAMPAIGN_ACCOUNT: "first@example.invalid,second@example.invalid" } })).toEqual([]);
+  });
+
+  it.each(["first@example.invalid second@example.invalid", "first@example.invalid;second@example.invalid", "first@example.invalid, second@example.invalid", "first@example.invalid,", "first"])("refuses a value that would redact nothing, never showing it (%s)", (value) => {
+    expect(prerequisiteProblems(CLAUDE_CODE, SUBSCRIPTION, { ...READY, env: { ...READY.env, MIGRABENCH_CAMPAIGN_ACCOUNT: value } })).toEqual([
+      "MIGRABENCH_CAMPAIGN_ACCOUNT is not a list of email addresses separated by commas, without spaces: the addresses of the campaign accounts could not be redacted",
+    ]);
+  });
+
   it("asks no campaign account in API key mode (witness of the issue: no change of code)", () => {
     const apiKey = { ...SUBSCRIPTION, access: { mode: "api-key" as const, offer: "API" } };
     expect(prerequisiteProblems(CLAUDE_CODE, apiKey, { ...READY, env: { ANTHROPIC_API_KEY: "key" } })).toEqual([]);
