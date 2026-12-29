@@ -60,7 +60,9 @@ Avant le premier, `npm run migrabench -- agent-run --record-docker-vm` écrit
 
 `claude-code-account-witness.json` : un run de contrôle sans cadrage de Claude
 Code sur le compte 1, avant G2. Le compte n'est pas dans la configuration : il
-vient du jeton du shell.
+vient du jeton du shell. `checkConditions: true` le fait passer par le même
+contrôle des conditions qu'un lancement cadré, sans le cadrage : ses sorties
+portent aussi les fichiers décrits ci-dessous.
 
 ```sh
 npm run migrabench -- agent-run --control fixtures/control-runs/claude-code-account-witness.json prompts/as-is

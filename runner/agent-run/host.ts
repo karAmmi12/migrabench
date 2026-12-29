@@ -99,8 +99,9 @@ export interface RunState {
   // Lancement cadré (#312) : le kit de cadrage, le relevé conforme des
   // conditions, le journal de la passerelle du prompt minimal (leur texte
   // expurgé : --recover ne dépend d'aucun fichier temporaire), et la version de
-  // l'outil que montrent les sessions des runs sans cadrage (cas 5).
-  framing?: { kit: FramingKit; conditions: string; probe: string; sessionVersion: string };
+  // l'outil que montrent les sessions des runs sans cadrage (cas 5). Sans
+  // `kit` : le témoin de compte, contrôlé sans être cadré.
+  framing?: { kit?: FramingKit; conditions: string; probe: string; sessionVersion: string };
   agent?: AgentFacts;
 }
 

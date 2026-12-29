@@ -903,13 +903,13 @@ gel précédent). G2 se fusionne en merge commit.
   - **Témoin de compte** : avant G2, un run de contrôle **sans cadrage** de
     Claude Code sur le compte 1, jamais compté. Sa configuration,
     `fixtures/control-runs/claude-code-account-witness.json`, est celle des
-    cinq runs de décembre, au nom près.
-    - **Conditions** : `agent-run` ne les contrôle que pour un lancement cadré.
-      Celles du témoin (version, image, kit, modèle, effort, accès, règles de
-      la passerelle, conteneur, VM, Docker Desktop, modèle et niveau de service
-      servis) sont comparées à la main à celles des cinq runs, depuis son
-      `agent-run.json` et son `gateway.jsonl`. Une différence l'empêche de
-      servir de témoin : arrêt et décision de Karim.
+    cinq runs de décembre, au nom près, avec `checkConditions: true`.
+    - **Conditions** : ce champ fait passer le lancement par le même contrôle
+      qu'un lancement cadré, sans rien du cadrage : ni skills, ni notice, ni
+      pile fournie. Les treize conditions sont relevées ; douze sont comparées
+      aux cinq runs, et le plafond ne l'est pas, comme pour tout run de
+      contrôle. Le relevé est versionné, conforme ou refusé, avec les mêmes
+      suites : un écart ferme la voie A et refuse tout lancement cadré.
     - **Mesure** : une mesure de diagnostic, sur les runners de GitHub comme en
       décembre. L'entrée `candidate` du workflow « Mesures » n'accepte
       aujourd'hui que les runs de `candidates/` : elle est étendue à ce run
@@ -922,7 +922,7 @@ gel précédent). G2 se fusionne en merge commit.
       cadré compté**. Le témoin n'est pas relancé pour obtenir un autre
       résultat.
     - **Le reste du profil** (Lighthouse, durée, jetons) est comparé et publié
-      de la même façon, sans arrêter : une valeur nouvelle tirée comme les cinq
+      de la même façon, sans arrêter (confirmé par Karim le 29/12) : une valeur nouvelle tirée comme les cinq
       autres sortirait de leur fourchette une fois sur trois.
     - **Publié à côté du verdict**, avec la limite ci-dessus. Un seul run dans
       les fourchettes ne prouve pas que le compte n'a pas d'effet : il montre
