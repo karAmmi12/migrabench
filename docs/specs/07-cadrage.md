@@ -874,6 +874,34 @@ gel précédent). G2 se fusionne en merge commit.
   `/usage` est noté avant et après chaque run. Il faut une fenêtre pour le run
   de contrôle, cinq pour les runs comptés, plus celle des skills et des
   sondes.
+- **Modification du 29/12/2026, compte des runs cadrés de Claude Code**
+  (décision de Karim) : les cinq runs comptés passent par le **compte 1**, et
+  non plus par le compte 2. Pour ces runs, elle remplace la règle « toujours
+  par le même compte Claude » de la spec 06.
+  - **Raison** : l'abonnement du compte 2 se termine le 30/12/2026 et n'est
+    pas renouvelé. Les cinq runs sans cadrage et le run de contrôle cadré ont
+    été faits avant.
+  - **Même offre** : Claude Pro sur les deux comptes. La condition « accès »
+    compare le mode et l'offre déclarés, qui ne changent pas. Aucune condition,
+    ni le score, ni la provenance ne lit l'identité du compte ; la passerelle
+    n'écrit dans son journal ni en-tête, ni identifiant de compte.
+  - **Règle de lancement** : aucune autre session sur le compte 1 pendant un
+    run, développement compris, et une fenêtre de 5 h neuve par run. `/usage`
+    est noté avant et après, comme prévu plus haut. Le jeton vient d'un
+    `claude setup-token` fait sur le compte 1 : le banc ne peut pas vérifier de
+    quel compte il vient.
+  - **Limites écrites** : les réglages propres à un compte (préférences,
+    fonctions activées par le fournisseur) ne sont pas observables par le banc.
+    Dans la paire Claude Code, le compte change en même temps que le cadrage :
+    un effet du compte ne se distinguerait pas d'un effet du cadrage. Le
+    journal de session ne montre que l'état du dépassement payant
+    (`rate_limit_info` : refusé, `org_level_disabled`, dans les cinq runs sans
+    cadrage) ; aucune condition ne le compare. Ces limites sont publiées à
+    côté du verdict.
+  - **Expurgation** : `MIGRABENCH_CAMPAIGN_ACCOUNT` porte les adresses des deux
+    comptes, séparées par une virgule, sans espace, pour `agent-run` comme pour
+    `npm run site:scan`. Les deux ont la même étiquette, `<CAMPAIGN_ACCOUNT>`.
+    Aucune adresse n'est écrite dans le dépôt.
 - **Antigravity CLI** : 500 requêtes par jour (ADR 0013). En décembre, un run
   en a pris de 62 à 71, refus compris (`gateway.jsonl`). Un run ne part que
   si le quota restant du jour vaut au moins deux fois les requêtes du run de
