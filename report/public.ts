@@ -6,7 +6,7 @@
 // tout vient du modèle (report/model.ts), donc de score/.
 import { CRITERIA, type Criterion } from "../score/criteria.ts";
 import { type AuditLine, type CriterionState, type ProfileLine, type RunProfile, stateOfComparisons } from "../score/profile.ts";
-import type { IndicatorId } from "../score/tool-profile.ts";
+import type { LaunchFramingUsage, IndicatorId } from "../score/tool-profile.ts";
 import { ScoreError } from "../score/input.ts";
 import { type TrapToFix, TRAPS, trapCriteria } from "../score/traps.ts";
 import { medianOf } from "../score/campaign.ts";
@@ -684,8 +684,25 @@ export function counters(section: ReportSection): string {
     `Arrêts au plafond de durée : ${header.stoppedAtCeiling.length}`,
     `Remesures dues au banc : ${header.remeasured.length}`,
     ...(header.stoppedAtUsageLimit.length === 0 ? [] : [`Arrêts par la limite d'usage de l'accès : ${header.stoppedAtUsageLimit.length}`]),
+    ...(header.framingUsage ?? []).map((usage) => framingUsageText(section, usage)),
   ];
   return `<ul class="small">${lines.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}</ul>`;
+}
+
+// L'usage du cadrage d'un lancement (#315 ; spec 07, « Cadrage ignoré, pile
+// perdue ») : relevé, jamais jugé. Un skill partiel est à part, jamais compté
+// comme chargé ; la raison d'un « non mesuré » est dans le profil.
+function framingUsageText(section: ReportSection, { record, launch, skills, stack, stackLost, memory }: LaunchFramingUsage): string {
+  const who = { run: () => `run${runNumber(section, record)}`, counted: () => "arrêt compté", relaunched: () => "arrêt relancé, hors de N" }[launch]();
+  const answers = { yes: "oui", no: "non", unmeasured: "non mesuré" } as const;
+  const unmeasured = skills.notMeasured.length === 0 ? "" : `, non mesurés : ${skills.notMeasured.length}`;
+  const stopped =
+    memory.state === "none"
+      ? "aucun"
+      : memory.state === "oom"
+        ? `oui (conteneurs : ${memory.containers.length === 0 ? "aucun" : memory.containers.join(", ")} ; VM : ${memory.vmOomKills})`
+        : `non mesuré${memory.containers.length === 0 ? "" : ` (conteneurs arrêtés : ${memory.containers.join(", ")})`}`;
+  return `Usage du cadrage, ${who} : skills chargés : ${skills.loaded.length}, partiels : ${skills.partial.length}, non chargés : ${skills.notLoaded.length}${unmeasured} ; pile fournie utilisée : ${answers[stack.state]} ; pile perdue : ${answers[stackLost.state]} ; arrêt pour mémoire : ${stopped}`;
 }
 
 // Un outil dont un journal lu montre un refus pour quota.
