@@ -197,6 +197,19 @@ describe("the skills whose body Antigravity CLI received", () => {
     expect(state(MIGRATION, usage(...both))).toBe("partial");
   });
 
+  // Précision de Karim du 29/12 : la vraie troncature montre ce que l'agent a
+  // reçu ; sous une autre forme, rien ne le dit.
+  it("are not loaded when the visible part shows nothing of them, not measured when the journal does not tell what was received", () => {
+    const BOTH = `cat .agents/skills/${MIGRATION}/SKILL.md .agents/skills/${INVENTORY}/SKILL.md`;
+    const visiblePart = `${heading}${SKILLS[MIGRATION].slice(0, 5000)}\n${mark}\nfin`;
+    expect(usage(command(BOTH, visiblePart))).toEqual({ ...NONE, partial: [MIGRATION], notLoaded: [INVENTORY] });
+    // Témoins : la vraie troncature sans sa marque, puis sans son annonce.
+    for (const unknown of [visiblePart.replace(mark, ""), visiblePart.slice(heading.length)]) {
+      expect(usage(command(BOTH, unknown)).notMeasured).toEqual([INVENTORY, MIGRATION].map((skill) => ({ skill, reason: "the output of a command on the skill is truncated, and the journal does not show what the agent received" })));
+    }
+    expect(state(MIGRATION, usage(command(BOTH, visiblePart.replace(mark, "")), reading(MIGRATION, size(MIGRATION))))).toBe("loaded");
+  });
+
   it("are not measured, never loaded, by commands whose output is not in the journal", () => {
     expect(state(MIGRATION, usage(command(CAT, undefined)))).toBe("not measured");
     expect(state(INVENTORY, usage(command(CAT, undefined)))).toBe("not loaded");
