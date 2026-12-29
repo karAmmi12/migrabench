@@ -554,9 +554,15 @@ W » s'y ajoute si un skill n'est pas mesuré.
   partiel. Des lectures bornées ne font un skill chargé que si elles couvrent
   tout le corps sans se recouvrir, à la taille exacte des lignes demandées.
 - **Antigravity CLI, commande** : elle compte seulement si le journal montre ce
-  que l'agent a reçu. Sortie entière : la lecture par lignes. Sortie tronquée :
-  partiel au mieux, jamais chargé. Sortie absente du journal, ou sortie
-  complète relue ensuite par `read_file` : non mesuré, jamais chargé.
+  que l'agent a reçu. Sortie entière : la lecture par lignes. Sortie tronquée,
+  jamais chargé :
+  - la partie visible est bien ce que l'agent a reçu (la troncature de l'outil,
+    avec son annonce et la marque de ce qui manque) : partiel si elle montre au
+    moins une ligne distinctive du skill, non chargé si elle ne montre rien de
+    reconnaissable ;
+  - le journal ne permet pas de savoir ce que l'agent a reçu (sortie absente,
+    troncature d'une autre forme, sortie complète relue ensuite par
+    `read_file`) : non mesuré.
 - **« Pile utilisée : non »** exige deux journaux d'accès présents et lisibles en
   entier, où les requêtes de la sonde du banc se retrouvent avant le départ de
   l'agent. Une seule requête de l'agent, dans un seul journal, suffit pour

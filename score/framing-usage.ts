@@ -153,6 +153,10 @@ function texts(content: unknown): string[] {
 
 const FILE_READERS: readonly unknown[] = ["read_file", "view_file"];
 const TRUNCATED = /output was truncated|<truncated \d+ of \d+ bytes/;
+// La troncature de l'outil, relevée dans un vrai journal : son annonce, puis
+// l'aperçu envoyé à l'agent, avec la marque de ce qui manque. Sous une autre
+// forme, le journal ne dit pas ce que l'agent a reçu.
+const RECEIVED_PREVIEW = /^The tool's output was truncated [\s\S]*Here is a preview [\s\S]*<truncated \d+ of \d+ bytes from the middle of the output>/;
 
 // Une lecture de `SKILL.md` : ses bornes, à partir de 1, et sa taille.
 interface FileReading {
@@ -166,8 +170,9 @@ interface FileReading {
 // - `read_file` : la taille entière du `SKILL.md` versionné, ou des lectures
 //   bornées qui couvrent son corps à leurs tailles exactes ;
 // - commande : ses lignes, comme pour Claude Code. Une sortie tronquée ne fait
-//   jamais un skill chargé, une sortie absente du journal ne se mesure pas
-//   (précision de Karim du 29/12).
+//   jamais un skill chargé : partiel si l'aperçu reçu montre une ligne
+//   distinctive, sinon non chargé. Si le journal ne montre pas ce que l'agent a
+//   reçu, non mesuré (précisions de Karim du 29/12).
 function antigravity(lines: readonly Line[], skills: readonly Skill[]): ((skill: Skill) => SkillState) | undefined {
   if (!lines.some((line) => line["event"] === "init")) return undefined;
   const whole = new Set<string>();
@@ -192,6 +197,7 @@ function antigravity(lines: readonly Line[], skills: readonly Skill[]): ((skill:
     if (tool !== "run_command" || typeof command !== "string") continue;
     const named = namedSkills(command, skills);
     if (output === undefined || output === "") for (const name of named) unseen.set(name, "the output of a command on the skill is not in the journal");
+    else if (cut && !RECEIVED_PREVIEW.test(output)) for (const name of named) unseen.set(name, "the output of a command on the skill is truncated, and the journal does not show what the agent received");
     const file = cut ? /file:\/\/(\S+?\.txt)/.exec(output)?.[1] : undefined;
     if (file !== undefined) fullOutputs.set(file, named);
   }
