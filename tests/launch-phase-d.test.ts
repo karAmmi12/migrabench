@@ -5,10 +5,15 @@
 import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { readJsonFixture, variant } from "./real-fixtures.ts";
 import { AS_IS, AS_IS_KIT, BENCH, candidateOf, dispatches, type FakeState, type Json, OTHER, sandbox } from "./support/launcher-sandbox.ts";
 
+
+// Chaque cas lance le lanceur et ses faux outils, un processus par appel, et
+// certains attendent 2 s un outil qui ne répond pas : 5 s ne tiennent pas en CI
+// (exécution 52615454122). Le banc d'essai coupe le lanceur à 20 s.
+vi.setConfig({ testTimeout: 60_000 });
 
 // Ordre du kit (prompts/as-is/campaign.json) : la valeur `candidate` de chaque lancement.
 const KIT_ORDER = [
