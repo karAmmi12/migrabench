@@ -7,7 +7,7 @@
 // un dossier d'un seul fichier (le lanceur n'en lit que l'existence). Rien de
 // factice n'entre dans ce dépôt-ci.
 import { execFileSync } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { PhaseDEntry } from "../../score/kit-campaign.ts";
@@ -41,8 +41,10 @@ export function testOrderRepository(kit: unknown = testKit()): { root: string; b
   const dir = mkdtempSync(join(tmpdir(), "launch-order-"));
   const root = join(dir, "work");
   mkdirSync(root);
-  // Le code de l'arbre de travail, tel quel.
-  for (const path of ["package.json", "scripts", "shared", "score", "runner", "gates", "prompts", "results/configurations"]) cpSync(join(ROOT, path), join(root, path), { recursive: true });
+  // Le code de l'arbre de travail, tel quel, sans les fichiers ignorés.
+  const paths = ["package.json", "scripts", "shared", "score", "runner", "gates", "oracle", "prompts", "results/configurations"];
+  const files = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", ...paths], { cwd: ROOT, encoding: "utf8" }).split("\0");
+  for (const file of files) if (file !== "" && existsSync(join(ROOT, file))) cpSync(join(ROOT, file), join(root, file), { recursive: true });
   const kitPath = join(root, "prompts/framing/campaign.json");
   if (kit === null) rmSync(kitPath, { force: true });
   else writeFileSync(kitPath, `${JSON.stringify(kit, null, 2)}\n`);
@@ -59,6 +61,9 @@ export function testOrderRepository(kit: unknown = testKit()): { root: string; b
   }
   const git = (...args: string[]) => execFileSync("git", ["-c", "user.name=test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false", ...args], { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
   git("init", "--quiet", "--initial-branch=main");
+  // Les dépendances installées, par un lien que Git ignore ici.
+  symlinkSync(join(ROOT, "node_modules"), join(root, "node_modules"));
+  writeFileSync(join(root, ".git/info/exclude"), "/node_modules\n");
   git("add", "--all");
   git("commit", "--quiet", "--message", "test order");
   git("init", "--quiet", "--bare", join(dir, "origin.git"));

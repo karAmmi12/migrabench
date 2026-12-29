@@ -1,11 +1,12 @@
-// Lancements de la phase D (#239, décisions 1, 3, 4 et 7 de Karim du 10/12 ;
-// #293) : l'ordre du kit (`phaseD` de prompts/as-is/campaign.json), la
+// Lancements d'une campagne (#239, décisions 1, 3, 4 et 7 de Karim du 10/12 ;
+// #293 ; #317) : l'ordre du kit (`phaseD` de son campaign.json), la
 // commande `gh` de chaque lancement, le contrôle de l'exécution créée, et
 // l'heure de démarrage réelle du job qui mesure le candidat, lue sur l'API
 // après coup : avec la limite de jobs simultanés, un job peut attendre en
 // file après la création de son exécution. Fonctions pures ; le lanceur est
 // scripts/launch-phase-d.ts.
-import type { KitCampaign } from "../score/kit-campaign.ts";
+import { WITH_FRAMING } from "../score/configuration.ts";
+import { FRAMING_KIT_CAMPAIGN_FORMAT, type KitCampaign } from "../score/kit-campaign.ts";
 
 export type Json = Record<string, unknown>;
 
@@ -17,7 +18,7 @@ export const MEASURING_JOB = "measures / reference";
 export const SPACING_MS = 65_000;
 
 export interface Launch {
-  // Rang dans l'ordre du kit, de 1 à 15.
+  // Rang dans l'ordre du kit, à partir de 1.
   rank: number;
   // « reference 1 », ou « <configuration> run-NN ».
   launch: string;
@@ -36,9 +37,36 @@ export function launchPlan(kit: KitCampaign, runsByConfiguration: ReadonlyMap<st
   });
 }
 
+// La campagne du cadrage (spec 07, « Mesure », point 3) : 25 lancements de
+// quatre configurations, une référence en tête, puis une après chaque groupe
+// de cinq candidats.
+const FRAMING_LAUNCHES = 25;
+const FRAMING_CONFIGURATIONS = 4;
+const FRAMING_REFERENCE_RANKS = [1, 7, 13, 19, 25];
+
+// Ordre incomplet (#317, revue de conception, A2) : la forme du kit
+// (score/kit-campaign.ts) laisse passer un ordre où une configuration entière
+// manque. Les configurations de l'ordre sont celles du dépôt : toutes pour le
+// kit de cadrage, celles sans cadrage pour l'AS-IS. L'ordre exact du tableau
+// de la spec est contrôlé au second gel (#316). `null` : complet.
+export function kitOrderProblem(kit: KitCampaign, versioned: readonly { id: string; framing: string }[]): string | null {
+  const framed = kit.format === FRAMING_KIT_CAMPAIGN_FORMAT;
+  const expected = versioned.filter(({ framing }) => framed || framing !== WITH_FRAMING).map(({ id }) => id);
+  const launched = new Set(kit.phaseD.flatMap((entry) => ("reference" in entry ? [] : [entry.configuration])));
+  const unknown = [...launched].filter((id) => !expected.includes(id));
+  if (unknown.length > 0) return `the order launches ${unknown.join(", ")}, which is not a configuration of this campaign`;
+  const missing = expected.filter((id) => !launched.has(id));
+  if (missing.length > 0) return `the order has no launch of ${missing.join(", ")}`;
+  if (!framed) return null;
+  if (kit.phaseD.length !== FRAMING_LAUNCHES || launched.size !== FRAMING_CONFIGURATIONS) return `the order has ${kit.phaseD.length} launches of ${launched.size} configurations, where the framing campaign has ${FRAMING_LAUNCHES} of ${FRAMING_CONFIGURATIONS}`;
+  const references = kit.phaseD.flatMap((entry, index) => ("reference" in entry ? [index + 1] : []));
+  if (references.join() !== FRAMING_REFERENCE_RANKS.join()) return `the references are at ranks ${references.join(", ")}, where the framing campaign has them at ${FRAMING_REFERENCE_RANKS.join(", ")}`;
+  return null;
+}
+
 // Arguments de `gh`, passés sans shell.
-export function dispatchArgs(candidate: string): string[] {
-  return ["workflow", "run", MEASURES_WORKFLOW, "--ref", "main", ...(candidate === "" ? [] : ["-f", `candidate=${candidate}`])];
+export function dispatchArgs(candidate: string, branch = "main"): string[] {
+  return ["workflow", "run", MEASURES_WORKFLOW, "--ref", branch, ...(candidate === "" ? [] : ["-f", `candidate=${candidate}`])];
 }
 
 export interface CreatedRun {
@@ -123,6 +151,27 @@ export function launchStarts(attempts: readonly (AttemptStart | "pending")[]): {
   return { ok: true, attempts: known };
 }
 
+export interface StartOutOfOrder {
+  rank: number;
+  startedAt: string;
+  previousRank: number;
+  previousStartedAt: string;
+}
+
+// Lancements dont la mesure n'a pas démarré après celle du rang précédent
+// (#317, A5) : file d'attente, ou relance tardive. Comme le rapport, lit la
+// dernière tentative, celle qui a mesuré. Un fait relevé, jamais un refus.
+export function startsOutOfOrder(launches: readonly JournalEntry[]): StartOutOfOrder[] {
+  const started = launches.flatMap(({ rank, attempts }) => {
+    const startedAt = attempts.at(-1)?.startedAt;
+    return typeof startedAt === "string" ? [{ rank, startedAt }] : [];
+  });
+  return started.slice(1).flatMap(({ rank, startedAt }, index) => {
+    const previous = started[index]!;
+    return Date.parse(startedAt) > Date.parse(previous.startedAt) ? [] : [{ rank, startedAt, previousRank: previous.rank, previousStartedAt: previous.startedAt }];
+  });
+}
+
 // Journal lu par `starts` (#297, point 2) : jamais vide, jamais plus long
 // que le kit (`expected` lancements) ; complet, sauf avec `--partial`.
 // `null` : à lire ; sinon, la raison du refus.
@@ -155,10 +204,17 @@ export interface JournalEntry extends Launch {
 }
 
 // Format 3 : `beforeRunId` (relecture de Gemini de 3bd0b69, bloquant 1).
-export const JOURNAL_FORMAT = "phase-d-launches/3";
+// Format 4 (#317) : `kit`, et `rehearsal` pour une répétition. Le journal
+// versionné de décembre reste au format 3 ; le rapport le lit toujours.
+export const JOURNAL_FORMAT = "phase-d-launches/4";
 
 export interface Journal {
   format: typeof JOURNAL_FORMAT;
+  // Le kit dont le journal suit l'ordre, et son empreinte (`sha256:…`).
+  kit: { path: string; digest: string };
+  // La branche d'une répétition (`rehearse`) : un seul lancement, de
+  // diagnostic. Absente pour une campagne, lancée sur main.
+  rehearsal?: string;
   benchCommit: string;
   // Espacement appliqué entre deux lancements : 65 s hors des tests.
   spacingMs: number;

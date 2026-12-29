@@ -70,6 +70,11 @@ describe("the kit given to the launcher", () => {
   it("refuses a kit in the format of the other campaign, or that does not exist yet", () => {
     const repository = testOrderRepository({ ...testKit(), format: "kit-campaign/1", dockerVm: { memoryBytes: 1, desktop: "x" } });
     refuses(sandbox({}, repository), ["plan", "--kit", FRAMING, repository.benchCommit], "is in format kit-campaign/1, where kit-campaign/2 is expected");
+    // Un rang manquant : refusé par la forme du kit, sans trace d'erreur brute.
+    const short = testOrderRepository(testKit(testKit().phaseD.filter((entry) => !("rank" in entry && entry.rank === 5))));
+    const refused = sandbox({}, short).run("plan", "--kit", FRAMING, short.benchCommit);
+    expect(refused.stderr).toContain(`Refused: ${FRAMING} gives ranks 1, 2, 3, 4 of claude-code-without-framing`);
+    expect(refused.stderr).not.toMatch(/\n\s+at /);
     const without = testOrderRepository(null);
     refuses(sandbox({}, without), ["plan", "--kit", FRAMING, without.benchCommit], `no kit ${FRAMING}`);
   });
