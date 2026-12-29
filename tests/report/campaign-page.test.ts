@@ -127,6 +127,26 @@ describe("the public page of a counted campaign", () => {
     expect(shown).toContain("Arrêts par la limite d'usage de l'accès : 1");
   });
 
+  // #315 : trois états affichés, un skill partiel à part, jamais compté comme
+  // chargé. Valeurs des deux runs de contrôle cadrés
+  // (tests/score/framing-usage.test.ts), puis un arrêt pour mémoire construit.
+  it("shows the usage of the framing launch by launch, a partial skill apart, and nothing without framing", () => {
+    const seen = { stack: { state: "yes" as const }, stackLost: { state: "no" as const }, memory: { state: "none" as const } };
+    const framingUsage = [
+      { record: first.measureId, launch: "run" as const, skills: { loaded: [], partial: ["migration-ecran"], notLoaded: ["inventaire-struts"], notMeasured: [] }, ...seen },
+      { record: second.measureId, launch: "run" as const, skills: { loaded: ["inventaire-struts", "migration-ecran"], partial: [], notLoaded: [], notMeasured: [] }, ...seen, stack: { state: "no" as const } },
+      { record: "results/interruptions/x/a", launch: "relaunched" as const, skills: { loaded: [], partial: [], notLoaded: [], notMeasured: [{ skill: "inventaire-struts", reason: "no journal" }, { skill: "migration-ecran", reason: "no journal" }] }, stack: { state: "unmeasured" as const, reason: "no log" }, stackLost: { state: "yes" as const, detail: "gone" }, memory: { state: "oom" as const, vmOomKills: 1, containers: ["application"] } },
+      { record: "results/interruptions/x/b", launch: "counted" as const, skills: { loaded: ["inventaire-struts"], partial: [], notLoaded: [], notMeasured: [{ skill: "migration-ecran", reason: "no size" }] }, ...seen, stackLost: { state: "unmeasured" as const, reason: "unknown" }, memory: { state: "unmeasured" as const, reason: "VM", containers: ["agent"] } },
+    ];
+    const shown = text(counters({ ...antigravity, profile: { ...antigravity.profile, header: { ...header, framingUsage } } }));
+
+    expect(shown).toContain("run1 : skills chargés : 0, partiels : 1, non chargés : 1 ; pile fournie utilisée : oui ; pile perdue : non ; arrêt pour mémoire : aucun");
+    expect(shown).toContain("run2 : skills chargés : 2, partiels : 0, non chargés : 0 ; pile fournie utilisée : non");
+    expect(shown).toContain("arrêt relancé, hors de N : skills chargés : 0, partiels : 0, non chargés : 0, non mesurés : 2 ; pile fournie utilisée : non mesuré ; pile perdue : oui ; arrêt pour mémoire : oui (conteneurs : application ; VM : 1)");
+    expect(shown).toContain("arrêt compté : skills chargés : 1, partiels : 0, non chargés : 0, non mesurés : 1 ; pile fournie utilisée : oui ; pile perdue : non mesuré ; arrêt pour mémoire : non mesuré (conteneurs arrêtés : agent)");
+    expect(text(counters(antigravity))).not.toContain("skills");
+  });
+
   it("shows the quota wait run by run, the refusals without a restart apart, and never a 0 for an unread log", () => {
     const shown = text(quotaBlock(antigravity));
 
