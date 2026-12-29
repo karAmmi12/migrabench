@@ -64,7 +64,8 @@ import { blockingRefusals, refusalFolder } from "./refusals.ts";
 import { campaignStopProblems, MEMORY_DECISIONS_FILE, MEMORY_DECISIONS_FORMAT, memoryEvents, parseVmMemory, VM_MEMORY_COMMAND } from "./memory-events.ts";
 import { PROVIDED_STACK_LABEL } from "../provided-stack/containers.ts";
 import { type Material, probeValues, readMeasureValues } from "./value-probe.ts";
-import { CAMPAIGN_ACCOUNT_VARIABLE, DOCKERFILE_LABEL, inN, kitProblems, prerequisiteProblems, repositoryProblems, runNameProblem, serverVersionProblem, sleptBetween, toolVersionProblem } from "./plan.ts";
+import { campaignAccountSecrets } from "../../shared/campaign-accounts.ts";
+import { DOCKERFILE_LABEL, inN, kitProblems, prerequisiteProblems, repositoryProblems, runNameProblem, serverVersionProblem, sleptBetween, toolVersionProblem } from "./plan.ts";
 
 export const CONFIGURATIONS = "results/configurations";
 export const AS_IS_KIT = "prompts/as-is";
@@ -1031,11 +1032,10 @@ function diagnosticOf(detail: string, stderr: string): string {
   return `${detail}\n${stderr === "" ? "" : `\nstderr of the agent container:\n${stderr}`}`;
 }
 
-// Secrets passés au conteneur, et adresse du compte de campagne (étape 7).
+// Secrets passés au conteneur, et adresses des comptes de campagne (étape 7).
 function secretsOf(host: Host, adapter: AgentAdapter, configuration: ConfigurationFile): Secret[] {
   const secrets = adapter.credentials(configuration.access.mode).passed.map((name) => ({ label: adapter.secretLabels[name] ?? `<${name}>`, value: host.env[name] ?? "" }));
-  const account = host.env[CAMPAIGN_ACCOUNT_VARIABLE] ?? "";
-  return [...secrets, ...(account === "" ? [] : [{ label: "<CAMPAIGN_ACCOUNT>", value: account }])].filter(({ value }) => value !== "");
+  return [...secrets, ...campaignAccountSecrets(host.env)].filter(({ value }) => value !== "");
 }
 
 function journalReplacements(host: Host, secrets: readonly Secret[], workDir: string, journal: string): Replacement[] {

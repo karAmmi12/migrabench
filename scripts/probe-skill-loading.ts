@@ -16,7 +16,8 @@ import { fileURLToPath } from "node:url";
 import type { Host } from "../runner/agent-run/host.ts";
 import { classify } from "../runner/agent-run/outcome.ts";
 import { completeJournal } from "../runner/agent-run/output.ts";
-import { CAMPAIGN_ACCOUNT_VARIABLE, prerequisiteProblems, sleptBetween } from "../runner/agent-run/plan.ts";
+import { campaignAccountSecrets } from "../shared/campaign-accounts.ts";
+import { prerequisiteProblems, sleptBetween } from "../runner/agent-run/plan.ts";
 import { realHost } from "../runner/agent-run/real-host.ts";
 import { CONFIGURATIONS, GATEWAY_DIRECTORY, imageDigest } from "../runner/agent-run/run.ts";
 import type { AgentAdapter, AgentNetwork } from "../runner/agents/adapter.ts";
@@ -235,10 +236,10 @@ async function launch(host: Host, { adapter, configuration, network, conditions,
   }
 }
 
-// Le secret de l'accès et l'adresse du compte, à ne jamais versionner.
+// Le secret de l'accès et les adresses des comptes, à ne jamais versionner.
 export function secretsOf(host: Host, adapter: AgentAdapter, configuration: ConfigurationFile): Replacement[] {
   const passed = adapter.credentials(configuration.access.mode).passed.map((name) => ({ label: adapter.secretLabels[name] ?? `<${name}>`, value: host.env[name] ?? "" }));
-  return [...passed, { label: "<CAMPAIGN_ACCOUNT>", value: host.env[CAMPAIGN_ACCOUNT_VARIABLE] ?? "" }].filter(({ value }) => value !== "");
+  return [...passed, ...campaignAccountSecrets(host.env)].filter(({ value }) => value !== "");
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

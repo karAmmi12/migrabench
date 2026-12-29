@@ -11,7 +11,8 @@
 // setup-token`) et `MIGRABENCH_CAMPAIGN_ACCOUNT`.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { CAMPAIGN_ACCOUNT_VARIABLE, DOCKERFILE_LABEL, prerequisiteProblems } from "../runner/agent-run/plan.ts";
+import { campaignAccountSecrets } from "../shared/campaign-accounts.ts";
+import { DOCKERFILE_LABEL, prerequisiteProblems } from "../runner/agent-run/plan.ts";
 import { realHost } from "../runner/agent-run/real-host.ts";
 import { imageDigest } from "../runner/agent-run/run.ts";
 import { CLAUDE_CODE, relayNetwork } from "../runner/agents/claude-code.ts";
@@ -88,7 +89,7 @@ async function main(): Promise<number> {
     const journal = readFileSync(journalPath, "utf8");
     const secrets = [
       { label: "<OAUTH_TOKEN>", value: host.env["CLAUDE_CODE_OAUTH_TOKEN"] as string },
-      { label: "<CAMPAIGN_ACCOUNT>", value: host.env[CAMPAIGN_ACCOUNT_VARIABLE] as string },
+      ...campaignAccountSecrets(host.env),
     ];
     const replacements = [...secrets, { label: "<HOME>", value: host.machine.home }, { label: "<USER>", value: host.machine.user }, { label: "<HOST>", value: host.machine.host }, { label: "<WORKDIR>", value: workDir }, ...sessionIdsOf(journal).map((value) => ({ label: "<SESSION_ID>", value })), { label: "<CONTAINER_HOME>", value: CONTAINER_HOME }];
     const facts = { commit, prompt: PROMPT, command: CLAUDE_CODE.command(PROMPT, configuration), image: { agent: image.id, gateway: gatewayImage.id }, startedAt, endedAt, exitCode: exit.exitCode, stoppedAtCeiling: exit.stoppedAtCeiling, refusals: refused.output.trim().split("\n") };

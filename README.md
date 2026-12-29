@@ -342,11 +342,13 @@ fichiers tous vides, ou qui contient un lien symbolique est non évaluable.
 Avant une publication, sur la machine de la campagne :
 
 ```sh
-MIGRABENCH_CAMPAIGN_ACCOUNT=<adresse du compte de campagne> npm run site:scan
+MIGRABENCH_CAMPAIGN_ACCOUNT=<adresse 1>,<adresse 2> npm run site:scan
 ```
 
 La commande cherche en plus le nom de la session (`os.userInfo()`, sans la
-casse) et l'adresse du compte de campagne, et refuse sans la variable. Un
+casse) et l'adresse de chaque compte de campagne, séparées par des virgules,
+sans espace. Elle refuse sans la variable, et dit combien d'adresses elle a
+cherchées : deux depuis le 29/12/2026 (spec 07, « Runs »). Un
 constat donne le fichier, la ligne et le motif, jamais la valeur trouvée. Le
 compte GitHub du dépôt et le nom civil de l'auteur ne sont pas cherchés :
 ils sont publics, dans les liens vers le dépôt et dans la licence.

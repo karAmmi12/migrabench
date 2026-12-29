@@ -66,7 +66,11 @@ export function copyDelivery({ work, delivery, dest, secrets, maxFileBytes = GIT
         for (const { label, value } of usable) {
           const { buffer, count } = replaceAll(content, Buffer.from(value), Buffer.from(label));
           if (count > 0) {
-            report.redactions.push({ file: path, label, count });
+            // Deux valeurs d'une même étiquette (deux comptes de campagne) :
+            // une seule entrée par fichier.
+            const listed = report.redactions.find((entry) => entry.file === path && entry.label === label);
+            if (listed === undefined) report.redactions.push({ file: path, label, count });
+            else listed.count += count;
             content = buffer;
             changed = true;
           }
