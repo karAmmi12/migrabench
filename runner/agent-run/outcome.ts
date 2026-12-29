@@ -19,7 +19,9 @@
 // elles précèdent toute réponse du modèle, ou se lisent dans ce que l'outil
 // et le banc écrivent eux-mêmes.
 import { type BenchFailureReason, type ConfigurationFile, declaredContext, type StopCause } from "../../score/configuration.ts";
+import { jsonLines } from "../../score/cost.ts";
 import { ScoreError } from "../../score/input.ts";
+import { generates } from "../../score/model-routes.ts";
 import { relayStart } from "../../score/gateway-models.ts";
 import { relayed, type SessionContext, sessionModels, substitution } from "../../score/session-models.ts";
 import type { AgentAdapter } from "../agents/adapter.ts";
@@ -55,6 +57,17 @@ export type Outcome =
 // Signal noté pour une veille de la machine.
 export const SLEEP_SIGNAL = "sleep";
 
+// Les modèles servis qui ne sont pas ceux demandés, réponses interrompues
+// comprises : la règle du score (B3, score/gateway-models.ts), ligne à ligne.
+function otherServed({ servedModels = [] }: ConfigurationFile, gateway: string): string[] | undefined {
+  const models = gateway
+    .split("\n")
+    .flatMap((line) => jsonLines(line) ?? [])
+    .filter((line) => line["kind"] === "request" && line["allowed"] === true && generates(line["path"]))
+    .flatMap((line) => (typeof line["served"] === "string" && line["served"] !== line["model"] && !servedModels.includes(line["served"]) ? [line["served"]] : []));
+  return models.length === 0 ? undefined : [...new Set(models)];
+}
+
 // Un autre modèle ou une autre version de l'outil pendant un lancement cadré,
 // même arrêté avant sa fin (revue de #312) : l'arrêt garde sa cause, et l'écart
 // est relevé à côté.
@@ -68,6 +81,9 @@ export function framedDeviation(adapter: AgentAdapter, configuration: Configurat
     if (found.substituted) models = found.models;
   } catch (error) {
     if (!(error instanceof ScoreError)) throw error;
+    // Aucune requête n'est allée à son terme, ou le journal est coupé : le
+    // modèle servi se lit sur les réponses commencées (relecture de #337).
+    models = otherServed(configuration, facts.gateway ?? "");
   }
   return models === undefined && !otherVersion ? undefined : { ...(models === undefined ? {} : { models }), ...(otherVersion ? { toolVersion } : {}) };
 }

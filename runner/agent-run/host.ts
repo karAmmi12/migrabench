@@ -104,6 +104,13 @@ export interface RunState {
   agent?: AgentFacts;
 }
 
+// Un relevé refusé versionné, avec le journal de sa sonde s'il est à côté.
+export interface RefusedReading {
+  path: string;
+  text: string;
+  probeGateway?: string;
+}
+
 // Un relevé de conditions refusé, à publier sur sa branche (#312, cas 8).
 export interface Refusal {
   branch: string;
@@ -149,7 +156,7 @@ export interface Host {
     // Les relevés refusés versionnés sur origin/main, et les branches
     // `conditions/…`, locales ou distantes, dont la PR n'est pas fusionnée.
     // Lève si GitHub ne répond pas (#312, cas 8).
-    refusedReadings(): { path: string; text: string }[];
+    refusedReadings(): RefusedReading[];
     pendingRefusals(): string[];
     // Les runs et interruptions cadrés qui montrent un autre modèle ou une
     // autre version de l'outil, sur toute branche.

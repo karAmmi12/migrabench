@@ -294,6 +294,9 @@ export async function agentRun(host: Host, request: AgentRunRequest): Promise<Ag
   const found = loaded(host, configurationPath);
   if ("status" in found) return found;
   const { configuration, adapter } = found;
+  // Comme le score (score/configuration.ts) : sans ce refus, un `framing` mal
+  // écrit lancerait sans cadrage une configuration cadrée (relecture de #337).
+  if (!isFramed(configuration) && configuration.framingKit !== undefined) return refused([`Configuration ${configuration.id} is without framing and declares a framing kit`]);
   const leftover = host.state.read();
   if (leftover !== undefined) return refused([`Run ${leftover.run} of ${leftover.configuration}, launched ${leftover.startedAt}, has no record: npm run migrabench -- agent-run --recover`]);
   // #330 : un OOM, ou une mémoire non mesurée, pendant un run cadré arrête la
@@ -605,7 +608,8 @@ export async function agentRun(host: Host, request: AgentRunRequest): Promise<Ag
       benchCommit: head,
       image: adapter.image,
       ...(image.id === undefined ? {} : { imageId: image.id }),
-      dockerfileDigest,
+      // L'empreinte lue sur l'image, pas celle du disque (relecture de #337).
+      ...(image.dockerfileDigest === undefined ? {} : { dockerfileDigest: image.dockerfileDigest }),
       ceilingMs,
       memoryBytes,
       pidsLimit: CONTAINER_PIDS_LIMIT,

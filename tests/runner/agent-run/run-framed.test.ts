@@ -338,6 +338,12 @@ describe("the category of a refused reading, computed again (review of #337)", (
     expect(await launch(silent)).toMatchObject({ status: "refused", problems: [expect.stringContaining("is a deviation")] });
   });
 
+  it("is a deviation when only the reading names the other model (witness)", async () => {
+    const refused = await published({ minimalPrompt: [PROBE_LOG.replace('"service_tier":"standard"', '"service_tier":"priority"')] });
+    const named = change(refused, (value) => (value.conditions.find(({ name }) => name === "servedModels")!.found = ["claude-haiku-5-5"]));
+    expect(await launch(named)).toMatchObject({ status: "refused", problems: [expect.stringContaining("is a deviation")] });
+  });
+
   it.each<[string, (from: Awaited<ReturnType<typeof published>>) => Awaited<ReturnType<typeof published>>]>([
     ["says deviation, where its values make it unverified", (from) => change(from, (value) => (value.outcome = "deviation"))],
     ["cites the log of a probe that is not there", ({ path, text }) => ({ path, text })],

@@ -6,7 +6,7 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSyn
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { EXPANDED_WAR_FILE } from "../../../runner/agent-run/stack-checks.ts";
-import type { AgentExit, Host, MachineLoad, Refusal, RunState } from "../../../runner/agent-run/host.ts";
+import type { AgentExit, Host, MachineLoad, Refusal, RefusedReading, RunState } from "../../../runner/agent-run/host.ts";
 import type { ModelServerFacts } from "../../../runner/agent-run/model-server.ts";
 import { cited, sha256 } from "../../../shared/digest.ts";
 import type { DockerVm } from "../../../score/kit-campaign.ts";
@@ -93,7 +93,7 @@ export interface FakeOptions {
   // démarrage de sa passerelle.
   minimalPrompt?: (string | Error)[];
   framingFiles?: FramingFiles;
-  refusedReadings?: { path: string; text: string }[];
+  refusedReadings?: RefusedReading[];
   pendingRefusals?: string[];
   framedDeviations?: string[];
   githubDown?: boolean;

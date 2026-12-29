@@ -109,7 +109,7 @@ export function servedConditions(gateway: string): Partial<Pick<ConditionValues,
 
 // La même lecture pour un relevé refusé, dont aucun run n'est parti (décision
 // de Karim du 23/12, #312) : une réponse 200 sans modèle servi, à côté de
-// réponses qui portent toutes le modèle attendu, laisse les deux valeurs
+// réponses qui portent toutes un modèle attendu, laisse les deux valeurs
 // absentes, donc le relevé « non vérifié ». Une seule réponse d'un autre modèle
 // donne les modèles nommés, donc un écart. Jamais pour le relevé d'un run :
 // `servedConditions` y refuse ce journal.
@@ -117,7 +117,8 @@ export function refusedServedConditions(gateway: string, expected: ConditionValu
   const answered = lines(gateway).filter((line) => line["kind"] === "request" && line["status"] === 200);
   const named = [...new Set(answered.flatMap((line) => (typeof line["served"] === "string" ? [line["served"]] : [])))].toSorted();
   if (named.length === 0 || answered.every((line) => typeof line["served"] === "string")) return servedConditions(gateway);
-  return named.every((model) => same([model], expected.servedModels)) ? {} : { servedModels: named };
+  const wanted = Array.isArray(expected.servedModels) ? (expected.servedModels as unknown[]) : [];
+  return named.every((model) => wanted.includes(model)) ? {} : { servedModels: named };
 }
 
 // Les refus de la passerelle pour une requête au modèle, tunnels exclus

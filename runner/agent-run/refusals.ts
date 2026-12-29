@@ -15,8 +15,8 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { CONDITIONS_FILE } from "../../score/conditions.ts";
-import type { Host, Refusal } from "./host.ts";
+import { CONDITIONS_FILE, CONDITIONS_FORMAT, type ConditionsReading, type ConditionValues, PROBE_GATEWAY_FILE, readingCategory, refusedRequests, refusedServedConditions } from "../../score/conditions.ts";
+import type { Host, Refusal, RefusedReading } from "./host.ts";
 
 const PREFIX = "conditions/";
 const COUNTED = "results/conditions";
@@ -26,13 +26,16 @@ const RECORD_FOLDERS = ["candidates", "results/interruptions", CONTROL];
 const RECORD = /\/(provenance\/agent-run|interruption)\.json$/;
 const READING = new RegExp(`^(${COUNTED}/[^/]+|${CONTROL}/[^/]+/conditions)/[^/]+/${CONDITIONS_FILE.replace(".", "\\.")}$`);
 
+// Un refus gardé sur la machine ; le reste du dossier (.DS_Store) n'en est pas.
+const KEPT = /^conditions-.+\.json$/;
+
 // Le dossier d'un relevé refusé.
 export function refusalFolder(configuration: string, control: boolean, stamp: string): string {
   return control ? `${CONTROL}/${configuration}/conditions/${stamp}` : `${COUNTED}/${configuration}/${stamp}`;
 }
 
 export interface RefusalHistory {
-  readings(): { path: string; text: string }[];
+  readings(): RefusedReading[];
   pending(): string[];
   deviations(): string[];
   publish(refusal: Refusal): void;
@@ -53,17 +56,22 @@ export function refusalHistory(root: string, stateDir: string): RefusalHistory {
   return {
     readings() {
       fetch();
-      return lines(run("git", ["ls-tree", "-r", "--name-only", "origin/main", "--", COUNTED, CONTROL]))
+      const paths = lines(run("git", ["ls-tree", "-r", "--name-only", "origin/main", "--", COUNTED, CONTROL]));
+      const text = (path: string) => run("git", ["show", `origin/main:${path}`]);
+      return paths
         .filter((path) => READING.test(path))
-        .map((path) => ({ path, text: run("git", ["show", `origin/main:${path}`]) }));
+        .map((path) => {
+          const probe = path.replace(/[^/]+$/, PROBE_GATEWAY_FILE);
+          return { path, text: text(path), ...(paths.includes(probe) ? { probeGateway: text(probe) } : {}) };
+        });
     },
 
     pending() {
       const local = lines(run("git", ["for-each-ref", "--format=%(refname:lstrip=2)", `refs/heads/${PREFIX}`]));
       const remote = lines(run("git", ["ls-remote", "--heads", "origin", `refs/heads/${PREFIX}*`])).map((line) => (line.split("\t")[1] as string).slice("refs/heads/".length));
-      const pulls = (JSON.parse(run("gh", ["pr", "list", "--state", "all", "--limit", "5000", "--json", "headRefName,state"])) as { headRefName: string; state: string }[]).filter(({ headRefName }) => headRefName.startsWith(PREFIX));
+      const pulls = (JSON.parse(run("gh", ["pr", "list", "--state", "all", "--limit", "5000", "--json", "headRefName,baseRefName,state"])) as { headRefName: string; baseRefName: string; state: string }[]).filter(({ headRefName, baseRefName }) => headRefName.startsWith(PREFIX) && baseRefName === "main");
       fetch();
-      const kept = (existsSync(stateDir) ? readdirSync(stateDir) : []).flatMap((name) => {
+      const kept = (existsSync(stateDir) ? readdirSync(stateDir) : []).filter((name) => KEPT.test(name)).flatMap((name) => {
         const { branch, files } = JSON.parse(readFileSync(join(stateDir, name), "utf8")) as Refusal;
         const onMain = lines(run("git", ["ls-tree", "-r", "--name-only", "origin/main", "--", ...Object.keys(files)]));
         return Object.entries(files).every(([path, content]) => onMain.includes(path) && run("git", ["show", `origin/main:${path}`]) === content) ? [] : [branch];
@@ -126,15 +134,28 @@ export function refusalHistory(root: string, stateDir: string): RefusalHistory {
   };
 }
 
+// La catégorie d'un relevé refusé, refaite comme le score la refait, sur ses
+// valeurs et le journal de sa sonde (relecture de #337). Un écart l'est quoi
+// qu'en dise le relevé ; tout autre désaccord avec lui lève, donc refuse.
+function refusedCategory({ path, text, probeGateway }: RefusedReading): "deviation" | "unverified" {
+  const reading = JSON.parse(text) as ConditionsReading;
+  if (reading.format !== CONDITIONS_FORMAT || !Array.isArray(reading.conditions)) throw new Error(`${path} is not a reading in format ${CONDITIONS_FORMAT}`);
+  if (reading.probe !== undefined && probeGateway === undefined) throw new Error(`${path} cites the log of its probe, which is not beside it`);
+  const expected = Object.fromEntries(reading.conditions.map((entry) => [entry.name, entry.expected])) as ConditionValues;
+  const served = probeGateway === undefined ? {} : refusedServedConditions(probeGateway, expected);
+  const conditions = reading.conditions.map((entry) => (entry.name === "servedModels" && served.servedModels !== undefined ? { ...entry, found: served.servedModels } : entry));
+  const category = readingCategory({ ...reading, conditions }, expected, probeGateway === undefined ? [] : refusedRequests(probeGateway));
+  // Le relevé et le journal comptent tous deux : aucun ne cache l'écart de l'autre.
+  if (category === "deviation" || readingCategory(reading, expected) === "deviation") return "deviation";
+  if (category === "conforming" || reading.outcome !== category) throw new Error(`${path} says ${String(reading.outcome)}, where its values make it ${category}`);
+  return category;
+}
+
 // Ce qui refuse tout lancement cadré, avant de rien lire de la machine. Sans
 // réponse de GitHub, un refus en attente ne se voit pas : refus aussi.
 export function blockingRefusals(host: Host): string[] {
   try {
-    const deviations = host.repo.refusedReadings().filter(({ path, text }) => {
-      const { outcome } = JSON.parse(text) as { outcome?: unknown };
-      if (outcome !== "deviation" && outcome !== "unverified") throw new Error(`${path} says ${String(outcome)}, where a refused reading says deviation or unverified`);
-      return outcome === "deviation";
-    });
+    const deviations = host.repo.refusedReadings().filter((refused) => refusedCategory(refused) === "deviation");
     return [
       ...deviations.map(({ path }) => `${path} is a deviation: every framed launch is refused, even once the condition is restored; the reuse of the runs without framing is closed for the campaign`),
       ...host.repo.framedDeviations().map((path) => `${path} shows another model or another version of the tool, a deviation: every framed launch is refused, the campaign is stopped`),

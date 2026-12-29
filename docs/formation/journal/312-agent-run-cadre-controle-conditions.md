@@ -47,16 +47,23 @@ Un run cadré se compare aux runs sans cadrage de décembre. La comparaison ne v
 - **Version absente de la session passée en silence** (revue des normes). Le relevé dit maintenant « unverified », et la commande l'affiche.
 - **Contrôle des skills sans témoin versionné** (revue des normes). Les témoins n'avaient été joués qu'à la main ; ils sont dans `isolation.test.ts`.
 - **Fixtures écrites à la main** (revue des normes). Elles viennent maintenant de vrais fichiers, avec leur provenance.
+- **Configuration cadrée lancée sans cadrage** (relecture Gemini). Avec un `framing` mal écrit, `agent-run` ignorait `framingKit` et lançait un run sans cadrage. Il refuse maintenant avant tout appel à Docker, comme le score.
+- **Écart perdu quand la première réponse est coupée** (relecture Gemini). Le lecteur du score exige une requête terminée. Sans elle, le modèle servi se lit maintenant sur les réponses commencées.
+- **Empreinte du Dockerfile lue sur le disque** (relecture Gemini). Le relevé du lancement citait le fichier du dépôt, pas l'image qui a tourné. Il cite maintenant l'empreinte lue sur l'image.
+- **Relevé refusé cru sur parole** (relecture Gemini). `agent-run` lisait le champ `outcome`. Il refait la catégorie sur les valeurs du relevé et sur le journal de sa sonde ; un écart dans l'un ou l'autre bloque.
+- **PR et fichiers étrangers aux refus** (relecture Gemini). Une PR fusionnée ailleurs que dans `main` levait le refus, et un `.DS_Store` empêchait tout lancement cadré. Seules les PR vers `main` et les fichiers de refus comptent.
+- **Deux imprécisions** (relecture Gemini). La lecture d'un relevé refusé ne savait comparer qu'à un seul modèle attendu, et le prompt minimal laissait ses dossiers temporaires.
 
 ## Leçons
 
 - **Suivre un écart jusqu'à ce qu'il bloque.** Les premiers tests vérifiaient que l'écart était détecté, pas qu'il survivait à une panne, à une interruption ou à un changement de branche. Quatre trous sur ce chemin ont été trouvés en revue.
 - **Écrire tôt ce qui doit rester.** Un refus gardé sur la machine avant la première commande Git ne dépend plus de Git ni de GitHub.
 - **Casser chaque correction pour voir son témoin échouer.** Les corrections des revues et leurs témoins ont été écrits ensemble ; les casser une par une a montré que les sept témoins détectent.
+- **Relire chaque champ comme s'il pouvait mentir.** Un `framing` mal écrit, un `outcome` faux ou une empreinte prise au mauvais endroit passaient sans bruit. La valeur sûre est celle qui se recalcule sur la source.
 
 ## Vérifier soi-même
 
-- `npm test -- tests/runner/agent-run` : `Tests  341 passed (341)`.
+- `npm test -- --project pure tests/runner/agent-run` : `Tests  356 passed (356)`.
 - `npm test -- tests/verdict` : `Tests  121 passed (121)`.
 - `npm run migrabench -- agent-run --record-docker-vm` : `written: prompts/framing/docker-vm.json, to commit by a pull request`, avec `"ncpu": 14` dans le fichier.
 

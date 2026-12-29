@@ -9,7 +9,7 @@
 // - Le modèle et le niveau de service servis se lisent dans le journal d'une
 //   passerelle à part, qui relaie le prompt minimal envoyé par l'outil
 //   épinglé : le banc n'écrit aucune requête au modèle.
-import { existsSync, readdirSync, readFileSync, realpathSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, realpathSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { AGENT_RUN_FILE, type ConfigurationFile, type Kit, WITH_FRAMING } from "../../score/configuration.ts";
 import { CONDITION_NAMES, CONDITIONS_FORMAT, type ConditionName, type ConditionsReading, type ConditionValues, expectedConditions, PROBE_GATEWAY_FILE, readingCategory, refusedRequests, refusedServedConditions } from "../../score/conditions.ts";
@@ -182,11 +182,17 @@ export async function minimalPrompt(host: Host, { adapter, configuration, prompt
     if (abort.aborted) break;
     const at = host.now().toISOString();
     let again = true;
+    const folders: string[] = [];
+    const folder = (prefix: string) => {
+      const path = realpathSync(host.temp(prefix));
+      folders.push(path);
+      return path;
+    };
     try {
       await host.docker.removeGateway(gateway, network);
       await host.docker.startGateway(gateway, network, rules);
-      const workDir = realpathSync(host.temp("agent-run-conditions-"));
-      const output = realpathSync(host.temp("agent-run-conditions-log-"));
+      const workDir = folder("agent-run-conditions-");
+      const output = folder("agent-run-conditions-log-");
       const exit = await host.docker.runAgent({ args: [...containerArgs(name, workDir, network), adapter.image, ...adapter.command(prompt, configuration)], container: name, workDir, journalPath: join(output, adapter.journalName), stderrPath: join(output, "stderr.txt"), ceilingMs: MINIMAL_PROMPT_CEILING_MS, abort });
       const log = await host.docker.gatewayLog(gateway);
       if (log === undefined || log === "") throw new Error("the log of the gateway cannot be read");
@@ -199,7 +205,7 @@ export async function minimalPrompt(host: Host, { adapter, configuration, prompt
       attempts.push({ at, result: redact(`error: ${message(error)}`) });
     } finally {
       // Un nettoyage qui échoue ne fait pas perdre ce que l'essai a lu.
-      for (const clean of [() => host.docker.remove(name), () => host.docker.removeGateway(gateway, network)]) {
+      for (const clean of [() => host.docker.remove(name), () => host.docker.removeGateway(gateway, network), ...folders.map((path) => () => rmSync(path, { recursive: true, force: true }))]) {
         try {
           await clean();
         } catch (error) {
