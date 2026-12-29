@@ -1,12 +1,27 @@
 // Le lanceur étendu au kit du cadrage (#317, revue de conception, A1 à A5) :
 // le kit donné, l'ordre de test des 25 lancements, la répétition sur une
 // branche et les démarrages dans le désordre.
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
-import { beforeAll, describe, expect, it } from "vitest";
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { readJsonFixture, variant } from "./real-fixtures.ts";
 import { AS_IS, AS_IS_KIT, BENCH, candidateOf, dispatches, FRAMING, type Json, kitCitation, OTHER, sandbox } from "./support/launcher-sandbox.ts";
 import { testKit, testOrderRepository } from "./support/test-order.ts";
+
+// Chaque cas lance le lanceur et ses faux outils, un processus par appel : le
+// délai de 5 s par défaut ne tient pas sur une machine chargée.
+vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
+
+// Dépôts jetables, supprimés à la fin (le lien node_modules, pas sa cible).
+const repositories: string[] = [];
+const repositoryWith = (...kit: Parameters<typeof testOrderRepository>) => {
+  const repository = testOrderRepository(...kit);
+  repositories.push(dirname(repository.root));
+  return repository;
+};
+afterAll(() => {
+  for (const dir of repositories) rmSync(dir, { recursive: true, force: true });
+});
 
 type Box = ReturnType<typeof sandbox>;
 const refuses = (box: Box, args: string[], message: string) => {
@@ -68,14 +83,14 @@ describe("the kit given to the launcher", () => {
   });
 
   it("refuses a kit in the format of the other campaign, or that does not exist yet", () => {
-    const repository = testOrderRepository({ ...testKit(), format: "kit-campaign/1", dockerVm: { memoryBytes: 1, desktop: "x" } });
+    const repository = repositoryWith({ ...testKit(), format: "kit-campaign/1", dockerVm: { memoryBytes: 1, desktop: "x" } });
     refuses(sandbox({}, repository), ["plan", "--kit", FRAMING, repository.benchCommit], "is in format kit-campaign/1, where kit-campaign/2 is expected");
     // Un rang manquant : refusé par la forme du kit, sans trace d'erreur brute.
-    const short = testOrderRepository(testKit(testKit().phaseD.filter((entry) => !("rank" in entry && entry.rank === 5))));
+    const short = repositoryWith(testKit(testKit().phaseD.filter((entry) => !("rank" in entry && entry.rank === 5))));
     const refused = sandbox({}, short).run("plan", "--kit", FRAMING, short.benchCommit);
     expect(refused.stderr).toContain(`Refused: ${FRAMING} gives ranks 1, 2, 3, 4 of claude-code-without-framing`);
     expect(refused.stderr).not.toMatch(/\n\s+at /);
-    const without = testOrderRepository(null);
+    const without = repositoryWith(null);
     refuses(sandbox({}, without), ["plan", "--kit", FRAMING, without.benchCommit], `no kit ${FRAMING}`);
   });
 });
@@ -83,7 +98,7 @@ describe("the kit given to the launcher", () => {
 describe("the test order of the 25 launches", () => {
   let repository: { root: string; benchCommit: string };
   beforeAll(() => {
-    repository = testOrderRepository();
+    repository = repositoryWith();
   });
 
   it("is planned in full and ends on a reference, nothing launched", () => {
@@ -122,12 +137,12 @@ describe("the test order of the 25 launches", () => {
       `Out of order: launch 4 started at ${minute(3)}, not after launch 3 (${minute(120)})`,
       `Out of order: launch 9 started at ${minute(6.5)}, not after launch 8 (${minute(7)})`,
     ]);
-  }, 60_000);
+  });
 
   it("is refused when it is incomplete", () => {
     const references = [1, 2, 3, 4].map((reference) => ({ reference }));
     const runs = (...ids: string[]) => ids.flatMap((configuration) => [1, 2, 3, 4, 5].map((rank) => ({ configuration, rank })));
-    const incomplete = testOrderRepository(testKit([...references, ...runs("claude-code-without-framing", "antigravity-cli-without-framing", "claude-code-with-framing"), { reference: 5 }]));
+    const incomplete = repositoryWith(testKit([...references, ...runs("claude-code-without-framing", "antigravity-cli-without-framing", "claude-code-with-framing"), { reference: 5 }]));
     const box = sandbox({}, incomplete);
     refuses(box, ["plan", "--kit", FRAMING, incomplete.benchCommit], `${FRAMING}: the order has no launch of antigravity-cli-with-framing`);
     refuses(box, ["launch", "--kit", FRAMING, incomplete.benchCommit, box.journal], `${FRAMING}: the order has no launch of antigravity-cli-with-framing`);
@@ -138,7 +153,7 @@ describe("the test order of the 25 launches", () => {
     const box = sandbox({});
     box.setState((state) => Object.assign(state.git as Json, { originMain: OTHER }));
     refuses(box, ["launch", "--kit", AS_IS, BENCH, box.journal], `origin/main ${OTHER}, where the bench commit is ${BENCH}`);
-    const real = testOrderRepository();
+    const real = repositoryWith();
     writeFileSync(join(real.root, "prompts/framing/campaign.json"), "{}");
     refuses(sandbox({}, real), ["plan", "--kit", FRAMING, real.benchCommit], "the worktree is not clean");
   });
