@@ -53,6 +53,8 @@ Un run cadré se compare aux runs sans cadrage de décembre. La comparaison ne v
 - **Relevé refusé cru sur parole** (relecture Gemini). `agent-run` lisait le champ `outcome`. Il refait la catégorie sur les valeurs du relevé et sur le journal de sa sonde ; un écart dans l'un ou l'autre bloque.
 - **PR et fichiers étrangers aux refus** (relecture Gemini). Une PR fusionnée ailleurs que dans `main` levait le refus, et un `.DS_Store` empêchait tout lancement cadré. Seules les PR vers `main` et les fichiers de refus comptent.
 - **Deux imprécisions** (relecture Gemini). La lecture d'un relevé refusé ne savait comparer qu'à un seul modèle attendu, et le prompt minimal laissait ses dossiers temporaires.
+- **Image présente déclarée absente** (défaut trouvé par Karim au premier run de contrôle, relevés 20261229T133503Z et 20261229T134708Z). `docker image ls` montrait l'image, `docker image inspect` par nom court ne la trouvait pas. Le Resource Saver de Docker Desktop avait arrêté la VM, et son proxy répondait lui-même 404, sans réveiller la VM : son journal porte ces 404 à l'heure des deux refus. Le banc lit maintenant ses images par leur nom complet (`docker.io/library/…`), qui atteint le démon.
+- **Défaut qui disparaissait quand on le cherchait.** Une demande par identifiant ou par nom complet réveillait la VM, et le nom court répondait ensuite. La reproduction a attendu la mise en veille, lue dans le journal de Docker Desktop, sans interroger Docker.
 
 ## Leçons
 
@@ -60,15 +62,19 @@ Un run cadré se compare aux runs sans cadrage de décembre. La comparaison ne v
 - **Écrire tôt ce qui doit rester.** Un refus gardé sur la machine avant la première commande Git ne dépend plus de Git ni de GitHub.
 - **Casser chaque correction pour voir son témoin échouer.** Les corrections des revues et leurs témoins ont été écrits ensemble ; les casser une par une a montré que les sept témoins détectent.
 - **Relire chaque champ comme s'il pouvait mentir.** Un `framing` mal écrit, un `outcome` faux ou une empreinte prise au mauvais endroit passaient sans bruit. La valeur sûre est celle qui se recalcule sur la source.
+- **Une commande de diagnostic peut changer ce qu'elle observe.** Le premier `docker image inspect` réussi a réveillé la VM et effacé le symptôme. Il faut remettre la machine dans l'état du défaut avant de conclure.
+- **« Absent » dépend de qui répond.** Un intermédiaire peut répondre à la place du démon. Le journal de l'intermédiaire a donné la cause, pas la sortie de la commande.
 
 ## Vérifier soi-même
 
 - `npm test -- --project pure tests/runner/agent-run` : `Tests  356 passed (356)`.
 - `npm test -- tests/verdict` : `Tests  121 passed (121)`.
 - `npm run migrabench -- agent-run --record-docker-vm` : `written: prompts/framing/docker-vm.json, to commit by a pull request`, avec `"ncpu": 14` dans le fichier.
+- `docker image inspect migrabench-agent-claude-code`, VM arrêtée depuis plus de cinq minutes sans commande Docker : `Error response from daemon: {"message":"No such image: migrabench-agent-claude-code"}`. Avec `docker.io/library/migrabench-agent-claude-code`, l'image `sha256:408a992a…` est trouvée (29/12, commit `b010ee76`, arbre propre).
 
 ## Pour aller plus loin
 
+- Resource Saver de Docker Desktop : https://docs.docker.com/desktop/use-desktop/resource-saver/.
 - #314 : les runs de contrôle cadrés, premiers vrais relevés de conditions.
 - #316 : le second gel, qui fige le kit et écrit `prompts/framing/campaign.json`.
 - `docs/adr/0016-second-gel-et-reutilisation-des-runs.md` : pourquoi réutiliser les runs de décembre, et quand y renoncer.
