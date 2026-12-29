@@ -13,10 +13,11 @@ import { ROOT } from "../../shared/root.ts";
 function build(exitCode: number) {
   const bin = mkdtempSync(join(tmpdir(), "mb-offline-docker-"));
   const log = join(bin, "args.txt");
-  writeFileSync(join(bin, "docker"), `#!/bin/sh\nprintf '%s\\n' "$@" > "${log}"\nfor context; do :; done\ntest -f "$context/legacy-app/pom.xml" || exit 90\nexit ${exitCode}\n`);
+  writeFileSync(join(bin, "docker"), `#!/bin/sh\nprintf '%s\\n' "$@" > "${log}"\nfor context; do :; done\ncp "$context/legacy-app/pom.xml" "${bin}/pom.xml"\ntest -f "$context/legacy-app/pom.xml" || exit 90\nexit ${exitCode}\n`);
   chmodSync(join(bin, "docker"), 0o755);
   const { status } = spawnSync(process.execPath, [join(ROOT, "scripts/provided-stack-offline-build.ts")], { env: { ...process.env, PATH: `${bin}${delimiter}${process.env.PATH}` } });
-  return { status, args: existsSync(log) ? readFileSync(log, "utf8").trim().split("\n") : [] };
+  const pom = join(bin, "pom.xml");
+  return { status, pom: existsSync(pom) ? readFileSync(pom, "utf8") : "", args: existsSync(log) ? readFileSync(log, "utf8").trim().split("\n") : [] };
 }
 
 describe("offline build of the provided stack", () => {
@@ -36,6 +37,17 @@ describe("offline build of the provided stack", () => {
 
     expect(relative(ROOT, context).startsWith("..")).toBe(true);
     expect(existsSync(context)).toBe(false);
+  });
+
+  // Sans cela, une seconde construction sur le même builder reprendrait les
+  // couches de la première sans rien lire dans le dépôt Maven.
+  it("never reuses the layers of a previous build: the pom.xml differs by a final comment", () => {
+    const [first, second] = [build(0).pom, build(0).pom];
+
+    expect(first).not.toBe(second);
+    const withoutFinalComment = (pom: string) => pom.replace(/<!-- [0-9a-f-]+ -->\n$/, "");
+    expect(withoutFinalComment(first)).toBe(withoutFinalComment(second));
+    expect(withoutFinalComment(first)).toMatch(/<\/project>\s*$/);
   });
 
   it("fails when the build fails (witness)", () => {

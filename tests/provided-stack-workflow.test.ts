@@ -42,7 +42,11 @@ describe("two-stacks job, Maven repository of the provided stack", () => {
 
   it("imports and proves only a restored repository, exports and saves only a missing one", () => {
     for (const name of [IMPORT, OFFLINE]) expect(step(name)).toContain(HIT);
-    for (const name of [EXPORT, SAVE]) expect(step(name)).toContain(MISS);
+    expect(step(EXPORT)).toContain(MISS);
+    // Une clé ne se réécrit pas : un dossier vide, laissé par une extraction en
+    // échec, resterait sous elle et ferait échouer chaque construction témoin.
+    expect(step(EXPORT)).toContain("id: provided-stack-maven-export\n");
+    expect(step(SAVE)).toContain("if: steps.provided-stack-maven-export.outcome == 'success'\n");
   });
 
   it("reads and writes the cache of the provided stack, in a folder of its own", () => {
@@ -61,5 +65,8 @@ describe("two-stacks job, Maven repository of the provided stack", () => {
   // de toutes.
   it("runs on main, so that every pull request finds the cache", () => {
     expect(workflow).toMatch(/\n {2}push:\n {4}branches: \[main\]\n/);
+    const [pullRequest, push] = [...workflow.matchAll(/\n {4}paths:\n((?: {6}- .*\n)+)/g)].map((match) => match[1]);
+    expect(pullRequest).toContain("provided-stack-offline-build.ts");
+    expect(push).toBe(pullRequest);
   });
 });
