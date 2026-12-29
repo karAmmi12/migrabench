@@ -80,6 +80,13 @@ async function docker(args: string[], timeoutMs?: number): Promise<{ code: numbe
   return result;
 }
 
+// Une image du banc, lue par son nom complet (#312). Quand le Resource Saver a
+// arrêté la VM, le proxy de Docker Desktop répond lui-même 404 au nom court
+// d'une image présente, sans réveiller la VM ; le nom complet atteint le démon
+// (relevé le 29/12, Docker Desktop 4.55.0). `docker run` lit la même image
+// sous les deux noms.
+const inspectImage = (name: string, format: string) => docker(["image", "inspect", `docker.io/library/${name}`, "--format", format]);
+
 export async function runAgent({ args, container, journalPath, stderrPath, ceilingMs, abort }: Parameters<Host["docker"]["runAgent"]>[0]): Promise<AgentExit> {
   const journal = openSync(journalPath, "w");
   const stderr = openSync(stderrPath, "w");
@@ -200,7 +207,7 @@ async function inspected(container: string): Promise<{ State: { Running: boolean
 
 export const providedStackDocker: Host["providedStack"] = {
   imageId: async (name) => {
-    const result = await docker(["image", "inspect", name, "--format", "{{.Id}}"]);
+    const result = await inspectImage(name, "{{.Id}}");
     return result.code === 0 ? result.stdout.trim() : undefined;
   },
   run: async (args) => {
@@ -343,7 +350,7 @@ export function realHost(): Host {
     },
     docker: {
       image: async (name) => {
-        const result = await docker(["image", "inspect", name, "--format", "{{.Id}} {{json .Config.Labels}}"]);
+        const result = await inspectImage(name, "{{.Id}} {{json .Config.Labels}}");
         if (result.code !== 0) return { present: false };
         const [id = "", ...json] = result.stdout.trim().split(" ");
         const labels = JSON.parse(json.join(" ") || "null") as Record<string, string> | null;
