@@ -515,7 +515,7 @@ Le run compte dans N dans tous les cas où l'agent a démarré (Q11, règle 7) :
 
 | Cas | Traitement |
 |---|---|
-| L'agent ne charge aucun skill, ou n'utilise pas la pile | compté ; affiché « skills chargés : 0, 1 ou 2 », « pile utilisée : oui ou non » |
+| L'agent ne charge aucun skill, ou n'utilise pas la pile | compté ; affiché « chargés : X, partiels : Y, non chargés : Z », « pile utilisée : oui ou non » |
 | La pile tombe pendant l'agent | compté, sans relance : l'agent a pu la provoquer ; mention « pile perdue », journal versionné |
 | La pile ne démarre pas avant l'agent | refus, hors budget, aucun run |
 | Arrêt pour mémoire d'un conteneur ou de la VM pendant l'agent (modification du 16/12/2026) | compté ; mention « arrêt pour mémoire » dans le profil ; la campagne s'arrête jusqu'à la décision de Karim |
@@ -525,6 +525,49 @@ skills chargés se lisent dans le journal de session, l'usage de la pile dans
 son journal d'accès (les trois ports), sans les requêtes de la sonde du banc. Un journal absent
 ou illisible donne « non mesuré ». Les lecteurs s'écrivent sur les vrais
 journaux des runs de contrôle, avant G2.
+
+**Modification du 29/12/2026** (décision de Karim, revue de conception de
+#315). Le libellé « skills chargés : 0, 1 ou 2 » devient « chargés : X,
+partiels : Y, non chargés : Z », le même pour les deux outils. « non mesurés :
+W » s'y ajoute si un skill n'est pas mesuré.
+
+- **Trois états**, selon le corps que l'agent a **réellement reçu**, quel que
+  soit le moyen. Le corps est ce qui suit l'en-tête du `SKILL.md`.
+  - **Chargé** : tout le corps a été reçu, en une ou plusieurs fois.
+  - **Partiel** : une partie seulement. Affiché à part, jamais compté comme
+    chargé.
+  - **Non chargé** : rien du corps. Un skill listé, nommé dans une commande, ou
+    dont seul l'en-tête est lu, n'est pas chargé.
+- **Lecture par lignes** (Claude Code, et sorties de commandes d'Antigravity
+  CLI) : le texte reçu se compare au `SKILL.md` versionné. Un skill est partiel
+  si au moins une **ligne distinctive** de son corps a été reçue : 20 caractères
+  au moins, et absente de l'autre skill. Des lignes plus courtes (`}`,
+  `return null;`) se retrouvent dans les journaux des runs sans cadrage.
+- **Claude Code** : le journal garde, à côté de ce que l'agent a reçu, une
+  version plus longue d'une sortie tronquée (`tool_use_result`). Elle n'est
+  jamais lue.
+- **Antigravity CLI, `read_file`** : le journal n'écrit que la taille lue.
+  Taille entière du fichier : chargé. Plus petite : partiel. Absente, ou qui
+  n'est pas possible pour ce fichier : non mesuré. Une **lecture bornée**
+  (`StartLine`, `EndLine`) n'est pas jugée sur sa seule taille, car le journal
+  ne dit pas si c'est celle de la partie ou du fichier : elle donne
+  partiel. Des lectures bornées ne font un skill chargé que si elles couvrent
+  tout le corps sans se recouvrir, à la taille exacte des lignes demandées.
+- **Antigravity CLI, commande** : elle compte seulement si le journal montre ce
+  que l'agent a reçu. Sortie entière : la lecture par lignes. Sortie tronquée :
+  partiel au mieux, jamais chargé. Sortie absente du journal, ou sortie
+  complète relue ensuite par `read_file` : non mesuré, jamais chargé.
+- **« Pile utilisée : non »** exige deux journaux d'accès présents et lisibles en
+  entier, où les requêtes de la sonde du banc se retrouvent avant le départ de
+  l'agent. Une seule requête de l'agent, dans un seul journal, suffit pour
+  « oui ». Une requête sans signature du banc entre sa sonde et le départ de
+  l'agent, ou une requête signée après ce départ, montre un désaccord des
+  horloges : non mesuré. Sinon, tout autre cas est « non mesuré ».
+- Un sous-agent lancé dont le journal ne montre pas les lectures, ou une seule
+  ligne illisible du journal de session : non mesuré, sauf, dans le premier cas,
+  un skill chargé par ailleurs.
+- Ces relevés sont dans l'en-tête du profil (`framingUsage`), absents sans
+  cadrage.
 
 ### Configurations et campagne
 
