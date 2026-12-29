@@ -1,5 +1,6 @@
 // Le témoin de compte (spec 07, modification du 29/12/2026) : la configuration
-// des cinq runs sans cadrage de Claude Code, au nom et aux listes de runs près.
+// des cinq runs sans cadrage de Claude Code, au nom et aux listes de runs près, et au contrôle
+// des conditions qu'elle demande.
 // Le compte ne s'y lit pas : la configuration n'en porte que l'offre.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -13,9 +14,9 @@ const read = (path: string) => JSON.parse(readFileSync(join(ROOT, path), "utf8")
 const ID = "claude-code-account-witness";
 const file = read(`fixtures/control-runs/${ID}.json`);
 
-it("differs from the configuration without framing by its name and its runs alone", () => {
+it("differs from the configuration without framing by its name, its runs and the check of its conditions alone", () => {
   const { campaign: _, ...december } = read("results/configurations/claude-code-without-framing.json");
-  expect(file).toEqual({ ...december, id: ID, directory: `candidates/${ID}`, runs: [], substituted: [], interruptions: [] });
+  expect(file).toEqual({ ...december, id: ID, directory: `candidates/${ID}`, runs: [], substituted: [], interruptions: [], checkConditions: true });
 });
 
 it("declares the model, the effort, the access, the kit and the gateway rules that the five runs give", () => {
