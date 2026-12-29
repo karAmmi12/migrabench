@@ -255,9 +255,8 @@ describe("the use of the provided stack", () => {
     // depuis l'adresse que l'agent aura.
     expect(unused.application).toMatch(/ 172\.22\.0\.5 .*"curl/);
     expect(PROBE_AGENT).toBe(PROBE_USER_AGENT);
-    const signed = `2026-12-29T14:50:00.000+0000 8080 172.22.0.3 "GET / HTTP/1.1" 401 "${PROBE_AGENT}"\n`;
     const local = '2026-12-29T14:50:00.000+0000 8080 0:0:0:0:0:0:0:1 "GET / HTTP/1.1" 401 "curl/8.18.0"\n';
-    expect(stackUsage({ ...unused, application: unused.application + signed + local }, start)).toEqual({ state: "no" });
+    expect(stackUsage({ ...unused, application: unused.application + local }, start)).toEqual({ state: "no" });
   });
 
   it("is yes from one request of the agent, on any of the three ports, even if the other log is missing", () => {
@@ -278,6 +277,14 @@ describe("the use of the provided stack", () => {
       expect(stackUsage(files, start), reason).toEqual({ state: "unmeasured", reason });
     }
     expect(stackUsage(unused, "hier")).toEqual({ state: "unmeasured", reason: "the start of the agent is not a time" });
+  });
+
+  // Un agent qui prendrait la signature de la sonde ne donne pas « non », et ne
+  // cache pas ses autres requêtes.
+  it("is never no when a signed request comes after the start of the agent", () => {
+    const signed = `2026-12-29T14:51:00.000+0000 8080 172.22.0.5 "GET / HTTP/1.1" 401 "${PROBE_AGENT}"\n`;
+    expect(stackUsage({ ...unused, application: unused.application + signed }, start)).toEqual({ state: "unmeasured", reason: "application.log has requests of the bench after the start of the agent" });
+    expect(stackUsage({ ...unused, application: unused.application + agentLine("2026-12-29T14:50:00.000+0000") + signed }, start)).toEqual({ state: "yes" });
   });
 
   it("is not measured when the clocks of the host and of the VM disagree", () => {
