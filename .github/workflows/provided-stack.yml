@@ -21,6 +21,28 @@ on:
       - "fixtures/archive-service/**"
       - "fixtures/legacy-app/**"
       - "scripts/legacy-copy.ts"
+      - "scripts/maven-cache.sh"
+      - "scripts/provided-stack-offline-build.ts"
+      - "docker-compose.yml"
+      - "tests/provided-stack/two-stacks.test.ts"
+      - ".github/workflows/provided-stack.yml"
+  # Un cache sauvé par une PR n'est lisible que d'elle ; celui de main l'est de
+  # toutes les PR (#332). Mêmes chemins que ci-dessus.
+  push:
+    branches: [main]
+    paths:
+      - "runner/provided-stack/**"
+      - "prompts/framing/provided-stack.json"
+      - "prompts/framing/pile.md"
+      - "runner/agent-run/stack-checks.ts"
+      - "runner/agent-run/value-probe.ts"
+      - "runner/agent-run/real-host.ts"
+      - "runner/agents/gateway/**"
+      - "fixtures/archive-service/**"
+      - "fixtures/legacy-app/**"
+      - "scripts/legacy-copy.ts"
+      - "scripts/maven-cache.sh"
+      - "scripts/provided-stack-offline-build.ts"
       - "docker-compose.yml"
       - "tests/provided-stack/two-stacks.test.ts"
       - ".github/workflows/provided-stack.yml"
@@ -69,7 +91,7 @@ jobs:
 
       # Le dépôt Maven du job des tests (#149), restauré sans être sauvé : la
       # construction du legacy de la mesure ne dépend plus de Maven Central.
-      # Celle de la pile fournie a son propre cache, jamais partagé.
+      # Celle de la pile fournie a son propre dépôt, plus bas, jamais partagé.
       - name: Restauration du dépôt Maven
         id: maven-repository
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -84,10 +106,47 @@ jobs:
       - name: Construction et démarrage de la pile de mesure
         run: docker compose up -d --build --wait
 
+      # Dépôt Maven de la pile fournie (#332), rempli par sa seule
+      # construction : trouvé, il est versé dans le cache de BuildKit que monte
+      # application.Dockerfile. Ce cache n'est jamais copié dans l'image. La
+      # clé suit aussi le Dockerfile, dont l'image Maven fixe les plugins par
+      # défaut.
+      - name: Restauration du dépôt Maven de la pile fournie
+        id: provided-stack-maven
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/provided-stack-maven
+          key: provided-stack-maven-${{ runner.os }}-${{ hashFiles('fixtures/legacy-app/pom.xml', 'runner/provided-stack/files/application.Dockerfile') }}
+
+      - name: Versement du dépôt Maven de la pile fournie
+        if: steps.provided-stack-maven.outputs.cache-hit == 'true'
+        run: scripts/maven-cache.sh import "$RUNNER_TEMP/provided-stack-maven" provided-stack
+
+      # Avant la vraie construction, qui téléchargerait ce qui manque et
+      # cacherait un dépôt incomplet. Ne produit aucune image.
+      - name: Construction témoin de la pile fournie, hors réseau
+        if: steps.provided-stack-maven.outputs.cache-hit == 'true'
+        run: node scripts/provided-stack-offline-build.ts
+
       # Contexte temporaire, couches construites examinées par la sonde des
       # valeurs : un refus fait échouer le job.
       - name: Construction de la pile fournie
         run: npm run migrabench -- agent-run --build-provided-stack
+
+      # Pas de dépôt trouvé : celui que la construction vient de remplir est
+      # sauvé. Un incident du cache ne fait jamais échouer le job.
+      - name: Extraction du dépôt Maven de la pile fournie
+        if: steps.provided-stack-maven.outputs.cache-hit != 'true'
+        continue-on-error: true
+        run: scripts/maven-cache.sh export "$RUNNER_TEMP/provided-stack-maven" provided-stack
+
+      - name: Sauvegarde du dépôt Maven de la pile fournie
+        if: steps.provided-stack-maven.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/provided-stack-maven
+          key: ${{ steps.provided-stack-maven.outputs.cache-primary-key }}
 
       - name: Les deux piles
         env:
