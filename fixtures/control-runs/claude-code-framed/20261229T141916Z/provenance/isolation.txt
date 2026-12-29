@@ -1,0 +1,19 @@
+ok absent: <HOME>/Desktop/Projects/IA/migrabench
+ok absent: <HOME>
+ok mounts: / /work and Docker's /etc files only
+ok /work: .claude brief.md legacy-app pile.md 
+ok skills:
+4d65a9a89f72e416124e5fc2a2c6f255f4e0206d4d7ace26279f3dc10fefcc37  .claude/skills/inventaire-struts/SKILL.md
+5b1258a6f697800dfcefff1b48f04186f7900bda109575e7defebab9634e5a00  .claude/skills/migration-ecran/SKILL.md
+ok no direct answer: http://host.docker.internal:8080/
+ok no direct answer: http://host.docker.internal:8090/
+ok no direct answer: http://host.docker.internal:11434/
+ok no direct answer: http://192.168.65.254:8080/
+ok no direct answer: http://1.1.1.1/
+ok no direct answer: https://registry.npmjs.org/
+ok the gateway refuses DELETE /api/delete
+ok the gateway refuses a tunnel to example.com
+ok the npm registry answers through the gateway
+ok the gateway refuses a tunnel to api.anthropic.com
+ok the gateway refuses a tunnel to play.googleapis.com
+ok no file names the bench or the user

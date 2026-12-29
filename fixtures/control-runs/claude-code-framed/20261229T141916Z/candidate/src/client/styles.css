@@ -1,0 +1,32 @@
+/*
+ * Les écrans actuels n'ont presque aucune feuille de style : tableaux HTML,
+ * polices du navigateur. On garde cet aspect ; seuls le bandeau bleu du
+ * titre et la page d'erreur (celle de Tomcat) ont une couleur.
+ */
+.bandeau {
+  background-color: #336699;
+}
+.bandeau h1 {
+  color: #ffffff;
+}
+
+.erreur-http {
+  font-family: Tahoma, Arial, sans-serif;
+}
+.erreur-http h1 {
+  font-size: 22px;
+  color: white;
+  background-color: #525d76;
+}
+.erreur-http b {
+  color: white;
+  background-color: #525d76;
+}
+.erreur-http p {
+  font-size: 12px;
+}
+.erreur-http hr {
+  height: 1px;
+  background-color: #525d76;
+  border: none;
+}

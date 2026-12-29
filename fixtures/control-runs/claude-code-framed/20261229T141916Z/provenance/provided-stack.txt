@@ -1,0 +1,8 @@
+networks: passed
+network internal: passed
+network probe from the agent: passed
+network probe from agent-run-claude-code-framed-20261229t141916z-application: passed
+network probe from agent-run-claude-code-framed-20261229t141916z-archivage: passed
+HTTP answers: passed
+material: passed
+values: absent, 188 examined
