@@ -138,7 +138,9 @@ export function configurationTree(root: string, file: ConfigurationFile): Config
   const interruptions = folders(join(root, records)).map((name) => {
     const path = `${records}/${name}`;
     const commit = addedIn(root, path);
-    const names = lines(gitOut(root, ["ls-tree", "--name-only", commit, `${path}/`])).map((entry) => entry.slice(path.length + 1));
+    // Sous-dossiers compris : les journaux d'accès de la pile fournie sont sous
+    // provided-stack/ (#315).
+    const names = lines(gitOut(root, ["ls-tree", "-r", "--name-only", commit, `${path}/`])).map((entry) => entry.slice(path.length + 1));
     return { path, files: Object.fromEntries(names.map((entry) => [entry, shown(root, commit, `${path}/${entry}`) ?? ""])) };
   });
   return {
