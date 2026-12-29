@@ -9,7 +9,7 @@
 //   run-03). La réponse 401 et le refus de la passerelle, absents des dix
 //   runs, sont construits sur la même requête, statut et champs de réponse
 //   changés.
-import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { conditionsReading, expectedOf, type LocalConditions, minimalPrompt, readLocalConditions } from "../../../runner/agent-run/conditions.ts";
@@ -218,6 +218,18 @@ describe("the minimal prompt (cases 3 and 4)", () => {
     expect(h.calls).toContain("docker rm agent-run-x-conditions");
     expect(reading!.outcome).toBe("conforming");
     expect(reading!.probe!.gateway.file).toBe("probe-gateway.jsonl");
+  });
+
+  it("leaves none of its temporary folders, whatever the attempts gave (review of #337, witness)", async () => {
+    for (const logs of [[LOGS.ok], [LOGS.unavailable], [new Error("docker network create failed")]]) {
+      const h = host({ minimalPrompt: logs });
+      const made: string[] = [];
+      const temp = h.temp;
+      h.temp = (prefix) => (made.push(temp(prefix)), made.at(-1)!);
+      await send(h);
+      if (logs[0] === LOGS.unavailable) expect(made).toHaveLength(6);
+      expect(made.filter((path) => existsSync(path))).toEqual([]);
+    }
   });
 
   it("conforms with a 429 or a 503 beside a conforming answer 200", async () => {

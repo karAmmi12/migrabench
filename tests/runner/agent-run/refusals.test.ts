@@ -31,7 +31,7 @@ const put = (file: string, content: string) => {
   mkdirSync(dirname(join(root, file)), { recursive: true });
   writeFileSync(join(root, file), content);
 };
-const setPulls = (list: { headRefName: string; state: string }[]) => writeFileSync(pulls, JSON.stringify(list));
+const setPulls = (list: { headRefName: string; state: string; baseRefName?: string }[]) => writeFileSync(pulls, JSON.stringify(list.map((pull) => ({ baseRefName: "main", ...pull }))));
 
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), "mb-refusals-"));
@@ -120,6 +120,25 @@ describe("the refusals that block", () => {
     expect(refusalHistory(root, state).pending()).toEqual(["conditions/x-1", "conditions/y-2"]);
   });
 
+  it("a branch whose pull request is merged into another branch than main (review of #337, witness)", () => {
+    refusalHistory(root, state).publish(refusal());
+    rmSync(state, { recursive: true });
+    setPulls([{ headRefName: BRANCH, state: "MERGED", baseRefName: "feat/other" }]);
+    expect(refusalHistory(root, state).pending()).toEqual([BRANCH]);
+    expect(readFileSync(join(dir, "gh.log"), "utf8")).toContain("--json headRefName,baseRefName,state");
+  });
+
+  it("are not the other files of the state folder, a .DS_Store included (review of #337)", () => {
+    mkdirSync(state, { recursive: true });
+    writeFileSync(join(state, ".DS_Store"), "\0\0\0\u0001Bud1");
+    expect(refusalHistory(root, state).pending()).toEqual([]);
+    refusalHistory(root, state).publish(refusal());
+    expect(refusalHistory(root, state).pending()).toEqual([BRANCH]);
+    // Un refus illisible ne passe pas pour absent (témoin).
+    writeFileSync(join(state, "conditions-x-1.json"), "{");
+    expect(() => refusalHistory(root, state).pending()).toThrow();
+  });
+
   it("throws when GitHub does not answer", () => {
     writeFileSync(join(dir, "down"), "");
     expect(() => refusalHistory(root, state).pending()).toThrow("could not resolve host");
@@ -130,6 +149,7 @@ describe("the history of origin/main", () => {
   it("gives the refused readings of counted and control launches, never the conforming one of a run, even when the local tree lacks them", () => {
     const start = git(root, "rev-parse", "HEAD");
     put(READING, DEVIATION);
+    put(READING.replace("conditions.json", "probe-gateway.jsonl"), "probe\n");
     put("fixtures/control-runs/claude-code-framed/conditions/20261223T110000Z/conditions.json", UNVERIFIED);
     put("fixtures/control-runs/claude-code-framed/20261223T120000Z/provenance/conditions.json", readingText("conforming"));
     git(root, "add", "-A");
@@ -138,7 +158,7 @@ describe("the history of origin/main", () => {
     git(root, "switch", "--quiet", "--detach", start);
     expect(refusalHistory(root, state).readings()).toEqual([
       { path: "fixtures/control-runs/claude-code-framed/conditions/20261223T110000Z/conditions.json", text: UNVERIFIED },
-      { path: READING, text: DEVIATION },
+      { path: READING, text: DEVIATION, probeGateway: "probe\n" },
     ]);
   });
 

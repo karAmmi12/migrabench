@@ -15,7 +15,7 @@
 //   du premier run de contrôle cadré, s'ajoute en fixture en S5 (#314).
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { type ConditionName, type ConditionsCampaign, type ConditionsReading, CONDITION_NAMES, CONDITIONS_FORMAT, checkCampaignConditions, expectedConditions, type FramedLaunch, readingCategory, refusedRequests, servedConditions } from "../../score/conditions.ts";
+import { type ConditionName, type ConditionsCampaign, type ConditionsReading, CONDITION_NAMES, CONDITIONS_FORMAT, checkCampaignConditions, expectedConditions, type FramedLaunch, readingCategory, refusedRequests, refusedServedConditions, servedConditions } from "../../score/conditions.ts";
 import { checkKitCampaign, KIT_CAMPAIGN_PATH, type KitCampaign } from "../../score/kit-campaign.ts";
 import { cited, sha256 } from "../../shared/digest.ts";
 
@@ -297,6 +297,12 @@ describe("an answer 200 without served model next to a named one, in the log of 
     expect(() => checkCampaignConditions(refused(BLIND_AND_OTHER, "deviation", ["claude-haiku-5-5", "claude-sonnet-5-5"]))).toThrow(`${path} is a deviation (servedModels)`);
     // Un relevé qui tait l'autre modèle ne passe pas pour « non vérifié ».
     expect(() => checkCampaignConditions(refused(BLIND_AND_OTHER, "unverified"))).toThrow(`${path}: the reading gives servedModels none, where its probe shows ["claude-haiku-5-5","claude-sonnet-5-5"]`);
+  });
+
+  it("is read against each of several expected models (review of #337, witness)", () => {
+    const expected = { ...expectedConditions(CLAUDE, KIT), servedModels: ["claude-opus-5-5", "claude-sonnet-5-5"] };
+    expect(refusedServedConditions(BLIND, expected)).toEqual({});
+    expect(refusedServedConditions(BLIND_AND_OTHER, expected)).toEqual({ servedModels: ["claude-haiku-5-5", "claude-sonnet-5-5"] });
   });
 
   it("is refused in the reading of a run, even one that says it conforms (witness)", () => {

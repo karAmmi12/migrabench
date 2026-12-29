@@ -7,7 +7,7 @@ import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { agentRun, recoverRun } from "../../../runner/agent-run/run.ts";
 import { DOCKER_VM_FILE, FRAMING_KIT_CAMPAIGN, PROVIDED_STACK_IMAGES_FILE, skillListing } from "../../../runner/agent-run/framing.ts";
-import type { RunState } from "../../../runner/agent-run/host.ts";
+import type { Refusal, RunState } from "../../../runner/agent-run/host.ts";
 import { type ConditionsReading, expectedConditions, readingCategory } from "../../../score/conditions.ts";
 import { cited, sha256 } from "../../../shared/digest.ts";
 import { ACCOUNT, type FakeHost, readJson, TOKEN, VM_OF_04_12 } from "./fake-host.ts";
@@ -22,6 +22,18 @@ const write = (h: FakeHost, path: string, content: string) => (mkdirSync(dirname
 const reading = (h: FakeHost, at = 0) => {
   const files = h.refusals[at]!.files;
   return JSON.parse(files[Object.keys(files).find((path) => path.endsWith("/conditions.json"))!]!) as ConditionsReading;
+};
+// Un relevé refusé tel qu'agent-run le verse, comme `refusedReadings` le relit.
+const refusedReading = ({ files }: Refusal) => {
+  const at = (name: string) => Object.entries(files).find(([path]) => path.endsWith(`/${name}`));
+  const [path, text] = at("conditions.json")!;
+  const probeGateway = at("probe-gateway.jsonl")?.[1];
+  return { path, text, ...(probeGateway === undefined ? {} : { probeGateway }) };
+};
+const published = async (options: FramedOptions) => {
+  const h = host(options);
+  await agentRun(h, COUNTED);
+  return refusedReading(h.refusals[0]!);
 };
 const launched = (h: FakeHost) => h.calls.filter((call) => /^(docker run|git start)/.test(call));
 const BUSY = DECEMBER_GATEWAY.split("\n")[0]!;
@@ -99,6 +111,21 @@ describe("the order of the checks (case 7)", () => {
   });
 });
 
+// Relecture Gemini de #337.
+describe("a configuration without framing that declares a framing kit (review of #337)", () => {
+  it.each(["without-framing", "framed", undefined])("is refused before any call to Docker, with framing %s (witness)", async (framing) => {
+    const h = host();
+    const { framing: _, ...file } = framedConfiguration(CONTROL_ID);
+    write(h, CONTROL.configuration, JSON.stringify({ ...file, ...(framing === undefined ? {} : { framing }) }));
+    let calls = 0;
+    const image = h.docker.image;
+    h.docker.image = async (name) => ((calls += 1), image(name));
+    expect(await agentRun(h, CONTROL)).toMatchObject({ status: "refused", problems: [expect.stringContaining("is without framing and declares a framing kit")] });
+    expect(calls).toBe(0);
+    expect(h.calls).toEqual([]);
+  });
+});
+
 describe("the environment of the tool (case 11)", () => {
   it("is the one of a launch without framing, but for NO_PROXY", async () => {
     const environment = async (request: typeof CONTROL) => {
@@ -127,6 +154,15 @@ describe("a conforming launch", () => {
     const december = (JSON.parse(readFileSync(join(h.root, `results/configurations/${PLAIN_ID}.json`), "utf8")) as { runs: string[] }).runs.map((path) => ({ path, record: readFileSync(join(h.root, path, "provenance/agent-run.json"), "utf8"), gateway: readFileSync(join(h.root, path, "provenance/gateway.jsonl"), "utf8") }));
     expect(readingCategory(found, expectedConditions(december, { dockerVm: { ncpu: 14 } }))).toBe("conforming");
     expect(h.refusals).toEqual([]);
+  });
+
+  it("records the digest of the Dockerfile read on the image, not the one of the disk (review of #337, witness)", async () => {
+    const h = host();
+    const path = "runner/agents/claude-code/Dockerfile";
+    write(h, path, `${readFileSync(join(h.root, path), "utf8")}# modifié après la construction\n`);
+    const { runDir } = (await agentRun(h, COUNTED)) as { runDir: string };
+    const found = readJson<ConditionsReading>(h, `${runDir}/provenance/conditions.json`).conditions.find(({ name }) => name === "image")!.found;
+    expect(readJson<{ image: object }>(h, `${runDir}/provenance/agent-run.json`).image).toMatchObject(found as object);
   });
 
   it("cites its reading in the record of an interruption, at the root of its folder", async () => {
@@ -210,7 +246,7 @@ describe("a deviation", () => {
   });
 
   it("merged on main refuses every framed launch, even with every condition restored, and no launch without framing (witness of the issue)", async () => {
-    const refusedReadings = [{ path: `results/conditions/${FRAMED_ID}/20261220T100000Z/conditions.json`, text: '{"outcome":"deviation"}' }];
+    const refusedReadings = [await published({ toolVersion: "2.1.333 (Claude Code)" })];
     for (const request of [COUNTED, CONTROL]) {
       const h = host({ refusedReadings });
       expect(await agentRun(h, request)).toMatchObject({ status: "refused", problems: [expect.stringContaining("is a deviation: every framed launch is refused, even once the condition is restored")] });
@@ -249,7 +285,7 @@ describe("an unverified reading", () => {
     expect(await agentRun(h, COUNTED)).toMatchObject({ status: "refused", problems: [expect.stringContaining("is not merged: merge its pull request")] });
     expect(h.refusals).toHaveLength(1);
     const [refusal] = h.refusals.splice(0);
-    h.repo.refusedReadings = () => [{ path: "results/conditions/x/y/conditions.json", text: Object.values(refusal!.files)[0]! }];
+    h.repo.refusedReadings = () => [refusedReading(refusal!)];
     expect(await agentRun(h, COUNTED)).toMatchObject({ status: "done" });
   });
 
@@ -276,6 +312,38 @@ describe("an unverified reading", () => {
     expect(text).toContain("<OAUTH_TOKEN>");
     expect(text).not.toContain(TOKEN);
     expect(text).not.toContain(ACCOUNT);
+  });
+});
+
+describe("the category of a refused reading, computed again (review of #337)", () => {
+  const other = PROBE_LOG.replaceAll('"served":"claude-sonnet-5-5"', '"served":"claude-haiku-5-5"');
+  const change = (from: Awaited<ReturnType<typeof published>>, edit: (value: ConditionsReading) => void) => {
+    const value = JSON.parse(from.text) as ConditionsReading;
+    edit(value);
+    return { ...from, text: JSON.stringify(value) };
+  };
+  const launch = async (refused: Awaited<ReturnType<typeof published>>) => agentRun(host({ refusedReadings: [refused] }), COUNTED);
+
+  it("is a deviation whatever the reading says (witness)", async () => {
+    const refused = await published({ toolVersion: "2.1.333 (Claude Code)" });
+    expect(await launch(change(refused, (value) => (value.outcome = "unverified")))).toMatchObject({ status: "refused", problems: [expect.stringContaining("is a deviation")] });
+  });
+
+  it("is a deviation when only the log of the probe shows the other model (witness)", async () => {
+    const refused = await published({ minimalPrompt: [other] });
+    const silent = change(refused, (value) => {
+      value.outcome = "unverified";
+      for (const entry of value.conditions) if (entry.name === "servedModels") delete entry.found;
+    });
+    expect(await launch(silent)).toMatchObject({ status: "refused", problems: [expect.stringContaining("is a deviation")] });
+  });
+
+  it.each<[string, (from: Awaited<ReturnType<typeof published>>) => Awaited<ReturnType<typeof published>>]>([
+    ["says deviation, where its values make it unverified", (from) => change(from, (value) => (value.outcome = "deviation"))],
+    ["cites the log of a probe that is not there", ({ path, text }) => ({ path, text })],
+    ["has no conditions", (from) => change(from, (value) => Reflect.deleteProperty(value, "conditions"))],
+  ])("refuses a reading that %s (witness)", async (_, edit) => {
+    expect(await launch(edit(await published({ minimalPrompt: [status(429)] })))).toMatchObject({ status: "refused", problems: [expect.stringContaining("cannot be read")] });
   });
 });
 
@@ -351,6 +419,22 @@ describe("the version of the tool in the session (case 5)", () => {
     expect(result).toMatchObject({ outcome: { kind: "interrupted" } });
     expect(readJson<Record<string, unknown>>(h, `${result.recordDir}/interruption.json`)).toMatchObject({ cause: "interrupted", deviation });
     expect(h.printed.join("\n")).toContain("every framed launch is now refused");
+  });
+
+  // Relecture Gemini de #337 : aucune requête n'est allée à son terme.
+  const cut = (served: string) => {
+    const [started = "", answered = ""] = PROBE_LOG.split("\n");
+    return `${started}\n${JSON.stringify({ ...(JSON.parse(answered) as object), completed: false, served })}\n`;
+  };
+  it.each([
+    ["another model", "claude-haiku-5-5", { models: ["claude-haiku-5-5"] }],
+    ["the declared model", "claude-sonnet-5-5", undefined],
+  ])("or the model: a run interrupted during its first answer, served by %s (review of #337, witness)", async (_, served, deviation) => {
+    const h = host({ gatewayLog: cut(served), agent: { during: (fake) => fake.emit("SIGINT") } });
+    const { recordDir } = (await agentRun(h, COUNTED)) as { recordDir: string };
+    const record = readJson<Record<string, unknown>>(h, `${recordDir}/interruption.json`);
+    expect(record["cause"]).toBe("interrupted");
+    expect(record["deviation"]).toEqual(deviation);
   });
 
   it("different service tier during the run is recorded and shown, neither a deviation nor a substitution (case 6)", async () => {
