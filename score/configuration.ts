@@ -571,7 +571,7 @@ function usageOf(file: ConfigurationFile, tree: ConfigurationTree, path: string,
       skills,
       stack: stackUsage({ ...(application === undefined ? {} : { application }), ...(archive === undefined ? {} : { archive }) }, record.startedAt),
       stackLost: stackLoss(stack),
-      memory: memoryUsage(stack),
+      memory: memoryUsage(record),
     },
   };
 }

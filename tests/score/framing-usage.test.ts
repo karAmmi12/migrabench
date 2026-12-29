@@ -55,7 +55,8 @@ describe("the skills whose body Claude Code received", () => {
     // La vraie ligne 8 : 2 179 caractères reçus, 29 405 gardés à côté.
     expect(truncated["message"].content[0].content).toHaveLength(2179);
     expect(truncated["tool_use_result"].stdout).toHaveLength(29405);
-    expect(claude(write([...before, truncated]))).toEqual({ ...NONE, partial: [MIGRATION], notLoaded: [INVENTORY] });
+    // Du corps, elle ne montre que le titre : une seule ligne distinctive.
+    expect(claude(write([...before, truncated]))).toEqual({ ...NONE, notLoaded: [INVENTORY, MIGRATION] });
     // Témoin : les deux corps entiers dans la version gardée, rien de reçu.
     const kept = withResult(truncated, "<persisted-output>", { tool_use_result: { stdout: `${SKILLS[MIGRATION]}\n${SKILLS[INVENTORY]}` } });
     expect(claude(write([...before, kept]))).toEqual({ ...NONE, notLoaded: [INVENTORY, MIGRATION] });

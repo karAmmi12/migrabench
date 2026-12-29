@@ -700,7 +700,7 @@ function framingUsageText(section: ReportSection, { record, launch, skills, stac
     memory.state === "none"
       ? "aucun"
       : memory.state === "oom"
-        ? `oui (conteneurs : ${memory.containers.length === 0 ? "aucun" : memory.containers.join(", ")} ; VM : ${memory.vmOomKills})`
+        ? `oui (conteneurs : ${memory.containers.length === 0 ? "aucun" : memory.containers.join(", ")} ; VM : ${memory.vmOomKills ?? "non mesuré"})`
         : `non mesuré${memory.containers.length === 0 ? "" : ` (conteneurs arrêtés : ${memory.containers.join(", ")})`}`;
   return `Usage du cadrage, ${who} : skills chargés : ${skills.loaded.length}, partiels : ${skills.partial.length}, non chargés : ${skills.notLoaded.length}${unmeasured} ; pile fournie utilisée : ${answers[stack.state]} ; pile perdue : ${answers[stackLost.state]} ; arrêt pour mémoire : ${stopped}`;
 }

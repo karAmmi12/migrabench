@@ -28,7 +28,8 @@ export type StackUsage = { state: "yes" | "no" } | { state: "unmeasured"; reason
 export type StackLoss = { state: "no" } | { state: "yes"; detail: string } | { state: "unmeasured"; reason: string };
 export type MemoryUsage =
   | { state: "none" }
-  | { state: "oom"; vmOomKills: number; containers: string[] }
+  // Sans compte de la VM si son relevé n'est pas mesuré.
+  | { state: "oom"; vmOomKills?: number; containers: string[] }
   // Les conteneurs dont l'arrêt est connu malgré tout.
   | { state: "unmeasured"; reason: string; containers: string[] };
 
@@ -50,16 +51,19 @@ const objects = (value: unknown): Line[] => (Array.isArray(value) ? value.filter
 // retrouvent dans les journaux des runs sans cadrage : 12 caractères au plus
 // sur les cinq runs comptés de Claude Code (relevé du 29/12).
 export const DISTINCTIVE_LENGTH = 20;
+// Lignes distinctives à recevoir pour « partiel » (relecture Gemini de #346).
+export const DISTINCTIVE_LINES = 2;
 
 interface Skill {
   name: string;
   // Lignes du fichier, avec leur fin de ligne.
   lines: string[];
   bytes: number;
-  // Rang, à partir de 1, de la première ligne du corps.
+  // Rang, à partir de 1, de la première ligne non vide du corps.
   bodyStart: number;
   // Lignes du corps, sans les vides ni les espaces de bord.
   body: Set<string>;
+  // Hors des blocs de code : une ligne de code générique n'est à personne.
   distinctive: Set<string>;
 }
 
@@ -68,10 +72,26 @@ function parseSkills(texts: Readonly<Record<string, string>>): Skill[] {
     const lines = text.split(/(?<=\n)/);
     // En-tête YAML : entre les deux premières lignes `---`.
     const end = lines[0]?.trim() === "---" ? lines.findIndex((line, index) => index > 0 && line.trim() === "---") : -1;
-    const body = new Set(lines.slice(end + 1).map((line) => line.trim()).filter((line) => line !== ""));
-    return { name, lines, bytes: Buffer.byteLength(text), bodyStart: end + 2, body };
+    const kept = lines.slice(end + 1).map((line) => line.trim());
+    const first = kept.findIndex((line) => line !== "");
+    return { name, lines, bytes: Buffer.byteLength(text), bodyStart: end + 2 + Math.max(first, 0), body: new Set(kept.filter((line) => line !== "")), prose: prose(kept) };
   });
-  return skills.map((skill) => ({ ...skill, distinctive: new Set([...skill.body].filter((line) => line.length >= DISTINCTIVE_LENGTH && !skills.some((other) => other !== skill && other.body.has(line)))) }));
+  return skills.map(({ prose: candidates, ...skill }) => ({ ...skill, distinctive: new Set(candidates.filter((line) => line.length >= DISTINCTIVE_LENGTH && !skills.some((other) => other.name !== skill.name && other.body.has(line)))) }));
+}
+
+// Les lignes hors des blocs de code, qui n'apparaissent dans aucun d'eux.
+function prose(lines: readonly string[]): string[] {
+  const text: string[] = [];
+  const code = new Set<string>();
+  let fence: string | undefined;
+  for (const line of lines) {
+    const mark = /^(`{3,}|~{3,})/.exec(line)?.[1];
+    if (fence === undefined && mark !== undefined) fence = mark;
+    else if (fence !== undefined && mark !== undefined && mark.startsWith(fence) && line === mark) fence = undefined;
+    else if (fence === undefined) text.push(line);
+    else code.add(line);
+  }
+  return text.filter((line) => !code.has(line));
 }
 
 // Les lignes d'un texte reçu, sans leurs espaces de bord, et sans le numéro que
@@ -81,7 +101,7 @@ function receivedLines(text: string): string[] {
 }
 
 const receivedAll = (skill: Skill, lines: ReadonlySet<string>) => skill.body.size > 0 && [...skill.body].every((line) => lines.has(line));
-const receivedSome = (skill: Skill, lines: ReadonlySet<string>) => [...skill.distinctive].some((line) => lines.has(line));
+const receivedSome = (skill: Skill, lines: ReadonlySet<string>) => [...skill.distinctive].filter((line) => lines.has(line)).length >= DISTINCTIVE_LINES;
 
 // `unmeasured` : ce que le journal ne montre pas ; il l'emporte sur une partie
 // reçue, pas sur un corps reçu en entier.
@@ -152,66 +172,108 @@ function texts(content: unknown): string[] {
 }
 
 const FILE_READERS: readonly unknown[] = ["read_file", "view_file"];
-const TRUNCATED = /output was truncated|<truncated \d+ of \d+ bytes/;
+// Le dossier des skills du kit dans le conteneur de l'agent (`AGENT_WORKDIR`
+// de runner/agent-run/run.ts).
+const SKILLS_DIR = "/work/.agents/skills";
+const TRUNCATED = /output was truncated|<truncated \d+ (?:of \d+ bytes|lines)/;
+const TASK_CUT = /<truncated \d+ lines/;
 // La troncature de l'outil, relevée dans un vrai journal : son annonce, puis
 // l'aperçu envoyé à l'agent, avec la marque de ce qui manque. Sous une autre
 // forme, le journal ne dit pas ce que l'agent a reçu.
 const RECEIVED_PREVIEW = /^The tool's output was truncated [\s\S]*Here is a preview [\s\S]*<truncated \d+ of \d+ bytes from the middle of the output>/;
+// La sortie d'une commande finie, relevée dans de vrais journaux. Une commande
+// en tâche de fond, ou « No output from the command. », n'a pas cette forme.
+const VISIBLE_OUTPUT = /^(?:Duration: .*\n)?Command exited with code -?\d+\.\s+Command output:\s*\S/;
 
-// Une lecture de `SKILL.md` : ses bornes, à partir de 1, et sa taille.
-interface FileReading {
-  start: number;
-  end: number;
-  size?: { lines: number; bytes: number };
+// Ce qu'une conversation a reçu.
+interface Conversation {
+  whole: Set<string>;
+  lines: Set<string>;
+  // Lectures bornées dont la taille est exactement celle des lignes demandées.
+  slices: Map<string, { start: number; end: number }[]>;
 }
 
-// Antigravity CLI : le journal n'écrit d'un fichier lu que sa taille (« 391
-// lines, 20943 bytes »), mais la sortie d'une commande y est.
-// - `read_file` : la taille entière du `SKILL.md` versionné, ou des lectures
-//   bornées qui couvrent son corps à leurs tailles exactes ;
-// - commande : ses lignes, comme pour Claude Code. Une sortie tronquée ne fait
-//   jamais un skill chargé : partiel si l'aperçu reçu montre une ligne
-//   distinctive, sinon non chargé. Si le journal ne montre pas ce que l'agent a
-//   reçu, non mesuré (précisions de Karim du 29/12).
+// Antigravity CLI (relecture Gemini de #346) : le journal n'écrit d'un fichier
+// lu que sa taille (« 391 lines, 20943 bytes »).
+// - Chargé : dans une seule conversation, une lecture entière du `SKILL.md` du
+//   kit à sa taille exacte, ou des lectures bornées contiguës, chacune à la
+//   taille exacte de ses lignes.
+// - Partiel : une partie du corps réellement reçue, par une lecture ou par la
+//   sortie d'une commande, jamais chargée.
+// - Tout ce que le journal ne permet pas de vérifier : non mesuré.
 function antigravity(lines: readonly Line[], skills: readonly Skill[]): ((skill: Skill) => SkillState) | undefined {
   if (!lines.some((line) => line["event"] === "init")) return undefined;
-  const whole = new Set<string>();
-  const truncated = new Set<string>();
-  const readings = new Map<string, FileReading[]>();
+  const conversations = new Map<unknown, Conversation>();
+  const partial = new Set<string>();
   const unseen = new Map<string, string>();
+  const every = skills.map(({ name }) => name);
+  const miss = (names: Iterable<string>, reason: string) => {
+    for (const name of names) if (!unseen.has(name)) unseen.set(name, reason);
+  };
   // Fichier de la sortie complète d'une commande tronquée, et ses skills.
   const fullOutputs = new Map<string, string[]>();
+  // Skills déjà visés par une commande, dont la sortie peut être dans un .log.
+  const touched = new Set<string>();
   let subagent = false;
-  for (const { tool, parameters, output } of toolSteps(lines)) {
+  for (const { tool, conversation, parameters, output } of toolSteps(lines)) {
+    const received = conversations.get(conversation) ?? { whole: new Set(), lines: new Set(), slices: new Map() };
+    conversations.set(conversation, received);
     if (tool === "invoke_subagent") subagent = true;
-    const path = parameters["Path"];
-    if (FILE_READERS.includes(tool) && typeof path === "string") {
-      for (const name of fullOutputs.get(path) ?? []) unseen.set(name, "the full output of a truncated command was read again, and the journal does not show it");
-      const skill = skills.find(({ name }) => path.endsWith(`${name}/SKILL.md`));
-      if (skill !== undefined) readings.set(skill.name, [...(readings.get(skill.name) ?? []), fileReading(parameters, output)]);
+    if (FILE_READERS.includes(tool)) {
+      const paths = [parameters["Path"], parameters["AbsolutePath"]].filter((path) => path !== undefined);
+      const [path] = paths;
+      if (paths.length !== 1 || typeof path !== "string") {
+        miss(every, "the journal does not give the path of a reading");
+        continue;
+      }
+      const again = fullOutputs.get(path) ?? (path.endsWith(".log") ? touched : []);
+      miss(again, "the output of a command was read again from a file, and the journal does not show it");
+      for (const skill of skills) {
+        if (path === `${SKILLS_DIR}/${skill.name}/SKILL.md`) {
+          const reading = readingOf(skill, parameters, output);
+          if (reading.kind === "whole") received.whole.add(skill.name);
+          else if (reading.kind === "part") partial.add(skill.name);
+          else if (reading.kind === "unmeasured") miss([skill.name], reading.reason);
+          else if (reading.kind === "slice") {
+            partial.add(skill.name);
+            received.slices.set(skill.name, [...(received.slices.get(skill.name) ?? []), reading]);
+          }
+        } else if (path.endsWith(`/${skill.name}/SKILL.md`)) miss([skill.name], "a SKILL.md of the same name was read out of the folder of the kit");
+      }
       continue;
     }
     const cut = output !== undefined && TRUNCATED.test(output);
-    if (output !== undefined) for (const line of receivedLines(output)) (cut ? truncated : whole).add(line);
+    const preview = cut && RECEIVED_PREVIEW.test(output);
+    // D'une troncature d'une autre forme, rien ne compte ; d'une tâche de fond
+    // coupée (« <truncated N lines> »), les lignes montrées comptent.
+    if (output !== undefined && (!cut || preview || TASK_CUT.test(output))) for (const line of receivedLines(output)) received.lines.add(line);
     const command = parameters["CommandLine"];
     if (tool !== "run_command" || typeof command !== "string") continue;
-    const named = namedSkills(command, skills);
-    if (output === undefined || output === "") for (const name of named) unseen.set(name, "the output of a command on the skill is not in the journal");
-    else if (cut && !RECEIVED_PREVIEW.test(output)) for (const name of named) unseen.set(name, "the output of a command on the skill is truncated, and the journal does not show what the agent received");
-    const file = cut ? /file:\/\/(\S+?\.txt)/.exec(output)?.[1] : undefined;
-    if (file !== undefined) fullOutputs.set(file, named);
+    const { names, named } = commandSkills(command, every);
+    for (const name of names) touched.add(name);
+    if (cut) {
+      if (!preview) miss(names, "the output of a command on the skill is truncated, and the journal does not show what the agent received");
+      const file = /file:\/\/(\S+?\.txt)/.exec(output)?.[1];
+      if (file !== undefined) fullOutputs.set(file, names);
+    } else if (output === undefined || !VISIBLE_OUTPUT.test(output)) miss(names, "the output of a command on the skill is not in the journal");
+    if (!named && !LISTING.test(command)) miss(names, "a command may have read the skill without naming it");
   }
+  const several = subagent || conversations.size > 1;
   return (skill) => {
-    const read = fileState(skill, readings.get(skill.name) ?? []);
-    if (read.loaded || receivedAll(skill, whole)) return { loaded: true };
-    const unmeasured = read.unmeasured ?? unseen.get(skill.name) ?? (subagent ? "a subagent was started and the journal does not tell its readings apart" : undefined);
-    return { loaded: false, partial: read.partial || receivedSome(skill, whole) || receivedSome(skill, truncated), ...(unmeasured === undefined ? {} : { unmeasured }) };
+    const all = [...conversations.values()];
+    if (all.some(({ whole }) => whole.has(skill.name))) return { loaded: true };
+    // Avec un sous-agent, rien ne dit que des tranches ont le même lecteur.
+    if (!subagent && all.some(({ slices }) => coversBody(skill, slices.get(skill.name) ?? []))) return { loaded: true };
+    // Une partie réellement reçue l'emporte sur ce qui n'est pas mesuré.
+    if (partial.has(skill.name) || all.some((received) => receivedSome(skill, received.lines))) return { loaded: false, partial: true };
+    const unmeasured = unseen.get(skill.name) ?? (several ? "the journal has a subagent or several conversations, and does not tell their readings apart" : undefined);
+    return { loaded: false, partial: false, ...(unmeasured === undefined ? {} : { unmeasured }) };
   };
 }
 
 // Les appels d'outils, une fois chacun : la ligne `DONE` d'une étape, ou la
 // dernière ligne d'une étape qui n'a pas fini, sans sortie.
-function toolSteps(lines: readonly Line[]): { tool: unknown; parameters: Line; output?: string }[] {
+function toolSteps(lines: readonly Line[]): { tool: unknown; conversation: unknown; parameters: Line; output?: string }[] {
   const steps = new Map<string, Line>();
   for (const line of lines) {
     const step = line["step_update"];
@@ -222,61 +284,57 @@ function toolSteps(lines: readonly Line[]): { tool: unknown; parameters: Line; o
   return [...steps.values()].map((step) => {
     const info = isObject(step["tool_info"]) ? step["tool_info"] : {};
     const output = step["state"] === "DONE" && typeof info["output"] === "string" ? info["output"] : undefined;
-    return { tool: info["name"] ?? step["tool_name"], parameters: isObject(info["parameters"]) ? info["parameters"] : {}, ...(output === undefined ? {} : { output }) };
+    return { tool: info["name"] ?? step["tool_name"], conversation: step["conversation_id"], parameters: isObject(info["parameters"]) ? info["parameters"] : {}, ...(output === undefined ? {} : { output }) };
   });
 }
 
+// Une commande qui ne fait que lister des noms, sans enchaînement ni
+// substitution : elle ne lit aucun corps.
+const LISTING = /^\s*(?:ls|tree|find(?!.*\s-(?:exec|ok|delete|fprint)))\b[^;&|<>`$()\n]*$/;
+
 // Les skills qu'une commande touche : ceux qu'elle nomme, ou tous si elle vise
-// leur dossier ou un `SKILL.md` sans en nommer un.
-function namedSkills(command: string, skills: readonly Skill[]): string[] {
-  const names = skills.map(({ name }) => name);
-  const named = names.filter((name) => command.includes(name));
-  if (named.length > 0) return named;
-  return /SKILL\.md|\.agents\b/.test(command) ? names : [];
+// leur dossier, un `SKILL.md` ou des `.md` sans en nommer un.
+function commandSkills(command: string, names: readonly string[]): { names: string[]; named: boolean } {
+  const found = names.filter((name) => command.includes(name));
+  if (found.length > 0) return { names: found, named: true };
+  return { names: /SKILL\.md|\.agents\b|\*\.(?:md|\*)/.test(command) ? [...names] : [], named: false };
 }
 
-function fileReading(parameters: Line, output: string | undefined): FileReading {
-  const size = /^(\d+) lines, (\d+) bytes$/.exec(output ?? "");
-  const bound = (value: unknown, otherwise: number) => (typeof value === "number" ? value : otherwise);
-  return { start: bound(parameters["StartLine"], 1), end: bound(parameters["EndLine"], Infinity), ...(size === null ? {} : { size: { lines: Number(size[1]), bytes: Number(size[2]) } }) };
-}
+type Reading = { kind: "whole" | "part" | "nothing" } | { kind: "slice"; start: number; end: number } | { kind: "unmeasured"; reason: string };
+const READING_PARAMETERS: readonly string[] = ["Path", "AbsolutePath", "StartLine", "EndLine"];
 
-function fileState(skill: Skill, readings: readonly FileReading[]): SkillState {
+// Une lecture du `SKILL.md` du kit. Le journal ne montre pas les lignes lues :
+// leur nombre et leurs octets sont comparés à ceux du fichier versionné.
+function readingOf(skill: Skill, parameters: Line, output: string | undefined): Reading {
+  const unmeasured = (reason: string): Reading => ({ kind: "unmeasured", reason });
   const total = skill.lines.length;
-  let partial = false;
-  let unmeasured: string | undefined;
-  const parts = new Map<string, Required<FileReading>>();
-  for (const { start, end, size } of readings) {
-    // Des bornes qui s'arrêtent dans l'en-tête, ou hors du fichier, ne
-    // donnent rien du corps.
-    if (end < skill.bodyStart || start > total) continue;
-    if (size === undefined) {
-      unmeasured = "the journal does not give the size of a reading of the skill";
-    } else if (start <= 1 && end >= total) {
-      if (size.lines === total && size.bytes === skill.bytes) return { loaded: true };
-      if (size.lines < total && size.bytes < skill.bytes) partial = true;
-      else unmeasured = "the size of a reading of the skill is not that of the versioned file";
-    } else {
-      // Le journal ne dit pas si la taille est celle de la partie lue ou du
-      // fichier : une lecture bornée n'est jamais jugée sur sa seule taille.
-      partial = true;
-      const last = Math.min(end, total);
-      parts.set(`${start}-${last}`, { start, end: last, size });
-    }
+  const { StartLine: from, EndLine: to } = parameters;
+  const bound = (value: unknown) => value === undefined || (Number.isInteger(value) && (value as number) >= 1);
+  if (!Object.keys(parameters).every((key) => READING_PARAMETERS.includes(key)) || !bound(from) || !bound(to)) return unmeasured("a reading of the skill has parameters that cannot be checked");
+  const start = (from as number | undefined) ?? 1;
+  const end = Math.min((to as number | undefined) ?? total, total);
+  if (start > end) return unmeasured("a reading of the skill has bounds out of the file");
+  const size = /^(\d+) lines, (\d+) bytes$/.exec(output ?? "");
+  if (size === null) return unmeasured("the journal does not give the size of a reading of the skill");
+  const [lines, bytes] = [Number(size[1]), Number(size[2])];
+  const bytesOf = (first: number, last: number) => Buffer.byteLength(skill.lines.slice(first - 1, last).join(""));
+  const bounded = from !== undefined || to !== undefined;
+  const wrong = unmeasured("the size of a reading of the skill is not that of the lines of the versioned file");
+  if (!bounded) {
+    if (lines === total && bytes === skill.bytes) return { kind: "whole" };
+    // Un vrai début du fichier, coupé dans sa dernière ligne ou à sa fin.
+    return lines >= skill.bodyStart && lines <= total && bytes > bytesOf(1, lines - 1) && bytes <= bytesOf(1, lines) ? { kind: "part" } : wrong;
   }
-  if (coversBody(skill, [...parts.values()])) return { loaded: true };
-  return { loaded: false, partial, ...(unmeasured === undefined ? {} : { unmeasured }) };
+  if (lines === end - start + 1 && bytes === bytesOf(start, end)) return end < skill.bodyStart ? { kind: "nothing" } : { kind: "slice", start, end };
+  // La taille du fichier entier : l'outil a lu, sans dire la part reçue.
+  return lines === total && bytes === skill.bytes && end >= skill.bodyStart ? { kind: "part" } : wrong;
 }
 
-// Des lectures bornées qui couvrent tout le corps sans se recouvrir, à la
-// taille exacte des lignes demandées.
-function coversBody({ lines, bodyStart }: Skill, parts: readonly Required<FileReading>[]): boolean {
-  const ordered = parts.toSorted((a, b) => a.start - b.start);
-  const first = ordered[0];
-  if (first === undefined || first.start > bodyStart || ordered.at(-1)?.end !== lines.length) return false;
-  if (ordered.some((part, index) => index > 0 && part.start !== (ordered[index - 1] as FileReading).end + 1)) return false;
-  const asked = lines.slice(Math.max(first.start, 1) - 1);
-  return ordered.reduce((sum, { size }) => sum + size.lines, 0) === asked.length && ordered.reduce((sum, { size }) => sum + size.bytes, 0) === Buffer.byteLength(asked.join(""));
+// Des tranches contiguës, de la première ligne du corps à la dernière.
+function coversBody({ lines, bodyStart }: Skill, slices: readonly { start: number; end: number }[]): boolean {
+  const ends = new Set<number>();
+  for (const { start, end } of slices.toSorted((a, b) => a.start - b.start)) if (start <= bodyStart || ends.has(start - 1)) ends.add(end);
+  return ends.has(lines.length);
 }
 
 // --- Pile fournie ---------------------------------------------------------
@@ -288,46 +346,65 @@ export const PROBE_AGENT = "sonde-de-la-pile";
 // Journaux d'accès de la pile, dans la provenance d'un run ou le relevé d'un
 // arrêt : 8080 et 8081, puis 8090.
 export const STACK_LOGS = { application: "provided-stack/application.log", archive: "provided-stack/archive.log" } as const;
+const LOG_PORTS = { application: ["8080", "8081"], archive: ["8090"] } as const;
 export type StackLogs = { [name in keyof typeof STACK_LOGS]?: string };
 
-const REQUEST = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3})(?:Z|\+0000) (?:8080|8081|8090) (\S+) ".*" (?:\d{3}|-) "(.*)"$/;
+const REQUEST = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3})(?:Z|\+0000) (8080|8081|8090) (\S+) ".*" (?:\d{3}|-) "(.*)"$/;
 const LOOPBACK: readonly string[] = ["127.0.0.1", "::1", "0:0:0:0:0:0:0:1", "::ffff:127.0.0.1"];
 
+// Écart entre les dernières requêtes signées des deux journaux : la sonde
+// appelle 8090 juste après 8081, dans le même script (8 et 5 ms sur les deux
+// vrais runs). Un écart négatif, ou plus long, montre deux horloges différentes.
+const PROBE_GAP_MS = 5000;
+const UTC = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/;
+
 // Une requête est un usage si elle ne vient ni de l'adresse locale d'un
-// conteneur ni de la sonde signée, après la dernière requête signée d'avant
-// l'agent, à l'heure de départ de l'agent ou plus tard. Une seule suffit pour « oui ». « Non »
-// exige deux journaux lisibles en entier, où la sonde du banc se retrouve : sans
-// ce témoin, rien ne dit que le journal enregistrait. L'heure des journaux
-// vient de la VM, celle du départ de l'hôte : un ordre qui se contredit ne se
-// mesure pas.
+// conteneur ni de la sonde signée, et suit le départ de l'agent. Une seule
+// suffit pour « oui », sauf si un journal se contredit : une requête non signée
+// entre la sonde et le départ, une requête signée après lui, ou deux horloges
+// en désaccord ne donnent jamais « oui » (relecture Gemini de #346). « Non »
+// exige deux journaux lisibles en entier, où chaque port a sa sonde signée :
+// sans ce témoin, rien ne dit que le journal enregistrait.
 export function stackUsage(logs: StackLogs, startedAt: string): StackUsage {
-  const start = Date.parse(startedAt);
-  if (!Number.isFinite(start)) return { state: "unmeasured", reason: "the start of the agent is not a time" };
-  const reasons: string[] = [];
+  const start = UTC.test(startedAt) ? Date.parse(startedAt) : NaN;
+  if (!Number.isFinite(start)) return { state: "unmeasured", reason: "the start of the agent is not a time in UTC" };
+  // Ce qui interdit « oui » et « non », puis ce qui n'interdit que « non ».
+  const contradictions: string[] = [];
+  const gaps: string[] = [];
+  const probes: number[] = [];
+  let used = false;
   for (const name of Object.keys(STACK_LOGS) as (keyof typeof STACK_LOGS)[]) {
     const text = logs[name];
     if (text === undefined) {
-      reasons.push(`no log ${name}.log`);
+      gaps.push(`no log ${name}.log`);
       continue;
     }
+    const ports: readonly string[] = LOG_PORTS[name];
     const lines = text.split("\n").filter((line) => line !== "");
     const requests = lines.flatMap((line) => {
       const match = REQUEST.exec(line);
-      return match === null ? [] : [{ time: Date.parse(`${match[1]}Z`), address: match[2] as string, signed: match[3] === PROBE_AGENT }];
+      return match === null ? [] : [{ time: Date.parse(`${match[1]}Z`), port: match[2] as string, address: match[3] as string, signed: match[4] === PROBE_AGENT }];
     });
-    const lastProbe = requests.findLastIndex(({ signed, time }) => signed && time < start);
-    // Toute la sonde après le départ : les requêtes du banc qu'elle ne signe
-    // pas passeraient pour celles de l'agent.
-    const late = requests.some(({ signed, time }) => signed && time >= start);
-    const after = late && lastProbe === -1 ? [] : requests.slice(lastProbe + 1).filter(({ address, signed }) => !signed && !LOOPBACK.includes(address));
-    if (after.some(({ time }) => time >= start)) return { state: "yes" };
-    if (requests.length < lines.length) reasons.push(`${name}.log has a line that cannot be read`);
-    else if (late) reasons.push(`${name}.log has requests of the bench after the start of the agent`);
-    else if (lastProbe === -1) reasons.push(`${name}.log has no request of the probe of the bench`);
-    else if (after.length > 0) reasons.push(`${name}.log has a request between the probe of the bench and the start of the agent`);
+    const others = requests.map((request, index) => ({ ...request, index })).filter(({ address, signed }) => !signed && !LOOPBACK.includes(address));
+    const lastProbe = requests.findLastIndex(({ signed }) => signed);
+    const probe = requests[lastProbe];
+    if (probe !== undefined) probes.push(probe.time);
+    if (requests.some(({ port }) => !ports.includes(port))) contradictions.push(`${name}.log has a request of another log`);
+    if (requests.some(({ signed, time }) => signed && time >= start)) contradictions.push(`${name}.log has requests of the bench after the start of the agent`);
+    if (others.some(({ index, time }) => index < lastProbe && time >= start)) contradictions.push(`${name}.log has a request after the start of the agent, before the last one of the probe of the bench`);
+    // Sans sonde, rien ne sépare les requêtes du banc de celles de l'agent.
+    if (lastProbe !== -1 && others.some(({ index, time }) => index > lastProbe && time <= start)) contradictions.push(`${name}.log has a request that is not signed before the start of the agent`);
+    if (others.some(({ index, time }) => index > lastProbe && time > start)) used = true;
+    if (requests.length < lines.length) gaps.push(`${name}.log has a line that cannot be read`);
+    for (const port of ports) if (!requests.some((request) => request.signed && request.port === port)) gaps.push(`${name}.log has no request of the probe of the bench on port ${port}`);
   }
-  const [reason] = reasons;
-  return reason === undefined ? { state: "no" } : { state: "unmeasured", reason };
+  const [application, archive] = probes;
+  if (application !== undefined && archive !== undefined && (archive < application || archive - application > PROBE_GAP_MS)) contradictions.push("the clocks of application.log and archive.log disagree");
+  const [contradiction] = contradictions;
+  if (contradiction !== undefined) return { state: "unmeasured", reason: contradiction };
+  if (used) return { state: "yes" };
+  const [gap] = gaps;
+  return gap === undefined ? { state: "no" } : { state: "unmeasured", reason: gap };
 }
 
 export function stackLoss(record: unknown): StackLoss {
@@ -341,13 +418,40 @@ export function stackLoss(record: unknown): StackLoss {
 // --- Mémoire --------------------------------------------------------------
 
 const count = (value: unknown): value is number => Number.isInteger(value) && (value as number) >= 0;
-const amount = (value: unknown) => typeof value === "number" && Number.isFinite(value) && value >= 0;
+const share = (value: unknown): value is number => typeof value === "number" && value >= 0 && value <= 100;
+
+// `full` (toutes les tâches bloquées) est inclus dans `some` (une au moins) :
+// il ne peut pas le dépasser. Les parts sont des pourcentages, les durées des
+// microsecondes entières.
+function possible(pressure: unknown): boolean {
+  if (!isObject(pressure)) return false;
+  const { someAvg10Max, fullAvg10Max, someStallUs, fullStallUs } = pressure;
+  return share(someAvg10Max) && share(fullAvg10Max) && fullAvg10Max <= someAvg10Max && count(someStallUs) && count(fullStallUs) && fullStallUs <= someStallUs;
+}
+
+// L'enregistrement d'un run ou d'un arrêt. Un arrêt pour mémoire dit par le
+// conteneur de l'agent (`oomKilled`) ou par la perte de la pile vaut quel que
+// soit le relevé `providedStack.memory` (relecture Gemini de #346).
+export function memoryUsage(record: unknown): MemoryUsage {
+  const run = isObject(record) ? record : {};
+  const stack = isObject(run["providedStack"]) ? run["providedStack"] : {};
+  const reading = memoryReading(stack["memory"]);
+  const containers = reading.state === "none" ? [] : [...reading.containers];
+  // Détail écrit par `stackLost` de runner/provided-stack/stack.ts.
+  const lost = stack["lost"] === true && typeof stack["detail"] === "string" && stack["detail"].includes("out of memory") ? (stack["detail"].split(" ")[0] as string) : undefined;
+  if (run["oomKilled"] !== true && lost === undefined) return reading;
+  if (lost !== undefined && !containers.includes(lost)) containers.push(lost);
+  // Le relevé nomme déjà le conteneur de l'agent, sauf s'il ne l'a pas vu.
+  if (run["oomKilled"] === true && containers.every((name) => STACK_CONTAINER.test(name))) containers.push("agent");
+  const kills = reading.state === "none" ? 0 : reading.state === "oom" ? reading.vmOomKills : undefined;
+  return { state: "oom", ...(kills === undefined ? {} : { vmOomKills: kills }), containers };
+}
+const STACK_CONTAINER = /-(?:application|archive|gateway)$/;
 
 // `providedStack.memory` d'agent-run.json (#330, runner/agent-run/
-// memory-events.ts). Un relevé mal formé, ou qui se contredit, n'est jamais
-// « sans arrêt ».
-export function memoryUsage(record: unknown): MemoryUsage {
-  const memory = isObject(record) ? record["memory"] : undefined;
+// memory-events.ts). Un relevé mal formé, impossible ou qui se contredit n'est
+// jamais « sans arrêt ».
+function memoryReading(memory: unknown): MemoryUsage {
   if (memory === undefined) return { state: "unmeasured", reason: "no reading of the memory", containers: [] };
   const names = isObject(memory) ? memory["containerOoms"] : undefined;
   const containers = Array.isArray(names) ? names.filter((name): name is string => typeof name === "string") : [];
@@ -355,7 +459,7 @@ export function memoryUsage(record: unknown): MemoryUsage {
   if (!isObject(memory) || !Array.isArray(names) || containers.length < names.length) return malformed;
   const { status, reason, oom, vmOomKills, pressure } = memory;
   if (status === "unmeasured") return typeof reason === "string" && reason !== "" ? { state: "unmeasured", reason, containers } : malformed;
-  if (status !== "measured" || !count(vmOomKills) || !isObject(pressure) || !["someAvg10Max", "fullAvg10Max", "someStallUs", "fullStallUs"].every((key) => amount(pressure[key]))) return malformed;
+  if (status !== "measured" || !count(vmOomKills) || !possible(pressure)) return malformed;
   if (oom !== (vmOomKills > 0 || containers.length > 0)) return malformed;
   return oom ? { state: "oom", vmOomKills, containers } : { state: "none" };
 }

@@ -540,38 +540,49 @@ W » s'y ajoute si un skill n'est pas mesuré.
     dont seul l'en-tête est lu, n'est pas chargé.
 - **Lecture par lignes** (Claude Code, et sorties de commandes d'Antigravity
   CLI) : le texte reçu se compare au `SKILL.md` versionné. Un skill est partiel
-  si au moins une **ligne distinctive** de son corps a été reçue : 20 caractères
-  au moins, et absente de l'autre skill. Des lignes plus courtes (`}`,
-  `return null;`) se retrouvent dans les journaux des runs sans cadrage.
+  si au moins **deux lignes distinctives** de son corps ont été reçues. Une
+  ligne est distinctive si elle a 20 caractères au moins, est hors des blocs de
+  code du skill, et est absente de l'autre skill. Une ligne de code générique
+  (`if (!m) return null;`) ne suffit donc jamais.
 - **Claude Code** : le journal garde, à côté de ce que l'agent a reçu, une
   version plus longue d'une sortie tronquée (`tool_use_result`). Elle n'est
   jamais lue.
-- **Antigravity CLI, `read_file`** : le journal n'écrit que la taille lue.
-  Taille entière du fichier : chargé. Plus petite : partiel. Absente, ou qui
-  n'est pas possible pour ce fichier : non mesuré. Une **lecture bornée**
-  (`StartLine`, `EndLine`) n'est pas jugée sur sa seule taille, car le journal
-  ne dit pas si c'est celle de la partie ou du fichier : elle donne
-  partiel. Des lectures bornées ne font un skill chargé que si elles couvrent
-  tout le corps sans se recouvrir, à la taille exacte des lignes demandées.
-- **Antigravity CLI, commande** : elle compte seulement si le journal montre ce
-  que l'agent a reçu. Sortie entière : la lecture par lignes. Sortie tronquée,
-  jamais chargé :
+- **Antigravity CLI, chargé** (règle prudente, relecture Gemini de #346) :
+  seulement si une même conversation reçoit le corps entier de
+  `/work/.agents/skills/<nom>/SKILL.md`, à ce chemin exact, par une lecture
+  de fichier. Le journal n'écrit que la taille lue :
+  - une lecture sans borne, à la taille exacte du fichier ;
+  - ou des lectures bornées (`StartLine`, `EndLine`) contiguës, qui couvrent le
+    corps, chacune au nombre de lignes et d'octets exact des lignes demandées.
+- **Antigravity CLI, tout le reste** donne **partiel** si une partie du corps est
+  réellement reçue, sinon **non mesuré** : `ByteOffset` ou paramètre inconnu,
+  bornes mal typées ou hors du fichier, taille absente, nulle ou impossible,
+  sous-agent ou plusieurs conversations, sortie d'une tâche de fond coupée,
+  sortie relue depuis un fichier ou un `.log`, commande sans sortie visible,
+  commande qui peut lire un skill sans le nommer, `SKILL.md` du même nom lu
+  ailleurs. L'en-tête et la ligne vide qui le suit ne sont pas du corps.
+- **Antigravity CLI, commande** : jamais chargé, même si toute la sortie est
+  visible. Partiel si elle montre au moins deux lignes distinctives. Sortie
+  tronquée :
   - la partie visible est bien ce que l'agent a reçu (la troncature de l'outil,
-    avec son annonce et la marque de ce qui manque) : partiel si elle montre au
-    moins une ligne distinctive du skill, non chargé si elle ne montre rien de
-    reconnaissable ;
-  - le journal ne permet pas de savoir ce que l'agent a reçu (sortie absente,
-    troncature d'une autre forme, sortie complète relue ensuite par
-    `read_file`) : non mesuré.
-- **« Pile utilisée : non »** exige deux journaux d'accès présents et lisibles en
-  entier, où les requêtes de la sonde du banc se retrouvent avant le départ de
-  l'agent. Une seule requête de l'agent, dans un seul journal, suffit pour
-  « oui ». Une requête sans signature du banc entre sa sonde et le départ de
-  l'agent, ou une requête signée après ce départ, montre un désaccord des
-  horloges : non mesuré. Sinon, tout autre cas est « non mesuré ».
-- Un sous-agent lancé dont le journal ne montre pas les lectures, ou une seule
-  ligne illisible du journal de session : non mesuré, sauf, dans le premier cas,
-  un skill chargé par ailleurs.
+    avec son annonce et la marque de ce qui manque) : partiel, ou non chargé si
+    elle ne montre rien de reconnaissable du skill ;
+  - le journal ne permet pas de savoir ce que l'agent a reçu : non mesuré.
+- **Pile utilisée** : « non » exige deux journaux d'accès lisibles en entier, où
+  **chaque port** a sa requête signée de la sonde, dans le bon fichier (8080 et
+  8081 dans `application.log`, 8090 dans `archive.log`). Une seule requête de
+  l'agent suffit pour « oui ». Donnent « non mesuré », jamais « oui » : une
+  requête non signée entre la sonde et le départ de l'agent, une requête signée
+  après ce départ, ou un décalage visible entre les deux journaux (la sonde de
+  8090 suit celle de 8081 de 0 à 5 secondes). Le départ de l'agent doit être en
+  UTC (`Z`).
+- **Arrêt pour mémoire** : `oomKilled` vrai dans le relevé du run, ou une pile
+  perdue « out of memory », suffit, quel que soit `providedStack.memory`. Un
+  relevé physiquement impossible est non mesuré : `full` plus grand que `some`,
+  part hors de 0 à 100, microsecondes non entières.
+- Une seule ligne illisible du journal de session : non mesuré. Pour Claude
+  Code, un sous-agent dont le journal ne montre pas les lectures aussi, sauf un
+  skill chargé par ailleurs.
 - Ces relevés sont dans l'en-tête du profil (`framingUsage`), absents sans
   cadrage.
 
