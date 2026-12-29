@@ -83,8 +83,8 @@ async function docker(args: string[], timeoutMs?: number): Promise<{ code: numbe
 // Une image du banc, lue par son nom complet (#312). Quand le Resource Saver a
 // arrêté la VM, le proxy de Docker Desktop répond lui-même 404 au nom court
 // d'une image présente, sans réveiller la VM ; le nom complet atteint le démon
-// (relevé le 29/12, Docker Desktop 4.55.0). `docker run` lit la même image
-// sous les deux noms.
+// (relevé le 29/12, Docker Desktop 4.55.0, même identifiant sous les deux
+// noms). Les images du banc ont un nom court, sans registre ni étiquette.
 const inspectImage = (name: string, format: string) => docker(["image", "inspect", `docker.io/library/${name}`, "--format", format]);
 
 export async function runAgent({ args, container, journalPath, stderrPath, ceilingMs, abort }: Parameters<Host["docker"]["runAgent"]>[0]): Promise<AgentExit> {

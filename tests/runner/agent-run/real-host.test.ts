@@ -36,7 +36,7 @@ case "$1" in
       *) echo '${IMAGE_ID} {"org.migrabench.dockerfile":"${DOCKERFILE}"}' ;;
     esac ;;
     docker.io/library/*) echo; echo "Error response from daemon: No such image: \${3#docker.io/library/}:latest" >&2; exit 1 ;;
-    *) echo; echo "Error response from daemon: {\\"message\\":\\"No such image: $3:latest\\"}" >&2; exit 1 ;;
+    *) echo; echo "Error response from daemon: {\\"message\\":\\"No such image: $3\\"}" >&2; exit 1 ;;
   esac ;;
 esac
 `,
