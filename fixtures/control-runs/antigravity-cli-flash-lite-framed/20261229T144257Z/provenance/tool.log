@@ -1,0 +1,341 @@
+I1229 14:43:52.489219       1 resolver.go:85] Model ID gemini-3.5-flash-lite not in local config, defaulting to CCPA
+I1229 14:43:52.489256       1 resolver.go:111] Model resolved via default
+I1229 14:43:52.489312      23 server.go:2986] Starting language server process with pid 1
+I1229 14:43:52.490671      23 workflow_python.go:21] run_workflow Python: interpreter "", embedded true
+I1229 14:43:52.490871      23 server.go:3045] Language server version: 1.5.24
+I1229 14:43:52.490881      23 server.go:1398] Language server will attempt to listen on host localhost
+I1229 14:43:52.492637      23 server.go:1413] Language server listening on random port at 41919 for HTTPS (gRPC)
+I1229 14:43:52.492839      23 server.go:1421] Language server listening on random port at 42821 for HTTP
+I1229 14:43:52.499359      87 store_client.go:615] summary store: starting background reconciliation (trigger=empty_on_open)
+I1229 14:43:52.499395      87 store_client.go:644] summary store: reconcile func returned 0 records, skipping
+I1229 14:43:52.501495      23 server.go:3440] Generated and saved persistent installation UUID: 17ac3518-aab9-4a68-bafe-0d677f79ca91
+I1229 14:43:52.502102      23 auth_store.go:180] Using file-based secret storage at <CONTAINER_HOME>/.config/antigravity/plugin-secrets.json
+I1229 14:43:52.502175      23 auth_store.go:180] Using file-based secret storage at <CONTAINER_HOME>/.config/antigravity/plugin-secrets.json
+W1229 14:43:52.502410      23 defaults.go:713] failed to get cs path: cs path /usr/bin/cs invalid
+I1229 14:43:52.502434      23 manager.go:172] Creating trajectory store manager with proto store and SQLite store
+I1229 14:43:52.502495      23 work_efficiently_override.go:26] work_efficiently prompt section and reminder disabled for this session
+I1229 14:43:52.502539     126 migrate.go:49] Migration marker <CONTAINER_HOME>/.gemini/config/.migrated does not exist. Attempting migration from AppDataDir <CONTAINER_HOME>/.gemini/antigravity-cli.
+I1229 14:43:52.502608     126 migrate.go:157] Migration complete, marked with <CONTAINER_HOME>/.gemini/config/.migrated
+I1229 14:43:52.506527     108 manager.go:98] Migration [MIGRATION_ID_SANITY_CHECK_PROJECT_URIS] is enabled
+I1229 14:43:52.506595     108 manager.go:113] Migration [MIGRATION_ID_SANITY_CHECK_PROJECT_URIS] starting
+I1229 14:43:52.506751     108 project_uris_migration.go:42] Starting ProjectUrisMigration
+I1229 14:43:52.506769     108 manager.go:133] Migration [MIGRATION_ID_SANITY_CHECK_PROJECT_URIS] completed successfully in 18.084µs
+I1229 14:43:52.506890     108 manager.go:98] Migration [MIGRATION_ID_PLUGIN_ENABLEMENT] is enabled
+I1229 14:43:52.506927     108 manager.go:113] Migration [MIGRATION_ID_PLUGIN_ENABLEMENT] starting
+I1229 14:43:52.507247     108 plugin_enablement_migration.go:64] Seeded plugin enablement for 1 plugin(s) into config.json
+I1229 14:43:52.507255     108 manager.go:133] Migration [MIGRATION_ID_PLUGIN_ENABLEMENT] completed successfully in 221.25µs
+I1229 14:43:52.507319     108 manager.go:98] Migration [MIGRATION_ID_BUILTIN_SIDECARS_TO_PLUGINS] is enabled
+I1229 14:43:52.507354     108 manager.go:113] Migration [MIGRATION_ID_BUILTIN_SIDECARS_TO_PLUGINS] starting
+I1229 14:43:52.507441     108 manager.go:133] Migration [MIGRATION_ID_BUILTIN_SIDECARS_TO_PLUGINS] completed successfully in 25.833µs
+I1229 14:43:52.507562     108 manager.go:95] Migration [MIGRATION_ID_LIN_BUILTIN_TO_MARKETPLACE] is disabled, skipping entirely
+I1229 14:43:52.507584     108 manager.go:95] Migration [MIGRATION_ID_ADOPT_BWG_INSTALLS] is disabled, skipping entirely
+I1229 14:43:52.507596     108 manager.go:95] Migration [MIGRATION_ID_GDRIVE_BUILTIN_PLUGIN] is disabled, skipping entirely
+I1229 14:43:52.507598     108 manager.go:98] Migration [MIGRATION_ID_RESET_MAGIC_WORKSPACE_VCS] is enabled
+I1229 14:43:52.507624     108 manager.go:113] Migration [MIGRATION_ID_RESET_MAGIC_WORKSPACE_VCS] starting
+I1229 14:43:52.507731     108 manager.go:133] Migration [MIGRATION_ID_RESET_MAGIC_WORKSPACE_VCS] completed successfully in 14.583µs
+I1229 14:43:52.507799     108 manager.go:95] Migration [MIGRATION_ID_SPLIT_SCIENCE_PLUGIN] is disabled, skipping entirely
+I1229 14:43:52.507806     108 manager.go:95] Migration [MIGRATION_ID_PERMISSION_GRANTS_V2] is disabled, skipping entirely
+I1229 14:43:52.507808     108 manager.go:95] Migration [MIGRATION_ID_PERMISSION_GRANTS_V2_GE_CLEANUP] is disabled, skipping entirely
+I1229 14:43:52.518023      23 server.go:4537] initialized server successfully in 28.63425ms
+I1229 14:43:52.518074     111 server.go:5543] Auth succeeded, refreshing features and managers
+I1229 14:43:52.518099     111 server.go:5582] [RemoteControl] Subscription callback triggered.
+I1229 14:43:52.518164     111 server.go:5585] [RemoteControl] RemoteControlEnabled value: false
+I1229 14:43:52.518173     111 server.go:7196] [RemoteControl] Session toggle is off, staying disconnected
+I1229 14:43:52.518176     111 server.go:6673] [RemoteControl] Resolved proxyServerURL: ""
+I1229 14:43:52.518212     111 profiler.go:261] Continuous pprof profiling is disabled.
+I1229 14:43:52.518225     311 manager.go:98] Migration [MIGRATION_ID_SANITY_CHECK_PROJECT_URIS] is enabled
+I1229 14:43:52.518256     311 manager.go:107] Migration [MIGRATION_ID_SANITY_CHECK_PROJECT_URIS] already has status MIGRATION_STATUS_COMPLETED, skipping
+I1229 14:43:52.518269     311 manager.go:98] Migration [MIGRATION_ID_PLUGIN_ENABLEMENT] is enabled
+I1229 14:43:52.518305     311 manager.go:107] Migration [MIGRATION_ID_PLUGIN_ENABLEMENT] already has status MIGRATION_STATUS_COMPLETED, skipping
+I1229 14:43:52.518327     311 manager.go:98] Migration [MIGRATION_ID_BUILTIN_SIDECARS_TO_PLUGINS] is enabled
+I1229 14:43:52.518356     311 manager.go:107] Migration [MIGRATION_ID_BUILTIN_SIDECARS_TO_PLUGINS] already has status MIGRATION_STATUS_COMPLETED, skipping
+I1229 14:43:52.518359     311 manager.go:95] Migration [MIGRATION_ID_LIN_BUILTIN_TO_MARKETPLACE] is disabled, skipping entirely
+I1229 14:43:52.518361     311 manager.go:95] Migration [MIGRATION_ID_ADOPT_BWG_INSTALLS] is disabled, skipping entirely
+I1229 14:43:52.518371     311 manager.go:95] Migration [MIGRATION_ID_GDRIVE_BUILTIN_PLUGIN] is disabled, skipping entirely
+I1229 14:43:52.518373     311 manager.go:98] Migration [MIGRATION_ID_RESET_MAGIC_WORKSPACE_VCS] is enabled
+I1229 14:43:52.518302       1 auto_updater.go:285] Auto-update disabled via environment variable AGY_CLI_DISABLE_AUTO_UPDATE
+I1229 14:43:52.518394     311 manager.go:107] Migration [MIGRATION_ID_RESET_MAGIC_WORKSPACE_VCS] already has status MIGRATION_STATUS_COMPLETED, skipping
+I1229 14:43:52.518398     311 manager.go:95] Migration [MIGRATION_ID_SPLIT_SCIENCE_PLUGIN] is disabled, skipping entirely
+I1229 14:43:52.518399     311 manager.go:95] Migration [MIGRATION_ID_PERMISSION_GRANTS_V2] is disabled, skipping entirely
+I1229 14:43:52.518400     311 manager.go:95] Migration [MIGRATION_ID_PERMISSION_GRANTS_V2_GE_CLEANUP] is disabled, skipping entirely
+I1229 14:43:52.518409     307 reconcile_summaries.go:94] [Summaries] reconcile checked 0 conversations, restored 0, cached 0, skipped 0, dropped 0, cancelled false in 0ms (resident: 0 -> 0)
+I1229 14:43:52.518451       1 common.go:196] Launching CLI mode
+E1229 14:43:52.518471       1 launchsteps.go:122] Failed to resolve GeminiDir ".gemini": .gemini must be an absolute path: path is not absolute, falling back to default
+I1229 14:43:52.518493       1 common.go:217] CLI app data directory: <CONTAINER_HOME>/.gemini/antigravity-cli
+I1229 14:43:52.518506       1 server.go:315] Creating CLI server backend: product=antigravity workspaceDirs=[/work] appDataDir=<CONTAINER_HOME>/.gemini/antigravity-cli languageServer=true codeAssist=true
+I1229 14:43:52.519053     271 store_client.go:615] summary store: starting background reconciliation (trigger=empty_on_open)
+E1229 14:43:52.519098     271 server.go:3431] Failed to read conversations directory <CONTAINER_HOME>/.gemini/antigravity/conversations: open <CONTAINER_HOME>/.gemini/antigravity/conversations: no such file or directory
+I1229 14:43:52.519131     271 server.go:3317] ListConversations returning 0 summaries
+I1229 14:43:52.519136     271 store_client.go:644] summary store: reconcile func returned 0 records, skipping
+I1229 14:43:52.519166       1 project.go:78] project: created project "CLI Project" (id=default-cli-project) at <CONTAINER_HOME>/.gemini/config/projects/default-cli-project.json
+I1229 14:43:52.519175       1 server.go:2399] Backend project ID updated dynamically to: default-cli-project
+I1229 14:43:52.519182       1 analytics.go:249] CLI startup completed (took 30.719416ms, phases [main_entered=0ms ls_start=0ms ls_ready=29ms launch_cli=30ms backend_created=30ms project_resolved=30ms])
+I1229 14:43:52.519209       1 printmode.go:209] Print mode: starting (promptLength=826, model="gemini-3.5-flash-lite", conversationID="")
+I1229 14:43:52.519230       1 manager.go:630] Initializing CLI store manager for workspace /work
+W1229 14:43:52.519412       1 cli_setting_manager.go:501] cli settings not available, using defaults: failed to read cli settings: open <CONTAINER_HOME>/.gemini/antigravity-cli/settings.json: no such file or directory
+I1229 14:43:52.519536       1 cli_setting_manager.go:99] CLI settings initialized: permissions=<nil>, toolPermission=request-review
+I1229 14:43:52.519743       1 hooks_manager.go:54] loaded 0 named hooks from 0 hooks.json file(s)
+I1229 14:43:52.519754       1 manager.go:815] CLI store manager initialized successfully
+I1229 14:43:52.519760       1 session.go:82] Print mode: --dangerously-skip-permissions set, auto-approving all tool permissions
+I1229 14:43:52.520572     364 manager.go:1774] Reloading system slash commands and skills
+I1229 14:43:52.520596     364 manager.go:1727] Reloading system slash commands
+I1229 14:43:52.521182       1 hooks_manager.go:54] loaded 0 named hooks from 0 hooks.json file(s)
+I1229 14:43:52.521197       1 printmode.go:410] Print mode: not authenticated, trying silent auth
+I1229 14:43:52.521200       1 auth.go:157] ChainedAuth: authenticated via gemini_api_key (effective: gemini_api_key)
+I1229 14:43:52.521206       1 server_oauth.go:221] applyAuthResult: email=, authMethod=gemini_api_key, quotaProject=
+I1229 14:43:52.521209       1 server_oauth.go:226] OAuth: authenticated successfully as 
+I1229 14:43:52.521675       1 model_resolver.go:107] Resolving model gemini-3.5-flash-lite
+I1229 14:43:52.521688       1 server.go:2474] Custom model config override: model_id:MODEL_GOOGLE_GEMINI_INTERNAL_BYOM model_features:{zero_shot_capable:true supports_images:true supports_pdf:true supports_video:true supported_mime_types:{key:"*/*" value:true} supports_tool_calls:true supports_thinking:true supports_model_info_override:true} api_provider:API_PROVIDER_GOOGLE_EVERGREEN model_name:"gemini-api://gemini-3.5-flash-lite" max_output_tokens:65536 thinking_level:3
+I1229 14:43:52.521872       1 model_config_manager.go:375] Propagating selected model override to backend: label="gemini-3.5-flash-lite"
+I1229 14:43:52.521895       1 printmode.go:412] Print mode: silent auth succeeded
+I1229 14:43:52.521918     344 experiment_manager.go:66] Starting experiment refresh after login
+I1229 14:43:52.522011     344 server.go:7196] [RemoteControl] Session toggle is off, staying disconnected
+I1229 14:43:52.522020     344 server.go:6673] [RemoteControl] Resolved proxyServerURL: ""
+I1229 14:43:52.522024     344 experiment_manager.go:70] Experiments refreshed after login
+I1229 14:43:52.522074     331 manager.go:1727] Reloading system slash commands
+I1229 14:43:52.522100     347 manager.go:1835] SetCycleMode called: auto
+I1229 14:43:52.522147     399 model_config_manager.go:375] Propagating selected model override to backend: label="gemini-3.5-flash-lite"
+I1229 14:43:52.522193     344 experiment_manager.go:66] Starting experiment refresh after login
+I1229 14:43:52.522210     347 manager.go:1841] auto mode is unavailable, falling back to default
+I1229 14:43:52.522275     344 server.go:7196] [RemoteControl] Session toggle is off, staying disconnected
+I1229 14:43:52.522344     344 server.go:6673] [RemoteControl] Resolved proxyServerURL: ""
+I1229 14:43:52.522351     344 experiment_manager.go:70] Experiments refreshed after login
+I1229 14:43:52.522387     411 manager.go:1727] Reloading system slash commands
+I1229 14:43:52.529051     364 manager.go:1739] Slash commands unchanged, skipping update
+I1229 14:43:52.530221     411 manager.go:1739] Slash commands unchanged, skipping update
+I1229 14:43:52.572145       1 model_resolver.go:107] Resolving model gemini-3.5-flash-lite
+I1229 14:43:52.572166       1 conversation_manager.go:846] Starting new conversation (agent=false)
+I1229 14:43:52.572178       1 server.go:1223] Creating new cascade trajectory (agentScript=false)
+I1229 14:43:52.572182       1 server.go:1250] Conversation using project ID: default-cli-project
+I1229 14:43:52.578324       1 server.go:1270] Created conversation <SESSION_ID> (backend=BACKEND_TYPE_UNSPECIFIED)
+I1229 14:43:52.578480       1 server.go:3678] GetConversationDetail: found conversation <SESSION_ID> (active=true)
+I1229 14:43:52.578533       1 server.go:3678] GetConversationDetail: found conversation <SESSION_ID> (active=true)
+I1229 14:43:52.578538       1 conversation_manager.go:910] project: switching to conversation belonging to project ID: default-cli-project
+I1229 14:43:52.578555       1 server.go:2399] Backend project ID updated dynamically to: default-cli-project
+I1229 14:43:52.578558       1 cli_setting_manager.go:238] ApplyProjectPermissionGrants: no grants for project "CLI Project", cleared project permissions
+I1229 14:43:52.578563       1 conversation_manager.go:926] project: synced active project to "CLI Project" (id=default-cli-project) from conversation switch
+I1229 14:43:52.578573       1 conversation_manager.go:1298] Streaming conversation <SESSION_ID>
+I1229 14:43:52.578608       1 server.go:3678] GetConversationDetail: found conversation <SESSION_ID> (active=true)
+I1229 14:43:52.578701       1 server.go:1288] Starting conversation update stream for <SESSION_ID>
+I1229 14:43:52.578713       1 session.go:204] Print mode: conversation=<SESSION_ID>, sending message
+I1229 14:43:52.578717       1 manager.go:1727] Reloading system slash commands
+I1229 14:43:52.578760     638 manager.go:1774] Reloading system slash commands and skills
+I1229 14:43:52.578769     638 manager.go:1727] Reloading system slash commands
+I1229 14:43:52.583679     638 manager.go:1739] Slash commands unchanged, skipping update
+I1229 14:43:52.583836       1 manager.go:1739] Slash commands unchanged, skipping update
+I1229 14:43:52.583991       1 conversation_manager.go:1095] Forwarding user message to conversation <SESSION_ID> (items=1, media=0)
+I1229 14:43:52.584002       1 server.go:1902] Sending user message to conversation <SESSION_ID> (items=1, media=0)
+I1229 14:43:52.585349       1 latency_breakdown.go:168] SEND_USER_CASCADE_MESSAGE_LATENCY latency breakdown: map[active_user_state_latency_ms:0 blocking:false cascade_id:<SESSION_ID> cascade_send_latency_ms:0 hydrate_slash_commands_latency_ms:0 load_trajectory_latency_ms:0 media_count:0 media_summaries_latency_ms:0 message_origin:AGENT_MESSAGE_ORIGIN_UNSPECIFIED resolve_agent_config_latency_ms:0 save_media_latency_ms:0 saved_media_count:0 status:OK total_latency_ms:1 trajectory_id:dece1a15-2f92-448a-8b0a-d1e61ead10ad user_prompt_submit_hooks_latency_ms:0]
+I1229 14:43:53.699179     749 machine_generate.go:596] Run: attempt 1 failed (Error 503, Message: This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later., Status: UNAVAILABLE, Details: []), retrying in 4s
+E1229 14:43:57.501000      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:44:02.504583      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:44:07.512858      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+I1229 14:44:09.653857     749 machine_generate.go:596] Run: attempt 1 failed (Error 429, Message: You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. 
+* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_input_token_count, limit: 250000, model: gemini-3.5-flash-lite, description: Generate content input tokens per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.
+Please retry in 50.338496793s., Status: RESOURCE_EXHAUSTED, Details: [map[@type:type.googleapis.com/google.rpc.Help links:[map[description:Learn more about Gemini API quotas url:https://aistudio.google.com/docs/rate-limits]]] map[@type:type.googleapis.com/google.rpc.QuotaFailure violations:[map[description:Generate content input tokens per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits. quotaDimensions:map[location:global model:gemini-3.5-flash-lite] quotaId:GenerateContentInputTokensPerModelPerMinute-FreeTier quotaMetric:generativelanguage.googleapis.com/generate_content_free_tier_input_token_count quotaValue:250000]]] map[@type:type.googleapis.com/google.rpc.RetryInfo retryDelay:50s]]), retrying in 51.559268264s
+E1229 14:44:12.520408      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:44:17.528734      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:44:22.534338      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:44:27.544279      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:44:32.553619      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:44:37.562178      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:44:42.570927      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:44:47.583700      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:44:52.591840      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:44:57.602173      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:45:02.608502      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:45:07.617793      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:45:12.627581      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+I1229 14:45:14.426774     749 machine_generate.go:596] Run: attempt 1 failed (Error 429, Message: You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. 
+* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_input_token_count, limit: 250000, model: gemini-3.5-flash-lite, description: Generate content input tokens per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.
+Please retry in 45.563518758s., Status: RESOURCE_EXHAUSTED, Details: [map[@type:type.googleapis.com/google.rpc.Help links:[map[description:Learn more about Gemini API quotas url:https://aistudio.google.com/docs/rate-limits]]] map[@type:type.googleapis.com/google.rpc.QuotaFailure violations:[map[description:Generate content input tokens per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits. quotaDimensions:map[location:global model:gemini-3.5-flash-lite] quotaId:GenerateContentInputTokensPerModelPerMinute-FreeTier quotaMetric:generativelanguage.googleapis.com/generate_content_free_tier_input_token_count quotaValue:250000]]] map[@type:type.googleapis.com/google.rpc.RetryInfo retryDelay:45s]]), retrying in 46.290831782s
+E1229 14:45:17.640823      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:45:22.649590      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:45:27.663271      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:45:32.675748      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:45:37.686534      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:45:42.701245      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:45:47.712181      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:45:52.722537      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:45:57.732309      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:46:02.742235      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:46:07.753598      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:46:12.765834      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:46:17.776636      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+I1229 14:46:18.722231     749 machine_generate.go:596] Run: attempt 1 failed (Error 429, Message: You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. 
+* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_input_token_count, limit: 250000, model: gemini-3.5-flash-lite, description: Generate content input tokens per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.
+Please retry in 41.271457638s., Status: RESOURCE_EXHAUSTED, Details: [map[@type:type.googleapis.com/google.rpc.Help links:[map[description:Learn more about Gemini API quotas url:https://aistudio.google.com/docs/rate-limits]]] map[@type:type.googleapis.com/google.rpc.QuotaFailure violations:[map[description:Generate content input tokens per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits. quotaDimensions:map[location:global model:gemini-3.5-flash-lite] quotaId:GenerateContentInputTokensPerModelPerMinute-FreeTier quotaMetric:generativelanguage.googleapis.com/generate_content_free_tier_input_token_count quotaValue:250000]]] map[@type:type.googleapis.com/google.rpc.RetryInfo retryDelay:41s]]), retrying in 41.596035433s
+E1229 14:46:22.787979      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:46:27.801959      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:46:32.811959      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:46:37.823855      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:46:42.838856      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:46:47.849273      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:46:52.859809      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:46:57.870958      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:47:02.880815      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:47:07.893367      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:47:12.903209      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+I1229 14:47:15.971233     749 machine_generate.go:596] Run: attempt 1 failed (Error 429, Message: You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. 
+* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_input_token_count, limit: 250000, model: gemini-3.5-flash-lite, description: Generate content input tokens per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.
+Please retry in 44.020556849s., Status: RESOURCE_EXHAUSTED, Details: [map[@type:type.googleapis.com/google.rpc.Help links:[map[description:Learn more about Gemini API quotas url:https://aistudio.google.com/docs/rate-limits]]] map[@type:type.googleapis.com/google.rpc.QuotaFailure violations:[map[description:Generate content input tokens per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits. quotaDimensions:map[location:global model:gemini-3.5-flash-lite] quotaId:GenerateContentInputTokensPerModelPerMinute-FreeTier quotaMetric:generativelanguage.googleapis.com/generate_content_free_tier_input_token_count quotaValue:250000]]] map[@type:type.googleapis.com/google.rpc.RetryInfo retryDelay:44s]]), retrying in 45.572305611s
+E1229 14:47:17.915153      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:47:22.928011      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:47:27.937926      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:47:32.946912      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:47:37.960934      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:47:42.970672      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:47:47.980691      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:47:52.991168      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:47:58.007579      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:48:03.019680      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:48:08.027981      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:48:13.034748      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+I1229 14:48:13.222255     749 machine_generate.go:596] Run: attempt 1 failed (Error 429, Message: You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. 
+* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_input_token_count, limit: 250000, model: gemini-3.5-flash-lite, description: Generate content input tokens per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.
+Please retry in 46.775634395s., Status: RESOURCE_EXHAUSTED, Details: [map[@type:type.googleapis.com/google.rpc.Help links:[map[description:Learn more about Gemini API quotas url:https://aistudio.google.com/docs/rate-limits]]] map[@type:type.googleapis.com/google.rpc.QuotaFailure violations:[map[description:Generate content input tokens per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits. quotaDimensions:map[location:global model:gemini-3.5-flash-lite] quotaId:GenerateContentInputTokensPerModelPerMinute-FreeTier quotaMetric:generativelanguage.googleapis.com/generate_content_free_tier_input_token_count quotaValue:250000]]] map[@type:type.googleapis.com/google.rpc.RetryInfo retryDelay:46s]]), retrying in 46.844686781s
+E1229 14:48:18.052682      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:48:23.063923      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:48:28.074293      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:48:33.090200      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:48:38.100151      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:48:43.110973      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:48:48.121809      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:48:53.135490      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:48:58.149570      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:49:03.161855      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:49:08.172299      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:49:13.185052      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:49:18.194408      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:49:23.201807      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+I1229 14:49:26.399480     749 machine_generate.go:596] Run: attempt 1 failed (Error 429, Message: You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. 
+* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_input_token_count, limit: 250000, model: gemini-3.5-flash-lite, description: Generate content input tokens per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.
+Please retry in 33.596086013s., Status: RESOURCE_EXHAUSTED, Details: [map[@type:type.googleapis.com/google.rpc.Help links:[map[description:Learn more about Gemini API quotas url:https://aistudio.google.com/docs/rate-limits]]] map[@type:type.googleapis.com/google.rpc.QuotaFailure violations:[map[description:Generate content input tokens per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits. quotaDimensions:map[location:global model:gemini-3.5-flash-lite] quotaId:GenerateContentInputTokensPerModelPerMinute-FreeTier quotaMetric:generativelanguage.googleapis.com/generate_content_free_tier_input_token_count quotaValue:250000]]] map[@type:type.googleapis.com/google.rpc.RetryInfo retryDelay:33s]]), retrying in 33.165028718s
+E1229 14:49:28.210099      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:49:33.216196      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:49:38.223697      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:49:43.230296      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:49:48.238395      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:49:53.245757      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:49:58.252647      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:50:03.258981      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:50:08.264601      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+I1229 14:50:10.147432     749 machine_generate.go:596] Run: attempt 1 failed (Error 429, Message: You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. 
+* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_input_token_count, limit: 250000, model: gemini-3.5-flash-lite, description: Generate content input tokens per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.
+Please retry in 49.850131196s., Status: RESOURCE_EXHAUSTED, Details: [map[@type:type.googleapis.com/google.rpc.Help links:[map[description:Learn more about Gemini API quotas url:https://aistudio.google.com/docs/rate-limits]]] map[@type:type.googleapis.com/google.rpc.QuotaFailure violations:[map[description:Generate content input tokens per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits. quotaDimensions:map[location:global model:gemini-3.5-flash-lite] quotaId:GenerateContentInputTokensPerModelPerMinute-FreeTier quotaMetric:generativelanguage.googleapis.com/generate_content_free_tier_input_token_count quotaValue:250000]]] map[@type:type.googleapis.com/google.rpc.RetryInfo retryDelay:49s]]), retrying in 49.693790377s
+E1229 14:50:13.270688      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:50:18.281425      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:50:23.291466      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:50:28.304733      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:50:33.314002      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:50:38.327879      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:50:43.340979      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:50:48.352480      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:50:53.364987      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:50:58.380994      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:51:03.392564      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:51:08.404900      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:51:13.415414      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+I1229 14:51:15.515342     749 machine_generate.go:596] Run: attempt 1 failed (Error 429, Message: You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. 
+* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_input_token_count, limit: 250000, model: gemini-3.5-flash-lite, description: Generate content input tokens per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.
+Please retry in 44.485677514s., Status: RESOURCE_EXHAUSTED, Details: [map[@type:type.googleapis.com/google.rpc.Help links:[map[description:Learn more about Gemini API quotas url:https://aistudio.google.com/docs/rate-limits]]] map[@type:type.googleapis.com/google.rpc.QuotaFailure violations:[map[description:Generate content input tokens per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits. quotaDimensions:map[location:global model:gemini-3.5-flash-lite] quotaId:GenerateContentInputTokensPerModelPerMinute-FreeTier quotaMetric:generativelanguage.googleapis.com/generate_content_free_tier_input_token_count quotaValue:250000]]] map[@type:type.googleapis.com/google.rpc.RetryInfo retryDelay:44s]]), retrying in 44.927242339s
+E1229 14:51:18.423882      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:51:23.434350      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:51:28.447141      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:51:33.456531      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:51:38.466859      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:51:43.476552      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:51:48.488722      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:51:53.498165      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:51:58.508089      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:52:03.517708      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:52:08.521992      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:52:13.531981      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:52:18.544744      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+I1229 14:52:21.365398     749 machine_generate.go:596] Run: attempt 1 failed (Error 429, Message: You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. 
+* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_input_token_count, limit: 250000, model: gemini-3.5-flash-lite, description: Generate content input tokens per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.
+Please retry in 38.630616787s., Status: RESOURCE_EXHAUSTED, Details: [map[@type:type.googleapis.com/google.rpc.Help links:[map[description:Learn more about Gemini API quotas url:https://aistudio.google.com/docs/rate-limits]]] map[@type:type.googleapis.com/google.rpc.QuotaFailure violations:[map[description:Generate content input tokens per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits. quotaDimensions:map[location:global model:gemini-3.5-flash-lite] quotaId:GenerateContentInputTokensPerModelPerMinute-FreeTier quotaMetric:generativelanguage.googleapis.com/generate_content_free_tier_input_token_count quotaValue:250000]]] map[@type:type.googleapis.com/google.rpc.RetryInfo retryDelay:38s]]), retrying in 39.571110875s
+E1229 14:52:23.552569      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:52:28.563730      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:52:33.571844      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:52:38.586344      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:52:43.592195      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:52:48.617687      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:52:53.627091      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:52:58.636670      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:53:03.647119      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:53:08.657797      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+I1229 14:53:13.088475     749 machine_generate.go:596] Run: attempt 1 failed (Error 429, Message: You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. 
+* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_input_token_count, limit: 250000, model: gemini-3.5-flash-lite, description: Generate content input tokens per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.
+Please retry in 46.978545334s., Status: RESOURCE_EXHAUSTED, Details: [map[@type:type.googleapis.com/google.rpc.Help links:[map[description:Learn more about Gemini API quotas url:https://aistudio.google.com/docs/rate-limits]]] map[@type:type.googleapis.com/google.rpc.QuotaFailure violations:[map[description:Generate content input tokens per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits. quotaDimensions:map[location:global model:gemini-3.5-flash-lite] quotaId:GenerateContentInputTokensPerModelPerMinute-FreeTier quotaMetric:generativelanguage.googleapis.com/generate_content_free_tier_input_token_count quotaValue:250000]]] map[@type:type.googleapis.com/google.rpc.RetryInfo retryDelay:46s]]), retrying in 46.375109602s
+E1229 14:53:13.669106      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:53:18.686805      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:53:23.697060      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:53:28.706814      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:53:33.717416      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:53:38.729912      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:53:43.743405      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:53:48.754802      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:53:53.768221      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:53:58.780383      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:54:03.793892      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:54:08.805071      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+E1229 14:54:13.820385      27 client.go:148] Post "https://play.googleapis.com/log": Forbidden
+I1229 14:54:16.503267       1 manager.go:1030] CLI store manager shutting down
+I1229 14:54:16.503883       1 conversation_manager.go:1234] Stopping conversation stream
+I1229 14:54:16.504079     641 server.go:1352] Stream goroutine exited for <SESSION_ID>, sending completion signal
+I1229 14:54:16.513661    4372 server.go:5102] Language server shutting down
+I1229 14:54:16.513819    4372 server.go:5155] Waiting for migrations to complete to prevent partial migration state...
+E1229 14:54:16.522478     147 file_watcher.go:194] skipping empty or temp file: 
+E1229 14:54:16.522536     147 file_watcher.go:194] skipping empty or temp file: 
+E1229 14:54:16.522539     147 file_watcher.go:194] skipping empty or temp file: 
+E1229 14:54:16.522540     147 file_watcher.go:194] skipping empty or temp file: 
+E1229 14:54:16.522541     147 file_watcher.go:194] skipping empty or temp file: 
+E1229 14:54:16.522542     147 file_watcher.go:194] skipping empty or temp file: 
+E1229 14:54:16.522544     147 file_watcher.go:194] skipping empty or temp file: 
+E1229 14:54:16.522545     147 file_watcher.go:194] skipping empty or temp file: 
+E1229 14:54:16.522546     147 file_watcher.go:194] skipping empty or temp file: 
+E1229 14:54:16.522547     147 file_watcher.go:194] skipping empty or temp file: 
+E1229 14:54:16.522549     147 file_watcher.go:194] skipping empty or temp file: 
+E1229 14:54:16.522550     147 file_watcher.go:194] skipping empty or temp file: 
+E1229 14:54:16.522552     147 file_watcher.go:194] skipping empty or temp file: 
+E1229 14:54:16.522553     147 file_watcher.go:194] skipping empty or temp file: 
+E1229 14:54:16.522554     147 file_watcher.go:194] skipping empty or temp file: 
+E1229 14:54:16.522555     147 file_watcher.go:194] skipping empty or temp file: 
+E1229 14:54:16.522556     147 file_watcher.go:194] skipping empty or temp file: 
+E1229 14:54:16.522557     147 file_watcher.go:194] skipping empty or temp file: 
+E1229 14:54:16.522559     147 file_watcher.go:194] skipping empty or temp file: 
+E1229 14:54:16.522560     147 file_watcher.go:194] skipping empty or temp file: 
+E1229 14:54:16.522561     147 file_watcher.go:194] skipping empty or temp file: 
+E1229 14:54:16.522563     147 file_watcher.go:194] skipping empty or temp file: 
+E1229 14:54:16.522564     147 file_watcher.go:194] skipping empty or temp file: 
+E1229 14:54:16.522565     147 file_watcher.go:194] skipping empty or temp file: 
+E1229 14:54:16.522567     147 file_watcher.go:194] skipping empty or temp file: 
+E1229 14:54:16.522568     147 file_watcher.go:194] skipping empty or temp file: 
+E1229 14:54:16.522569     147 file_watcher.go:194] skipping empty or temp file: 
+E1229 14:54:16.522571     147 file_watcher.go:194] skipping empty or temp file: 
+E1229 14:54:16.522572     147 file_watcher.go:194] skipping empty or temp file: 
+E1229 14:54:16.522574     147 file_watcher.go:194] skipping empty or temp file: 
+E1229 14:54:16.522576     147 file_watcher.go:194] skipping empty or temp file: 
+E1229 14:54:16.522578     147 file_watcher.go:194] skipping empty or temp file: 
+E1229 14:54:16.522580     147 file_watcher.go:194] skipping empty or temp file: 
+E1229 14:54:16.522581     147 file_watcher.go:194] skipping empty or temp file: 
+E1229 14:54:16.522582     147 file_watcher.go:194] skipping empty or temp file: 
+E1229 14:54:16.522584     147 file_watcher.go:194] skipping empty or temp file: 
+E1229 14:54:16.522585     147 file_watcher.go:194] skipping empty or temp file: 
+E1229 14:54:16.522586     147 file_watcher.go:194] skipping empty or temp file: 
+E1229 14:54:16.522588     147 file_watcher.go:194] skipping empty or temp file: 
+E1229 14:54:16.522589     147 file_watcher.go:194] skipping empty or temp file: 
+E1229 14:54:16.522591     147 file_watcher.go:194] skipping empty or temp file: 
+E1229 14:54:16.522592     147 file_watcher.go:194] skipping empty or temp file: 
+E1229 14:54:16.522593     147 file_watcher.go:194] skipping empty or temp file: 
+E1229 14:54:16.522595     147 file_watcher.go:194] skipping empty or temp file: 
+E1229 14:54:16.522596     147 file_watcher.go:194] skipping empty or temp file: 
+E1229 14:54:16.522598     147 file_watcher.go:194] skipping empty or temp file: 
+E1229 14:54:16.522599     147 file_watcher.go:194] skipping empty or temp file: 
+E1229 14:54:16.522600     147 file_watcher.go:194] skipping empty or temp file: 
+E1229 14:54:16.522602     147 file_watcher.go:194] skipping empty or temp file: 
+E1229 14:54:16.522603     147 file_watcher.go:194] skipping empty or temp file: 
+E1229 14:54:16.522605     147 file_watcher.go:194] skipping empty or temp file: 
+E1229 14:54:16.522606     147 file_watcher.go:194] skipping empty or temp file: 
+E1229 14:54:16.527230    4372 server.go:5299] Failed to shutdown telemetry client: Post "https://play.googleapis.com/log": Forbidden

@@ -1,0 +1,5 @@
+{"kind":"started","at":"2026-12-29T14:43:44.463Z","rules":{"connect":["registry.npmjs.org:443"],"relay":{"api":"gemini","upstream":"https://generativelanguage.googleapis.com","name":"gemini-3.5-flash-lite","annex":[],"effort":"high","credential":{"variable":"GEMINI_API_KEY","header":"x-goog-api-key"}}}}
+{"kind":"connect","at":"2026-12-29T14:43:49.767Z","target":"play.googleapis.com:443","allowed":false}
+{"kind":"request","at":"2026-12-29T14:43:44.898Z","method":"POST","path":"/v1beta/models/gemini-3.5-flash-lite:streamGenerateContent?alt=sse","model":"gemini-3.5-flash-lite","effort":"high","allowed":true,"status":200,"completed":true,"usage":{"promptTokenCount":9137,"candidatesTokenCount":2,"totalTokenCount":9283,"promptTokensDetails":[{"modality":"TEXT","tokenCount":9137}],"thoughtsTokenCount":144,"serviceTier":"standard"},"served":"gemini-3.5-flash-lite","durationMs":6623}
+{"kind":"connect","at":"2026-12-29T14:43:51.574Z","target":"play.googleapis.com:443","allowed":false}
+{"kind":"connect","at":"2026-12-29T14:43:51.575Z","target":"play.googleapis.com:443","allowed":false}
