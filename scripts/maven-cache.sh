@@ -1,27 +1,43 @@
 #!/usr/bin/env bash
-# Dépôt Maven de la construction du legacy, gardé en CI d'une exécution à
-# l'autre (#149). Le Dockerfile du legacy monte ce dépôt en cache de BuildKit
-# (id ci-dessous) ; ce script le verse dans ce cache ou l'en extrait, par une
-# construction jetable sur la même image Maven.
+# Dépôt Maven d'une construction du legacy, gardé en CI d'une exécution à
+# l'autre. Le Dockerfile monte ce dépôt en cache de BuildKit (id ci-dessous) ;
+# ce script le verse dans ce cache ou l'en extrait, par une construction
+# jetable sur la même image Maven.
 #
-#   scripts/maven-cache.sh import <dossier>  verse <dossier> dans le cache
-#   scripts/maven-cache.sh export <dossier>  copie le cache dans <dossier>
+#   scripts/maven-cache.sh import <dossier> [pile]  verse <dossier> dans le cache
+#   scripts/maven-cache.sh export <dossier> [pile]  copie le cache dans <dossier>
 #
-# MB_LEGACY_DOCKERFILE remplace le Dockerfile lu, pour les tests de ses gardes.
+# <pile> : `measure` (par défaut), le legacy de la pile de mesure (#149), ou
+# `provided-stack`, celui de la pile fournie (#332). Deux caches, jamais
+# partagés (#311).
+#
+# MB_MAVEN_DOCKERFILE remplace le Dockerfile lu, pour les tests de ses gardes.
 set -euo pipefail
 
-cache_id=migrabench-maven-repository
-dockerfile="${MB_LEGACY_DOCKERFILE:-$(dirname "$0")/../fixtures/legacy-app/Dockerfile}"
-
 usage() {
-  echo "usage: $0 import|export <directory>" >&2
+  echo "usage: $0 import|export <directory> [measure|provided-stack]" >&2
   exit 2
 }
-[ $# -eq 2 ] || usage
+[ $# -eq 2 ] || [ $# -eq 3 ] || usage
 mode=$1
 dir=$2
+root="$(dirname "$0")/.."
+case "${3:-measure}" in
+  measure)
+    cache_id=migrabench-maven-repository
+    dockerfile="$root/fixtures/legacy-app/Dockerfile"
+    ;;
+  provided-stack)
+    cache_id=provided-stack-maven
+    dockerfile="$root/runner/provided-stack/files/application.Dockerfile"
+    ;;
+  *)
+    usage
+    ;;
+esac
+dockerfile="${MB_MAVEN_DOCKERFILE:-$dockerfile}"
 
-# Image Maven du stage de build du legacy : déjà tirée pour la construction.
+# Image Maven du stage de build de ce Dockerfile, celle de la construction.
 image="$(sed -n 's/^FROM \(maven:[^ ]*\) AS build$/\1/p' "$dockerfile")"
 if [ -z "$image" ]; then
   echo "No 'FROM maven:… AS build' stage in $dockerfile" >&2
