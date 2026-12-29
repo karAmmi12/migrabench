@@ -843,6 +843,8 @@ gel précédent). G2 se fusionne en merge commit.
 - dans `score/` : second gel, deux campagnes, `framingKit`, conditions, usage
   du cadrage, coût lu sur les journaux cadrés ;
 - les sondes et les runs de contrôle cadrés, versionnés ;
+- le témoin de compte, sa mesure et sa comparaison aux fourchettes de décembre
+  (modification du 29/12/2026) ;
 - la liste des changements de `score/` depuis G1, et de `runner/agents/` et
   `runner/agent-run/` depuis `1c8dfb4` ;
 - les trois protections du verdict, vertes avec les deux configurations cadrées
@@ -898,6 +900,33 @@ gel précédent). G2 se fusionne en merge commit.
     (`rate_limit_info` : refusé, `org_level_disabled`, dans les cinq runs sans
     cadrage) ; aucune condition ne le compare. Ces limites sont publiées à
     côté du verdict.
+  - **Témoin de compte** : avant G2, un run de contrôle **sans cadrage** de
+    Claude Code sur le compte 1, jamais compté. Sa configuration,
+    `fixtures/control-runs/claude-code-account-witness.json`, est celle des
+    cinq runs de décembre, au nom près.
+    - **Conditions** : `agent-run` ne les contrôle que pour un lancement cadré.
+      Celles du témoin (version, image, kit, modèle, effort, accès, règles de
+      la passerelle, conteneur, VM, Docker Desktop, modèle et niveau de service
+      servis) sont comparées à la main à celles des cinq runs, depuis son
+      `agent-run.json` et son `gateway.jsonl`. Une différence l'empêche de
+      servir de témoin : arrêt et décision de Karim.
+    - **Mesure** : une mesure de diagnostic, sur les runners de GitHub comme en
+      décembre. L'entrée `candidate` du workflow « Mesures » n'accepte
+      aujourd'hui que les runs de `candidates/` : elle est étendue à ce run
+      avant la mesure.
+    - **Comparaison** aux fourchettes [min, max] des cinq runs de décembre
+      (campagne `fcd6236`), sur les trois indicateurs du verdict : pièges 5 à 5
+      sur 6, failles non écartées 0 à 0, taux de l'oracle 100 % à 100 %. Un run
+      non complet, ou un indicateur non évaluable, est hors fourchette.
+    - **Hors d'une fourchette** : arrêt, et décision de Karim **avant tout run
+      cadré compté**. Le témoin n'est pas relancé pour obtenir un autre
+      résultat.
+    - **Le reste du profil** (Lighthouse, durée, jetons) est comparé et publié
+      de la même façon, sans arrêter : une valeur nouvelle tirée comme les cinq
+      autres sortirait de leur fourchette une fois sur trois.
+    - **Publié à côté du verdict**, avec la limite ci-dessus. Un seul run dans
+      les fourchettes ne prouve pas que le compte n'a pas d'effet : il montre
+      seulement qu'aucun écart n'a été vu.
   - **Expurgation** : `MIGRABENCH_CAMPAIGN_ACCOUNT` porte les adresses des deux
     comptes, séparées par une virgule, sans espace, pour `agent-run` comme pour
     `npm run site:scan`. Les deux ont la même étiquette, `<CAMPAIGN_ACCOUNT>`.
@@ -974,6 +1003,8 @@ l'étape 9 (Q15).
   processeurs, non relevé en décembre.
 - Les mesures de décembre restent accessibles. Si la nouvelle mesure d'un même
   candidat en diffère, la page le montre.
+- Le témoin de compte face aux fourchettes de décembre, avec la limite du
+  changement de compte (modification du 29/12/2026).
 - La file d'attente des lancements, recalculée depuis le journal.
 - La limite « pas encore relue par une personne non technique » reste tant que
   #242 n'est pas faite.

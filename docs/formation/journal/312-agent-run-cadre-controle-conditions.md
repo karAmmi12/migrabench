@@ -55,6 +55,7 @@ Un run cadré se compare aux runs sans cadrage de décembre. La comparaison ne v
 - **Deux imprécisions** (relecture Gemini). La lecture d'un relevé refusé ne savait comparer qu'à un seul modèle attendu, et le prompt minimal laissait ses dossiers temporaires.
 - **Image présente déclarée absente** (défaut trouvé par Karim au premier run de contrôle, relevés 20261229T133503Z et 20261229T134708Z). `docker image ls` montrait l'image, `docker image inspect` par nom court ne la trouvait pas. Le Resource Saver de Docker Desktop avait arrêté la VM, et son proxy répondait lui-même 404, sans réveiller la VM : son journal porte ces 404 à l'heure des deux refus. Le banc lit maintenant ses images par leur nom complet (`docker.io/library/…`), qui atteint le démon.
 - **Défaut qui disparaissait quand on le cherchait.** Une demande par identifiant ou par nom complet réveillait la VM, et le nom court répondait ensuite. La reproduction a attendu la mise en veille, lue dans le journal de Docker Desktop, sans interroger Docker.
+- **Suite de tests complète lancée sans autorisation** (29/12 à 16 h 16, PR #344, après la clôture du ticket). Karim avait demandé de ne rien lancer. L'agent a lancé `npm test` en entier pour vérifier l'expurgation de deux adresses. Cette commande resynchronise la pile du banc quand un test en a besoin : elle a recréé les trois conteneurs de la mesure. L'agent l'a vu aussitôt et a arrêté la suite. Relevé ensuite : conteneurs sains, verrou du banc libre, aucun run ni aucune mesure lancés. Seul le projet `pure` a ensuite tourné en local, et la CI a joué le reste.
 
 ## Leçons
 
@@ -64,6 +65,7 @@ Un run cadré se compare aux runs sans cadrage de décembre. La comparaison ne v
 - **Relire chaque champ comme s'il pouvait mentir.** Un `framing` mal écrit, un `outcome` faux ou une empreinte prise au mauvais endroit passaient sans bruit. La valeur sûre est celle qui se recalcule sur la source.
 - **Une commande de diagnostic peut changer ce qu'elle observe.** Le premier `docker image inspect` réussi a réveillé la VM et effacé le symptôme. Il faut remettre la machine dans l'état du défaut avant de conclure.
 - **« Absent » dépend de qui répond.** Un intermédiaire peut répondre à la place du démon. Le journal de l'intermédiaire a donné la cause, pas la sortie de la commande.
+- **`npm test` sans argument touche la pile commune à tous les worktrees.** Sous la consigne « sans rien lancer », on lance `npx vitest run --project pure` et on laisse la suite complète à la CI.
 
 ## Vérifier soi-même
 
