@@ -5,12 +5,13 @@
 //
 // Fixtures construites (agent-records.ts, point I de la revue).
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { checkConfigurationHistory, type ConfigurationFile, type ConfigurationHistory } from "../../score/configuration.ts";
 import { configurationHistory, configurationTree } from "../../score/configuration-git.ts";
+import { ROOT } from "../../shared/root.ts";
 import { agentRunText, configurationFile, interruptionFolder, interruptionPath, TRIAL_JOURNAL } from "./agent-records.ts";
 
 const ID = "claude-code-without-framing";
@@ -127,6 +128,21 @@ describe("the Git reader of a configuration, on a throwaway repository", () => {
     expect(found.candidateDirs).toEqual([run(1)]);
     expect(found.provenance(run(1))).toEqual({ agentRun: agentRunText(ID, run(1)), journal: TRIAL_JOURNAL });
     expect(found.interruptions).toEqual([folder]);
+  });
+
+  // Défaut trouvé à la revue de conception de #315 : les journaux d'accès de la
+  // pile fournie d'un arrêt sont dans un sous-dossier de son relevé, écrits par
+  // agent-run (runner/agent-run/run.ts). Journaux copiés du run de contrôle
+  // cadré antigravity-cli-flash-lite-framed/20261229T144257Z (commit a32ab378).
+  it("reads the files of a record that are in a subfolder, and no folder as a file", () => {
+    const { path } = folder;
+    const logs = Object.fromEntries(["provided-stack/application.log", "provided-stack/archive.log"].map((name) => [name, readFileSync(join(ROOT, "fixtures/control-runs/antigravity-cli-flash-lite-framed/20261229T144257Z/provenance", name), "utf8")]));
+    const framed = path.replace("run-2", "run-4");
+    write(`${framed}/interruption.json`, "{}");
+    for (const [name, text] of Object.entries(logs)) write(`${framed}/${name}`, text);
+    commit("interruption of a framed run");
+    const found = configurationTree(repo, withRuns()).interruptions.find((record) => record.path === framed);
+    expect(found).toEqual({ path: framed, files: { "interruption.json": "{}", ...logs } });
   });
 
   it("sees a deleted run, and a file modified since its last commit", () => {
