@@ -2,7 +2,8 @@
 # vérifiée ») : la pile de mesure, la pile fournie construite depuis la copie
 # expurgée, et la passerelle du banc. Lent (deux builds Maven) : il ne tourne
 # que si une PR touche la pile fournie ou ce dont elle est faite (arbitrage de
-# Karim du 15/12, cas 15), et se lance à la main pour la PR de G2. Il n'est
+# Karim du 15/12, cas 15), puis à sa fusion sur main, pour y sauver le dépôt
+# Maven (#332). Il se lance à la main pour la PR de G2. Il n'est
 # pas une vérification obligatoire : un workflow filtré n'y reste pas « en
 # attente ».
 name: Pile fournie
@@ -136,12 +137,14 @@ jobs:
       # Pas de dépôt trouvé : celui que la construction vient de remplir est
       # sauvé. Un incident du cache ne fait jamais échouer le job.
       - name: Extraction du dépôt Maven de la pile fournie
+        id: provided-stack-maven-export
         if: steps.provided-stack-maven.outputs.cache-hit != 'true'
         continue-on-error: true
         run: scripts/maven-cache.sh export "$RUNNER_TEMP/provided-stack-maven" provided-stack
 
+      # Seulement après une extraction réussie : une clé ne se réécrit pas.
       - name: Sauvegarde du dépôt Maven de la pile fournie
-        if: steps.provided-stack-maven.outputs.cache-hit != 'true'
+        if: steps.provided-stack-maven-export.outcome == 'success'
         continue-on-error: true
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
