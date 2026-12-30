@@ -191,8 +191,12 @@ export const PACKAGE_LOCK = "package-lock.json";
 // version échoue.
 // runner/cli.ts, sorti de la mesure par la même PR, à l'empreinte de sa seule
 // branche measure (`node scripts/measure-branch.ts`).
+// scripts/candidate-input.ts, étendu au candidat du témoin de compte par la PR
+// de préparation de #316 (modification de la spec 07 du 30/12) : il choisit le
+// dossier à mesurer, sans rien calculer.
 export const PINNED_VERSIONS: Readonly<Record<string, readonly string[]>> = {
   "runner/measure-command.ts": ["c3d0986f66be6687a060412b5d1d99e215de028f"],
+  "scripts/candidate-input.ts": ["dbe484e7967e60948d5878e85e699ada58c413a4"],
   [MEASURE_CLI]: ["measure-branch:a4343d247d3dd714bbaf82146d701a0e5badfb0e49467bbc24d6163a2abce394"],
 };
 

@@ -823,6 +823,12 @@ possible, la PR de G2 liste tout changement des garde-fous depuis la PR de
      `scripts/measure-cases.ts` et `scripts/run-measure-case.ts`. Ses commits
      sont exclus pour ces seuls chemins, après contrôle qu'elle précède ce
      commit.
+   - **Modification du 30/12/2026** (revue de conception de #316, cas 1,
+     validée par Karim) : `scripts/candidate-input.ts` change une fois entre G1
+     et G2, pour accepter le candidat du témoin de compte. Sa nouvelle version
+     exacte est épinglée dans `PINNED_VERSIONS` ; toute autre échoue. Ce
+     fichier choisit le dossier à mesurer, il ne calcule rien. Les autres
+     chemins de mesure ne changent pas.
    - **Corrections admises** : leurs commits (`55778c9`, `1c8dfb4`) sont
      épinglés dans le script. Le fichier de la campagne AS-IS doit nommer
      les mêmes.
@@ -913,6 +919,29 @@ gel précédent). G2 se fusionne en merge commit.
 - la marge de mémoire mesurée de nouveau sur la machine de campagne, avec la
   pile construite pour G2 (modification du 16/12/2026).
 
+**Modification du 30/12/2026** (revue de conception de #316, cas 6 à 10,
+validée par Karim) :
+
+- **Trois PR** : la préparation (entrée `candidate`, comparaison du témoin, test
+  de bout en bout de `report/load.ts`, contrôle de la marge) ; G2, en merge
+  commit, sans aucun changement de `score/` ; puis une PR, avant le premier run
+  cadré compté, qui épingle l'empreinte de G2 et borne la liste blanche à G2.
+- **`runner/agent-run/` et `runner/agents/`** ne sont pas couverts par
+  `framingKit`. Après G2, un test échoue si l'un d'eux change, sauf changement
+  listé avec sa raison ; Karim décide si le changement touche ce que reçoit
+  l'agent.
+- **Images de la pile fournie** : « la pile construite pour G2 » désigne les
+  images déjà épinglées dans `prompts/framing/provided-stack-images.json`. Une
+  reconstruction changerait leur identifiant, donc `framingKit`.
+- **Marge de mémoire** : trois relevés au même commit, sur ces images ; le pire
+  compte. La marge est acceptée si elle reste positive et si la pression de
+  mémoire des deux runs de contrôle cadrés était nulle. Limite : trois relevés
+  ne bornent pas la part du système pendant un run ; la protection reste
+  l'arrêt de la campagne sur un arrêt pour mémoire.
+- **Conditions des fournisseurs** : relues juste avant la PR de G2, version du
+  05/01/2027 de la politique de Google comprise, et de nouveau avant le premier
+  run fait à partir de cette date.
+
 ### Runs de contrôle, N et plafond
 
 - Un **run de contrôle cadré par outil**, jamais compté, sur le kit de cadrage
@@ -984,6 +1013,25 @@ gel précédent). G2 se fusionne en merge commit.
     - **Le reste du profil** (Lighthouse, durée, jetons) est comparé et publié
       de la même façon, sans arrêter (confirmé par Karim le 29/12) : une valeur nouvelle tirée comme les cinq
       autres sortirait de leur fourchette une fois sur trois.
+    - **Modification du 30/12/2026** (revue de conception de #316, cas 2, 4 et
+      5, validée par Karim) :
+      - **Jamais comptée** : le workflow compte ce qu'il mesure sur `main`.
+        L'entrée refuse donc le témoin sur `main` ; sa mesure se lance depuis
+        une autre branche, sur un commit déjà dans `main`.
+      - **Une seule valeur acceptée** :
+        `fixtures/control-runs/claude-code-account-witness/<lancement>/candidate`,
+        pour un run terminé, aux conditions conformes, seul run terminé de son
+        dossier.
+      - **Non évaluable, donc arrêt** : étalonnage, contextes d'images,
+        navigateur, Chromium ou outils des portes (base d'avis npm comprise)
+        différents de ceux de décembre. La mesure se fait avant que S10 refige
+        les bases d'avis.
+      - **Une valeur meilleure** que la fourchette arrête aussi.
+      - **Interruption ou panne du banc** : une seule relance, les deux
+        versionnées. Un run terminé est le témoin, quel que soit son résultat.
+      - **Les deux runs de contrôle cadrés ne sont pas mesurés avant G2** :
+        leur mesure montrerait l'effet du cadrage pendant que le kit peut
+        encore changer.
     - **Publié à côté du verdict**, avec la limite ci-dessus. Un seul run dans
       les fourchettes ne prouve pas que le compte n'a pas d'effet : il montre
       seulement qu'aucun écart n'a été vu.
