@@ -212,26 +212,30 @@ bien formée et pas invalide (une mesure invalide est une panne du banc). Les
 six groupes tournent à chaque lancement. La mesure est dans l'artefact
 `measures-reference`.
 
-Les quinze lancements de la campagne AS-IS suivent l'ordre du kit (`phaseD`
-de `prompts/as-is/campaign.json`). Ils partent d'un arbre propre au commit du
+Les lancements suivent l'ordre du kit de la campagne (`phaseD`) : quinze pour
+l'AS-IS (`prompts/as-is/campaign.json`), vingt-cinq pour le cadrage
+(`prompts/framing/campaign.json`, écrit au second gel). `plan` et `launch`
+exigent le kit par `--kit`, sans valeur par défaut ; le journal le porte avec
+son empreinte, et `resume` et `starts` l'y lisent. Ils partent d'un arbre propre au commit du
 banc, publié sur `main`. Le journal s'écrit **hors du dépôt**, dans un dossier
 qui existe (par exemple `~/phase-d/`), puis il se copie dans le dépôt avec le
 fichier de campagne.
 
 1. **À blanc, d'abord.** Le lanceur vérifie tous les prérequis : HEAD et
-   `origin/main` au commit du banc, arbre propre, quinze candidats acceptés,
-   aucune exécution de « Mesures » en cours ou en file. Il affiche ensuite
+   `origin/main` au commit du banc, arbre propre, ordre complet (chaque
+   configuration de la campagne, chaque rang), candidats tous acceptés, aucune
+   exécution de « Mesures » en cours ou en file. Il affiche ensuite
    chaque rang avec son candidat et la commande `gh` exacte, sans rien lancer
    ni écrire :
 
    ```sh
-   node scripts/launch-phase-d.ts plan <commit du banc>
+   node scripts/launch-phase-d.ts plan --kit prompts/framing/campaign.json <commit du banc>
    ```
 
 2. **Les lancements** :
 
    ```sh
-   node scripts/launch-phase-d.ts launch <commit du banc> ~/phase-d/journal.json
+   node scripts/launch-phase-d.ts launch --kit prompts/framing/campaign.json <commit du banc> ~/phase-d/journal.json
    ```
 
    Avant tout lancement, le lanceur écrit le journal avec `beforeRunId` :
@@ -272,14 +276,29 @@ fichier de campagne.
    dernière tentative d'un lancement n'a pas démarré.
 
    Elle refuse aussi un journal vide, un journal de plus de lancements que
-   le kit, et un journal de moins de lancements que le kit (15, `phaseD` de
-   `prompts/as-is/campaign.json`). Pour lire les
-   démarrages d'une phase D interrompue, ou d'un essai, l'option `--partial`
+   son kit, et un journal de moins de lancements que son kit. Elle affiche
+   « Out of order » pour chaque lancement qui n'a pas démarré après le
+   précédent (file d'attente, ou relance tardive) : c'est un fait relevé, pas
+   un refus. Pour lire les démarrages d'une phase D interrompue, ou d'un essai, l'option `--partial`
    accepte un journal incomplet, jamais un journal vide :
 
    ```sh
    node scripts/launch-phase-d.ts starts --partial ~/phase-d/journal.json
    ```
+
+   **Répétition sur une branche** (#317). Avant une campagne, un seul
+   lancement de diagnostic éprouve le lanceur sur la vraie API, sans rien
+   compter :
+
+   ```sh
+   node scripts/launch-phase-d.ts rehearse <branche publiée> ~/phase-d/repetition.json
+   node scripts/launch-phase-d.ts starts ~/phase-d/repetition.json
+   ```
+
+   HEAD doit être la tête de cette branche, jamais `main`. La mesure est
+   celle du premier candidat du kit AS-IS. Une répétition ne se reprend pas :
+   `resume` refuse son journal.
+   Son journal se versionne sous `results/rehearsals/`.
 
 4. **Le fichier de campagne** (#239, étape 4). Le journal du lanceur reste
    hors du dépôt pendant les lancements, puis il est copié à côté du fichier

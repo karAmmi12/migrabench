@@ -2,24 +2,18 @@
 // point 8) : `gh` et `git` sont de faux exécutables en tête du PATH
 // (tests/support/fake-cli.mjs), qui rejouent un état scénarisé. L'espacement
 // des lancements et les attentes sont injectés à 0 ms par l'environnement.
-import { spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { readJsonFixture, variant } from "./real-fixtures.ts";
+import { AS_IS, AS_IS_KIT, BENCH, candidateOf, dispatches, type FakeState, type Json, OTHER, sandbox } from "./support/launcher-sandbox.ts";
 
-const LAUNCHER = fileURLToPath(new URL("../scripts/launch-phase-d.ts", import.meta.url));
-const FAKE = fileURLToPath(new URL("support/fake-cli.mjs", import.meta.url));
-const BENCH = "c".repeat(40);
-const OTHER = "d".repeat(40);
-type Json = Record<string, unknown>;
-type Call = string[];
-interface FakeState extends Json {
-  calls?: Call[];
-  runs?: Json[];
-}
+
+// Chaque cas lance le lanceur et ses faux outils, un processus par appel, et
+// certains attendent 2 s un outil qui ne répond pas : 5 s ne tiennent pas en CI
+// (exécution 52615454122). Le banc d'essai coupe le lanceur à 20 s.
+vi.setConfig({ testTimeout: 60_000 });
 
 // Ordre du kit (prompts/as-is/campaign.json) : la valeur `candidate` de chaque lancement.
 const KIT_ORDER = [
@@ -40,44 +34,10 @@ const KIT_ORDER = [
   "",
 ];
 
-// Un dossier de travail : les faux `gh` et `git`, l'état, et le journal (hors du dépôt).
-function sandbox(state: FakeState) {
-  const dir = mkdtempSync(join(tmpdir(), "launch-phase-d-"));
-  const bin = join(dir, "bin");
-  mkdirSync(bin);
-  for (const tool of ["gh", "git"]) {
-    writeFileSync(join(bin, tool), `#!/bin/sh\nMB_FAKE_TOOL=${tool} exec "${process.execPath}" "${FAKE}" "$@"\n`);
-    chmodSync(join(bin, tool), 0o755);
-  }
-  const stateFile = join(dir, "state.json");
-  writeFileSync(stateFile, JSON.stringify({ git: { head: BENCH, originMain: BENCH, porcelain: "" }, ...state }));
-  const journal = join(dir, "journal.json");
-  const run = (...args: string[]) => {
-    const result = spawnSync(process.execPath, [LAUNCHER, ...args], {
-      encoding: "utf8",
-      // Un lanceur qui attendrait ses 65 s réelles est coupé.
-      timeout: 20_000,
-      env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, MB_FAKE_STATE: stateFile, MB_PHASE_D_SPACING_MS: "0", MB_PHASE_D_POLL_MS: "0", MB_PHASE_D_RETRY_MS: "0", MB_PHASE_D_GH_TIMEOUT_MS: "2000" },
-    });
-    return { status: result.status, signal: result.signal, stdout: result.stdout, stderr: result.stderr };
-  };
-  return {
-    dir,
-    journal,
-    run,
-    state: () => JSON.parse(readFileSync(stateFile, "utf8")) as FakeState,
-    readJournal: () => JSON.parse(readFileSync(journal, "utf8")) as { benchCommit: string; spacingMs: number; launches: Json[] },
-    writeJournal: (value: unknown) => writeFileSync(journal, JSON.stringify(value)),
-  };
-}
-
-const dispatches = (state: FakeState) => (state.calls ?? []).filter((call) => call[0] === "gh" && call[1] === "workflow" && call[2] === "run");
-const candidateOf = (call: Call) => call.find((arg) => arg.startsWith("candidate="))?.slice("candidate=".length) ?? "";
-
 describe("launch-phase-d launch, against a fake gh", () => {
   it("launches the 15 measures in the order of the kit and journals each run", () => {
     const box = sandbox({});
-    const result = box.run("launch", BENCH, box.journal);
+    const result = box.run("launch", "--kit", AS_IS, BENCH, box.journal);
 
     expect(result.stderr).toBe("");
     expect(result.status).toBe(0);
@@ -95,13 +55,13 @@ describe("launch-phase-d launch, against a fake gh", () => {
 
   it("waits for a run that the list does not show yet", () => {
     const box = sandbox({ dispatch: { hiddenForLists: 2 } });
-    expect(box.run("launch", BENCH, box.journal).status).toBe(0);
+    expect(box.run("launch", "--kit", AS_IS, BENCH, box.journal).status).toBe(0);
     expect(box.readJournal().launches).toHaveLength(15);
   });
 
   it("stops on a run created on another commit, and launches nothing more", () => {
     const box = sandbox({ dispatch: { headShaAt: { 3: OTHER } } });
-    const result = box.run("launch", BENCH, box.journal);
+    const result = box.run("launch", "--kit", AS_IS, BENCH, box.journal);
 
     expect(result.status).toBe(1);
     expect(result.stderr).toContain(`Launch 3 (antigravity-cli-without-framing run-01) stopped: run 49000000002 is on ${OTHER}, not on the bench commit ${BENCH}`);
@@ -120,7 +80,7 @@ const referenceJob = (change: (job: Json) => void) =>
 
 describe("launch-phase-d starts, against a fake gh", () => {
   const entry = (databaseId: number) => ({ rank: 1, launch: "reference 1", candidate: "", databaseId, headSha: BENCH, createdAt: "2026-12-03T00:20:46Z", attempts: [] });
-  const journalWith = (...ids: number[]) => ({ format: "phase-d-launches/3", benchCommit: BENCH, spacingMs: 65_000, beforeRunId: null, launches: ids.map(entry) });
+  const journalWith = (...ids: number[]) => ({ format: "phase-d-launches/4", kit: AS_IS_KIT, benchCommit: BENCH, spacingMs: 65_000, beforeRunId: null, launches: ids.map(entry) });
   const run = (databaseId: number, attempts: number) => ({ databaseId, headSha: BENCH, headBranch: "main", event: "workflow_dispatch", status: "completed", createdAt: "2026-12-03T00:20:46Z", attempts });
 
   it("writes the real start of the measuring job", () => {
@@ -217,7 +177,7 @@ describe("launch-phase-d starts, against a fake gh", () => {
 // Revue de Gemini de #296, point 3 : rien ne part tant qu'un prérequis manque.
 describe("launch-phase-d launch, prerequisites", () => {
   const refuses = (box: ReturnType<typeof sandbox>, message: string, journal = box.journal) => {
-    const result = box.run("launch", BENCH, journal);
+    const result = box.run("launch", "--kit", AS_IS, BENCH, journal);
     expect(result.status).toBe(1);
     expect(result.stderr).toContain(message);
     expect(dispatches(box.state())).toEqual([]);
@@ -255,7 +215,7 @@ describe("launch-phase-d launch, prerequisites", () => {
   // Une exécution lancée à la main sur une branche ne passe jamais pour un lancement de main.
   it("reads only the workflow_dispatch runs of main", () => {
     const box = sandbox({ runs: [{ databaseId: 50_000_000_000, headSha: OTHER, headBranch: "feat/x", event: "workflow_dispatch", status: "completed", createdAt: "2026-12-11T09:00:00Z", attempts: 1 }] });
-    const result = box.run("launch", BENCH, box.journal);
+    const result = box.run("launch", "--kit", AS_IS, BENCH, box.journal);
     expect(result.stderr).toBe("");
     expect(result.status).toBe(0);
     expect(box.readJournal().launches).toHaveLength(15);
@@ -277,11 +237,11 @@ describe("launch-phase-d resume", () => {
   });
   const pending = (rank: number, dispatchedAt: string) => ({ rank, launch: `launch ${rank}`, candidate: KIT_ORDER[rank - 1], dispatchedAt, databaseId: null, headSha: null, createdAt: null, attempts: [] });
   const run = (databaseId: number, createdAt: string, headBranch = "main") => ({ databaseId, headSha: BENCH, headBranch, event: "workflow_dispatch", status: "completed", createdAt, attempts: 1 });
-  const journal = (...launches: unknown[]) => ({ format: "phase-d-launches/3", benchCommit: BENCH, spacingMs: 0, beforeRunId: null, launches });
+  const journal = (...launches: unknown[]) => ({ format: "phase-d-launches/4", kit: AS_IS_KIT, benchCommit: BENCH, spacingMs: 0, beforeRunId: null, launches });
 
   it("writes the launch as in progress before dispatching it, then resumes after a cut without launching it twice", () => {
     const box = sandbox({ dispatch: { killParentAt: 4 } });
-    const cut = box.run("launch", BENCH, box.journal);
+    const cut = box.run("launch", "--kit", AS_IS, BENCH, box.journal);
     expect(cut.signal).toBe("SIGKILL");
     const afterCut = box.readJournal().launches;
     expect(afterCut).toHaveLength(4);
@@ -376,7 +336,7 @@ describe("launch-phase-d, network errors", () => {
   it("retries a read that fails while polling, without launching twice", () => {
     // Liste 1 : prérequis ; 2 : dernière exécution avant le premier lancement ; 3 et 4 : relectures du lancement 1.
     const box = sandbox({ fail: { list: [3, 4] } });
-    const result = box.run("launch", BENCH, box.journal);
+    const result = box.run("launch", "--kit", AS_IS, BENCH, box.journal);
     expect(result.stderr).toBe("");
     expect(result.status).toBe(0);
     expect(dispatches(box.state()).map(candidateOf)).toEqual(KIT_ORDER);
@@ -384,13 +344,13 @@ describe("launch-phase-d, network errors", () => {
 
   it("retries a read that does not answer", () => {
     const box = sandbox({ hang: { list: [3] } });
-    expect(box.run("launch", BENCH, box.journal).status).toBe(0);
+    expect(box.run("launch", "--kit", AS_IS, BENCH, box.journal).status).toBe(0);
     expect(dispatches(box.state())).toHaveLength(15);
   });
 
   it("stops cleanly when the reads keep failing, the launch left in progress", () => {
     const box = sandbox({ fail: { list: [3, 4, 5] } });
-    const result = box.run("launch", BENCH, box.journal);
+    const result = box.run("launch", "--kit", AS_IS, BENCH, box.journal);
     expect(result.status).toBe(1);
     expect(result.stderr).toContain("error connecting to api.github.com");
     expect(result.stderr).toContain(`node scripts/launch-phase-d.ts resume ${box.journal}`);
@@ -406,7 +366,7 @@ describe("launch-phase-d, network errors", () => {
 
   it("never retries a failed dispatch: it stops, the launch left in progress", () => {
     const box = sandbox({ fail: { dispatch: [5] } });
-    const result = box.run("launch", BENCH, box.journal);
+    const result = box.run("launch", "--kit", AS_IS, BENCH, box.journal);
     expect(result.status).toBe(1);
     expect(result.stderr).toContain("HTTP 502");
     expect(result.stderr).toContain(`node scripts/launch-phase-d.ts resume ${box.journal}`);
@@ -423,7 +383,7 @@ describe("launch-phase-d, network errors", () => {
 
   it("never retries a dispatch that does not answer, and finds its run on resume", () => {
     const box = sandbox({ hang: { dispatch: [2] } });
-    const result = box.run("launch", BENCH, box.journal);
+    const result = box.run("launch", "--kit", AS_IS, BENCH, box.journal);
     expect(result.status).toBe(1);
     expect(result.stderr).toContain("timed out");
     expect(dispatches(box.state())).toHaveLength(2);
@@ -440,7 +400,7 @@ describe("launch-phase-d, network errors", () => {
   // départ de `launch`, ni refuser les anciennes exécutions de main.
   const firstDispatchFails = (previous: Json) => {
     const box = sandbox({ runs: [previous], fail: { dispatch: [1] } });
-    const result = box.run("launch", BENCH, box.journal);
+    const result = box.run("launch", "--kit", AS_IS, BENCH, box.journal);
     expect(result.status).toBe(1);
     expect(result.stderr).toContain("HTTP 502");
     const journal = box.readJournal() as { beforeRunId?: unknown; launches: Json[] };
@@ -474,7 +434,7 @@ describe("launch-phase-d, network errors", () => {
   it("retries the reads of starts", () => {
     const run = { databaseId: 1, headSha: BENCH, headBranch: "main", event: "workflow_dispatch", status: "completed", createdAt: "2026-12-03T00:20:46Z", attempts: 1 };
     const box = sandbox({ runs: [run], jobs: { "1/1": startedJobs }, fail: { api: [1, 3] } });
-    box.writeJournal({ format: "phase-d-launches/3", benchCommit: BENCH, spacingMs: 0, beforeRunId: null, launches: [{ rank: 1, launch: "reference 1", candidate: "", dispatchedAt: "2026-12-03T00:20:40.000Z", databaseId: 1, headSha: BENCH, createdAt: "2026-12-03T00:20:46Z", attempts: [] }] });
+    box.writeJournal({ format: "phase-d-launches/4", kit: AS_IS_KIT, benchCommit: BENCH, spacingMs: 0, beforeRunId: null, launches: [{ rank: 1, launch: "reference 1", candidate: "", dispatchedAt: "2026-12-03T00:20:40.000Z", databaseId: 1, headSha: BENCH, createdAt: "2026-12-03T00:20:46Z", attempts: [] }] });
     expect(box.run("starts", "--partial", box.journal).status).toBe(0);
     expect(lists(box.state())).toEqual([]);
   });
@@ -485,7 +445,7 @@ describe("launch-phase-d, network errors", () => {
 describe("launch-phase-d plan", () => {
   it("prints the 15 launches with their exact gh command, and launches nothing", () => {
     const box = sandbox({});
-    const result = box.run("plan", BENCH);
+    const result = box.run("plan", "--kit", AS_IS, BENCH);
     expect(result.stderr).toBe("");
     expect(result.status).toBe(0);
     const lines = result.stdout.trim().split("\n");
@@ -501,10 +461,10 @@ describe("launch-phase-d plan", () => {
 
   it("refuses as launch would", () => {
     const box = sandbox({ runs: [{ databaseId: 1, headSha: OTHER, headBranch: "feat/x", event: "pull_request", status: "in_progress", createdAt: "2026-12-11T09:00:00Z", attempts: 1 }] });
-    const result = box.run("plan", BENCH);
+    const result = box.run("plan", "--kit", AS_IS, BENCH);
     expect(result.status).toBe(1);
     expect(result.stderr).toContain("run 1 of measures.yml is in_progress");
     const dirty = sandbox({ git: { head: BENCH, originMain: BENCH, porcelain: "?? x\n" } });
-    expect(dirty.run("plan", BENCH).stderr).toContain("the worktree is not clean");
+    expect(dirty.run("plan", "--kit", AS_IS, BENCH).stderr).toContain("the worktree is not clean");
   });
 });
