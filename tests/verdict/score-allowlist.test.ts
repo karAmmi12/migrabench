@@ -115,6 +115,16 @@ describe("the allowlist of score/ (pure rule)", () => {
     expect(() => checkScoreAllowlist(history(known), { ...campaign, benchCommit: G1 })).toThrow(`Admitted change ${m296} (PR 296) is not before the bench commit`);
   });
 
+  // L'extension au témoin de compte (#316, revue de conception, cas 1).
+  it("accepts scripts/candidate-input.ts at one pinned version only, that of this tree", () => {
+    const path = "scripts/candidate-input.ts";
+    const at = (version: string) => history([...known, commit("c1", [change(path)])], { version: (id, file) => (id === "c1" ? version : `${file}@${id}`) });
+    const here = execFileSync("git", ["hash-object", path], { cwd: ROOT, encoding: "utf8" }).trim();
+    expect(PINNED_VERSIONS[path]).toEqual([here]);
+    expect(() => checkScoreAllowlist(at(here), campaign)).not.toThrow();
+    expect(() => checkScoreAllowlist(at("another"), campaign)).toThrow(`Commit c1 changes ${path}`);
+  });
+
   it("accepts a file created after G1 by the PR of #325 at its pinned version only", () => {
     const [path, [pinned]] = Object.entries(PINNED_VERSIONS)[0] as [string, string[]];
     const at = (version: string) => history([...known, commit("c1", [change(path, "A")])], { version: (id, file) => (id === "c1" ? version : `${file}@${id}`) });

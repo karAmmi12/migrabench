@@ -21,6 +21,7 @@ import { PROVIDED_STACK_FILE, parseProvidedStack } from "../runner/provided-stac
 import { prepareLogDir, PROVIDED_IMAGES, removeStack, startStack } from "../runner/provided-stack/stack.ts";
 import { acquireBenchLock } from "../shared/bench-lock.ts";
 import { ROOT } from "../shared/root.ts";
+import { imagesProblem, kitImages } from "./provided-stack-margin.ts";
 import { buildStack } from "./stack-build.ts";
 import { expurgate, readLegacyFiles } from "./legacy-copy.ts";
 
@@ -70,11 +71,18 @@ if (!lock.ok) {
 const logDir = mkdtempSync(join(tmpdir(), "provided-stack-memory-log-"));
 prepareLogDir(logDir);
 let names: string[] = [];
+let stopped = false;
 try {
+  // Les images du kit, sinon rien n'est mesuré ni arrêté (#316, cas 9).
+  const frozen = { application: await providedStackDocker.imageId(PROVIDED_IMAGES.application), archive: await providedStackDocker.imageId(PROVIDED_IMAGES.archive) };
+  const kit = kitImages(ROOT);
+  const problem = imagesProblem(frozen, kit);
+  if (problem !== undefined) throw new Error(problem);
+  // Avant l'arrêt : un arrêt qui échoue à mi-chemin remonte aussi la pile.
+  stopped = true;
   docker("compose", "stop");
   await startGateway(GATEWAY, NETWORK, { connect: ["registry.npmjs.org:443"] });
-  const frozen = { application: (await providedStackDocker.imageId(PROVIDED_IMAGES.application))!, archive: (await providedStackDocker.imageId(PROVIDED_IMAGES.archive))! };
-  const started = await startStack(providedStackDocker, stack, { prefix: PREFIX, network: NETWORK, logDir, limits: LIMITS }, frozen);
+  const started = await startStack(providedStackDocker, stack, { prefix: PREFIX, network: NETWORK, logDir, limits: LIMITS }, kit);
   names = started.names;
   if (!started.ok) throw new Error(started.problem);
   docker("run", "--detach", "--name", AGENT, "--network", NETWORK, "--entrypoint", "sleep", PROVIDED_IMAGES.application, "3600");
@@ -162,7 +170,7 @@ try {
         at: new Date().toISOString(),
         benchCommit: spawnSync("git", ["rev-parse", "HEAD"], { cwd: ROOT, encoding: "utf8" }).stdout.trim(),
         treeClean: spawnSync("git", ["status", "--porcelain"], { cwd: ROOT, encoding: "utf8" }).stdout.trim() === "",
-        images: frozen,
+        images: kit,
         gatewayImage: docker("image", "inspect", GATEWAY_IMAGE, "--format", "{{.Id}}").trim(),
         limits: LIMITS,
         rounds,
@@ -185,6 +193,7 @@ try {
   spawnSync("docker", ["rm", "--force", GATEWAY]);
   spawnSync("docker", ["network", "rm", NETWORK]);
   rmSync(logDir, { recursive: true, force: true });
-  await buildStack();
+  // Un relevé refusé avant l'arrêt n'a pas touché la pile de mesure.
+  if (stopped) await buildStack();
   lock.release();
 }
