@@ -14,6 +14,8 @@ import { ROOT } from "../../shared/root.ts";
 const DECEMBER = "fcd62365efde38bee20c38eaac5b953393429be0";
 const WITNESS = "62ef8f0d794bde058fe798b8e7f0f3f3a375b197";
 const RUN = "fixtures/control-runs/claude-code-account-witness/20261230T121426Z";
+// Hors des tests : la campagne se rejoue en entier, plus que leur délai sous charge.
+const december = decemberCampaign(ROOT);
 const read = (path: string) => readFileSync(join(ROOT, path), "utf8");
 
 describe("the closed list of the image sources", () => {
@@ -28,9 +30,10 @@ describe("the closed list of the image sources", () => {
   });
 
   it("is the same at the commit of December and at the one of the witness, object for object", () => {
-    const [december, witness] = [imageSourcesAt(ROOT, DECEMBER), imageSourcesAt(ROOT, WITNESS)];
+    const witness = imageSourcesAt(ROOT, WITNESS);
     expect(Object.keys(witness.objects)).toHaveLength(IMAGE_SOURCES.length);
-    expect(witness.objects).toEqual(december.objects);
+    expect(witness.objects).toEqual(imageSourcesAt(ROOT, DECEMBER).objects);
+    expect(december.imageSources.commit).toBe(DECEMBER);
   });
 });
 
@@ -79,7 +82,6 @@ describe("a change in a throwaway clone", () => {
 
   it("of one source of the legacy makes the real measure of the witness not evaluable", () => {
     const legacy = changed("fixtures/legacy-app/src/main/resources/dossiers.json");
-    const december = decemberCampaign(ROOT);
     expect(imageSourceDifferences(legacy, december.imageSources)).toEqual([expect.stringContaining("image source fixtures/legacy-app/src: ")]);
     const provenance = (file: string) => read(`${RUN}/provenance/${file}`);
     const measure = JSON.parse(provenance("measure/measure.json"));

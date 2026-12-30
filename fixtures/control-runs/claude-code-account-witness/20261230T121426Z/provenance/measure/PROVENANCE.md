@@ -18,3 +18,8 @@ Mesure de diagnostic, jamais comptée, lancée une seule fois.
 Les bruts sont versionnés à la demande de Karim (30/12/2026), par exception à
 l'ADR 0005 qui garde les bruts lourds hors du dépôt. Les autres mesures du même
 artefact (références et candidats de test du banc) ne sont pas gardées.
+
+`comparison.json` est la sortie de `node scripts/account-witness.ts <ce
+dossier>` au commit `07d3d871`, arbre propre, code 0 (`within`). La règle de
+comparaison a changé après lecture des valeurs : spec 07, « Témoin de compte »,
+seconde modification du 30/12/2026.

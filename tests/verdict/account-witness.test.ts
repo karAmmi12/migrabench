@@ -69,6 +69,10 @@ describe("the real measure of the account witness", () => {
     expect(comparison.indicators.map(({ id, value }) => [id, value])).toEqual([["traps-fixed-or-kept", 5], ["unexcluded-flaws", 0], ["oracle-pass-rate", 1]]);
   });
 
+  it("gives the versioned comparison, value for value", () => {
+    expect(measured("comparison.json")).toEqual(JSON.parse(JSON.stringify(compare(real()))));
+  });
+
   it("is not evaluable when any one image source changes, or is read at another commit", () => {
     for (const path of IMAGE_SOURCES) {
       const changed = { ...imageSources, objects: { ...imageSources.objects, [path]: "0".repeat(40) } };
