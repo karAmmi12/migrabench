@@ -117,11 +117,12 @@ describe("the account witness against the ranges of December", () => {
     expect(comparison.indicators.map(({ value, within }) => [value, within])).toEqual([[0, false], [undefined, false], [undefined, false]]);
   });
 
-  it("is not evaluable with another calibration, browser or advisory database than December, or without image contexts", () => {
+  it("is not evaluable with another calibration, browser or advisory database than December, or without image contexts or runtime image", () => {
     const changes: [string, (measure: Json) => void][] = [
       ["calibration", (measure) => (measure["environment"].limits.calibration.digest = "sha256:other")],
       ["image contexts", (measure) => delete measure["environment"].imageContexts],
       ["image contexts", (measure) => delete measure["environment"].imageContexts.legacy],
+      ["runtime image", (measure) => delete measure["environment"].runtimeImage],
       ["browser image", (measure) => (measure["environment"].browserImage.image = "other")],
       ["chromium", (measure) => (measure["environment"].chromium = "1.0")],
       ["gate tools", (measure) => (measure["environment"].gateTools["osv-npm"] = "2027-01-02T00:00:00Z sha256:other")],

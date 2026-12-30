@@ -1067,12 +1067,16 @@ validée par Karim) :
         commit du banc du témoin et à celui de décembre. Une source qui diffère
         rend la comparaison non évaluable, donc arrête. La mesure doit toujours
         porter l'empreinte de contexte des deux services : le banc y vérifie que
-        les images viennent de son propre commit (#102). Les autres contrôles ne
+        les images viennent de son propre commit (#102) ; elle doit aussi citer
+        son image d'exécution, construite à chaque mesure. Les autres contrôles ne
         changent pas, et `score/` non plus.
       - **Liste fermée**, dérivée par `scripts/image-sources.ts` et non choisie :
         `docker-compose.yml`, `.dockerignore`, puis, pour chaque service qu'il
         construit, son Dockerfile et les sources de ses `COPY` pris dans le
-        contexte. Un test compare la dérivation à cette liste ; une forme que la
+        contexte. De même pour l'image d'exécution du candidat
+        (`runtimeImage`), dont le contexte est lu dans
+        `runner/candidate-runtime.ts`, qui la construit (ajout de la relecture
+        de Gemini sur `f5676759`). Un test compare la dérivation à cette liste ; une forme que la
         dérivation ne sait pas lire est refusée.
 
         <!-- image-sources -->
@@ -1085,13 +1089,14 @@ validée par Karim) :
         - `fixtures/legacy-app/access-log/rewrite.config`
         - `fixtures/legacy-app/pom.xml`
         - `fixtures/legacy-app/src`
+        - `fixtures/runtime-image/Dockerfile`
         - `fixtures/users.json`
         - `scripts/generate-tomcat-users.ts`
         - `scripts/users.ts`
         <!-- /image-sources -->
 
       - **Limites** : des sources identiques ne donnent pas des images identiques
-        à l'octet. Les images de base sont citées par étiquette, sans empreinte,
+        à l'octet. Les images de base de la pile sont citées par étiquette, sans empreinte,
         et les 15 mesures de décembre ont déjà 15 images différentes du legacy.
         `.env` et `fixtures/browser/`, lus au démarrage et non copiés dans une
         image, ne sont pas dans la liste ; la liste blanche les surveille depuis

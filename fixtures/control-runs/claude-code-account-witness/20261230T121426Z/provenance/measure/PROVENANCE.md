@@ -20,6 +20,9 @@ l'ADR 0005 qui garde les bruts lourds hors du dépôt. Les autres mesures du mê
 artefact (références et candidats de test du banc) ne sont pas gardées.
 
 `comparison.json` est la sortie de `node scripts/account-witness.ts <ce
-dossier>` au commit `07d3d871`, arbre propre, code 0 (`within`). La règle de
+dossier>`, code 0 (`within`). Première sortie au commit `07d3d871`, arbre
+propre, sur 12 sources ; recalculée avec le Dockerfile de l'image d'exécution
+(13 sources, relecture de Gemini sur `f5676759`) : seule cette source s'ajoute.
+Un test la recalcule et exige l'égalité. La règle de
 comparaison a changé après lecture des valeurs : spec 07, « Témoin de compte »,
 seconde modification du 30/12/2026.

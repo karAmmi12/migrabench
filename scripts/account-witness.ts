@@ -118,6 +118,7 @@ function comparabilityProblems({ candidate, input: { measure }, imageSources }: 
     ...(environment["worktree"] === "clean" ? [] : [`the measure has worktree ${String(environment["worktree"])}`]),
     ...(environment["ciRun"] === undefined ? ["the measure is not of a GitHub runner"] : []),
     ...(lacksContexts(measure) ? ["the measure does not give the image contexts of the stack"] : []),
+    ...(/^sha256:[0-9a-f]{64}$/.test(String(environment["runtimeImage"])) ? [] : ["the measure does not give its runtime image"]),
     ...(imageSources.commit === environment["benchCommit"] ? [] : [`the image sources are those of ${imageSources.commit}, not of the bench commit of the measure`]),
     ...imageSourceDifferences(imageSources, ofDecember),
     ...campaignDifferences(sameCommit, december),

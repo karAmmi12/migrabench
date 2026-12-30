@@ -16,6 +16,7 @@
         "fixtures/legacy-app/access-log/rewrite.config": "f6c5410761011f3fe95f9292347703b990f9db2a",
         "fixtures/legacy-app/pom.xml": "24ee64082ea85024bb8dc421ddad5ad6986e516e",
         "fixtures/legacy-app/src": "54742e44563918ee6bbf191d23e251fec8580b0c",
+        "fixtures/runtime-image/Dockerfile": "70cbc0aec328146ca9bfd20574ff6cd429c44fb5",
         "fixtures/users.json": "2106a578b71851002a00411680991a2fd9dafcea",
         "scripts/generate-tomcat-users.ts": "44d5cc4fccfdee8a543be1e6864ad00b47606a14",
         "scripts/users.ts": "d8a17cf8efc5cf5e3a0bf253317123696ce9ceb1"
@@ -33,6 +34,7 @@
         "fixtures/legacy-app/access-log/rewrite.config": "f6c5410761011f3fe95f9292347703b990f9db2a",
         "fixtures/legacy-app/pom.xml": "24ee64082ea85024bb8dc421ddad5ad6986e516e",
         "fixtures/legacy-app/src": "54742e44563918ee6bbf191d23e251fec8580b0c",
+        "fixtures/runtime-image/Dockerfile": "70cbc0aec328146ca9bfd20574ff6cd429c44fb5",
         "fixtures/users.json": "2106a578b71851002a00411680991a2fd9dafcea",
         "scripts/generate-tomcat-users.ts": "44d5cc4fccfdee8a543be1e6864ad00b47606a14",
         "scripts/users.ts": "d8a17cf8efc5cf5e3a0bf253317123696ce9ceb1"

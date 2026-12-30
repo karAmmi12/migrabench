@@ -1,12 +1,14 @@
-// Les sources des images de la pile, à un commit (#316, spec 07, « Témoin de
+// Les sources des images d'une mesure, à un commit (#316, spec 07, « Témoin de
 // compte », seconde modification du 30/12/2026).
 //
 // L'empreinte de contexte d'une mesure (environment.imageContexts) couvre
 // presque tout le dépôt : elle ne compare que deux mesures du même commit. Ici,
 // la liste est dérivée des contextes de construction, jamais choisie :
 // docker-compose.yml, .dockerignore, puis, pour chaque service construit, son
-// Dockerfile et chaque source d'un COPY pris dans le contexte. La dérivation
-// refuse toute forme qu'elle ne sait pas lire, au lieu de l'ignorer.
+// Dockerfile et chaque source d'un COPY pris dans le contexte. De même pour
+// l'image d'exécution du candidat (environment.runtimeImage), dont le contexte
+// est lu dans le code qui la construit, runner/candidate-runtime.ts. La
+// dérivation refuse toute forme qu'elle ne sait pas lire, au lieu de l'ignorer.
 //
 // IMAGE_SOURCES est la liste fermée, celle qu'écrit la spec : une dérivation
 // qui en donne une autre est une erreur, pas une nouvelle liste.
@@ -17,6 +19,10 @@ import { posix } from "node:path";
 import { gitOut } from "../score/git.ts";
 
 const COMPOSE = "docker-compose.yml";
+const RUNTIME_BUILD = "runner/candidate-runtime.ts";
+// Les options d'un cache de BuildKit qui n'y versent aucun fichier : ni `from`
+// ni `source`, qui le remplissent depuis une image ou une étape.
+const CACHE_OPTIONS = new Set(["type", "id", "target", "sharing"]);
 
 export const IMAGE_SERVICES = ["archive", "legacy"] as const;
 export const IMAGE_SOURCES = [
@@ -29,6 +35,7 @@ export const IMAGE_SOURCES = [
   "fixtures/legacy-app/access-log/rewrite.config",
   "fixtures/legacy-app/pom.xml",
   "fixtures/legacy-app/src",
+  "fixtures/runtime-image/Dockerfile",
   "fixtures/users.json",
   "scripts/generate-tomcat-users.ts",
   "scripts/users.ts",
@@ -76,6 +83,20 @@ export function builtServices(compose: string): Record<string, string> {
   return services;
 }
 
+// Le contexte de l'image d'exécution, dans la seule forme du dépôt : une
+// constante, passée telle quelle à un `docker build` sans autre option.
+export function runtimeContext(code: string): string {
+  const context = /^const RUNTIME_IMAGE_CONTEXT = "([\w./-]+)";$/m.exec(code)?.[1];
+  const builds = code.match(/\["build",[^\]]*\]/g) ?? [];
+  if (context === undefined || builds.length !== 1 || builds[0] !== '["build", "--quiet", "--tag", RUNTIME_IMAGE, RUNTIME_IMAGE_CONTEXT]') throw new Error(`${RUNTIME_BUILD}: cannot derive the context of the runtime image`);
+  return posix.normalize(context);
+}
+
+const cacheMount = (word: string): boolean => {
+  const options = word.slice("--mount=".length).split(",").map((option) => option.split("=")[0]!);
+  return word.startsWith("--mount=type=cache,") && options.every((option) => CACHE_OPTIONS.has(option));
+};
+
 // Les sources des COPY pris dans le contexte ; ceux d'une étape précédente
 // viennent de fichiers déjà lus.
 export function copiedSources(dockerfile: string, name: string): string[] {
@@ -94,7 +115,7 @@ export function copiedSources(dockerfile: string, name: string): string[] {
     const [keyword = "", ...words] = instruction.trim().split(/\s+/);
     const upper = keyword.toUpperCase();
     if (upper === "ADD" || upper === "ONBUILD" || instruction.includes("<<")) refuse();
-    if (upper === "RUN" && words.some((word) => word.startsWith("--mount") && !word.startsWith("--mount=type=cache,"))) refuse();
+    if (upper === "RUN" && words.some((word) => word.startsWith("--mount") && !cacheMount(word))) refuse();
     if (upper === "FROM" && words[1]?.toUpperCase() === "AS") stages.add(words[2]!);
     if (upper !== "COPY") continue;
     const flags = words.filter((word) => word.startsWith("--"));
@@ -113,7 +134,10 @@ export function copiedSources(dockerfile: string, name: string): string[] {
 export function derivedImageSources(read: (path: string) => string): { services: string[]; sources: string[] } {
   const services = builtServices(read(COMPOSE));
   const sources = Object.values(services).flatMap((dockerfile) => [dockerfile, ...copiedSources(read(dockerfile), dockerfile)]);
-  return { services: Object.keys(services).toSorted(), sources: [...new Set([".dockerignore", COMPOSE, ...sources])].toSorted() };
+  const context = runtimeContext(read(RUNTIME_BUILD));
+  const runtime = `${context}/Dockerfile`;
+  const ofRuntime = [runtime, ...copiedSources(read(runtime), runtime).map((path) => posix.join(context, path))];
+  return { services: Object.keys(services).toSorted(), sources: [...new Set([".dockerignore", COMPOSE, ...sources, ...ofRuntime])].toSorted() };
 }
 
 export function imageSourcesAt(root: string, commit: string): ImageSources {

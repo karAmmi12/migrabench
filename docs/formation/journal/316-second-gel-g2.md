@@ -49,7 +49,7 @@ mémoire se lit sur les images du kit.
 - `fixtures/control-runs/claude-code-account-witness/20261230T121426Z/provenance/measure/` :
   la mesure du témoin, ses bruts, leur origine et la comparaison à décembre.
 - `scripts/image-sources.ts` : la liste fermée des sources des images, dérivée de
-  `docker-compose.yml` et des Dockerfiles, et leur identifiant à un commit.
+  `docker-compose.yml`, de la construction de l'image d'exécution et des Dockerfiles, et leur identifiant à un commit.
 
 ## Les choix faits et pourquoi
 
@@ -105,6 +105,16 @@ mémoire se lit sur les images du kit.
 - Le nouveau test sur clone a dépassé son délai de 5 s quand 88 fichiers
   tournaient ensemble : il rejouait la campagne de décembre. Elle est maintenant
   lue hors du test.
+- La liste des sources oubliait l'image d'exécution du candidat, que le banc
+  construit hors de `docker-compose.yml`. Trouvé par la relecture de Gemini sur
+  `f5676759`. Correction : son Dockerfile entre dans la dérivation, avec un
+  témoin négatif, et la mesure doit citer cette image.
+- Un seul des contextes avait un témoin négatif sur un clone, le legacy. Trouvé
+  par la même relecture. Correction : un témoin pour le service d'archivage et
+  un pour l'image d'exécution.
+- La dérivation acceptait un cache de construction rempli depuis une autre image
+  (`from=` ou `source=`). Trouvé par la même relecture. Correction : seules les
+  options qui n'y versent aucun fichier sont acceptées.
 
 ## Leçons
 
@@ -118,6 +128,8 @@ mémoire se lit sur les images du kit.
   pour une règle qui compare deux commits, il faut une fixture de deux commits.
 - Changer une règle après avoir lu les valeurs se dit dans la spec, avec les
   valeurs et la raison, et une raison qui vaut pour tout résultat.
+- Une liste dérivée n'est complète que si l'on part de toutes les images que la
+  mesure relève (`images`, `runtimeImage`), pas d'un seul fichier de composition.
 
 ## Vérifier soi-même
 
