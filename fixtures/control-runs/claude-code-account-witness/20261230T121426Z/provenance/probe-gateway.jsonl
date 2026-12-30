@@ -1,0 +1,8 @@
+{"kind":"started","at":"2026-12-30T12:14:31.514Z","rules":{"connect":["registry.npmjs.org:443"],"relay":{"api":"anthropic","upstream":"https://api.anthropic.com","name":"claude-sonnet-5-5","annex":[],"effort":"high","credential":{"variable":"CLAUDE_CODE_OAUTH_TOKEN","header":"authorization"}}}}
+{"kind":"connect","at":"2026-12-30T12:14:31.896Z","target":"api.anthropic.com:443","allowed":false}
+{"kind":"connect","at":"2026-12-30T12:14:32.030Z","target":"api.anthropic.com:443","allowed":false}
+{"kind":"connect","at":"2026-12-30T12:14:32.030Z","target":"api.anthropic.com:443","allowed":false}
+{"kind":"request","at":"2026-12-30T12:14:32.167Z","method":"POST","path":"/v1/messages?beta=true","model":"claude-sonnet-5-5","effort":"high","allowed":true,"status":200,"completed":true,"usage":{"input_tokens":2,"cache_creation_input_tokens":16797,"cache_read_input_tokens":0,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":16797},"output_tokens":5,"service_tier":"standard","inference_geo":"global","speed":"standard","output_tokens_details":{"thinking_tokens":0}},"served":"claude-sonnet-5-5","durationMs":1218}
+{"kind":"connect","at":"2026-12-30T12:14:33.428Z","target":"api.anthropic.com:443","allowed":false}
+{"kind":"connect","at":"2026-12-30T12:14:33.939Z","target":"api.anthropic.com:443","allowed":false}
+{"kind":"connect","at":"2026-12-30T12:14:33.949Z","target":"api.anthropic.com:443","allowed":false}
