@@ -1,15 +1,16 @@
 // Le témoin de compte face aux fourchettes de décembre (#316, revue de
 // conception, cas 4 ; spec 07, « Témoin de compte »).
 //
-// Aucune mesure du témoin n'existe encore. Celles des tests sont des copies de
-// la vraie mesure comptée du premier run sans cadrage de Claude Code (campagne
+// La vraie mesure du témoin est comparée telle quelle. Les autres sont des
+// copies de la vraie mesure comptée du premier run sans cadrage de Claude Code (campagne
 // fcd6236), où changent `measureId`, `counted` (false), `candidate.path` et
-// `environment.benchCommit`, puis le seul champ que chaque test nomme. Le
+// `environment.benchCommit` (celui de la vraie mesure du témoin), puis le seul champ que chaque test nomme. Le
 // journal et le relevé d'agent sont les vrais, ceux du run du témoin.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { compareWitness, decemberCampaign, runIndicators, type WitnessRun } from "../../scripts/account-witness.ts";
+import { IMAGE_SOURCES, imageSourcesAt } from "../../scripts/image-sources.ts";
 import type { ScoreInput } from "../../score/input.ts";
 import { INDICATORS } from "../../score/tool-profile.ts";
 import { ROOT } from "../../shared/root.ts";
@@ -20,6 +21,9 @@ const replay = replayAsIs(ROOT);
 const december = decemberCampaign(ROOT);
 const claude = replay.configurations.find(({ file }) => file.id === "claude-code-without-framing")!;
 const PATH = "fixtures/control-runs/claude-code-account-witness/20261230T121426Z";
+// Le commit du banc de la vraie mesure du témoin (exécution 52768665054).
+const COMMIT = "62ef8f0d794bde058fe798b8e7f0f3f3a375b197";
+const imageSources = imageSourcesAt(ROOT, COMMIT);
 const provenance = (file: string) => readFileSync(join(ROOT, PATH, "provenance", file), "utf8");
 type Json = Record<string, any>;
 
@@ -29,11 +33,11 @@ function witness(change: (measure: Json) => void = () => undefined, base = claud
   measure["measureId"] = "20261231T000000Z-0000000-account-witness";
   measure["counted"] = false;
   measure["candidate"].path = `${PATH}/candidate`;
-  measure["environment"].benchCommit = "0".repeat(40);
+  measure["environment"].benchCommit = COMMIT;
   change(measure);
   return copy;
 }
-const run = (input: ScoreInput): WitnessRun => ({ candidate: `${PATH}/candidate`, input, agentRun: provenance("agent-run.json"), journal: provenance("session.jsonl"), gateway: provenance("gateway.jsonl") });
+const run = (input: ScoreInput): WitnessRun => ({ candidate: `${PATH}/candidate`, input, agentRun: provenance("agent-run.json"), journal: provenance("session.jsonl"), gateway: provenance("gateway.jsonl"), imageSources });
 const compare = (input: ScoreInput) => compareWitness(run(input), december);
 
 describe("the indicators of one run, without references", () => {
@@ -50,6 +54,34 @@ describe("the indicators of one run, without references", () => {
       }
     }
     expect(compared).toBe(30);
+  });
+});
+
+// La vraie mesure du témoin (exécution 52768665054, PROVENANCE.md à côté).
+const measured = (file: string) => JSON.parse(provenance(`measure/${file}`));
+const real = (): ScoreInput => ({ measure: measured("measure.json"), oracle: measured("oracle.json") });
+
+describe("the real measure of the account witness", () => {
+  it("is comparable to December, and within the three ranges", () => {
+    const comparison = compare(real());
+    expect(comparison.problems).toEqual([]);
+    expect(comparison.outcome).toBe("within");
+    expect(comparison.indicators.map(({ id, value }) => [id, value])).toEqual([["traps-fixed-or-kept", 5], ["unexcluded-flaws", 0], ["oracle-pass-rate", 1]]);
+  });
+
+  it("is not evaluable when any one image source changes, or is read at another commit", () => {
+    for (const path of IMAGE_SOURCES) {
+      const changed = { ...imageSources, objects: { ...imageSources.objects, [path]: "0".repeat(40) } };
+      const comparison = compareWitness({ ...run(real()), imageSources: changed }, december);
+      expect(comparison.outcome, path).toBe("not-evaluable");
+      expect(comparison.problems).toEqual([expect.stringContaining(`image source ${path}: `)]);
+      expect(comparison.indicators).toEqual([]);
+    }
+    expect(compareWitness({ ...run(real()), imageSources: december.imageSources }, december).outcome).toBe("not-evaluable");
+  });
+
+  it("has cache read tokens out of their range, which does not stop", () => {
+    expect(compare(real()).rest.filter(({ within }) => !within)).toEqual([{ key: "cost cacheReadTokens", value: 4471925, min: 2699656, max: 4292459, within: false }]);
   });
 });
 
@@ -81,10 +113,11 @@ describe("the account witness against the ranges of December", () => {
     expect(comparison.indicators.map(({ value, within }) => [value, within])).toEqual([[0, false], [undefined, false], [undefined, false]]);
   });
 
-  it("is not evaluable with another calibration, image, browser or advisory database than December", () => {
+  it("is not evaluable with another calibration, browser or advisory database than December, or without image contexts", () => {
     const changes: [string, (measure: Json) => void][] = [
       ["calibration", (measure) => (measure["environment"].limits.calibration.digest = "sha256:other")],
-      ["image contexts", (measure) => (measure["environment"].imageContexts[Object.keys(measure["environment"].imageContexts)[0]!] = "sha256:other")],
+      ["image contexts", (measure) => delete measure["environment"].imageContexts],
+      ["image contexts", (measure) => delete measure["environment"].imageContexts.legacy],
       ["browser image", (measure) => (measure["environment"].browserImage.image = "other")],
       ["chromium", (measure) => (measure["environment"].chromium = "1.0")],
       ["gate tools", (measure) => (measure["environment"].gateTools["osv-npm"] = "2027-01-02T00:00:00Z sha256:other")],
