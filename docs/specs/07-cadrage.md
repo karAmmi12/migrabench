@@ -515,7 +515,7 @@ Le run compte dans N dans tous les cas où l'agent a démarré (Q11, règle 7) :
 
 | Cas | Traitement |
 |---|---|
-| L'agent ne charge aucun skill, ou n'utilise pas la pile | compté ; affiché « skills chargés : 0, 1 ou 2 », « pile utilisée : oui ou non » |
+| L'agent ne charge aucun skill, ou n'utilise pas la pile | compté ; affiché « chargés : X, partiels : Y, non chargés : Z », « pile utilisée : oui ou non » |
 | La pile tombe pendant l'agent | compté, sans relance : l'agent a pu la provoquer ; mention « pile perdue », journal versionné |
 | La pile ne démarre pas avant l'agent | refus, hors budget, aucun run |
 | Arrêt pour mémoire d'un conteneur ou de la VM pendant l'agent (modification du 16/12/2026) | compté ; mention « arrêt pour mémoire » dans le profil ; la campagne s'arrête jusqu'à la décision de Karim |
@@ -525,6 +525,66 @@ skills chargés se lisent dans le journal de session, l'usage de la pile dans
 son journal d'accès (les trois ports), sans les requêtes de la sonde du banc. Un journal absent
 ou illisible donne « non mesuré ». Les lecteurs s'écrivent sur les vrais
 journaux des runs de contrôle, avant G2.
+
+**Modification du 29/12/2026** (décision de Karim, revue de conception de
+#315). Le libellé « skills chargés : 0, 1 ou 2 » devient « chargés : X,
+partiels : Y, non chargés : Z », le même pour les deux outils. « non mesurés :
+W » s'y ajoute si un skill n'est pas mesuré.
+
+- **Trois états**, selon le corps que l'agent a **réellement reçu**, quel que
+  soit le moyen. Le corps est ce qui suit l'en-tête du `SKILL.md`.
+  - **Chargé** : tout le corps a été reçu, en une ou plusieurs fois.
+  - **Partiel** : une partie seulement. Affiché à part, jamais compté comme
+    chargé.
+  - **Non chargé** : rien du corps. Un skill listé, nommé dans une commande, ou
+    dont seul l'en-tête est lu, n'est pas chargé.
+- **Lecture par lignes** (Claude Code, et sorties de commandes d'Antigravity
+  CLI) : le texte reçu se compare au `SKILL.md` versionné. Un skill est partiel
+  si au moins **deux lignes distinctives** de son corps ont été reçues. Une
+  ligne est distinctive si elle a 20 caractères au moins, est hors des blocs de
+  code du skill, et est absente de l'autre skill. Une ligne de code générique
+  (`if (!m) return null;`) ne suffit donc jamais.
+- **Claude Code** : le journal garde, à côté de ce que l'agent a reçu, une
+  version plus longue d'une sortie tronquée (`tool_use_result`). Elle n'est
+  jamais lue.
+- **Antigravity CLI, chargé** (règle prudente, relecture Gemini de #346) :
+  seulement si une même conversation reçoit le corps entier de
+  `/work/.agents/skills/<nom>/SKILL.md`, à ce chemin exact, par une lecture
+  de fichier. Le journal n'écrit que la taille lue :
+  - une lecture sans borne, à la taille exacte du fichier ;
+  - ou des lectures bornées (`StartLine`, `EndLine`) contiguës, qui couvrent le
+    corps, chacune au nombre de lignes et d'octets exact des lignes demandées.
+- **Antigravity CLI, tout le reste** donne **partiel** si une partie du corps est
+  réellement reçue, sinon **non mesuré** : `ByteOffset` ou paramètre inconnu,
+  bornes mal typées ou hors du fichier, taille absente, nulle ou impossible,
+  sous-agent ou plusieurs conversations, sortie d'une tâche de fond coupée,
+  sortie relue depuis un fichier ou un `.log`, commande sans sortie visible,
+  commande qui peut lire un skill sans le nommer, `SKILL.md` du même nom lu
+  ailleurs. L'en-tête et la ligne vide qui le suit ne sont pas du corps.
+- **Antigravity CLI, commande** : jamais chargé, même si toute la sortie est
+  visible. Partiel si elle montre au moins deux lignes distinctives. Sortie
+  tronquée :
+  - la partie visible est bien ce que l'agent a reçu (la troncature de l'outil,
+    avec son annonce et la marque de ce qui manque) : partiel, ou non chargé si
+    elle ne montre rien de reconnaissable du skill ;
+  - le journal ne permet pas de savoir ce que l'agent a reçu : non mesuré.
+- **Pile utilisée** : « non » exige deux journaux d'accès lisibles en entier, où
+  **chaque port** a sa requête signée de la sonde, dans le bon fichier (8080 et
+  8081 dans `application.log`, 8090 dans `archive.log`). Une seule requête de
+  l'agent suffit pour « oui ». Donnent « non mesuré », jamais « oui » : une
+  requête non signée entre la sonde et le départ de l'agent, une requête signée
+  après ce départ, ou un décalage visible entre les deux journaux (la sonde de
+  8090 suit celle de 8081 de 0 à 5 secondes). Le départ de l'agent doit être en
+  UTC (`Z`).
+- **Arrêt pour mémoire** : `oomKilled` vrai dans le relevé du run, ou une pile
+  perdue « out of memory », suffit, quel que soit `providedStack.memory`. Un
+  relevé physiquement impossible est non mesuré : `full` plus grand que `some`,
+  part hors de 0 à 100, microsecondes non entières.
+- Une seule ligne illisible du journal de session : non mesuré. Pour Claude
+  Code, un sous-agent dont le journal ne montre pas les lectures aussi, sauf un
+  skill chargé par ailleurs.
+- Ces relevés sont dans l'en-tête du profil (`framingUsage`), absents sans
+  cadrage.
 
 ### Configurations et campagne
 

@@ -36,6 +36,7 @@ import { LIGHTHOUSE_METRICS, type LighthouseMetric, lighthouseMedians, lighthous
 import { type AgentRuns, type BankDurations, type BenchFailureReason, BUDGET_BENCH_FAILURES, type Configuration } from "./configuration.ts";
 import { agentCost, COST_KEYS, type CostKey, type RunCost, runCost, UNREAD_COST } from "./cost.ts";
 import { BLOCKING, CRITERIA, CRITERIA_TABLE, type Criterion, filedEntries } from "./criteria.ts";
+import type { FramingUsage } from "./framing-usage.ts";
 import { ScoreError, type ScoreInput } from "./input.ts";
 import { type CriterionState, type IntroducedDefect, type RunCategory, type RunProfile, runProfile } from "./profile.ts";
 import { TRAPS, type Trap, type TrapState } from "./traps.ts";
@@ -168,6 +169,16 @@ export interface ToolHeader {
   effortNotChecked: string[];
   annexModels: { measureId: string; models: string[]; outputTokens?: { total: number; annex: number } }[];
   gateway: ({ measureId: string; witness: string[] } & GatewayCalls)[];
+  // Usage du cadrage, lancement par lancement (#315) : relevé, jamais jugé.
+  // Absent, jamais vide, sans run cadré : le format ne change pas.
+  framingUsage?: LaunchFramingUsage[];
+}
+
+// Un run, désigné par sa mesure ; un arrêt compté dans N ou relancé, hors de
+// N, par son dossier.
+export interface LaunchFramingUsage extends FramingUsage {
+  record: string;
+  launch: "run" | "counted" | "relaunched";
 }
 
 export interface ToolProfile {
@@ -252,6 +263,8 @@ export function toolProfile(configuration: Configuration): ToolProfile {
 function header({ runs, agent }: Configuration): ToolHeader {
   if (agent === undefined) throw new Error("A demonstration has no header of agent runs");
   const measureId = (run: Configuration["runs"][number]) => run.input.measure.measureId;
+  const stopUsage = (launch: "counted" | "relaunched") => agent[launch].flatMap(({ record, framingUsage }) => (framingUsage === undefined ? [] : [{ record, launch, ...framingUsage }]));
+  const framingUsage: LaunchFramingUsage[] = [...runs.flatMap((run) => (run.agent?.framingUsage === undefined ? [] : [{ record: measureId(run), launch: "run" as const, ...run.agent.framingUsage }])), ...stopUsage("relaunched"), ...stopUsage("counted")];
   return {
     substituted: agent.substituted,
     interruptions: [...agent.relaunched, ...agent.counted].filter(({ cause }) => cause === "interrupted").map(({ record }) => record),
@@ -266,6 +279,7 @@ function header({ runs, agent }: Configuration): ToolHeader {
     // #256 : requêtes vues par la passerelle, refusées comprises, et modèles
     // que le journal de l'outil est seul à nommer.
     gateway: runs.flatMap((run) => (run.agent?.calls === undefined ? [] : [{ measureId: measureId(run), ...run.agent.calls, witness: run.agent.witness ?? [] }])),
+    ...(framingUsage.length === 0 ? {} : { framingUsage }),
   };
 }
 
