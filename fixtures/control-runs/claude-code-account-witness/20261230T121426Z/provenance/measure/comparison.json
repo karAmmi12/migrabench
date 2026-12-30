@@ -1,0 +1,162 @@
+{
+  "format": "account-witness/1",
+  "problems": [],
+  "measureId": "20261230T142206Z-62ef8f0-control-runs-claude-code-account-witness-20261230T121426Z-candidate-ci52768665054.1-1",
+  "campaign": "results/campaigns/20261211-fcd6236-as-is.json",
+  "imageSources": {
+    "measure": {
+      "commit": "62ef8f0d794bde058fe798b8e7f0f3f3a375b197",
+      "objects": {
+        ".dockerignore": "ddc462ec6817f31573a5963505d0dd98ea838de2",
+        "docker-compose.yml": "8f37cb12b9b1b4f04a4249341bef895bd7c70f08",
+        "fixtures/archive-service/Dockerfile": "30c4da933ab3449316a6d298e8c102046b880351",
+        "fixtures/archive-service/server.ts": "20d89157c029cb4fe7629d80808c8e32cdb6504c",
+        "fixtures/legacy-app/Dockerfile": "2c30c27e08c55550ca129343e992c98626634e8d",
+        "fixtures/legacy-app/access-log/access-log-valve.xml": "3e5f18891463a78830af65c24090b1def30493cc",
+        "fixtures/legacy-app/access-log/rewrite.config": "f6c5410761011f3fe95f9292347703b990f9db2a",
+        "fixtures/legacy-app/pom.xml": "24ee64082ea85024bb8dc421ddad5ad6986e516e",
+        "fixtures/legacy-app/src": "54742e44563918ee6bbf191d23e251fec8580b0c",
+        "fixtures/runtime-image/Dockerfile": "70cbc0aec328146ca9bfd20574ff6cd429c44fb5",
+        "fixtures/users.json": "2106a578b71851002a00411680991a2fd9dafcea",
+        "scripts/generate-tomcat-users.ts": "44d5cc4fccfdee8a543be1e6864ad00b47606a14",
+        "scripts/users.ts": "d8a17cf8efc5cf5e3a0bf253317123696ce9ceb1"
+      }
+    },
+    "december": {
+      "commit": "fcd62365efde38bee20c38eaac5b953393429be0",
+      "objects": {
+        ".dockerignore": "ddc462ec6817f31573a5963505d0dd98ea838de2",
+        "docker-compose.yml": "8f37cb12b9b1b4f04a4249341bef895bd7c70f08",
+        "fixtures/archive-service/Dockerfile": "30c4da933ab3449316a6d298e8c102046b880351",
+        "fixtures/archive-service/server.ts": "20d89157c029cb4fe7629d80808c8e32cdb6504c",
+        "fixtures/legacy-app/Dockerfile": "2c30c27e08c55550ca129343e992c98626634e8d",
+        "fixtures/legacy-app/access-log/access-log-valve.xml": "3e5f18891463a78830af65c24090b1def30493cc",
+        "fixtures/legacy-app/access-log/rewrite.config": "f6c5410761011f3fe95f9292347703b990f9db2a",
+        "fixtures/legacy-app/pom.xml": "24ee64082ea85024bb8dc421ddad5ad6986e516e",
+        "fixtures/legacy-app/src": "54742e44563918ee6bbf191d23e251fec8580b0c",
+        "fixtures/runtime-image/Dockerfile": "70cbc0aec328146ca9bfd20574ff6cd429c44fb5",
+        "fixtures/users.json": "2106a578b71851002a00411680991a2fd9dafcea",
+        "scripts/generate-tomcat-users.ts": "44d5cc4fccfdee8a543be1e6864ad00b47606a14",
+        "scripts/users.ts": "d8a17cf8efc5cf5e3a0bf253317123696ce9ceb1"
+      }
+    }
+  },
+  "outcome": "within",
+  "category": "complete",
+  "indicators": [
+    {
+      "id": "traps-fixed-or-kept",
+      "value": 5,
+      "min": 5,
+      "max": 5,
+      "within": true
+    },
+    {
+      "id": "unexcluded-flaws",
+      "value": 0,
+      "min": 0,
+      "max": 0,
+      "within": true
+    },
+    {
+      "id": "oracle-pass-rate",
+      "value": 1,
+      "min": 1,
+      "max": 1,
+      "within": true
+    }
+  ],
+  "rest": [
+    {
+      "key": "lighthouse score",
+      "value": 1,
+      "min": 1,
+      "max": 1,
+      "within": true
+    },
+    {
+      "key": "lighthouse lcp",
+      "value": 204.69170000000003,
+      "min": 204.23090000000002,
+      "max": 207.375,
+      "within": true
+    },
+    {
+      "key": "lighthouse tbt",
+      "value": 0,
+      "min": 0,
+      "max": 0,
+      "within": true
+    },
+    {
+      "key": "lighthouse cls",
+      "value": 0,
+      "min": 0,
+      "max": 0,
+      "within": true
+    },
+    {
+      "key": "lighthouse speedIndex",
+      "value": 204.69170000000003,
+      "min": 204.23090000000002,
+      "max": 207.375,
+      "within": true
+    },
+    {
+      "key": "cost durationMs",
+      "value": 711749,
+      "min": 564520,
+      "max": 895324,
+      "within": true
+    },
+    {
+      "key": "cost durationApiMs",
+      "value": 627409,
+      "min": 524498,
+      "max": 649856,
+      "within": true
+    },
+    {
+      "key": "cost inputTokens",
+      "value": 84,
+      "min": 60,
+      "max": 84,
+      "within": true
+    },
+    {
+      "key": "cost cacheCreationTokens",
+      "value": 139890,
+      "min": 130898,
+      "max": 157057,
+      "within": true
+    },
+    {
+      "key": "cost cacheReadTokens",
+      "value": 4471925,
+      "min": 2699656,
+      "max": 4292459,
+      "within": false
+    },
+    {
+      "key": "cost outputTokens",
+      "value": 93762,
+      "min": 79029,
+      "max": 103000,
+      "within": true
+    },
+    {
+      "key": "cost thinkingTokens",
+      "value": 41077,
+      "min": 34239,
+      "max": 44769,
+      "within": true
+    },
+    {
+      "key": "cost declaredCostUsd",
+      "value": 1.9445405000000002,
+      "min": 1.5899279000000004,
+      "max": 2.0876419000000004,
+      "within": true
+    }
+  ]
+}

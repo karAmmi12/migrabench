@@ -3,7 +3,8 @@
 ## Objectif
 
 G2 fige le kit de cadrage avant les dix runs cadrés comptés. Le ticket se fait
-en trois PR (préparation, G2, après G2) ; cette fiche raconte la première. Elle
+en trois PR (préparation, G2, après G2) ; cette fiche raconte la première, puis la mesure du témoin de compte et la
+correction de sa comparaison, dans une PR à part. La première
 prépare ce que G2 suppose déjà prouvé : le témoin de compte peut être mesuré
 sans jamais compter, une campagne cadrée va du dépôt au verdict, et la marge de
 mémoire se lit sur les images du kit.
@@ -23,6 +24,12 @@ mémoire se lit sur les images du kit.
 - **Sauvegarder une image** : `docker image save` écrit une image dans une
   archive tar. Source : documentation de Docker
   (https://docs.docker.com/reference/cli/docker/image/save/).
+- **Contexte de construction** : les fichiers qu'une construction d'image peut
+  lire, moins `.dockerignore`. Ici, c'est la racine du dépôt. Source :
+  documentation de Docker (https://docs.docker.com/build/concepts/context/).
+- **Identifiant d'objet Git** : le même contenu donne le même identifiant, pour
+  un fichier comme pour un dossier entier. Source : Pro Git
+  (https://git-scm.com/book/en/v2/Git-Internals-Git-Objects).
 
 ## Ce qui a été construit
 
@@ -39,6 +46,10 @@ mémoire se lit sur les images du kit.
   `tests/report/framed-campaign-replay.test.ts` : une campagne cadrée entière
   sur un clone jetable, lue par `report/load.ts` jusqu'au verdict.
 - `docs/specs/07-cadrage.md` : les modifications du 30/12/2026.
+- `fixtures/control-runs/claude-code-account-witness/20261230T121426Z/provenance/measure/` :
+  la mesure du témoin, ses bruts, leur origine et la comparaison à décembre.
+- `scripts/image-sources.ts` : la liste fermée des sources des images, dérivée de
+  `docker-compose.yml`, de la construction de l'image d'exécution et des Dockerfiles, et leur identifiant à un commit.
 
 ## Les choix faits et pourquoi
 
@@ -55,6 +66,14 @@ mémoire se lit sur les images du kit.
   tête : les vrais runs cadrés n'y entreront pas en conflit avec les copies.
 - **Pas de mesure des runs de contrôle cadrés avant G2** : elle montrerait
   l'effet du cadrage pendant que le kit peut encore changer.
+- **Comparer les sources des images**, plutôt que l'empreinte de contexte ou un
+  témoin publié « non évaluable » : l'empreinte change à chaque commit, et un
+  témoin non évaluable ne dirait rien du compte. Validé par Karim le 30/12.
+- **Une liste dérivée, fermée et écrite dans la spec**, plutôt que choisie à la
+  main : la règle a changé après lecture des valeurs, donc rien ne doit pouvoir
+  y être choisi pour le résultat. Une forme illisible est refusée.
+- **Les bruts dans le dépôt**, par exception à l'ADR 0005 et à la demande de
+  Karim : l'artefact expire le 06/01/2027. Compressés, ils font 4 613 400 octets.
 
 ## Difficultés rencontrées
 
@@ -73,6 +92,29 @@ mémoire se lit sur les images du kit.
   vus rouges. Rattrapé par six mutations du script : cinq font échouer les
   tests, la sixième est équivalente (un run non complet a déjà deux indicateurs
   sans valeur).
+- La vraie mesure du témoin est sortie « non évaluable », pour l'empreinte de
+  contexte seule. Cause : elle couvre presque tout le dépôt, et le témoin se
+  mesure forcément à un commit plus récent que décembre. Les tests de la
+  première PR ne pouvaient pas le voir : ils copiaient une mesure de décembre,
+  avec son empreinte. Correction : comparer les sources des images, test rouge
+  sur la vraie mesure.
+- Une première vérification des sources rendait un diff vide sans rien
+  comparer : zsh avait lu la liste des chemins comme un seul chemin. Vu grâce à
+  la commande suivante, qui échouait sur cette même liste ; refaite chemin par
+  chemin.
+- Le nouveau test sur clone a dépassé son délai de 5 s quand 88 fichiers
+  tournaient ensemble : il rejouait la campagne de décembre. Elle est maintenant
+  lue hors du test.
+- La liste des sources oubliait l'image d'exécution du candidat, que le banc
+  construit hors de `docker-compose.yml`. Trouvé par la relecture de Gemini sur
+  `f5676759`. Correction : son Dockerfile entre dans la dérivation, avec un
+  témoin négatif, et la mesure doit citer cette image.
+- Un seul des contextes avait un témoin négatif sur un clone, le legacy. Trouvé
+  par la même relecture. Correction : un témoin pour le service d'archivage et
+  un pour l'image d'exécution.
+- La dérivation acceptait un cache de construction rempli depuis une autre image
+  (`from=` ou `source=`). Trouvé par la même relecture. Correction : seules les
+  options qui n'y versent aucun fichier sont acceptées.
 
 ## Leçons
 
@@ -82,6 +124,12 @@ mémoire se lit sur les images du kit.
   décembre était juste, mais pour d'autres images.
 - Un test écrit avec le code se prouve par mutation : sans elle, rien ne montre
   qu'il sait échouer.
+- Une fixture copiée d'un vrai fichier garde aussi ce qui aurait dû changer :
+  pour une règle qui compare deux commits, il faut une fixture de deux commits.
+- Changer une règle après avoir lu les valeurs se dit dans la spec, avec les
+  valeurs et la raison, et une raison qui vaut pour tout résultat.
+- Une liste dérivée n'est complète que si l'on part de toutes les images que la
+  mesure relève (`images`, `runtimeImage`), pas d'un seul fichier de composition.
 
 ## Vérifier soi-même
 
@@ -105,9 +153,17 @@ node scripts/score-allowlist.ts
 
 Observé à `86436fc5`, arbre propre : `52 commits examined, 6 excluded (PR 270, 272)`.
 
+```sh
+node scripts/account-witness.ts fixtures/control-runs/claude-code-account-witness/20261230T121426Z/provenance/measure
+```
+
+Observé à `07d3d871`, arbre propre : `"outcome": "within"`, code 0. Une seule
+ligne a `"within": false`, `cost cacheReadTokens`, 4 471 925 pour une fourchette
+de 2 699 656 à 4 292 459 : elle est publiée et n'arrête pas.
+
 ## Pour aller plus loin
 
-- La suite du ticket : la mesure du témoin, les trois relevés de mémoire, puis
+- La suite du ticket : les trois relevés de mémoire, puis
   la PR de G2.
 - `docs/adr/0016` : la nouvelle campagne et le second gel.
 - Limite connue : trois relevés de mémoire ne bornent pas la part du système

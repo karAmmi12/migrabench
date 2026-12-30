@@ -68,6 +68,15 @@ portent aussi les fichiers décrits ci-dessous.
 npm run migrabench -- agent-run --control fixtures/control-runs/claude-code-account-witness.json prompts/as-is
 ```
 
+Sa mesure, unique et jamais comptée, est dans `provenance/measure/` :
+`measure.json`, `oracle.json`, les bruts (`raw.tar.xz`), leur origine
+(`PROVENANCE.md`) et la comparaison aux fourchettes de décembre
+(`comparison.json`), sortie de :
+
+```sh
+node scripts/account-witness.ts fixtures/control-runs/claude-code-account-witness/20261230T121426Z/provenance/measure
+```
+
 ## Sorties d'un run de contrôle cadré
 
 - `<configuration>/<heure UTC>/provenance/` porte aussi `conditions.json` (le

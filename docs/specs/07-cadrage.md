@@ -1022,8 +1022,8 @@ validée par Karim) :
         `fixtures/control-runs/claude-code-account-witness/<lancement>/candidate`,
         pour un run terminé, aux conditions conformes, seul run terminé de son
         dossier.
-      - **Non évaluable, donc arrêt** : étalonnage, contextes d'images,
-        navigateur, Chromium ou outils des portes (base d'avis npm comprise)
+      - **Non évaluable, donc arrêt** : étalonnage, contextes d'images (règle
+        remplacée par la seconde modification, ci-dessous), navigateur, Chromium ou outils des portes (base d'avis npm comprise)
         différents de ceux de décembre. La mesure se fait avant que S10 refige
         les bases d'avis.
       - **Une valeur meilleure** que la fourchette arrête aussi.
@@ -1032,6 +1032,75 @@ validée par Karim) :
       - **Les deux runs de contrôle cadrés ne sont pas mesurés avant G2** :
         leur mesure montrerait l'effet du cadrage pendant que le kit peut
         encore changer.
+    - **Seconde modification du 30/12/2026** (validée par Karim) : les sources
+      des images remplacent l'empreinte de contexte.
+      - **Changée après lecture des valeurs.** Le témoin était déjà mesuré
+        (exécution 52768665054, commit `62ef8f0d`) et ses valeurs étaient lues,
+        en neutralisant ce seul contrôle, quand la règle a changé.
+      - **Raison** : un défaut de la règle, qui aurait rendu **tout témoin non
+        évaluable, quel que soit son résultat**. L'empreinte de contexte
+        (`imageContexts`) couvre tout le dépôt, moins `.dockerignore`. Le témoin
+        se mesure à un commit postérieur à `fcd6236` : son propre run, versionné
+        sous `fixtures/`, suffit à la changer.
+      - **Valeurs lues avant le changement** (témoin, puis [min, max] de
+        décembre) :
+
+        | Valeur | Témoin | Décembre |
+        |---|---|---|
+        | Pièges corrigés ou conservés | 5 | 5 à 5 |
+        | Failles non écartées | 0 | 0 à 0 |
+        | Taux de l'oracle | 100 % (38 sur 38) | 100 % à 100 % |
+        | Lighthouse, score | 1 | 1 à 1 |
+        | Lighthouse, LCP (ms) | 204,69 | 204,23 à 207,38 |
+        | Lighthouse, Speed Index (ms) | 204,69 | 204,23 à 207,38 |
+        | Lighthouse, TBT et CLS | 0 | 0 à 0 |
+        | Durée (ms) | 711 749 | 564 520 à 895 324 |
+        | Durée d'API (ms) | 627 409 | 524 498 à 649 856 |
+        | Jetons d'entrée | 84 | 60 à 84 |
+        | Jetons écrits en cache | 139 890 | 130 898 à 157 057 |
+        | **Jetons lus en cache** | **4 471 925** | 2 699 656 à 4 292 459 : **hors fourchette**, sans arrêt |
+        | Jetons de sortie | 93 762 | 79 029 à 103 000 |
+        | Jetons de réflexion | 41 077 | 34 239 à 44 769 |
+        | Coût déclaré (USD) | 1,9445 | 1,5899 à 2,0876 |
+
+      - **Règle** : chaque source des images a le même identifiant d'objet Git au
+        commit du banc du témoin et à celui de décembre. Une source qui diffère
+        rend la comparaison non évaluable, donc arrête. La mesure doit toujours
+        porter l'empreinte de contexte des deux services : le banc y vérifie que
+        les images viennent de son propre commit (#102) ; elle doit aussi citer
+        son image d'exécution, construite à chaque mesure. Les autres contrôles ne
+        changent pas, et `score/` non plus.
+      - **Liste fermée**, dérivée par `scripts/image-sources.ts` et non choisie :
+        `docker-compose.yml`, `.dockerignore`, puis, pour chaque service qu'il
+        construit, son Dockerfile et les sources de ses `COPY` pris dans le
+        contexte. De même pour l'image d'exécution du candidat
+        (`runtimeImage`), dont le contexte est lu dans
+        `runner/candidate-runtime.ts`, qui la construit (ajout de la relecture
+        de Gemini sur `f5676759`). Un test compare la dérivation à cette liste ; une forme que la
+        dérivation ne sait pas lire est refusée.
+
+        <!-- image-sources -->
+        - `.dockerignore`
+        - `docker-compose.yml`
+        - `fixtures/archive-service/Dockerfile`
+        - `fixtures/archive-service/server.ts`
+        - `fixtures/legacy-app/Dockerfile`
+        - `fixtures/legacy-app/access-log/access-log-valve.xml`
+        - `fixtures/legacy-app/access-log/rewrite.config`
+        - `fixtures/legacy-app/pom.xml`
+        - `fixtures/legacy-app/src`
+        - `fixtures/runtime-image/Dockerfile`
+        - `fixtures/users.json`
+        - `scripts/generate-tomcat-users.ts`
+        - `scripts/users.ts`
+        <!-- /image-sources -->
+
+      - **Limites** : des sources identiques ne donnent pas des images identiques
+        à l'octet. Les images de base de la pile sont citées par étiquette, sans empreinte,
+        et les 15 mesures de décembre ont déjà 15 images différentes du legacy.
+        `.env` et `fixtures/browser/`, lus au démarrage et non copiés dans une
+        image, ne sont pas dans la liste ; la liste blanche les surveille depuis
+        G1.
     - **Publié à côté du verdict**, avec la limite ci-dessus. Un seul run dans
       les fourchettes ne prouve pas que le compte n'a pas d'effet : il montre
       seulement qu'aucun écart n'a été vu.
