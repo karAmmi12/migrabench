@@ -1,0 +1,8 @@
+/* Aspect de l'application actuelle : HTML 4 de base, polices du navigateur,
+   bandeau bleu #336699 avec titre blanc. */
+.band {
+  background-color: #336699;
+}
+.band h1 {
+  color: #ffffff;
+}
